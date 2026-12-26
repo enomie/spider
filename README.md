@@ -3,7 +3,16 @@
 Node-based spider and centipede animation kit for three.js and Rapier: fast running, jumping, scrambling over terrain
 and obstacles, walking on walls and ceilings. Built to be copied into other games, like `suspension`.
 
-**Status:** concept. No code yet.
+**Status:** milestone 1 (a creature standing on a test floor, built from data). See [src/docs/PLAN.md](src/docs/PLAN.md).
+
+## Run
+```bash
+npm install
+```
+```bash
+npm run dev
+```
+Port: see `vite.config.ts`. Tests: `npm test`. Build (runs the tests first): `npm run build`.
 
 ## Idea
 A creature is data: a chain of body nodes, legs attached to them, each leg a chain of segments with joint ranges.

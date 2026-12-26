@@ -24,5 +24,11 @@ One name per concept. Add a term here before using it in code.
 | attached | mode: holding a surface | haftend | grounded |
 | airborne | mode: flying or falling | in der Luft | jumping, falling |
 | obstacle course | the test world | Hindernisparcours | playground, level |
+| rest angle | preferred angle of a joint | Ruhewinkel | default angle |
+| heading | horizontal direction of a creature or a leg | Richtung | azimuth, yaw as a noun |
+| reach | horizontal distance from mount to rest point | Reichweite | radius |
+| stance height | height of the lead body node above the footholds | Standhöhe | ride height |
+| pose | node positions of a creature at one time | Haltung | state, snapshot |
+| test floor | flat ground for development | Testboden | ground plane |
 
-Verbs: `create`, `update`, `dispose`, `jump`, `attach`, `detach`.
+Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `attach`, `detach`.

@@ -1,0 +1,30 @@
+src/
+├── app/
+│   ├── locales/
+│   │   ├── de.json
+│   │   └── en.json
+│   ├── creature-picker.ts
+│   ├── i18n.test.ts
+│   └── i18n.ts
+├── core/
+│   ├── creature.test.ts
+│   ├── creature.ts
+│   ├── index.ts
+│   ├── leg-solver.test.ts
+│   └── leg-solver.ts
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── CREATURE_DEFINITION.md
+│   ├── PLAN.md
+│   ├── REQUIREMENTS.md
+│   └── vocabulary.md
+├── render/
+│   ├── creature-visual.ts
+│   └── stage.ts
+├── shared/
+│   ├── creature-definition.ts
+│   └── presets.ts
+├── world/
+│   └── test-floor.ts
+├── main.ts
+└── style.css

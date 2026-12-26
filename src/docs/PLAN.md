@@ -5,7 +5,7 @@ Each one ends runnable and tested.
 
 | # | Milestone | Covers |
 |---|---|---|
-| 1 | Project setup (Vite, TypeScript, Vitest, scripts, i18n), flat test floor, one spider standing from data | C1–C3 |
+| 1 ✓ | Project setup (Vite, TypeScript, Vitest, scripts, i18n), flat test floor, one spider standing from data | C1–C3 |
 | 2 | Fast running with gait, footholds and leg solver | M1, M2 |
 | 3 | Obstacles, walls, ceilings, edges | M3–M6, M9 |
 | 4 | Jumping and falling | M7, M8 |
@@ -28,7 +28,5 @@ Milestone 3 carries the most risk (edge transitions); it comes before anything t
 - Should several creatures run at once (swarm)? This affects the budget for ray casts.
 - Should creatures later be hit or pushed by physics objects (e.g. a ragdoll on death)?
 
-## To check at setup
-- Use the latest package versions. The linter tooling may not yet support the newest TypeScript major; then pin the
-  newest supported one (as `suspension` does).
-- Dev port: pick a random free one, set only in the Vite config.
+## Versions
+- TypeScript is held at the newest major the linter tooling supports (see `package.json`); raise it when possible.

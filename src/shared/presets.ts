@@ -1,0 +1,28 @@
+import type { CreatureDefinition, LegPairDefinition, SegmentDefinition } from './creature-definition';
+
+const wolfSegments: readonly SegmentDefinition[] = [
+  { length: 0.18, thickness: 0.06, joint: { axis: 'yaw', min: -40, max: 40, rest: 0 } },
+  { length: 0.5, thickness: 0.05, joint: { axis: 'pitch', min: -30, max: 80, rest: 35 } },
+  { length: 0.5, thickness: 0.04, joint: { axis: 'pitch', min: -130, max: -10, rest: -70 } },
+  { length: 0.3, thickness: 0.028, joint: { axis: 'pitch', min: -80, max: 40, rest: -30 } },
+];
+
+const wolfLeg = (mountZ: number, heading: number): LegPairDefinition => ({
+  bodyNode: 0,
+  mount: [0.18, -0.04, mountZ],
+  heading,
+  reach: 1.1,
+  segments: wolfSegments,
+});
+
+export const WOLF_SPIDER: CreatureDefinition = {
+  id: 'wolfSpider',
+  stanceHeight: 0.32,
+  body: [
+    { size: [0.5, 0.28, 0.6], spacing: 0 },
+    { size: [0.56, 0.44, 0.78], spacing: 0.64 },
+  ],
+  legs: [wolfLeg(0.2, 35), wolfLeg(0.07, 70), wolfLeg(-0.07, 108), wolfLeg(-0.2, 145)],
+};
+
+export const PRESETS: readonly CreatureDefinition[] = [WOLF_SPIDER];

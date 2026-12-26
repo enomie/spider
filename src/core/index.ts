@@ -1,0 +1,4 @@
+/** Public entry point of the kit: import only from here. */
+export { createCreature, type Creature, type CreatureOptions, type CreaturePose, type LegPose } from './creature';
+export * from '../shared/creature-definition';
+export { PRESETS, WOLF_SPIDER } from '../shared/presets';

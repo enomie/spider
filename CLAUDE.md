@@ -40,4 +40,4 @@ Full guidelines: https://github.com/enomie/General-Project-Guidelines (README.md
 - Purpose: node-based spider and centipede animation kit, see [README.md](README.md).
 - Plan and open questions: [src/docs/PLAN.md](src/docs/PLAN.md).
 - Terrain is copied from `suspension` and stays unchanged here.
-- Entry points and dev port: defined at project setup.
+- Entry points: `src/core/index.ts` (kit), `src/main.ts` (demo). Dev port: see `vite.config.ts`.

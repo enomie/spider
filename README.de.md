@@ -4,7 +4,16 @@ Node-basiertes Animationssystem für Spinnen und Tausendfüßer mit three.js und
 über Terrain und Hindernisse krabbeln, an Wänden und Decken gehen. Gemacht, um in andere Spiele kopiert zu werden,
 so wie `suspension`.
 
-**Stand:** Konzept. Noch kein Code.
+**Stand:** Meilenstein 1 (ein Tier steht auf einem Testboden, aufgebaut aus Daten).
+
+## Starten
+```bash
+npm install
+```
+```bash
+npm run dev
+```
+Port: siehe `vite.config.ts`.
 
 ## Idee
 Ein Tier ist reine Datenbeschreibung: eine Kette von Rumpf-Nodes, daran die Beine, jedes Bein eine Kette von
