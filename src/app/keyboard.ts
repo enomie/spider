@@ -12,6 +12,8 @@ const DIRECTIONS: Record<string, readonly [forward: number, right: number]> = {
   ArrowLeft: [0, -1],
 };
 
+const SPRINT = new Set(['ShiftLeft', 'ShiftRight']);
+
 /**
  * Held movement keys, turned into a move input relative to where the camera looks; `actions` run once per key press and
  * `releases` when that key comes up again, both by key code. `cancel` runs when the window loses focus.
@@ -24,6 +26,7 @@ export function createKeyboard(
   /** action keys currently down */
   const pressed = new Set<string>();
   const held = new Set<string>();
+  const sprintKeys = new Set<string>();
   window.addEventListener('keydown', (event) => {
     // typing in a field of the editor must not move the creature
     if (event.metaKey || event.ctrlKey || event.target instanceof HTMLInputElement) return;
@@ -33,6 +36,9 @@ export function createKeyboard(
         pressed.add(event.code);
         action();
       }
+    } else if (SPRINT.has(event.code)) {
+      sprintKeys.add(event.code);
+      return;
     } else if (event.code in DIRECTIONS) {
       held.add(event.code);
     } else {
@@ -43,10 +49,12 @@ export function createKeyboard(
   });
   window.addEventListener('keyup', (event) => {
     held.delete(event.code);
+    sprintKeys.delete(event.code);
     if (pressed.delete(event.code)) releases[event.code]?.();
   });
   window.addEventListener('blur', () => {
     held.clear();
+    sprintKeys.clear();
     pressed.clear();
     cancel();
   });
@@ -64,7 +72,7 @@ export function createKeyboard(
       const x = look.x * forward - look.z * right;
       const z = look.z * forward + look.x * right;
       const length = Math.max(1, Math.hypot(x, z));
-      return { x: x / length, z: z / length };
+      return { x: x / length, z: z / length, isSprinting: sprintKeys.size > 0 };
     },
   };
 }

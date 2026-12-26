@@ -2,8 +2,8 @@ import type { CreatureDefinition } from '../core';
 import * as edit from '../shared/creature-edit';
 import { t } from './i18n';
 
-const GAIT_KEYS = ['swingFraction', 'maxStride', 'stepHeight', 'minCadence'] as const;
-const MOVEMENT_KEYS = ['speed', 'acceleration', 'turnRate', 'jumpSpeed', 'chargeTime'] as const;
+const GAIT_KEYS = ['swingFraction', 'maxStride', 'sprintStride', 'stepHeight', 'sprintStepHeight', 'minCadence'] as const;
+const MOVEMENT_KEYS = ['speed', 'sprintSpeed', 'acceleration', 'turnRate', 'jumpSpeed', 'sprintJumpSpeed', 'chargeTime'] as const;
 const SEGMENT_KEYS = ['length', 'min', 'max', 'rest'] as const;
 
 const element = <K extends keyof HTMLElementTagNameMap>(tag: K, ...children: (Node | string)[]) => {

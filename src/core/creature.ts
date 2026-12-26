@@ -6,14 +6,19 @@ import { createBodyChain, type Frame } from './body-chain';
 import { cadenceFor, swingProgress } from './gait';
 import { flightPoint, planFlight, type Flight } from './jump';
 import { airbornePose, liftBlend } from './jump-pose';
+import { createPerception, type BodySense, type Impact, type Obstruction } from './perception';
 import { solveLeg, type LegChain } from './leg-solver';
-import { createSurface } from './surface';
+import { createSurface, type Ray } from './surface';
 
 export const TICK = 1 / 120;
 /** longest frame that is simulated; anything longer is dropped instead of catching up */
 const MAX_FRAME = 0.1;
 /** a standing creature steps until every foot is this close to its foothold */
 const SETTLE_DISTANCE = 0.08;
+/** steps a standing leg may take to get comfortable; then it rests, or footholds and body chase each other */
+const SETTLE_STEPS = 2;
+/** seconds without movement or a swinging foot after which the body holds its pose */
+const REST_AFTER = 0.4;
 /** how fast the body follows the surface under its feet, per second */
 const ALIGN_RATE = 14;
 /** above this the creature counts as on the floor and the control frame returns to the world */
@@ -24,6 +29,8 @@ const CLEARANCE = 0.65;
 const SPAWN_SEARCH = 2;
 /** with no surface this close to the body there is nothing to hold, in stance heights */
 const DETACH = 3;
+/** how far a fall is followed to find the impact, seconds */
+const FALL_HORIZON = 1.5;
 /** speed away from the surface when letting go */
 const PUSH_OFF = 1.5;
 /** how fast a falling creature turns its feet down, per second */
@@ -34,8 +41,20 @@ const MIN_POWER = 0.35;
 const CROUCH_DEPTH = 0.6;
 /** how far the nose lifts at full charge, radians */
 const CROUCH_LEAN = 0.22;
-/** how long the body takes to absorb a landing, seconds */
-const ABSORB_TIME = 0.22;
+/** how long the body takes to absorb a soft and a hard landing, seconds */
+const ABSORB_TIME = [0.15, 0.35] as const;
+/** seconds before touch down in which the legs reach for their footholds */
+const PREPARE_TIME = 0.22;
+/** share of that time after which the leading legs are down; the others follow */
+const LEADING_REACH = 0.75;
+/** a fall never turns faster toward its landing than over this many seconds */
+const MIN_TURN_TIME = 0.1;
+/** share of a swing after which the foot keeps its foothold */
+const COMMITTED = 0.5;
+/** surfaces whose normals agree less than this (cosine) are different ones */
+const OTHER_SURFACE = 0.7;
+/** share of the legs that must find a foothold, or a jump target is refused */
+const SUPPORT = 0.5;
 /** impact speed that gives the deepest dip on landing */
 const HARD_LANDING = 10;
 /** leg pairs that decide where up is and how high the lead body node sits */
@@ -65,6 +84,21 @@ export interface CreaturePose {
 export interface MoveInput {
   x: number;
   z: number;
+  /** faster running and stronger jumps */
+  isSprinting?: boolean;
+}
+
+/** What the creature sensed in the last tick. Read only. */
+export interface CreaturePerception {
+  /** one per leg, in the order of `pose.legs` */
+  feet: { isTouching: boolean; point: Vector3; normal: Vector3; foothold: Vector3 }[];
+  body: BodySense;
+  /** first obstruction along the movement; null while standing, airborne or with a clear way */
+  ahead: Obstruction | null;
+  /** only while airborne */
+  impact: Impact | null;
+  /** rays of the last tick; empty unless the debug view is on */
+  rays: Ray[];
 }
 
 export interface Creature {
@@ -73,6 +107,9 @@ export interface Creature {
   readonly pose: CreaturePose;
   update(dt: number, input?: MoveInput): void;
   readonly mode: CreatureMode;
+  readonly perception: CreaturePerception;
+  /** collects the rays of each tick in `perception.rays` */
+  setDebug(isOn: boolean): void;
   /** whether a jump onto this surface point is possible from here */
   /** uses the charged power while charging, else full power */
   canJump(point: Vector3, normal: Vector3): boolean;
@@ -80,7 +117,7 @@ export interface Creature {
   jump(point: Vector3, normal: Vector3, power?: number): boolean;
   /** lets go of the surface and falls */
   letGo(): void;
-  /** starts or continues charging a jump; the creature stops and turns toward `toward` */
+  /** starts or continues charging a jump; a standing creature turns toward `toward`, a walking one walks on */
   charge(toward?: Vector3): void;
   /** jumps with the charged power: onto the target if the power suffices, else as far as it carries toward it */
   release(target?: { point: Vector3; normal: Vector3 } | null): void;
@@ -124,6 +161,8 @@ interface Leg {
   isOnGround: boolean;
   /** surface direction under the planted foot */
   plantedNormal: Vector3;
+  /** how often it may still step while the creature stands */
+  settleSteps: number;
   state: LegPose;
 }
 
@@ -164,6 +203,7 @@ export function createCreature(options: CreatureOptions): Creature {
   const { gait, movement } = definition;
 
   const surface = createSurface(rapier, world);
+  const senses = createPerception(surface);
   /** the body origin: the lead body node, stance height above the surface */
   const position = options.position?.clone() ?? new Vector3();
   // place the creature on the ground next to the wanted position
@@ -201,6 +241,7 @@ export function createCreature(options: CreatureOptions): Creature {
         hasGround: false,
         isOnGround: false,
         plantedNormal: new Vector3(0, 1, 0),
+        settleSteps: SETTLE_STEPS,
         chain: { mount: new Vector3(x * side, y, z), side, heading: pair.heading, segments: pair.segments },
         phase: pair.phase[i]!,
         angles: [],
@@ -223,6 +264,39 @@ export function createCreature(options: CreatureOptions): Creature {
   const states = legs.map((leg) => leg.state);
   const current = createPose(definition.body.length, states);
   current.legs = states;
+
+  const perception: CreaturePerception = {
+    feet: legs.map((leg) => ({ isTouching: false, point: leg.state.foot, normal: leg.plantedNormal, foothold: leg.foothold })),
+    body: { distance: Infinity },
+    ahead: null,
+    impact: null,
+    rays: [],
+  };
+  let isDebug = false;
+  /** seconds the creature has been standing with every foot down */
+  let stillTime = 0;
+  /** something changed: every leg may settle again */
+  const unrest = (): void => {
+    for (const leg of legs) leg.settleSteps = SETTLE_STEPS;
+    stillTime = 0;
+  };
+  /** contacts of the standing feet; a foot whose ground is gone lets go */
+  const feel = (): void => {
+    legs.forEach((leg, i) => {
+      const isTouching = !leg.state.isSwinging && leg.isOnGround && senses.isTouching(leg.state.foot);
+      perception.feet[i]!.isTouching = isTouching;
+      if (!leg.state.isSwinging && leg.isOnGround && !isTouching) unrest();
+      if (!leg.state.isSwinging) leg.isOnGround = isTouching;
+    });
+  };
+  const direction = new Vector3();
+  const watch = (): void => {
+    const speed = velocity.length();
+    perception.ahead =
+      speed > 1e-3
+        ? senses.lookAhead(position, up, direction.copy(velocity).divideScalar(speed), speed, definition.stanceHeight)
+        : null;
+  };
 
   const basis = new Matrix4();
   const side = new Vector3();
@@ -282,7 +356,7 @@ export function createCreature(options: CreatureOptions): Creature {
       orient();
     }
     velocity.addScaledVector(up, -velocity.dot(up));
-    change.copy(wanted).multiplyScalar(movement.speed).sub(velocity).clampLength(0, movement.acceleration * TICK);
+    change.copy(wanted).multiplyScalar(isSprinting ? movement.sprintSpeed : movement.speed).sub(velocity).clampLength(0, movement.acceleration * TICK);
     velocity.add(change);
     before.copy(position);
     position.addScaledVector(velocity, TICK);
@@ -290,7 +364,7 @@ export function createCreature(options: CreatureOptions): Creature {
   };
 
   const still: MoveInput = { x: 0, z: 0 };
-  /** while charging the creature stands still */
+  /** a creature charging without move input turns toward its aim */
   const aimInput = (): MoveInput => {
     if (chargeToward.lengthSq() > 0) {
       const wantedForward = chargeToward.clone().sub(position);
@@ -360,14 +434,57 @@ export function createCreature(options: CreatureOptions): Creature {
   let power = 0;
   const chargeToward = new Vector3();
   let absorb = 0;
+  let absorbTime: number = ABSORB_TIME[0];
   let impact = 0;
+  /** latest move input, so a landing knows whether to run on */
+  let isSteered = false;
+  let isSprinting = false;
   const takeOffFeet = legs.map(() => new Vector3());
-  const jumpSpeed = (share: number): number => movement.jumpSpeed * MathUtils.lerp(MIN_POWER, 1, share);
+  const jumpSpeed = (share: number): number => (isSprinting ? movement.sprintJumpSpeed : movement.jumpSpeed) * MathUtils.lerp(MIN_POWER, 1, share);
+
+  /** where each leg will stand once the body has touched down */
+  const landingFeet = legs.map(() => ({ point: new Vector3(), normal: new Vector3(), hasGround: false }));
+  const plannedFor = new Vector3();
+  let hasLandingFeet = false;
+  const landingFrame = new Quaternion();
+  const landingBody = new Vector3();
+  const landingMount = new Vector3();
+  const heading = new Vector3();
+  /** frame with `normal` as up, facing `travel` along the surface */
+  const frameOn = (normal: Vector3, travel: Vector3, out: Quaternion): Quaternion => {
+    heading.copy(travel).addScaledVector(normal, -travel.dot(normal));
+    if (heading.lengthSq() < 1e-6) heading.copy(forward).addScaledVector(normal, -forward.dot(normal));
+    if (heading.lengthSq() < 1e-6) heading.set(0, 0, 1).addScaledVector(normal, -normal.z);
+    heading.normalize();
+    return out.setFromRotationMatrix(basis.makeBasis(side.crossVectors(normal, heading), normal, heading));
+  };
+  /** looks for the footholds around a landing at `point`; returns how many legs find one */
+  const findLandingFeet = (point: Vector3, normal: Vector3, frame: Quaternion): number => {
+    landingBody.copy(point).addScaledVector(normal, definition.stanceHeight);
+    return legs.filter((leg, i) => {
+      const foot = landingFeet[i]!;
+      const behind = leg.frame === 0 ? 0 : chain.offsets[leg.frame]!;
+      landingMount.set(0, 0, -behind).applyQuaternion(frame).add(landingBody);
+      reach.copy(leg.rest).applyQuaternion(frame);
+      anchor.copy(leg.anchor).applyQuaternion(frame).add(landingMount);
+      foot.hasGround = surface.findFoothold(
+        landingMount, normal, reach, definition.stanceHeight, anchor, leg.span, foot.point, foot.normal,
+      );
+      return foot.hasGround;
+    }).length;
+  };
 
   const planJump = (point: Vector3, normal: Vector3, share: number): Flight | null => {
     if (mode !== 'attached') return null;
     const target = point.clone().addScaledVector(normal, definition.stanceHeight);
-    return planFlight(surface, position, target, jumpSpeed(share), definition.stanceHeight * CLEARANCE);
+    // the speed already made toward the target adds to the push of the legs
+    const runUp = Math.max(0, velocity.dot(heading.subVectors(target, position).normalize()));
+    const planned = planFlight(surface, position, target, jumpSpeed(share) + runUp, definition.stanceHeight * CLEARANCE);
+    if (!planned) return null;
+    const up = normal.clone().normalize();
+    hasLandingFeet = false;
+    const supported = findLandingFeet(point, up, frameOn(up, planned.velocity, landingFrame));
+    return supported >= legs.length * SUPPORT ? planned : null;
   };
 
   /** Turns the control frame so that "toward `heading`" keeps meaning the same after a change of surface. */
@@ -391,6 +508,7 @@ export function createCreature(options: CreatureOptions): Creature {
     isCharging = false;
     power = 0;
     absorb = 0;
+    hasLandingFeet = false;
     legs.forEach((leg, i) => takeOffFeet[i]!.copy(leg.state.foot));
     for (const leg of legs) {
       leg.state.isSwinging = true;
@@ -405,12 +523,8 @@ export function createCreature(options: CreatureOptions): Creature {
     takeOff.copy(orientation);
     landingUp.copy(normal).normalize();
     // face the direction of travel along the landing surface
-    landingForward.copy(planned.velocity).addScaledVector(landingUp, -planned.velocity.dot(landingUp));
-    if (landingForward.lengthSq() < 1e-6) landingForward.copy(forward).addScaledVector(landingUp, -forward.dot(landingUp));
-    if (landingForward.lengthSq() < 1e-6) landingForward.set(0, 0, 1).addScaledVector(landingUp, -landingUp.z);
-    landingForward.normalize();
-    side.crossVectors(landingUp, landingForward);
-    touchDown.setFromRotationMatrix(basis.makeBasis(side, landingUp, landingForward));
+    frameOn(landingUp, planned.velocity, touchDown);
+    landingForward.set(0, 0, 1).applyQuaternion(touchDown);
     takeToAir();
     return true;
   };
@@ -426,10 +540,10 @@ export function createCreature(options: CreatureOptions): Creature {
     cancelCharge();
     if (target && jump(target.point, target.normal, share)) return;
     // not enough power for the target, or none aimed at: leap as far as it carries, and let the fall find the ground
-    const heading = target ? target.point.clone().sub(position) : forward.clone();
-    heading.addScaledVector(up, -heading.dot(up));
-    if (heading.lengthSq() < 1e-6) heading.copy(forward);
-    velocity.copy(heading.normalize()).add(up).setLength(jumpSpeed(share) * 0.75);
+    const toward = target ? target.point.clone().sub(position) : forward.clone();
+    toward.addScaledVector(up, -toward.dot(up));
+    if (toward.lengthSq() < 1e-6) toward.copy(forward);
+    velocity.add(toward.normalize().add(up).setLength(jumpSpeed(share) * 0.75));
     flight = null;
     takeToAir();
   };
@@ -441,97 +555,200 @@ export function createCreature(options: CreatureOptions): Creature {
     takeToAir();
   };
 
-  /** puts the creature onto a surface and plants every foot */
-  const land = (normal: Vector3, speed: number): void => {
+  /** holds the surface again; feet that reached their foothold stay there, `speed` is the impact along the normal */
+  const land = (speed: number, travel: Vector3): void => {
     mode = 'attached';
-    absorb = ABSORB_TIME;
     impact = Math.min(1, speed / HARD_LANDING);
-    up.copy(normal).normalize();
-    orient();
-    velocity.set(0, 0, 0);
+    absorbTime = MathUtils.lerp(...ABSORB_TIME, impact);
+    absorb = absorbTime;
+    // the speed along the surface carries into running, as long as the creature is steered
+    velocity.copy(travel).addScaledVector(up, -travel.dot(up));
+    if (isSteered) velocity.clampLength(0, isSprinting ? movement.sprintSpeed : movement.speed);
+    else velocity.set(0, 0, 0);
+    unrest();
     chain.reset();
-    for (const leg of legs) {
-      probe(leg, 0, rest, 0);
-      leg.state.foot.copy(leg.foothold);
-      leg.plantedNormal.copy(leg.normal);
-      leg.isOnGround = leg.hasGround;
+    legs.forEach((leg, i) => {
+      const planned = landingFeet[i]!;
+      if (hasLandingFeet && planned.hasGround) {
+        leg.foothold.copy(planned.point);
+        leg.normal.copy(planned.normal);
+        leg.hasGround = true;
+        leg.state.foot.copy(planned.point);
+        leg.plantedNormal.copy(planned.normal);
+      }
+      // a leg without foothold is not on the ground: it follows the body until it steps
+      leg.isOnGround = hasLandingFeet && planned.hasGround;
       leg.state.isSwinging = false;
-    }
+    });
   };
 
   const rest = new Vector3();
   const offset = new Vector3();
 
-  const hit = new Vector3();
-  const hitNormal = new Vector3();
-  const reachTo = new Vector3();
   const down = new Vector3();
   const tucked = new Vector3();
-  const fly = (): void => {
-    airTime += TICK;
-    let progress = 0;
-    if (flight) {
-      progress = Math.min(1, airTime / flight.duration);
-      flightPoint(flight, progress * flight.duration, position);
-      orientation.slerpQuaternions(takeOff, touchDown, MathUtils.smoothstep(progress, 0, 1));
-      up.set(0, 1, 0).applyQuaternion(orientation);
-      forward.set(0, 0, 1).applyQuaternion(orientation);
-    } else {
-      velocity.y -= GRAVITY * TICK;
-      before.copy(position);
-      position.addScaledVector(velocity, TICK);
-      // whatever lies ahead within a stance height is grabbed
-      reachTo.copy(velocity).setLength(definition.stanceHeight).add(position);
-      down.copy(position).y -= definition.stanceHeight;
-      const found =
-        surface.cast(before, reachTo, hit, hitNormal) ||
-        (velocity.y < 0 && surface.cast(position, down, hit, hitNormal));
-      // not the surface just left
-      if (found && velocity.dot(hitNormal) < 0) {
-        position.copy(hit).addScaledVector(hitNormal, definition.stanceHeight);
-        surface.keepOutside(hit, position, definition.stanceHeight * CLEARANCE);
-        land(hitNormal, -velocity.dot(hitNormal));
-        carryControl(forward);
-        return;
+  const touchPoint = new Vector3();
+  const touchNormal = new Vector3();
+  const nearNormal = new Vector3();
+  const parabola = (time: number, out: Vector3): Vector3 => {
+    out.copy(position).addScaledVector(velocity, time);
+    out.y -= (GRAVITY * time * time) / 2;
+    return out;
+  };
+  /** legs stretch from the flight pose to their footholds; `left` seconds remain until touch down */
+  const poseLegs = (progress: number, left: number): void => {
+    const lifted = liftBlend(airTime);
+    const prepared = MathUtils.clamp(1 - left / PREPARE_TIME, 0, 1);
+    legs.forEach((leg, i) => {
+      const node = chain.nodes[leg.frame]!;
+      airbornePose(leg.rest, airTime, progress, tucked).applyQuaternion(node.orientation).add(node.position);
+      leg.state.foot.lerpVectors(takeOffFeet[i]!, tucked, lifted);
+      const planned = landingFeet[i]!;
+      if (hasLandingFeet && planned.hasGround) {
+        leg.state.foot.lerp(planned.point, MathUtils.smoothstep(prepared, 0, leg.isLeading ? LEADING_REACH : 1));
       }
-      surface.keepOutside(before, position, definition.stanceHeight * CLEARANCE);
+    });
+  };
+  /** footholds for the landing, searched once and again if the landing spot moves */
+  const prepare = (point: Vector3, normal: Vector3, frame: Quaternion): void => {
+    if (hasLandingFeet && plannedFor.distanceTo(point) < definition.stanceHeight / 2) return;
+    plannedFor.copy(point);
+    findLandingFeet(point, normal, frame);
+    hasLandingFeet = true;
+  };
+  const turnToward = (frame: Quaternion, share: number): void => {
+    orientation.slerp(frame, Math.min(1, share));
+    up.set(0, 1, 0).applyQuaternion(orientation);
+    forward.set(0, 0, 1).applyQuaternion(orientation);
+  };
+
+  /** follows the planned arc; false once something else is in the way */
+  const flyPlanned = (planned: Flight): boolean => {
+    const left = planned.duration - airTime;
+    const target = flightPoint(planned, planned.duration, touchPoint);
+    const ahead = senses.predictImpact((time, out) => flightPoint(planned, airTime + time, out), Math.max(0, left));
+    if (ahead && ahead.time < left - MIN_TURN_TIME && ahead.point.distanceTo(target) > definition.stanceHeight * 2) {
+      velocity.copy(planned.velocity);
+      velocity.y -= GRAVITY * airTime;
+      hasLandingFeet = false;
+      return false;
+    }
+    const progress = Math.min(1, airTime / planned.duration);
+    flightPoint(planned, progress * planned.duration, position);
+    orientation.slerpQuaternions(takeOff, touchDown, MathUtils.smoothstep(progress, 0, 1));
+    up.set(0, 1, 0).applyQuaternion(orientation);
+    forward.set(0, 0, 1).applyQuaternion(orientation);
+    chain.follow(TICK);
+    if (left <= PREPARE_TIME) prepare(target.addScaledVector(landingUp, -definition.stanceHeight), landingUp, touchDown);
+    poseLegs(progress, Math.max(0, left));
+    if (progress === 1) {
+      flight = null;
+      const arrival = planned.velocity.clone();
+      arrival.y -= GRAVITY * planned.duration;
+      forward.copy(landingForward);
+      up.copy(landingUp);
+      orient();
+      land(Math.max(0, -arrival.dot(landingUp)), arrival);
+      carryControl(planned.velocity);
+    }
+    return true;
+  };
+
+  const fall = (): void => {
+    velocity.y -= GRAVITY * TICK;
+    before.copy(position);
+    position.addScaledVector(velocity, TICK);
+    const height = definition.stanceHeight;
+    const found = senses.predictImpact(parabola, FALL_HORIZON);
+    let isNear = false;
+    if (found) {
+      touchPoint.copy(found.point);
+      touchNormal.copy(found.normal);
+      isNear = true;
+    }
+    // a side hit: the body passes close to something its own path does not run into
+    const distance = surface.awayFrom(position, nearNormal);
+    if (distance !== null && distance <= height * CLEARANCE + velocity.length() * TICK) {
+      touchNormal.copy(nearNormal);
+      touchPoint.copy(position).addScaledVector(nearNormal, -distance);
+      isNear = true;
+    }
+    let left = Infinity;
+    // not the surface just left
+    const approach = isNear ? -velocity.dot(touchNormal) : 0;
+    if (approach > 0) {
+      const above = down.subVectors(position, touchPoint).dot(touchNormal);
+      left = Math.max(0, (above - height) / approach);
+      frameOn(touchNormal, forward, landingFrame);
+      if (left <= PREPARE_TIME) prepare(touchPoint, touchNormal, landingFrame);
+    } else {
+      hasLandingFeet = false;
+    }
+    if (left <= PREPARE_TIME) {
+      turnToward(landingFrame, TICK / Math.max(left, MIN_TURN_TIME));
+    } else {
       tilt.setFromUnitVectors(up, worldUp);
       tilt.slerpQuaternions(identity, tilt.clone(), 1 - Math.exp(-RIGHTING_RATE * TICK));
       up.applyQuaternion(tilt).normalize();
       forward.applyQuaternion(tilt);
       orient();
     }
+    surface.keepOutside(before, position, height * CLEARANCE);
     chain.follow(TICK);
-
-    const lifted = liftBlend(airTime);
-    legs.forEach((leg, i) => {
-      const node = chain.nodes[leg.frame]!;
-      airbornePose(leg.rest, airTime, progress, tucked).applyQuaternion(node.orientation).add(node.position);
-      leg.state.foot.lerpVectors(takeOffFeet[i]!, tucked, lifted);
-    });
-
-    if (flight && progress === 1) {
-      const direction = flight.velocity;
-      const flightAtEnd = flight;
-      flight = null;
-      forward.copy(landingForward);
-      const arrival = flightAtEnd.velocity.clone();
-      arrival.y -= GRAVITY * flightAtEnd.duration;
-      land(landingUp, Math.max(0, -arrival.dot(landingUp)));
-      carryControl(direction);
+    poseLegs(0, left);
+    if (left <= TICK) {
+      // the body keeps its pose and the planted feet turn it the rest of the way
+      land(approach, velocity.clone());
+      carryControl(forward);
     }
   };
+
+  const fly = (): void => {
+    airTime += TICK;
+    if (flight && flyPlanned(flight)) return;
+    flight = null;
+    fall();
+  };
+
+  /** where the current flight or fall ends */
+  const foresee = (): void => {
+    for (const foot of perception.feet) foot.isTouching = false;
+    perception.ahead = null;
+    perception.body.distance = surface.distanceTo(position);
+    const planned = flight;
+    perception.impact = planned
+      ? senses.predictImpact(
+          (time, out) => flightPoint(planned, airTime + time, out),
+          planned.duration - airTime,
+          flightPoint(planned, planned.duration, new Vector3()).addScaledVector(landingUp, -definition.stanceHeight * 1.5),
+        )
+      : senses.predictImpact(parabola, FALL_HORIZON);
+  };
+
+  /** asked again after a flight step, which may have landed */
+  const isAirborne = (): boolean => mode === 'airborne';
+
+  const held = new Vector3();
+  const heldNormal = new Vector3();
   const step = (): void => {
     const footSpeed = velocity.length() + Math.abs(turnSpeed) * footRadius;
+    const isMoving = footSpeed > 1e-3;
+    if (isMoving) unrest();
     // new swings only while moving or while a planted foot is out of place; running swings always finish
     const isStepping =
-      footSpeed > 1e-3 ||
+      isMoving ||
       legs.some((leg) => {
-        if (leg.state.isSwinging) return false;
+        if (leg.state.isSwinging || leg.settleSteps === 0) return false;
         probe(leg, 0, rest, 0);
         return leg.foothold.distanceTo(leg.state.foot) > SETTLE_DISTANCE;
       });
-    const cadence = cadenceFor(gait, footSpeed);
+    // stride and step height grow with the speed above walking pace, not with the key, so they never jump
+    const sprinting = MathUtils.clamp(
+      (velocity.length() - movement.speed) / Math.max(1e-6, movement.sprintSpeed - movement.speed), 0, 1,
+    );
+    const maxStride = MathUtils.lerp(gait.maxStride, gait.sprintStride, sprinting);
+    const stepHeight = MathUtils.lerp(gait.stepHeight, gait.sprintStepHeight, sprinting);
+    const cadence = cadenceFor({ ...gait, maxStride }, footSpeed);
     if (isStepping || legs.some(({ state }) => state.isSwinging)) cycle += cadence * TICK;
 
     for (const leg of legs) {
@@ -539,9 +756,11 @@ export function createCreature(options: CreatureOptions): Creature {
       const node = chain.nodes[leg.frame]!;
       const progress = swingProgress(gait, cycle, leg.phase);
       // a swing only starts at its beginning, so no foot jumps into the middle of an arc
-      const starts = !state.isSwinging && isStepping && progress !== null && progress <= (cadence * TICK) / gait.swingFraction;
+      const starts =
+        !state.isSwinging && isStepping && (isMoving || leg.settleSteps > 0) && progress !== null && progress <= (cadence * TICK) / gait.swingFraction;
       if (starts) {
         state.isSwinging = true;
+        if (!isMoving) leg.settleSteps--;
         rest.copy(leg.rest).applyQuaternion(node.orientation).add(node.position);
         leg.liftoff.subVectors(state.foot, rest).applyQuaternion(turned.copy(node.orientation).invert());
       }
@@ -559,7 +778,22 @@ export function createCreature(options: CreatureOptions): Creature {
       const remaining = ((1 - t) * gait.swingFraction) / cadence;
       const stance = (1 - gait.swingFraction) / cadence;
       // land ahead of the rest point by half of what the body will travel during the stance
+      held.copy(leg.foothold);
+      heldNormal.copy(leg.normal);
+      const hadGround = leg.hasGround;
       probe(leg, remaining, rest, stance / 2);
+      // late in a swing the foot stays with its surface: a foothold that switches to another one is ignored
+      if (
+        t > COMMITTED &&
+        hadGround &&
+        (Math.abs(held.dot(node.up) - leg.foothold.dot(node.up)) > definition.stanceHeight / 2 ||
+          heldNormal.dot(leg.normal) < OTHER_SURFACE) &&
+        anchor.distanceTo(held) <= leg.span
+      ) {
+        leg.foothold.copy(held);
+        leg.normal.copy(heldNormal);
+        leg.hasGround = true;
+      }
       // the arc is blended relative to the body, so a swinging foot never trails behind a fast creature
       const blend = MathUtils.smoothstep(t, 0, 1);
       offset
@@ -568,7 +802,7 @@ export function createCreature(options: CreatureOptions): Creature {
         .lerp(leg.liftoff, 1 - blend)
         .applyQuaternion(node.orientation);
       state.foot.copy(leg.rest).applyQuaternion(node.orientation).add(node.position).add(offset);
-      state.foot.addScaledVector(node.up, Math.sin(Math.PI * t) * gait.stepHeight);
+      state.foot.addScaledVector(node.up, Math.sin(Math.PI * t) * stepHeight);
       if (progress === null) {
         state.foot.copy(leg.foothold);
         leg.plantedNormal.copy(leg.normal);
@@ -585,7 +819,7 @@ export function createCreature(options: CreatureOptions): Creature {
   const solve = (): void => {
     // ease in, so the body sinks quickly and then tenses the last bit
     const crouch = isCharging ? 1 - (1 - power) ** 2 : 0;
-    const landing = absorb > 0 ? Math.sin(Math.PI * (1 - absorb / ABSORB_TIME)) * impact : 0;
+    const landing = absorb > 0 ? Math.sin(Math.PI * (1 - absorb / absorbTime)) * impact : 0;
     const dip = definition.stanceHeight * CROUCH_DEPTH * Math.max(crouch, landing);
     lean.setFromAxisAngle(leftAxis, -CROUCH_LEAN * crouch);
     current.orientation.copy(orientation).multiply(lean);
@@ -625,22 +859,35 @@ export function createCreature(options: CreatureOptions): Creature {
 
   const update = (dt: number, input: MoveInput = { x: 0, z: 0 }): void => {
     pending += Math.min(dt, MAX_FRAME);
+    isSteered = Math.hypot(input.x, input.z) > 0;
+    isSprinting = input.isSprinting ?? false;
     while (pending >= TICK) {
       copyPose(previous, current);
+      perception.rays.length = 0;
+      surface.record(isDebug ? perception.rays : null);
       absorb = Math.max(0, absorb - TICK);
       if (mode === 'airborne') {
         fly();
+        perception.impact = null;
+        if (isAirborne()) foresee();
       } else {
+        perception.impact = null;
         if (isCharging) power = Math.min(1, power + TICK / movement.chargeTime);
-        drive(isCharging ? aimInput() : input);
+        drive(isCharging && !isSteered ? aimInput() : input);
         chain.follow(TICK);
+        feel();
         step();
-        align();
-        if (surface.distanceTo(position) > definition.stanceHeight * DETACH) {
+        // a resting body keeps its pose, so it cannot tip back and forth on its own
+        stillTime = legs.some(({ state }) => state.isSwinging) ? 0 : stillTime + TICK;
+        if (stillTime < REST_AFTER) align();
+        watch();
+        perception.body.distance = surface.distanceTo(position);
+        if (perception.body.distance > definition.stanceHeight * DETACH) {
           flight = null;
           takeToAir();
         }
       }
+      surface.record(null);
       solve();
       pending -= TICK;
     }
@@ -654,8 +901,11 @@ export function createCreature(options: CreatureOptions): Creature {
       ...p.legs.flatMap((leg) => [leg.foot, ...leg.points]),
     ]);
     // `current.legs` shares its vectors with the leg states, so each vector is moved once
-    const points = new Set([position, ...posed, ...legs.map((leg) => leg.foothold), ...takeOffFeet]);
+    const points = new Set([position, ...posed, ...legs.map((leg) => leg.foothold), ...takeOffFeet, plannedFor, ...landingFeet.map((foot) => foot.point)]);
     if (flight) points.add(flight.from);
+    if (perception.ahead) points.add(perception.ahead.point);
+    if (perception.impact) points.add(perception.impact.point);
+    for (const ray of perception.rays) points.add(ray.from).add(ray.to);
     if (chargeToward.lengthSq() > 0) points.add(chargeToward);
     for (const point of points) point.add(move);
     chain.shift(x, z);
@@ -664,6 +914,11 @@ export function createCreature(options: CreatureOptions): Creature {
   return {
     definition,
     pose,
+    perception,
+    setDebug: (isOn) => {
+      isDebug = isOn;
+      if (!isOn) perception.rays.length = 0;
+    },
     update,
     shift,
     get mode() {

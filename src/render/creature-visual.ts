@@ -21,6 +21,7 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
   const add = (geometry: SphereGeometry | CylinderGeometry, material: MeshStandardMaterial): Mesh => {
     const mesh = new Mesh(geometry, material);
     mesh.castShadow = true;
+    mesh.receiveShadow = true;
     root.add(mesh);
     return mesh;
   };

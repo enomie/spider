@@ -60,8 +60,8 @@ export const HOUSE_CENTIPEDE = centipede({
   thickness: 0.022,
   stanceHeight: 0.22,
   wave: 0.13,
-  gait: { swingFraction: 0.4, maxStride: 0.36, stepHeight: 0.12, minCadence: 3 },
-  movement: { speed: 9, acceleration: 60, turnRate: 420, jumpSpeed: 6, chargeTime: 0.8 },
+  gait: { swingFraction: 0.4, maxStride: 0.36, stepHeight: 0.12, sprintStride: 0.5, sprintStepHeight: 0.16, minCadence: 3 },
+  movement: { speed: 6, sprintSpeed: 12, acceleration: 60, turnRate: 420, jumpSpeed: 6, sprintJumpSpeed: 8, chargeTime: 0.8 },
 });
 
 /** Scolopendra cingulata: long flexible body, short strong legs. */
@@ -76,6 +76,6 @@ export const BANDED_CENTIPEDE = centipede({
   thickness: 0.032,
   stanceHeight: 0.18,
   wave: 0.12,
-  gait: { swingFraction: 0.4, maxStride: 0.2, stepHeight: 0.08, minCadence: 3 },
-  movement: { speed: 6, acceleration: 45, turnRate: 360, jumpSpeed: 5, chargeTime: 0.8 },
+  gait: { swingFraction: 0.4, maxStride: 0.2, stepHeight: 0.08, sprintStride: 0.28, sprintStepHeight: 0.11, minCadence: 3 },
+  movement: { speed: 4, sprintSpeed: 8, acceleration: 45, turnRate: 360, jumpSpeed: 5, sprintJumpSpeed: 7, chargeTime: 0.8 },
 });

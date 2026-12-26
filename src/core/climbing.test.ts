@@ -17,7 +17,7 @@ describe('climbing creature', () => {
   });
 
   /** holds "forward" at a share of top speed and records where the body went */
-  const run = (lane: number, seconds: number, strength = 0.5) => {
+  const run = (lane: number, seconds: number, strength = 0.8) => {
     const creature = createCreature({ rapier: RAPIER, world, definition: WOLF_SPIDER, position: new Vector3(lane, 0, 0) });
     const trail: { position: Vector3; up: Vector3 }[] = [];
     let clearance = Infinity;

@@ -1,7 +1,7 @@
 {
   "app.title": "Spider",
   "creature.label": "Creature",
-  "controls.hint": "WASD / arrows: run · drag: orbit · hold Space: charge, release: jump to pointer · X: let go",
+  "controls.hint": "WASD / arrows: run · Shift: sprint · drag: orbit · hold Space: charge, release: jump to pointer · X: let go · V: debug view",
   "preset.wolfSpider": "Wolf spider",
   "preset.zebraSpider": "Zebra jumping spider",
   "preset.houseCentipede": "House centipede",
@@ -31,13 +31,17 @@
   "panel.gait": "Gait",
   "panel.swingFraction": "Swing fraction",
   "panel.maxStride": "Stride",
+  "panel.sprintStride": "Sprint stride",
   "panel.stepHeight": "Step height",
+  "panel.sprintStepHeight": "Sprint step height",
   "panel.minCadence": "Slowest cadence",
   "panel.movement": "Movement",
   "panel.speed": "Speed",
+  "panel.sprintSpeed": "Sprint speed",
   "panel.acceleration": "Acceleration",
   "panel.turnRate": "Turn rate (°/s)",
   "panel.jumpSpeed": "Jump strength",
+  "panel.sprintJumpSpeed": "Sprint jump strength",
   "panel.chargeTime": "Charge time (s)",
   "panel.reset": "Reset to preset"
 }

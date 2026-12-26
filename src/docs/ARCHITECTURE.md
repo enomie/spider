@@ -12,6 +12,8 @@ Rapier provides the world (colliders), ray casts for footholds and ray casts and
 projection to keep the body out of geometry.
 
 ## The five steps per tick
+While attached; before them the standing feet are checked for contact.
+
 1. **Path:** input gives a wanted velocity along the current surface. The lead body node moves, checked against the world.
    The following body nodes trail it at their spacing, within their bend limits.
 2. **Footholds:** each leg has a rest point. Predicted ahead by the velocity, it is cast onto the surface.
@@ -22,8 +24,15 @@ projection to keep the body out of geometry.
    This is what makes walls and ceilings work: "up" is the surface normal, not the world axis.
 5. **Legs:** each leg chain is solved from hip to foot inside its joint ranges.
 
+A standing creature settles with a few steps and then rests: no more steps and no change of pose until it moves or a foot
+loses its ground. Late in a swing a foot keeps the surface it is heading for.
+
 On walls and ceilings the move input is carried along by a control frame that turns with the surface, so a held key
 keeps going the same way. Surface queries are in `core/surface.ts`.
+
+`core/perception.ts` answers what a creature senses each tick: contact of every foot, distance to the closest surface,
+the first obstruction ahead and, in the air, the impact to come. A standing foot that loses contact lets go. The
+obstruction ahead is reported only; the movement does not use it yet. The demo draws all of it in a debug view.
 
 Body nodes are rigid, or bending: a bending node follows the trail of the lead node within its bend limit
 (`core/body-chain.ts`). The first leg pairs steer orientation and height.
@@ -32,25 +41,33 @@ Body nodes are rigid, or bending: a bending node follows the trail of the lead n
 | Mode | Meaning | Leaves when |
 |---|---|---|
 | `attached` | holds the surface, gravity does not apply | jump, let go, or no surface near the body |
-| `airborne` | ballistic flight, legs posed, body turns toward the landing surface | a foothold is reached |
+| `airborne` | ballistic flight, legs posed, then reaching for the ground | the body is a stance height from the surface ahead |
 
-Holding the jump key charges power: the body crouches while the feet stay planted, and release takes off. Legs in the
-air follow the keyframes in `core/jump-pose.ts`; a landing is absorbed by a short dip.
+While sprinting, stride and step height grow with the speed, and take-off is stronger.
 
-A jump solves the ballistic arc to the aimed point before take-off and checks it against the world (`core/jump.ts`).
-A fall without a jump keeps the velocity, turns the feet down and grabs the first surface it meets.
+Holding the jump key charges power and crouches the body. A standing creature keeps its feet planted and turns toward
+the aim; a walking one walks on, faces where it walks and turns during the flight. Release takes off, and the run-up adds
+to the jump. Legs in the air follow the keyframes in `core/jump-pose.ts`.
+
+A jump solves the ballistic arc to the aimed point before take-off and checks it against the world (`core/jump.ts`); a
+target where too few legs would find a foothold is refused. A fall keeps the velocity and turns the feet down.
+
+Landing is the same for both. Shortly before touch down every leg picks its own foothold around the spot to come and
+reaches for it, the leading legs first, while the body turns to the surface. After touch down the body dips according
+to the impact, and the speed along the surface carries on while the move input is held. Geometry that appears in the
+path of a jump turns it into a fall.
 
 ## Folders
 | Folder | May import | Contents |
 |---|---|---|
 | `src/shared/` | only `shared/` | creature data types, presets, constants |
-| `src/core/` | `shared/`, three.js math, Rapier | skeleton, gait, footholds, leg solver, jump |
-| `src/render/` | `shared/`, three.js | meshes from creature data, aim marker, camera and light |
+| `src/core/` | `shared/`, three.js math, Rapier | skeleton, gait, footholds, perception, leg solver, jump |
+| `src/render/` | `shared/`, three.js | meshes from creature data, aim marker, debug view, camera, sun and shadows |
 | `src/app/` | everything | input, panels, i18n |
 | `src/world/` | `shared/`, three.js, Rapier | adopted terrain (`suspension/`), its wiring, obstacle course, test floor |
 
 `src/core/` is the part another game copies. Its single entry point offers: create a creature from data,
-update it with input and time step, jump, read node poses, and shift it when the world moves its origin. It owns no
+update it with input and time step, jump, read node poses and perception, and shift it when the world moves its origin. It owns no
 resources to dispose.
 
 ## Time and threads
@@ -66,5 +83,6 @@ workers; the unit tests that need only level ground use `src/world/test-floor.ts
 
 ## Testing
 Headless, with a real Rapier world: leg solver keeps limits and reaches targets, planted feet do not move, gait never
-lifts too many feet, no tunneling at top speed, each obstacle of the course is crossed, jumps land on target, editing always yields a
+lifts too many feet, no tunneling at top speed, each obstacle of the course is crossed, jumps land on target without snapping, standing creatures come to rest,
+sprinting is faster and stays outside geometry, editing always yields a
 buildable definition, creatures run over the terrain.

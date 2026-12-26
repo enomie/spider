@@ -74,7 +74,7 @@ describe.each([HOUSE_CENTIPEDE, BANDED_CENTIPEDE])('centipede $id', (definition:
     let highest = 0;
     let tail = 0;
     for (let time = 0; time < 4; time += TICK) {
-      creature.update(TICK, { x: 0, z: 0.5 });
+      creature.update(TICK, { x: 0, z: 0.75 });
       highest = Math.max(highest, creature.pose.bodyNodes[0]!.y);
       tail = Math.max(tail, creature.pose.bodyNodes.at(-1)!.y);
     }

@@ -6,12 +6,24 @@ const PROBE_UP = 0.35;
 /** how far below the floor level of the body a probe reaches */
 const PROBE_DEPTH = 0.45;
 
+export interface Ray {
+  from: Vector3;
+  to: Vector3;
+  isHit: boolean;
+}
+
 /** Questions about the surfaces of a Rapier world: any collider counts. */
 export type Surface = ReturnType<typeof createSurface>;
 
 export function createSurface(rapier: typeof RAPIER, world: RAPIER.World) {
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
   const direction = new Vector3();
+
+  /** collects every ray while set, for the debug view */
+  let log: Ray[] | null = null;
+  const record = (rays: Ray[] | null): void => {
+    log = rays;
+  };
 
   /** first surface on the straight line between two points */
   const cast = (from: Vector3, to: Vector3, point: Vector3, normal?: Vector3): boolean => {
@@ -23,7 +35,9 @@ export function createSurface(rapier: typeof RAPIER, world: RAPIER.World) {
     Object.assign(ray.dir, { x: direction.x, y: direction.y, z: direction.z });
     const hit = world.castRayAndGetNormal(ray, length, true);
     // a ray starting inside a collider reports distance 0 and no usable surface
-    if (!hit || hit.timeOfImpact <= 0) return false;
+    const isHit = !!hit && hit.timeOfImpact > 0;
+    log?.push({ from: from.clone(), to: to.clone(), isHit });
+    if (!hit || !isHit) return false;
     point.copy(direction).multiplyScalar(hit.timeOfImpact).add(from);
     normal?.set(hit.normal.x, hit.normal.y, hit.normal.z).normalize();
     return true;
@@ -95,5 +109,16 @@ export function createSurface(rapier: typeof RAPIER, world: RAPIER.World) {
     return surfacePoint.set(nearest.point.x, nearest.point.y, nearest.point.z).distanceTo(point);
   };
 
-  return { cast, findFoothold, keepOutside, groundBelow, distanceTo };
+  /** direction from the closest surface to `point` into `out`; the distance, or null inside a collider or without any */
+  const awayFrom = (point: Vector3, out: Vector3): number | null => {
+    const nearest = world.projectPoint(point, true);
+    if (!nearest || nearest.isInside) return null;
+    out.set(point.x - nearest.point.x, point.y - nearest.point.y, point.z - nearest.point.z);
+    const distance = out.length();
+    if (distance === 0) return null;
+    out.divideScalar(distance);
+    return distance;
+  };
+
+  return { cast, awayFrom, findFoothold, keepOutside, groundBelow, distanceTo, record };
 }

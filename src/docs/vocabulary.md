@@ -41,10 +41,22 @@ One name per concept. Add a term here before using it in code.
 | tick | one fixed simulation step | Takt | frame |
 | up | direction away from the surface the creature holds | Oben | normal as a creature property |
 | probe | ray casts that look for a foothold | Abtastung | scan, sensor |
+| perception | everything a creature senses about the surfaces around it | Wahrnehmung | sensing, awareness |
+| contact | whether a foot touches a surface | Bodenkontakt | collision |
+| look ahead | checking the ground along the movement before reaching it | Vorausschau | prediction |
+| obstruction | what the look ahead finds: step, wall, drop or gap | Hindernis | hazard |
+| impact | where and when a creature in the air will hit a surface | Aufprall | collision, crash |
+| sprint | faster running and stronger jumps while held | Sprint | boost, turbo |
+| run-up | speed a creature already has that adds to its jump | Anlauf | momentum |
+| push off | the legs stretching at take-off | Absprung | launch |
+| prepare | the last part of a flight: the legs reach for their footholds | Vorbereiten | brace |
+| touch down | the moment the creature holds the surface again | Aufsetzen | impact as an event |
+| absorb | the body dipping after touch down | Abfedern | cushion |
+| debug view | drawing of rays, hits and footholds | Debug-Ansicht | overlay, gizmos |
 | clearance | closest the body node may get to a surface | Abstand | margin, radius |
 | aim | the surface point the pointer is on | Ziel | crosshair, destination |
 | flight | the planned path of a jump | Sprungbahn | trajectory, arc |
-| charge | holding the jump key to build power, shown as a crouch | Aufladen | wind-up, tension |
+| charge | holding the jump key to build power, shown as a crouch; possible while walking | Aufladen | wind-up, tension |
 | power | share 0..1 of the full jump strength | Kraft | force, strength |
 | bend | largest angle between a body node and the one before it; none means rigid | Biegung | flex, twist |
 | trail | path the lead body node has taken, followed by bending nodes | Spur | history, path |

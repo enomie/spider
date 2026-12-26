@@ -1,7 +1,7 @@
 {
   "app.title": "Spinne",
   "creature.label": "Tier",
-  "controls.hint": "WASD / Pfeile: laufen · ziehen: drehen · Leertaste halten: aufladen, loslassen: zum Zeiger springen · X: loslassen",
+  "controls.hint": "WASD / Pfeile: laufen · Shift: sprinten · ziehen: drehen · Leertaste halten: aufladen, loslassen: zum Zeiger springen · X: loslassen · V: Debug-Ansicht",
   "preset.wolfSpider": "Wolfsspinne",
   "preset.zebraSpider": "Mauer-Zebraspringspinne",
   "preset.houseCentipede": "Spinnenläufer",
@@ -31,13 +31,17 @@
   "panel.gait": "Gangart",
   "panel.swingFraction": "Schwunganteil",
   "panel.maxStride": "Schrittweite",
+  "panel.sprintStride": "Sprint-Schrittweite",
   "panel.stepHeight": "Schritthöhe",
+  "panel.sprintStepHeight": "Sprint-Schritthöhe",
   "panel.minCadence": "Kleinste Schrittfrequenz",
   "panel.movement": "Bewegung",
   "panel.speed": "Tempo",
+  "panel.sprintSpeed": "Sprinttempo",
   "panel.acceleration": "Beschleunigung",
   "panel.turnRate": "Drehrate (°/s)",
   "panel.jumpSpeed": "Sprungkraft",
+  "panel.sprintJumpSpeed": "Sprint-Sprungkraft",
   "panel.chargeTime": "Ladezeit (s)",
   "panel.reset": "Auf Vorlage zurücksetzen"
 }

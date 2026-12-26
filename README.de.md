@@ -4,8 +4,8 @@ Node-basiertes Animationssystem für Spinnen und Tausendfüßer mit three.js und
 über Terrain und Hindernisse krabbeln, an Wänden und Decken gehen. Gemacht, um in andere Spiele kopiert zu werden,
 so wie `suspension`.
 
-**Stand:** Meilenstein 7 (alle geplanten): aus Daten gebaute, live editierbare Spinnen und Tausendfüßer laufen über Gelände,
-Hindernisse, Wände und Decken, springen und fallen.
+**Stand:** alle geplanten Meilensteine: aus Daten gebaute, live editierbare Spinnen und Tausendfüßer laufen und sprinten
+über Gelände, Hindernisse, Wände und Decken, springen aus dem Stand oder mit Anlauf, landen und fallen.
 
 ## Starten
 ```bash
@@ -14,7 +14,7 @@ npm install
 ```bash
 npm run dev
 ```
-Port: siehe `vite.config.ts`.
+Port: siehe `vite.config.ts`. Die Steuerung steht in der Demo, auch die Debug-Ansicht der Wahrnehmung.
 
 ## Idee
 Ein Tier ist reine Datenbeschreibung: eine Kette von Rumpf-Nodes, daran die Beine, jedes Bein eine Kette von

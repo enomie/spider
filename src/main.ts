@@ -10,6 +10,7 @@ import { createCreature, PRESETS, type Creature, type CreatureDefinition } from 
 import { createAimMarker } from './render/aim-marker';
 import { createCreatureVisual, type CreatureVisual } from './render/creature-visual';
 import { GRAVITY } from './shared/constants';
+import { createPerceptionView } from './render/perception-view';
 import { createStage } from './render/stage';
 import { createObstacleCourse } from './world/obstacle-course';
 import { createTerrain, useTerrain } from './world/terrain';
@@ -30,6 +31,7 @@ async function boot(): Promise<void> {
 
   let creature: Creature;
   let visual: CreatureVisual | null = null;
+  let isDebug = false;
   /** replaces the creature; with `keepPlace` the new one appears where the old one is */
   const show = (definition: CreatureDefinition, keepPlace = false): void => {
     let place: { position: Vector3; heading?: number } = { position: new Vector3(0, groundAt(0, 0), 0) };
@@ -43,6 +45,7 @@ async function boot(): Promise<void> {
     visual?.dispose();
     creature = createCreature({ rapier: RAPIER, world, definition, ...place });
     visual = createCreatureVisual(creature);
+    creature.setDebug(isDebug);
     stage.scene.add(visual.root);
   };
   const hud = document.querySelector<HTMLElement>('#hud')!;
@@ -64,6 +67,8 @@ async function boot(): Promise<void> {
   const marker = createAimMarker();
   stage.scene.add(marker.mesh);
   let isSpaceHeld = false;
+  const senses = createPerceptionView();
+  stage.scene.add(senses.root);
   terrain.onShift((dx, dz) => {
     creature.shift(dx, dz);
     stage.move(dx, dz);
@@ -74,6 +79,11 @@ async function boot(): Promise<void> {
   const keyboard = createKeyboard(
     {
       Space: () => (isSpaceHeld = true),
+      KeyV: () => {
+        isDebug = !isDebug;
+        senses.root.visible = isDebug;
+        creature.setDebug(isDebug);
+      },
       KeyX: () => {
         isSpaceHeld = false;
         creature.cancelCharge();
@@ -100,6 +110,7 @@ async function boot(): Promise<void> {
     creature.update(Math.max(0, now - last) / 1000, keyboard.read(stage.camera));
     last = now;
     visual!.update();
+    if (isDebug) senses.update(creature.perception);
     const target = creature.mode === 'attached' ? aim.read(stage.camera) : null;
     marker.update(target, target !== null && creature.canJump(target.point, target.normal));
     stage.follow(creature.pose.bodyNodes[0]!);

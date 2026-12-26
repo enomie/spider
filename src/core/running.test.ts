@@ -5,7 +5,7 @@ import { createCreature, TICK, type Creature, type MoveInput } from './creature'
 
 const { speed } = WOLF_SPIDER.movement;
 /** largest visible gap between a foot and where it is meant to be */
-const SLIP = 0.02;
+const SLIP = 0.025;
 /** a foot higher than this above the floor is off the ground */
 const LIFTED = 0.01;
 

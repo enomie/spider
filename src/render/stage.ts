@@ -1,7 +1,7 @@
-import { AmbientLight, Color, Fog, PerspectiveCamera, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
+import { Color, Fog, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { SunRig } from '../world/suspension/render/SunRig';
 import { VIEW_DISTANCE } from '../world/suspension/shared/config';
+import { createSun } from './sun';
 
 const MAX_PIXEL_RATIO = 2;
 const SKY = 0x9cc4ea;
@@ -25,13 +25,15 @@ export async function createStage(host: HTMLElement) {
   controls.target.set(0, 0.32, 0);
   controls.update();
 
-  const sun = new SunRig();
-  scene.add(new AmbientLight(0xb0c8e8, 1), sun.light, sun.light.target);
+  const sun = createSun(camera);
+  // sky light from above, ground bounce from below: weak enough to leave the shadows readable
+  scene.add(new HemisphereLight(0xc4dcf5, 0x5a5040, 1.1), sun.light, sun.light.target);
 
   const resize = (): void => {
     renderer.setSize(host.clientWidth, host.clientHeight);
     camera.aspect = host.clientWidth / host.clientHeight;
     camera.updateProjectionMatrix();
+    sun.resize();
   };
   addEventListener('resize', resize);
   resize();

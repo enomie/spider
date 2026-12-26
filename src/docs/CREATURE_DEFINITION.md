@@ -16,8 +16,8 @@ creature
 │   └─ segments from hip to foot
 │       ├─ length, thickness
 │       └─ joint: axis, angle range, rest angle
-├─ gait: swing fraction, stride, step height, slowest cadence
-└─ movement: speed, acceleration, turn rate, jump strength, charge time
+├─ gait: swing fraction, stride and step height (walking, sprinting), slowest cadence
+└─ movement: speed and jump strength (walking, sprinting), acceleration, turn rate, charge time
 ```
 
 - One body node with several leg pairs gives a spider; many nodes with one pair each give a centipede.

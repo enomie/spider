@@ -17,6 +17,11 @@ Creatures that are genuinely fast and agile, unlike typical walking robots. Refe
 | M7 | Jumping | Jumps to an aimed target, including onto walls and ceilings, and lands on its feet; power builds while charging, with a full animation |
 | M8 | Falling | Loses grip when there is nothing to hold, falls, recovers on landing |
 | M9 | No tunneling | Never passes through geometry, at any speed |
+| M10 | Sprint | A held key raises speed, step length and jump strength |
+| M11 | Jumping on the move | Charges and jumps while walking; the run-up adds to the jump |
+| M12 | Landing | Feet reach for the ground before touch down, the body absorbs the impact, no snapping |
+| M13 | Perception | Knows each tick what its feet touch, what lies ahead and where it will hit |
+| M14 | Resting | A standing creature comes to rest, also on obstacles |
 
 ## Creatures
 | ID | Requirement | Done when |
@@ -44,7 +49,8 @@ Creatures that are genuinely fast and agile, unlike typical walking robots. Refe
 | I4 | Latest three.js (WebGPU) and latest Rapier (SIMD build) |
 
 ## Controls (demo)
-Keyboard moves relative to the camera, holding a key charges a jump and releasing it jumps to the aimed point, another lets go of the surface, mouse orbits and zooms, dropdown selects the
+Keyboard moves relative to the camera, holding a key charges a jump and releasing it jumps to the aimed point, further keys sprint, let go of the surface and show
+the debug view, mouse orbits and zooms, dropdown selects the
 creature. Bindings: see the keyboard module.
 
 ## Non-goals (first version)

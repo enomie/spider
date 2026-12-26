@@ -20,20 +20,28 @@ src/
 │   ├── jump-pose.ts
 │   ├── jump.ts
 │   ├── jumping.test.ts
+│   ├── landing.test.ts
 │   ├── leg-solver.test.ts
 │   ├── leg-solver.ts
+│   ├── perception.test.ts
+│   ├── perception.ts
+│   ├── resting.test.ts
 │   ├── running.test.ts
+│   ├── sprint.test.ts
 │   └── surface.ts
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── CREATURE_DEFINITION.md
+│   ├── IMPROVEMENTS.md
 │   ├── PLAN.md
 │   ├── REQUIREMENTS.md
 │   └── vocabulary.md
 ├── render/
 │   ├── aim-marker.ts
 │   ├── creature-visual.ts
-│   └── stage.ts
+│   ├── perception-view.ts
+│   ├── stage.ts
+│   └── sun.ts
 ├── shared/
 │   ├── centipedes.ts
 │   ├── constants.ts

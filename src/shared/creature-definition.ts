@@ -44,6 +44,9 @@ export interface GaitDefinition {
   /** longest distance the body may travel over a planted foot; faster movement raises the cadence */
   maxStride: number;
   stepHeight: number;
+  /** both at sprint speed: longer, higher steps, so swings stay visible */
+  sprintStride: number;
+  sprintStepHeight: number;
   /** cycles per second at slow speed */
   minCadence: number;
 }
@@ -51,12 +54,14 @@ export interface GaitDefinition {
 export interface MovementDefinition {
   /** meters per second */
   speed: number;
+  sprintSpeed: number;
   /** meters per second squared */
   acceleration: number;
   /** degrees per second */
   turnRate: number;
   /** fastest take-off of a jump, meters per second */
   jumpSpeed: number;
+  sprintJumpSpeed: number;
   /** seconds of charging until a jump has full power */
   chargeTime: number;
 }

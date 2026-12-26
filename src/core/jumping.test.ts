@@ -154,4 +154,36 @@ describe('jumping and falling', () => {
     expect(fly(creature)).toBeGreaterThan(0.1);
     expect(body(creature).y).toBeCloseTo(stanceHeight, 1);
   });
+
+  const ahead = { x: 0, z: 1 };
+  /** runs forward while charging for `seconds` */
+  const runCharged = (creature: Creature, seconds: number, toward?: Vector3) => {
+    for (let time = 0; time < seconds; time += TICK) {
+      creature.charge(toward);
+      creature.update(TICK, ahead);
+    }
+  };
+
+  it('keeps walking while charging, crouched and facing where it walks', () => {
+    const creature = create(30, -40);
+    runCharged(creature, 1, v(60, 0, -40));
+    expect(body(creature).z).toBeGreaterThan(-40 + 0.8 * WOLF_SPIDER.movement.speed);
+    expect(creature.power).toBe(1);
+    expect(body(creature).y).toBeLessThan(stanceHeight * 0.8);
+    expect(v(0, 0, 1).applyQuaternion(creature.pose.orientation).z).toBeGreaterThan(0.9);
+    expect(creature.pose.legs.some((leg) => leg.isSwinging)).toBe(true);
+  });
+
+  it('leaps farther with a run-up', () => {
+    const leap = (isRunning: boolean) => {
+      const creature = create(30, -40);
+      if (isRunning) runCharged(creature, 1);
+      else charge(creature, 1);
+      const from = body(creature).z;
+      creature.release();
+      fly(creature);
+      return body(creature).z - from;
+    };
+    expect(leap(true)).toBeGreaterThan(leap(false) + 2);
+  });
 });

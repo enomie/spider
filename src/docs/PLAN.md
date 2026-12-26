@@ -31,9 +31,12 @@ Milestone 3 carries the most risk (edge transitions); it comes before anything t
 - The body node is kept out of geometry; legs and the rest of the body can clip corners.
 - A leg that finds no surface follows the body. The creature falls only when the body is far from every surface or
   lets go.
-- A jump cannot be steered once started, and a flight ignores geometry that appears after take-off.
+- A jump cannot be steered once started.
 - Centipedes orient by their first leg pairs only; rear legs and body nodes can clip corners.
-- The zebra jumping spider has no stripes or eyes and does not turn to aim before a jump.
+- The zebra jumping spider has no stripes or eyes.
+- The look ahead is sensed but does not steer the movement; it checks one line, not the width of the body.
+- A foot feels touch only, no load.
+- Bending bodies set their rear nodes down at once when landing.
 - Edits in the panel are not saved; a reload or another preset drops them.
 
 ## Open questions
