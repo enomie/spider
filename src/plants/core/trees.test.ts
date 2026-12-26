@@ -77,3 +77,21 @@ describe('trees', () => {
     for (const leaf of count(5)) expect(leaf.position.length()).toBeGreaterThan(trunk);
   });
 });
+
+describe('conifers', () => {
+  it.each(['spruce', 'pine'] as const)('%s does not set its limbs in an even cross', (name) => {
+    const nodes = growPlant(PLANT_PRESETS[name], 1);
+    const turns = nodes
+      .filter((node) => node.order === 1 && nodes[node.parent]!.order === 0)
+      .map((node) => {
+        const way = node.position.clone().sub(nodes[node.parent]!.position);
+        return Math.atan2(way.z, way.x);
+      });
+    // one if all limbs stand a quarter turn apart, near zero if they point anywhere
+    const evenness = Math.hypot(
+      turns.reduce((sum, turn) => sum + Math.cos(4 * turn), 0),
+      turns.reduce((sum, turn) => sum + Math.sin(4 * turn), 0),
+    ) / turns.length;
+    expect(evenness).toBeLessThan(0.6);
+  });
+});

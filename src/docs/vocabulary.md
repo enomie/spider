@@ -155,6 +155,7 @@ One name per concept. Add a term here before using it in code.
 | bark | rough brown surface of a woody part, drawn by a shader | Rinde | |
 | crown start | share of the stem without branches | Kronenansatz | |
 | crown shape | how long the limbs are by height: free, cone, round, umbrella | Kronenform | silhouette |
+| irregularity | how far the limbs of a plant stray from its even pattern: direction, length, angle, gaps | Unregelmäßigkeit | chaos, noise |
 | leaf cluster | leaves at one leaf place of a twig | Laubbüschel | tuft |
 | twig | a thin outer part that carries leaves | Zweig | |
 | wood capsule | solid piece of a plant that creatures can hold on to | Holzkapsel | hitbox |

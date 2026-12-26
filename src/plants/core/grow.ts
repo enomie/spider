@@ -52,6 +52,8 @@ const CROWN_PROFILE: Record<Exclude<CrownShape, 'free'>, (height: number) => num
 /** growth direction of the shoots below the directed order */
 const RISING = 0.45;
 const ORDER_LENGTH = 0.85;
+/** how far a fully irregular limb strays: turn around the stem in radians, length and angle as shares, gaps as chance */
+const STRAY = { turn: 2.4, length: 1.2, angle: 0.6, gap: 0.2 };
 /** turn around the stem from one node to the next */
 const ARRANGEMENT_TURN: Record<LeafArrangement, number> = {
   alternate: Math.PI,
@@ -100,14 +102,21 @@ function growAxis(axis: Axis, { settings, shape }: PlantDefinition, nodes: Plant
     const childSeed = Math.floor(random() * 4294967296);
     if (remaining < 1 || axis.order >= shape.maxOrder || sprout >= settings.branching) return;
 
-    const angle = MathUtils.degToRad(settings.branchAngle * (0.85 + 0.3 * angleJitter));
-    const branchDirection = stem.clone().multiplyScalar(Math.cos(angle)).addScaledVector(outward, Math.sin(angle));
+    // numbers of its own, so plants without irregularity stay as they are
+    const wild = createRandom(childSeed ^ 0x51a7);
+    const irregularity = shape.irregularity ?? 0;
+    const stray = () => (wild() - 0.5) * irregularity;
+    if (wild() < STRAY.gap * irregularity) return;
+    const turned = outward.clone().applyAxisAngle(stem, stray() * STRAY.turn);
+    const stretch = 1 + stray() * STRAY.length;
+    const angle = MathUtils.degToRad(settings.branchAngle * (0.85 + 0.3 * angleJitter) * (1 + stray() * STRAY.angle));
+    const branchDirection = stem.clone().multiplyScalar(Math.cos(angle)).addScaledVector(turned, Math.sin(angle));
     axes.push({
       start: from,
       direction: branchDirection.normalize(),
       side: stem.clone(),
       order: axis.order + 1,
-      segments: branchSegments(axis, remaining, step, { settings, shape }),
+      segments: Math.max(1, Math.round(branchSegments(axis, remaining, step, { settings, shape }) * stretch)),
       seed: childSeed,
     });
   };

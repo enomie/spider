@@ -19,7 +19,7 @@ export const KINDS: Record<PresetName, { scale: number; perTile: number; isSmall
   shrub: { scale: 1.6, perTile: 1.2, isSmall: true },
   bamboo: { scale: 1.6, perTile: 0.4, isSmall: true },
   herb: { scale: 1.2, perTile: 1.5, isSmall: true },
-  fern: { scale: 1.6, perTile: 1.5, isSmall: true },
+  fern: { scale: 2.4, perTile: 1.5, isSmall: true },
   tussock: { scale: 1.3, perTile: 1.5, isSmall: true },
 };
 

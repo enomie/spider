@@ -10,7 +10,7 @@ describe('placeLeaves', () => {
   it('has no leaves at density zero and one per leaf place at one', () => {
     expect(leaves({ leafDensity: 0 })).toHaveLength(0);
     const places = growPlant(PLANT_PRESETS.shrub, 4).slice(1).flatMap((node) => node.leafDirections);
-    expect(leaves({ leafDensity: 1 })).toHaveLength(places.length);
+    expect(leaves({ leafDensity: 1, leafCluster: 1 })).toHaveLength(places.length);
   });
 
   it('keeps the leaves that stay when the density rises', () => {
