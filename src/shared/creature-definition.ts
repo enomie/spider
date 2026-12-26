@@ -1,6 +1,18 @@
 /** Plain data describing a creature. Lengths in meters, angles in degrees. Body space: +z forward, +y up, +x left. */
 export type JointAxis = 'yaw' | 'pitch';
 
+/** how a body part looks */
+export const SKINS = ['chitin', 'gloss', 'velvet', 'fur', 'translucent', 'lacquer'] as const;
+export type Skin = (typeof SKINS)[number];
+
+/** light drawing on a body part */
+export const MARKINGS = ['bands', 'stripe', 'stripes', 'chevrons', 'cap', 'tergites'] as const;
+export type Marking = (typeof MARKINGS)[number];
+
+/** looks of a body node other than an ellipsoid */
+export const BODY_SHAPES = ['head', 'thorax', 'scale', 'gaster'] as const;
+export type BodyShape = (typeof BODY_SHAPES)[number];
+
 export interface JointDefinition {
   /** yaw turns around the body up axis, pitch lifts (positive) or lowers the segment and all that follow */
   axis: JointAxis;
@@ -11,7 +23,10 @@ export interface JointDefinition {
 
 export interface SegmentDefinition {
   length: number;
+  /** radius at the joint; the segment tapers to the thickness of the next one */
   thickness: number;
+  /** how much thicker the segment looks in the middle, share of its thickness; left out = none */
+  swell?: number;
   /** joint at the start of the segment */
   joint: JointDefinition;
 }
@@ -27,12 +42,19 @@ export interface LegPairDefinition {
   /** gait phase of the left and the right leg, 0..1 */
   phase: readonly [number, number];
   segments: readonly SegmentDefinition[];
+  /** radius at the outer end of the last segment; left out = a share of that segment */
+  tipThickness?: number;
+  /** left out = chitin */
+  skin?: Skin;
+  marking?: Marking;
+  /** two small claws drawn at the foot */
+  hasClaws?: boolean;
 }
 
 /** A chain that does not touch the ground, such as a pincer or a tail. */
 export interface AppendageDefinition {
   /** decides how the end is drawn */
-  tip: 'pincer' | 'stinger' | 'palp' | 'fang';
+  tip: 'pincer' | 'stinger' | 'palp' | 'fang' | 'antenna' | 'forcipule' | 'mandible' | 'eye';
   /** index into `body` */
   bodyNode: number;
   /** relative to its body node; of a mirrored appendage, the left one */
@@ -49,6 +71,20 @@ export interface AppendageDefinition {
   /** degrees the first yaw joint turns outward while the creature charges */
   chargeSpread?: number;
   segments: readonly SegmentDefinition[];
+  /** radius at the outer end of the last segment; left out = a share of that segment */
+  tipThickness?: number;
+  /** left out = chitin */
+  skin?: Skin;
+  marking?: Marking;
+}
+
+/** tip thickness of a chain that names none, as a share of its last segment */
+const TIP_SHARE = 0.5;
+
+/** Radius at every node of a chain, one more than it has segments: each segment tapers from one to the next. */
+export function nodeThicknesses({ segments, tipThickness }: { segments: readonly SegmentDefinition[]; tipThickness?: number }): number[] {
+  const thicknesses = segments.map(({ thickness }) => thickness);
+  return [...thicknesses, tipThickness ?? (thicknesses.at(-1) ?? 0) * TIP_SHARE];
 }
 
 /** An eye on the front of the lead body node. */
@@ -56,6 +92,8 @@ export interface EyeDefinition {
   /** place seen from the front, as shares of the node's half width and half height; positive x is left */
   at: readonly [number, number];
   radius: number;
+  /** width, height and depth as factors of the radius; left out = a ball */
+  stretch?: readonly [number, number, number];
 }
 
 export interface BodyNodeDefinition {
@@ -65,6 +103,13 @@ export interface BodyNodeDefinition {
   spacing: number;
   /** degrees this node may bend against the one before; left out or 0 = rigid */
   bend?: number;
+  /** left out = an ellipsoid */
+  shape?: BodyShape;
+  /** 0xrrggbb; left out = the body color of the creature */
+  color?: number;
+  /** left out = chitin */
+  skin?: Skin;
+  marking?: Marking;
 }
 
 export interface GaitDefinition {
@@ -81,6 +126,8 @@ export interface GaitDefinition {
 }
 
 export interface MovementDefinition {
+  /** degrees between heading and travel, 90 = sideways; left out = forward; only for rigid bodies */
+  travelAngle?: number;
   /** meters per second */
   speed: number;
   sprintSpeed: number;
@@ -95,6 +142,32 @@ export interface MovementDefinition {
   chargeTime: number;
 }
 
+/** colors as 0xrrggbb; appendages have the color of the legs */
+export interface ColorDefinition {
+  body: number;
+  legs: number;
+  /** left out = the color of the legs */
+  joints?: number;
+  marking: number;
+}
+
+export interface TranslucencyDefinition {
+  /** 0..1: share of the creature's own color in the tissue */
+  pigment: number;
+  /** 0..1: how sharply and strongly the surface reflects */
+  luster: number;
+  /** colors as 0xrrggbb of the tissue, the innards and the light coming through; left out = warm amber */
+  tissue?: number;
+  innards?: number;
+  light?: number;
+}
+
+/** colors as 0xrrggbb that the own color is mottled with */
+export interface MottlingDefinition {
+  dark: number;
+  light: number;
+}
+
 export interface CreatureDefinition {
   /** i18n key suffix */
   id: string;
@@ -103,17 +176,64 @@ export interface CreatureDefinition {
   legs: readonly LegPairDefinition[];
   appendages?: readonly AppendageDefinition[];
   eyes?: readonly EyeDefinition[];
+  /** light shining through every part, as a factor; left out = only thin parts, at 1 */
+  backlight?: number;
+  /** left out = the colors of the renderer */
+  colors?: ColorDefinition;
+  /** look of translucent skin; left out = the default of the renderer */
+  translucency?: TranslucencyDefinition;
+  /** uneven coloring of fur and velvet; left out = one color */
+  mottling?: MottlingDefinition;
+  /** distance between bands as a factor; left out = 1 */
+  bandSpacing?: number;
   gait: GaitDefinition;
   movement: MovementDefinition;
+}
+
+/** The definition with one skin on every body part. */
+export function withSkin(definition: CreatureDefinition, skin: Skin): CreatureDefinition {
+  const dress = <T extends object>(parts: readonly T[]) => parts.map((part) => ({ ...part, skin }));
+  const { body, legs, appendages } = definition;
+  return { ...definition, body: dress(body), legs: dress(legs), ...(appendages && { appendages: dress(appendages) }) };
+}
+
+/** The definition with a marking on the body nodes from `firstNode` on, and on the legs if wanted. */
+export function withMarking(
+  definition: CreatureDefinition,
+  marking: Marking,
+  { firstNode = 0, isOnLegs = false } = {},
+): CreatureDefinition {
+  return {
+    ...definition,
+    body: definition.body.map((node, i) => (i < firstNode ? node : { ...node, marking })),
+    legs: isOnLegs ? definition.legs.map((leg) => ({ ...leg, marking })) : definition.legs,
+  };
 }
 
 /** Returns the problems of a definition; empty when it can be built. */
 export function validateDefinition(definition: CreatureDefinition): string[] {
   const problems: string[] = [];
   if (definition.body.length === 0) problems.push('body is empty');
+  const checkLooks = (name: string, parts: readonly { skin?: Skin; marking?: Marking }[]) =>
+    parts.forEach(({ skin, marking }, i) => {
+      if (marking && !MARKINGS.includes(marking)) problems.push(`${name} ${i}: unknown marking`);
+      if (skin && !SKINS.includes(skin)) problems.push(`${name} ${i}: unknown skin`);
+    });
+  checkLooks('body node', definition.body);
+  checkLooks('leg pair', definition.legs);
+  checkLooks('appendage', definition.appendages ?? []);
   const { swingFraction, maxStride, minCadence } = definition.gait;
   if (swingFraction <= 0 || swingFraction > 0.5) problems.push('gait: swing fraction must be within 0..0.5');
   if (maxStride <= 0 || minCadence <= 0) problems.push('gait: stride and cadence must be positive');
+  const { travelAngle = 0 } = definition.movement;
+  if (travelAngle < 0 || travelAngle > 90) problems.push('movement: travel angle must be within 0..90');
+  if (travelAngle !== 0 && definition.body.some(({ bend }) => bend)) problems.push('movement: a travel angle needs a rigid body');
+  const checkThickness = (name: string, chains: readonly Parameters<typeof nodeThicknesses>[0][]) =>
+    chains.forEach((chain, i) => {
+      if (nodeThicknesses(chain).some((thickness) => thickness <= 0)) problems.push(`${name} ${i}: thickness must be positive`);
+    });
+  checkThickness('leg pair', definition.legs);
+  checkThickness('appendage', definition.appendages ?? []);
   definition.legs.forEach((leg, i) => {
     if (!definition.body[leg.bodyNode]) problems.push(`leg pair ${i}: body node ${leg.bodyNode} does not exist`);
     if (leg.segments.length === 0) problems.push(`leg pair ${i}: no segments`);

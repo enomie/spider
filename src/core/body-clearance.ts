@@ -93,9 +93,10 @@ export function createBodyClearance(body: readonly BodyNodeDefinition[], surface
   const solveChain = (points: readonly Vector3[], radii: readonly number[], up: Vector3): void => {
     for (let i = 1; i < points.length; i++) {
       const root = points[i - 1]!;
-      const radius = radii[i - 1]!;
+      const radius = radii[i]!;
       lowest.copy(points[i]!).addScaledVector(up, -radius);
-      const depth = depthAt(lowest, up, 2 * radius);
+      // a long thin segment can sink far deeper than it is thick
+      const depth = depthAt(lowest, up, Math.max(2 * radius, points[i]!.distanceTo(root)));
       if (depth <= 0) continue;
       along.subVectors(points[i]!, root);
       axis.crossVectors(along, up);

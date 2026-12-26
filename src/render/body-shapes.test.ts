@@ -1,0 +1,29 @@
+import { Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import { BODY_SHAPES } from '../shared/creature-definition';
+import { shapePoint } from './body-shapes';
+
+const at = (shape: (typeof BODY_SHAPES)[number], x: number, y: number, z: number) => shapePoint(shape, new Vector3(x, y, z));
+
+describe('body shapes', () => {
+  it('narrows the head toward the front', () => {
+    expect(at('head', 0.8, 0, 0.6).x).toBeLessThan(at('head', 0.8, 0, -0.6).x);
+  });
+
+  it('gives the thorax two humps with a saddle between them', () => {
+    const saddle = at('thorax', 0, 1, 0).y;
+    expect(at('thorax', 0, 1, 0.45).y).toBeGreaterThan(saddle * 1.6);
+    expect(at('thorax', 0, 1, -0.45).y).toBeGreaterThan(saddle * 1.4);
+  });
+
+  it('makes the scale flat and upright', () => {
+    expect(at('scale', 0, 0, 1).z).toBeLessThan(0.4);
+    expect(at('scale', 0, 1, 0).y).toBeGreaterThan(2);
+  });
+
+  it('draws the gaster out into a hanging point', () => {
+    const rear = at('gaster', 0, 0, -1);
+    expect(rear.z).toBeLessThan(-1);
+    expect(rear.y).toBeLessThan(0);
+  });
+});

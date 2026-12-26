@@ -1,10 +1,10 @@
 import { Color, Fog, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { VIEW_DISTANCE } from '../world/suspension/shared/config';
+import { SKY_COLOR } from './sky';
 import { createSun } from './sun';
 
 const MAX_PIXEL_RATIO = 2;
-const SKY = 0x9cc4ea;
 
 /** Renderer, camera, lights and orbit controls, filling `host`. */
 export async function createStage(host: HTMLElement) {
@@ -16,8 +16,8 @@ export async function createStage(host: HTMLElement) {
   host.appendChild(renderer.domElement);
 
   const scene = new Scene();
-  scene.background = new Color(SKY);
-  scene.fog = new Fog(SKY, VIEW_DISTANCE * 0.12, VIEW_DISTANCE);
+  scene.background = new Color(SKY_COLOR);
+  scene.fog = new Fog(SKY_COLOR, VIEW_DISTANCE * 0.12, VIEW_DISTANCE);
 
   const camera = new PerspectiveCamera(45, 1, 0.1, VIEW_DISTANCE * 1.1);
   camera.position.set(1.5, 2.6, -4.5); // behind the creature, so forward leads to the course

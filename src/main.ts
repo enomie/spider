@@ -107,9 +107,11 @@ async function boot(): Promise<void> {
     const at = creature.pose.bodyNodes[0]!;
     terrain.update(at.x, at.z);
     if (isSpaceHeld) creature.charge(aim.read(stage.camera)?.point);
+    // at the pointer, without one at the viewer
+    creature.look(aim.read(stage.camera)?.point ?? stage.camera.position);
     creature.update(Math.max(0, now - last) / 1000, keyboard.read(stage.camera));
     last = now;
-    visual!.update();
+    visual!.update(stage.camera.position);
     if (isDebug) senses.update(creature.perception);
     const target = creature.mode === 'attached' ? aim.read(stage.camera) : null;
     marker.update(target, target !== null && creature.canJump(target.point, target.normal));

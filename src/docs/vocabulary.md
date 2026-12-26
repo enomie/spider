@@ -11,6 +11,8 @@ One name per concept. Add a term here before using it in code.
 | body node | a node of the body chain | Rumpfglied | torso part, body segment |
 | leg | chain of segments from mount to foot | Bein | limb |
 | segment | part of a leg between two joints | Segment | bone, link |
+| thickness | radius of a chain at a joint; a segment tapers from it to the next one | Dicke | radius, width |
+| tip thickness | radius at the outer end of the last segment | Spitzendicke | end radius |
 | joint | rotation point with a range | Gelenk | hinge |
 | joint range | allowed angles of a joint | Drehbereich | limit, constraint |
 | mount | where a leg is attached to a body node | Ansatz | hip |
@@ -62,9 +64,15 @@ One name per concept. Add a term here before using it in code.
 | aim | the surface point the pointer is on | Ziel | crosshair, destination |
 | appendage | chain of segments on a body node that does not touch the ground | Anhang | extra limb |
 | eye | glossy ball on the front of the lead body node | Auge | ocellus in code |
-| chelicera | short appendage with a fang in front of the mouth | Kieferklaue | jaw, mandible |
+| eye stalk | appendage that carries an eye at its end | Stielauge | antenna for this |
+| gaze | where a creature looks: the standing creature or its eye stalks turn toward a point | Blick | look target, head tracking |
+| chelicera | short appendage with a fang in front of the mouth | Kieferklaue | jaw, mandible for this |
 | fang | pointed end of a chelicera | Giftklaue | tooth |
-| palp | feeling appendage between chelicerae and first legs; a pincer is a palp too | Taster | feeler, antenna |
+| travel angle | angle between heading and the way a creature walks; none means forward | Laufwinkel | strafe, crab angle |
+| mandible | curved biting jaw at the front of an ant head | Mandibel | pincer or forcipule for this |
+| palp | feeling appendage between chelicerae and first legs; a pincer is a palp too | Taster | feeler |
+| antenna | long thin appendage for feeling, ahead of a centipede or an ant | Fühler | feeler |
+| forcipule | curved poison claw beside a centipede's head | Giftzange | maxilliped, pincer for this |
 | pincer | appendage ending in two fingers | Zange | claw, pedipalp in code |
 | tail | appendage reaching back from the rear of the body | Schwanz | metasoma in code |
 | stinger | pointed end of a tail | Stachel | sting, needle |
@@ -77,5 +85,35 @@ One name per concept. Add a term here before using it in code.
 | head legs | the first leg pairs, which steer the orientation | Kopfbeine | front legs as a group |
 | let go | leave the surface and fall | loslassen | drop, release |
 | control frame | rotation that carries the move input onto walls and ceilings | Steuerrahmen | camera frame |
+| body part | a body node, leg pair or appendage as a target for a skin | Körperteil | mesh, piece |
+| skin | how a body part looks; names one of the skins below | Haut | surface (that is what a creature walks on), material in a definition |
+| chitin | plain matte skin, used when none is named | Chitin | default, plain |
+| gloss | shiny skin whose color shifts with the view angle | Käferglanz | shine, iridescent as a term |
+| velvet | soft skin with a sheen at grazing angles | Samt | sheen, fuzz |
+| lacquer | hard opaque skin with a sharp shine and fine grain | Lackpanzer | gloss (that shifts color) |
+| body shape | look of a body node other than an ellipsoid: head, thorax, scale, gaster | Körperform | mesh |
+| scale | upright flat node of an ant's waist | Schuppe | petiole in code |
+| gaster | the big rear node of an ant | Hinterleib der Ameise | abdomen in code for ants |
+| claws | two small hooks drawn at a foot | Krallen | tarsus |
+| fur | skin of many short hairs | Fell | hair, pelt |
+| translucent | skin that shows the innards beneath it and lets light through thin places | durchscheinend | subsurface, glass |
+| innards | the dark lobes and gut seen inside a translucent part | Innenleben | organs, subsurface layer |
+| pigment | share of the creature's own color in translucent skin | Eigenfarbe | saturation |
+| luster | how much translucent skin reflects | Glanzgrad | shine, gloss (that is a skin) |
+| environment map | image of the surroundings that glossy skins reflect | Umgebungsbild | reflection texture, skybox |
+| shell | one of the stacked layers that draw fur | Schale | slice, pass |
+| distance level | how many shells are drawn, chosen by the distance to the camera | Distanzstufe | LOD as a term in code |
+| mottling | uneven coloring of fur and velvet: blotches, grizzled hairs, leg rings | Melierung | noise, texture |
+| chevrons | marking of angles along the back of an abdomen | Winkelflecken | arrows |
+| cap | marking of a dark crown on a head | Kappe | helmet |
+| tergites | marking of segment rings with pale specks on a gaster | Segmentringe | rings |
+| marking | light drawing on a body part; names one of the markings below | Zeichnung | pattern (a gait word), texture |
+| bands | marking of rings across a part | Bänder | rings |
+| stripe | marking of one line along the back of a body node | Rückenstreifen | line |
+| backlight | light shining through a thin part seen against the sun | Durchleuchten | translucency (translucent is a skin), subsurface |
+| colors | the colors of a creature: body, legs, joints and markings | Farben | palette, theme |
+| stripes | marking of three lines along the back of a body node | Längsstreifen | lines |
+| mottling | irregular lighter and darker spots on the ground | Flecken | noise as a term, texture |
+| lawn | short grass drawn in shells on the terrain around the creature | Rasen | grass field, turf |
 
-Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `shift`.
+Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`.

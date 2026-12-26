@@ -1,11 +1,12 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
-import { validateDefinition, type CreatureDefinition } from '../shared/creature-definition';
+import { nodeThicknesses, validateDefinition, type CreatureDefinition } from '../shared/creature-definition';
 import { GRAVITY } from '../shared/constants';
 import { computeAppendagePoints, expandAppendages } from './appendage';
 import { createBodyChain, type Frame } from './body-chain';
 import { createBodyClearance } from './body-clearance';
 import { cadenceFor, swingProgress } from './gait';
+import { createGaze, REACTION } from './gaze';
 import { flightPoint, planFlight, type Flight } from './jump';
 import { airbornePose, liftBlend } from './jump-pose';
 import { createPerception, type BodySense, type Impact, type Obstruction } from './perception';
@@ -65,8 +66,17 @@ const OTHER_SURFACE = 0.7;
 const SUPPORT = 0.5;
 /** impact speed that gives the deepest dip on landing */
 const HARD_LANDING = 10;
+/** how much closer the other side must be (cosine) before a sideways walker changes it */
+const SIDE_MARGIN = 0.1;
 /** leg pairs that decide where up is and how high the lead body node sits */
 const HEAD_PAIRS = 4;
+/** radians a point has to be off the heading before a standing creature turns to it, and where it stops */
+const LOOK_START = 0.35;
+const LOOK_STOP = 0.05;
+/** a point closer than this to the lead body node, in stance heights, gives no direction */
+const LOOK_NEAR = 2;
+/** how far an eye stalk leans toward what it looks at, radians */
+const STALK_LEAN = 0.4;
 
 export interface LegPose {
   bodyNode: number;
@@ -132,6 +142,8 @@ export interface Creature {
   /** jumps with the charged power: onto the target if the power suffices, else as far as it carries toward it */
   release(target?: { point: Vector3; normal: Vector3 } | null): void;
   cancelCharge(): void;
+  /** turns a standing creature, or its eye stalks, toward a world point; null looks ahead */
+  look(toward: Vector3 | null): void;
   /** 0..1 while charging, otherwise 0 */
   readonly power: number;
   /** the world moved its origin by (x, z): every position moves by the opposite */
@@ -156,7 +168,7 @@ interface Leg {
   rest: Vector3;
   anchor: Vector3;
   isHeadLeg: boolean;
-  /** ahead of the middle of the head legs */
+  /** ahead of the middle of the head legs, in the direction of travel */
   isLeading: boolean;
   /** longest distance from mount to foot */
   span: number;
@@ -279,8 +291,17 @@ export function createCreature(options: CreatureOptions): Creature {
     }),
   );
   const headLegs = legs.filter((leg) => leg.isHeadLeg);
-  const middle = headLegs.reduce((sum, leg) => sum + leg.rest.z - chain.offsets[leg.frame]!, 0) / headLegs.length;
-  for (const leg of legs) leg.isLeading = leg.isHeadLeg && leg.rest.z - chain.offsets[leg.frame]! > middle;
+  const travelAngle = MathUtils.degToRad(movement.travelAngle ?? 0);
+  /** which side goes first when walking at an angle: 1 left, -1 right */
+  let travelSide = 1;
+  const leadWith = (side: number): void => {
+    travelSide = side;
+    const along = (leg: Leg) =>
+      leg.rest.x * side * Math.sin(travelAngle) + (leg.rest.z - chain.offsets[leg.frame]!) * Math.cos(travelAngle);
+    const middle = headLegs.reduce((sum, leg) => sum + along(leg), 0) / headLegs.length;
+    for (const leg of legs) leg.isLeading = leg.isHeadLeg && along(leg) > middle + 1e-6;
+  };
+  leadWith(travelSide);
   /** distance of the outermost foot from the body, for the foot speed while turning */
   const footRadius = Math.max(0, ...legs.map((leg) => Math.hypot(leg.rest.x, leg.rest.z)));
 
@@ -366,6 +387,20 @@ export function createCreature(options: CreatureOptions): Creature {
     }
   };
 
+  const travelling = new Vector3();
+  /** where the creature walks to when it goes ahead: its heading turned by the travel angle */
+  const travelDirection = (): Vector3 => travelling.copy(forward).applyAxisAngle(up, travelSide * travelAngle);
+  const facing = new Vector3();
+  /** the heading with which `side` goes toward `direction` */
+  const facingFor = (direction: Vector3, normal: Vector3, side: number): Vector3 =>
+    facing.copy(direction).applyAxisAngle(normal, -side * travelAngle);
+  /** the side that needs the smaller turn toward `direction` */
+  const sideFor = (direction: Vector3, normal: Vector3): number => {
+    const flat = direction.clone().addScaledVector(normal, -direction.dot(normal)).normalize();
+    const current = facingFor(flat, normal, travelSide).dot(forward);
+    return facingFor(flat, normal, -travelSide).dot(forward) > current + SIDE_MARGIN ? -travelSide : travelSide;
+  };
+
   const wanted = new Vector3();
   const change = new Vector3();
   const before = new Vector3();
@@ -376,7 +411,10 @@ export function createCreature(options: CreatureOptions): Creature {
     wanted.addScaledVector(up, -wanted.dot(up)).setLength(strength);
     if (!isCharging) turnSpeed = 0;
     if (strength > 0 && wanted.lengthSq() > 0) {
-      const difference = Math.atan2(cross.crossVectors(forward, wanted).dot(up), forward.dot(wanted));
+      const side = sideFor(wanted, up);
+      if (side !== travelSide) leadWith(side);
+      const heading = facingFor(wanted, up, travelSide);
+      const difference = Math.atan2(cross.crossVectors(forward, heading).dot(up), forward.dot(heading));
       const limit = MathUtils.degToRad(movement.turnRate) * TICK;
       const turn = MathUtils.clamp(difference, -limit, limit);
       forward.applyAxisAngle(up, turn);
@@ -398,6 +436,10 @@ export function createCreature(options: CreatureOptions): Creature {
       const wantedForward = chargeToward.clone().sub(position);
       wantedForward.addScaledVector(up, -wantedForward.dot(up));
       if (wantedForward.lengthSq() > 1e-4) {
+        wantedForward.normalize();
+        const side = sideFor(wantedForward, up);
+        if (side !== travelSide) leadWith(side);
+        wantedForward.copy(facingFor(wantedForward, up, travelSide));
         const angle = Math.atan2(new Vector3().crossVectors(forward, wantedForward).dot(up), forward.dot(wantedForward));
         const limit = MathUtils.degToRad(movement.turnRate) * TICK;
         forward.applyAxisAngle(up, MathUtils.clamp(angle, -limit, limit));
@@ -406,6 +448,31 @@ export function createCreature(options: CreatureOptions): Creature {
       }
     }
     return still;
+  };
+
+  let lookAt: Vector3 | null = null;
+  const lookTarget = new Vector3();
+  const lookWay = new Vector3();
+  let lookWait = 0;
+  let isTurningToLook = false;
+  /** a standing creature turns as a whole to what it looks at and steps around; sideways walkers use their eyes only */
+  const turnToLook = (): void => {
+    let angle = 0;
+    if (lookAt && travelAngle === 0 && velocity.length() < 1e-3) {
+      lookWay.subVectors(lookAt, position).addScaledVector(up, -lookWay.dot(up));
+      if (lookWay.length() > definition.stanceHeight * LOOK_NEAR) {
+        angle = Math.atan2(cross.crossVectors(forward, lookWay).dot(up), forward.dot(lookWay));
+      }
+    }
+    lookWait = Math.abs(angle) > LOOK_START ? lookWait + TICK : 0;
+    if (lookWait >= REACTION) isTurningToLook = true;
+    if (Math.abs(angle) < LOOK_STOP) isTurningToLook = false;
+    if (!isTurningToLook) return;
+    const limit = MathUtils.degToRad(movement.turnRate) * TICK;
+    const step = MathUtils.clamp(angle, -limit, limit);
+    forward.applyAxisAngle(up, step);
+    turnSpeed = step / TICK;
+    orient();
   };
 
   const surfaceUp = new Vector3();
@@ -425,7 +492,7 @@ export function createCreature(options: CreatureOptions): Creature {
         planted++;
       } else if (leg.isLeading && !leg.hasGround) {
         // nothing under a leading leg: an outer edge, so tip over it
-        surfaceUp.add(forward);
+        surfaceUp.add(travelDirection());
       }
     }
     if (planted === 0 || surfaceUp.lengthSq() < 1e-6) return;
@@ -486,6 +553,10 @@ export function createCreature(options: CreatureOptions): Creature {
     heading.normalize();
     return out.setFromRotationMatrix(basis.makeBasis(side.crossVectors(normal, heading), normal, heading));
   };
+  const sideways = new Quaternion();
+  /** frame of a landing: the side that leads keeps leading along `travel` */
+  const landingOn = (normal: Vector3, travel: Vector3, side: number, out: Quaternion): Quaternion =>
+    frameOn(normal, travel, out).premultiply(sideways.setFromAxisAngle(normal, -side * travelAngle));
   /** looks for the footholds around a landing at `point`; returns how many legs find one */
   const findLandingFeet = (point: Vector3, normal: Vector3, frame: Quaternion): number => {
     landingBody.copy(point).addScaledVector(normal, definition.stanceHeight);
@@ -511,7 +582,7 @@ export function createCreature(options: CreatureOptions): Creature {
     if (!planned) return null;
     const up = normal.clone().normalize();
     hasLandingFeet = false;
-    const supported = findLandingFeet(point, up, frameOn(up, planned.velocity, landingFrame));
+    const supported = findLandingFeet(point, up, landingOn(up, planned.velocity, sideFor(planned.velocity, up), landingFrame));
     return supported >= legs.length * SUPPORT ? planned : null;
   };
 
@@ -525,7 +596,8 @@ export function createCreature(options: CreatureOptions): Creature {
     if (flat.lengthSq() < 1e-6) return;
     flat.normalize();
     const world = new Matrix4().makeBasis(new Vector3().crossVectors(worldUp, flat), worldUp, flat);
-    const body = new Matrix4().makeBasis(new Vector3().crossVectors(up, forward), up, forward);
+    const ahead = travelDirection();
+    const body = new Matrix4().makeBasis(new Vector3().crossVectors(up, ahead), up, ahead);
     control.setFromRotationMatrix(body.multiply(world.transpose()));
   };
 
@@ -551,8 +623,10 @@ export function createCreature(options: CreatureOptions): Creature {
     flight = planned;
     takeOff.copy(orientation);
     landingUp.copy(normal).normalize();
-    // face the direction of travel along the landing surface
-    frameOn(landingUp, planned.velocity, touchDown);
+    // lead with the same side along the direction of travel on the landing surface
+    const side = sideFor(planned.velocity, landingUp);
+    landingOn(landingUp, planned.velocity, side, touchDown);
+    leadWith(side);
     landingForward.set(0, 0, 1).applyQuaternion(touchDown);
     takeToAir();
     return true;
@@ -569,9 +643,9 @@ export function createCreature(options: CreatureOptions): Creature {
     cancelCharge();
     if (target && jump(target.point, target.normal, share)) return;
     // not enough power for the target, or none aimed at: leap as far as it carries, and let the fall find the ground
-    const toward = target ? target.point.clone().sub(position) : forward.clone();
+    const toward = target ? target.point.clone().sub(position) : travelDirection().clone();
     toward.addScaledVector(up, -toward.dot(up));
-    if (toward.lengthSq() < 1e-6) toward.copy(forward);
+    if (toward.lengthSq() < 1e-6) toward.copy(travelDirection());
     velocity.add(toward.normalize().add(up).setLength(jumpSpeed(share) * 0.75));
     flight = null;
     takeToAir();
@@ -735,7 +809,7 @@ export function createCreature(options: CreatureOptions): Creature {
     if (left <= TICK) {
       // the body keeps its pose and the planted feet turn it the rest of the way
       land(approach, velocity.clone());
-      carryControl(forward);
+      carryControl(travelDirection().clone());
     }
   };
 
@@ -878,6 +952,24 @@ export function createCreature(options: CreatureOptions): Creature {
   const inverse = new Quaternion();
   const lean = new Quaternion();
   const leftAxis = new Vector3(1, 0, 0);
+  const stalkGaze = createGaze();
+  const turn = new Quaternion();
+  const axis = new Vector3();
+  const seen = new Vector3();
+  const gazeToward = (): void => {
+    const isLooking = lookAt !== null && mode === 'attached';
+    if (isLooking) {
+      seen.subVectors(lookAt!, current.bodyNodes[0]!).applyQuaternion(inverse.copy(current.bodyOrientations[0]!).invert());
+    }
+    stalkGaze.update(isLooking ? seen : null, TICK);
+  };
+  /** tips an eye stalk, in body space, from its mount toward the gaze */
+  const leanStalk = (points: Vector3[]): void => {
+    if (!lookAt || mode !== 'attached') return;
+    // tipping about this axis moves the upper end toward the yaw of the gaze
+    turn.setFromAxisAngle(axis.set(Math.cos(stalkGaze.yaw), 0, -Math.sin(stalkGaze.yaw)), STALK_LEAN);
+    for (const point of points.slice(1)) point.sub(points[0]!).applyQuaternion(turn).add(points[0]!);
+  };
   const solve = (): void => {
     // ease in, so the body sinks quickly and then tenses the last bit
     const crouch = isCharging ? 1 - (1 - power) ** 2 : 0;
@@ -895,6 +987,7 @@ export function createCreature(options: CreatureOptions): Creature {
       }
       current.bodyNodes[i]!.addScaledVector(node.up, -dip);
     });
+    gazeToward();
     clearance.solve(
       current.bodyNodes.map((position, i) => ({ position, orientation: current.bodyOrientations[i]! })),
       chain.nodes[0]!.up,
@@ -911,10 +1004,11 @@ export function createCreature(options: CreatureOptions): Creature {
       const index = appendage.definition.bodyNode;
       const { points } = current.appendages[i]!;
       computeAppendagePoints(appendage, age, cycle, crouch, points);
+      if (appendage.definition.tip === 'eye') leanStalk(points);
       for (const point of points) point.applyQuaternion(current.bodyOrientations[index]!).add(current.bodyNodes[index]!);
       clearance.solveChain(
         points,
-        appendage.segments.map(({ thickness }) => thickness),
+        nodeThicknesses(appendage.definition),
         chain.nodes[0]!.up,
       );
     });
@@ -953,6 +1047,8 @@ export function createCreature(options: CreatureOptions): Creature {
         perception.impact = null;
         if (isCharging) power = Math.min(1, power + TICK / movement.chargeTime);
         drive(isCharging && !isSteered ? aimInput() : input);
+        if (!isCharging && !isSteered) turnToLook();
+        else isTurningToLook = false;
         chain.follow(TICK);
         feel();
         step();
@@ -987,6 +1083,7 @@ export function createCreature(options: CreatureOptions): Creature {
     if (perception.impact) points.add(perception.impact.point);
     for (const ray of perception.rays) points.add(ray.from).add(ray.to);
     if (chargeToward.lengthSq() > 0) points.add(chargeToward);
+    if (lookAt) points.add(lookAt);
     for (const point of points) point.add(move);
     chain.shift(x, z);
   };
@@ -1015,6 +1112,9 @@ export function createCreature(options: CreatureOptions): Creature {
     },
     release,
     cancelCharge,
+    look: (toward) => {
+      lookAt = toward ? lookTarget.copy(toward) : null;
+    },
     canJump: (point, normal) => planJump(point, normal, isCharging ? power : 1) !== null,
     jump,
     letGo,

@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { validateDefinition } from '../shared/creature-definition';
+import { BANDED_CENTIPEDE, HOUSE_CENTIPEDE } from '../shared/centipedes';
 import { HARVESTMAN, SCORPION, WOLF_SPIDER, ZEBRA_SPIDER } from '../shared/presets';
 import { expandAppendages } from './appendage';
 import { createCreature, TICK, type Creature } from './creature';
@@ -32,6 +33,23 @@ describe('face', () => {
     expect(fangs).toHaveLength(2);
     for (const point of [...palps, ...fangs]) expect(point.z).toBeGreaterThan(head.z + preset.body[0]!.size[2] / 2 - 0.05);
   });
+
+  it.each([HOUSE_CENTIPEDE, BANDED_CENTIPEDE].map((preset) => [preset.id, preset] as const))(
+    'gives %s antennae and forcipules',
+    (_id, preset) => {
+      expect(validateDefinition(preset)).toEqual([]);
+      const creature = createCreature({ rapier: RAPIER, world, definition: preset });
+      const head = creature.pose.bodyNodes[0]!;
+      const front = head.z + preset.body[0]!.size[2] / 2;
+      const antennae = tipsOf(creature, 'antenna');
+      expect(antennae).toHaveLength(2);
+      for (const point of antennae) expect(point.z).toBeGreaterThan(front + 0.3);
+      const [left, right] = tipsOf(creature, 'forcipule');
+      expect(left!.z).toBeGreaterThan(front);
+      // the claws curve in toward each other
+      expect(left!.x - right!.x).toBeLessThan(preset.body[0]!.size[0]);
+    },
+  );
 
   it('raises the palps and spreads the chelicerae while charging', () => {
     const measure = (isCharging: boolean) => {

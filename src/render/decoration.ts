@@ -1,0 +1,130 @@
+/** Drawing and light effects computed in the shader, on top of any skin. */
+import { Color, type Node } from 'three/webgpu';
+import {
+  cameraViewMatrix,
+  float,
+  mix,
+  modelScale,
+  mx_noise_float,
+  normalView,
+  positionGeometry,
+  positionViewDirection,
+  smoothstep,
+  uniform,
+  vec3,
+  vec4,
+} from 'three/tsl';
+import type { Marking, MottlingDefinition, Skin, TranslucencyDefinition } from '../shared/creature-definition';
+import { SUN_DIRECTION } from './sun';
+
+/** which way the part's geometry points along the creature: bodies along z, segments along y */
+export type PartShape = 'body' | 'segment';
+
+export interface Decoration {
+  marking?: Marking | undefined;
+  /** of the creature; left out = chosen by the skin */
+  markColor?: number | undefined;
+  bandSpacing?: number | undefined;
+  shape: PartShape;
+  mottling?: MottlingDefinition | undefined;
+  translucency?: TranslucencyDefinition | undefined;
+  /** strength of the backlight; thin parts only */
+  backlight?: number | undefined;
+}
+
+/** light marking color; glossy skins get amber, the others cream */
+const MARK_COLOR = { gloss: 0xc8861e, other: 0xd8ccb4 };
+/** bands: distance from ring to ring and share of it that is light; meters */
+const BAND = { period: 0.11, share: 0.38 };
+/** half width of the back stripe, meters */
+const STRIPE_HALF_WIDTH = 0.04;
+/** three stripes: half widths of the middle and the side ones, and how far out the side ones run; meters */
+const STRIPES = { middle: 0.012, side: 0.01, offset: 0.055 };
+/** abdomen of a wolf spider: a pale heart stripe, then pale angles pointing forward; shares of the part */
+const CHEVRONS = { heart: 0.13, width: 0.6, period: 0.32, share: 0.4, slant: 0.55 };
+/** dark crown of a head, from this height of the part upward */
+const CAP_FROM = 0.52;
+/** segment rings of a gaster: distance in shares of the part, share that is light, and pale specks for short hairs */
+const TERGITES = { period: 0.34, share: 0.13, color: 0x8a6a48, speckFrequency: 90, speck: 0.55 };
+/** blotches of mottled coats, per meter, and how far each tone reaches */
+const MOTTLE = { coarse: 11, fine: 38, dark: 0.65, light: 0.5, flank: 0.6, belly: 0.45, ring: 20, ringDark: 0.92 };
+/** ragged edge of markings, meters */
+const EDGE = { size: 0.012, frequency: 40 };
+/** `ambient` is the faint glow at the edges from every direction, as a share of the glow against the sun */
+const BACKLIGHT = { color: 0xff7a30, strength: 0.5, ambient: 0.08 };
+
+/** Identifies parts that may share a material. */
+export const decorationKey = ({ marking, shape, backlight }: Decoration): string =>
+  `${marking ?? ''}/${marking ? shape : ''}/${backlight ?? ''}`;
+
+/** The base color with the marking drawn on it. Measured in meters, so it fits parts of any scale. */
+export function markedColor(color: number, skin: Skin, { marking, shape, markColor, bandSpacing = 1 }: Decoration): Node<'vec3'> {
+  const base = uniform(new Color(color));
+  if (!marking) return base as unknown as Node<'vec3'>;
+  const place = positionGeometry.mul(modelScale);
+  const ragged = mx_noise_float(place.mul(EDGE.frequency)).mul(EDGE.size);
+  const isAbove = positionGeometry.y.greaterThan(0);
+  const across = place.x.add(ragged).abs();
+  const rings = (shape === 'body' ? place.z : place.y).add(ragged).div(BAND.period * bandSpacing).fract();
+  const unit = positionGeometry;
+  if (marking === 'cap') {
+    const crown = smoothstep(float(CAP_FROM - 0.12), float(CAP_FROM + 0.12), unit.y.add(ragged.mul(8)));
+    return mix(base, uniform(new Color(markColor ?? MARK_COLOR.other)), crown) as unknown as Node<'vec3'>;
+  }
+  if (marking === 'tergites') {
+    const ring = unit.z.add(unit.y.abs().mul(0.12)).div(TERGITES.period).fract().lessThan(TERGITES.share);
+    const speck = mx_noise_float(place.mul(TERGITES.speckFrequency)).greaterThan(TERGITES.speck);
+    const pale = ring.and(unit.z.lessThan(0.5)).or(speck).select(float(0.6), float(0));
+    return mix(base, uniform(new Color(TERGITES.color)), pale) as unknown as Node<'vec3'>;
+  }
+  const angles = unit.z.add(unit.x.abs().mul(CHEVRONS.slant)).add(ragged.mul(4)).div(CHEVRONS.period).fract();
+  const drawn = {
+    chevrons: across
+      .lessThan(STRIPE_HALF_WIDTH * 0.6)
+      .and(unit.z.greaterThan(0.2))
+      .or(angles.lessThan(CHEVRONS.share).and(unit.x.abs().lessThan(CHEVRONS.width)).and(unit.z.lessThan(0.2)))
+      .and(isAbove),
+    bands: rings.lessThan(BAND.share),
+    stripe: across.lessThan(STRIPE_HALF_WIDTH).and(isAbove),
+    stripes: across.lessThan(STRIPES.middle).or(across.sub(STRIPES.offset).abs().lessThan(STRIPES.side)).and(isAbove),
+  }[marking];
+  const mask = drawn.select(float(1), float(0));
+  const light = uniform(new Color(markColor ?? (skin === 'gloss' ? MARK_COLOR.gloss : MARK_COLOR.other)));
+  return mix(base, light, mask) as unknown as Node<'vec3'>;
+}
+
+/**
+ * Breaks a color up into blotches of two sizes, with darker flanks, a paler belly and uneven rings on the legs.
+ * Fixed to the part, so it does not swim.
+ */
+export function mottledColor(base: Node<'vec3'>, { mottling, shape }: Decoration): Node<'vec3'> {
+  if (!mottling) return base;
+  const place = positionGeometry.mul(modelScale);
+  const dark = uniform(new Color(mottling.dark));
+  const light = uniform(new Color(mottling.light));
+  const coarse = mx_noise_float(place.mul(MOTTLE.coarse));
+  const fine = mx_noise_float(place.mul(MOTTLE.fine));
+  const blotches = coarse.add(fine.mul(0.6));
+  let color = mix(base, dark, smoothstep(float(0.05), float(0.55), blotches.negate()).mul(MOTTLE.dark));
+  color = mix(color, light, smoothstep(float(0.2), float(0.7), blotches).mul(MOTTLE.light));
+  if (shape === 'body') {
+    const flank = smoothstep(float(0.3), float(0.6), positionGeometry.x.abs().add(fine.mul(0.15))).mul(
+      smoothstep(float(-0.35), float(0.05), positionGeometry.y),
+    );
+    color = mix(color, dark, flank.mul(smoothstep(float(0.95), float(0.7), positionGeometry.x.abs())).mul(MOTTLE.flank));
+    color = mix(color, light, smoothstep(float(-0.1), float(-0.7), positionGeometry.y).mul(MOTTLE.belly));
+  } else {
+    const ring = mx_noise_float(vec3(place.y.mul(MOTTLE.ring), place.x.mul(8), 0.5));
+    color = mix(color, dark, smoothstep(float(-0.05), float(0.2), ring).mul(MOTTLE.ringDark));
+  }
+  return color as unknown as Node<'vec3'>;
+}
+
+/** Light coming through a thin part: faint from the sky, strong against the sun, strongest at its edges. */
+export function backlightGlow(strength: number, color: number = BACKLIGHT.color): Node<'vec3'> {
+  const sun = cameraViewMatrix.mul(vec4(uniform(SUN_DIRECTION), 0)).xyz.normalize();
+  const against = positionViewDirection.negate().dot(sun).max(0).pow(3);
+  const rim = normalView.dot(positionViewDirection).abs().oneMinus();
+  const glow = against.mul(rim.add(0.25)).add(rim.mul(BACKLIGHT.ambient));
+  return uniform(new Color(color)).mul(glow.mul(BACKLIGHT.strength * strength)) as unknown as Node<'vec3'>;
+}

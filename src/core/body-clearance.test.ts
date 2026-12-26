@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Matrix4, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { nodeThicknesses } from '../shared/creature-definition';
 import { PRESETS } from '../shared/presets';
 import { createTestFloor } from '../world/test-floor';
 import { expandAppendages } from './appendage';
@@ -25,8 +26,10 @@ describe('body clearance', () => {
       const e = matrix.makeRotationFromQuaternion(pose.bodyOrientations[i]!).elements;
       return pose.bodyNodes[i]!.y - Math.hypot(e[1]! * size[0], e[5]! * size[1], e[9]! * size[2]) / 2;
     });
-    const joints = expandAppendages(definition).flatMap(({ segments }, i) =>
-      segments.map(({ thickness }, j) => pose.appendages[i]!.points[j + 1]!.y - thickness),
+    const joints = expandAppendages(definition).flatMap(({ definition: appendage }, i) =>
+      nodeThicknesses(appendage)
+        .slice(1)
+        .map((thickness, j) => pose.appendages[i]!.points[j + 1]!.y - thickness),
     );
     return Math.min(...bodies, ...joints);
   };

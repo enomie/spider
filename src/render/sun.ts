@@ -5,6 +5,7 @@ const COLOR = 0xfff4e0;
 const INTENSITY = 2.2;
 /** direction and distance of the sun, seen from the followed point */
 const OFFSET = new Vector3(60, 90, 40);
+export const SUN_DIRECTION = OFFSET.clone().normalize();
 const CASCADES = 3;
 const SHADOW_MAP = 2048;
 /** view depth that still gets shadows */

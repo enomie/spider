@@ -1,5 +1,7 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import type { PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu';
+import { groundColor } from '../render/ground-color';
+import { createLawn } from '../render/lawn';
 import { PhysicsTiles } from './suspension/physics/terrainColliders';
 import { LodTerrain } from './suspension/render/terrain';
 import { ORIGIN } from './suspension/shared/origin';
@@ -35,7 +37,10 @@ export function shiftColliders(world: RAPIER.World, dx: number, dz: number): voi
 /** Infinite terrain from `suspension`: LOD visuals, ground colliders near the creature, floating origin. */
 export function createTerrain(rapier: typeof RAPIER, world: RAPIER.World, scene: Scene) {
   const visuals = new LodTerrain();
-  scene.add(visuals.root);
+  // the terrain copy stays unchanged: only its color is replaced from here
+  visuals.material.colorNode = groundColor();
+  const lawn = createLawn();
+  scene.add(visuals.root, lawn.mesh);
   const tiles = new PhysicsTiles(rapier, world);
   const origin = new OriginShifter();
   origin.on((dx, dz) => shiftColliders(world, dx, dz));
@@ -48,6 +53,7 @@ export function createTerrain(rapier: typeof RAPIER, world: RAPIER.World, scene:
     /** call before the creature update, with its local position */
     update(x: number, z: number): void {
       if (!origin.update(x, z)) tiles.update(x, z, SAMPLE_BUDGET);
+      lawn.update(x, z);
       // makes changed colliders visible to ray casts
       world.step();
     },

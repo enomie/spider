@@ -15,6 +15,28 @@ Each one ends runnable and tested.
 
 Milestone 3 carries the most risk (edge transitions); it comes before anything that builds on it.
 
+## Ants and crab
+Ants are mostly data; the crab needed a change in the core.
+
+| # | Milestone | Covers |
+|---|---|---|
+| 8 ✓ | Ant presets: worker and soldier | head, thorax, narrow waist and gaster as rigid body nodes; three leg pairs on the thorax with a tripod gait; elbowed antennae, mandibles; eyes at the sides of the head |
+| 9 ✓ | Sideways walking | a movement setting for the angle between heading and travel; the crab keeps the side that needs the smaller turn; edge handling and leading legs follow the travel direction instead of the heading |
+| 10 ✓ | Crab preset | one wide flat body node, four walking leg pairs, two pincers (one larger), eyes on stalks |
+
+Per preset: definition in its own file under `src/shared/` (like `centipedes.ts`), UI names in both locales, a test
+for running, climbing and footfall written first.
+
+| Piece | Reused | New |
+|---|---|---|
+| Antennae, pincers, eyes, skins, markings | as they are | |
+| Mandibles | drawing of the forcipule | own tip and vocabulary term |
+| Eye stalks | appendage chain | eye at the end of an appendage |
+| Sideways walking | turning and gait | the travel angle (milestone 9, highest risk) |
+
+Assumptions: the crab is a shore crab that walks and climbs like the others and hardly jumps; ants are drawn about as
+large as the spiders, not to scale; one creature at a time (a colony depends on the swarm question below).
+
 ## Assumptions (change if wrong)
 | Topic | Assumption |
 |---|---|
@@ -33,7 +55,6 @@ Milestone 3 carries the most risk (edge transitions); it comes before anything t
   lets go.
 - A jump cannot be steered once started.
 - Centipedes orient by their first leg pairs only; rear legs and body nodes can clip corners.
-- The zebra jumping spider has no stripes or eyes.
 - The look ahead is sensed but does not steer the movement; it checks one line, not the width of the body.
 - A foot feels touch only, no load.
 - Bending bodies set their rear nodes down at once when landing.

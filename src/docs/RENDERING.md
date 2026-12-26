@@ -1,0 +1,95 @@
+# Rendering
+
+Proposal for the look of the creatures. Built so far: the skin in the definition and gloss with its environment map
+(`src/render/skin-materials.ts`, `sky.ts`), velvet, fur on all body parts with distance levels (`fur.ts`,
+`distance-level.ts`), and markings, backlight and wet gloss (`decoration.ts`).
+
+## Starting point
+- The renderer is `WebGPURenderer` (`src/render/stage.ts`); TSL works on it, including the WebGL fallback.
+- Creatures are simple geometry with materials shared per skin (`src/render/creature-visual.ts`).
+- Terrain has its own TSL material. The copy stays unchanged; only its color is replaced (`src/world/terrain.ts`).
+- No new dependency is needed.
+
+## Goals
+- Beetle gloss.
+- Furry body parts.
+- Patterns and details from shaders, without painted textures.
+
+## Skins
+The definition picks a skin per body part; the renderer will map it to a material.
+
+| Skin | Technique | Cost |
+|---|---|---|
+| chitin | plain node material, noise for roughness and bumps | low |
+| gloss | physical node material with iridescence and clearcoat | low to medium |
+| velvet | physical node material with sheen | low |
+| fur | shell texturing | high |
+| translucent | view ray sampled through lobes and a gut inside the part (`translucent.ts`) | low to medium |
+
+## Beetle gloss
+- Iridescence thickness varied by noise; grooves and pits through the normal.
+- Needs an environment map, otherwise gloss looks flat. It is painted from the sky colors and set on the gloss
+  materials only, so the terrain looks as before.
+
+## Fur (shell texturing)
+- Instanced shells per part; the instance index is the layer, pushed out along the normal.
+- Noise cuts the hairs out of each layer; no alpha blending.
+- Hairs bend toward the tip with gravity and movement.
+- Hair density follows world size, not mesh scale, so all parts match.
+- The pattern is fixed to the part, so it does not swim while walking.
+- Only the base mesh casts shadows.
+- Fewer layers at distance; velvet as the farthest level.
+- Long single bristles would be their own geometry, not shells.
+
+## Measured cost of fur
+One furry creature on a desktop machine with WebGPU, frames rendered back to back:
+- The cost grows with the number of layers and, much more, with the screen area covered by fur.
+- Fur on every part is clearly the largest share of the frame close up; fur on one abdomen was small.
+- Every part is its own draw call; instancing across parts would be the next step if several creatures run at once.
+- Not measured: the WebGL fallback, mobile devices, several creatures.
+
+## Ants
+- Body shapes are bent spheres (`body-shapes.ts`), legs swell in the middle and end in claws. Only the look changes.
+- Head and gaster wear opaque lacquer, thorax and waist stay translucent.
+
+## Mottling
+- Blotches of two sizes, darker flanks, a paler belly and uneven leg rings, fixed to the part.
+- With fur, every hair has its own tone.
+
+## Translucent
+- The ray length through a sphere or cylinder is computed directly, so nothing is baked and moving parts need no extra work.
+- The innards are sampled along that ray and fade out softly; a solid inner shape would read as a ball in a ball.
+- Innards shift against the surface when the view turns; thin and empty places light up against the sun.
+- Nothing behind the creature shows through.
+- Legs hold one soft core along their axis.
+- A definition may set pigment and luster.
+- Worn by the bodies and legs of the harvestman and the ants and by the legs of the house centipede.
+
+## Further effects
+- Markings: the definition names one per body part; drawn in meters on any skin, fur included.
+- Backlight: legs, palps and antennae glow faintly at the edges and light up when seen against the sun. It ignores shadows; a definition may strengthen it, which also lets light
+  through body and all other parts.
+- Wet gloss on eyes and on the points of fangs and claws; chelicerae themselves wear their skin.
+- The highlight on an eye is the mirror image of the sun in an environment map of its own (`sky.ts`), so it moves with the
+  view and the creature. It ignores shadows.
+
+## Ground
+- Color: lighter where flat, darker where steep, mottled; roads keep theirs (`src/render/ground-color.ts`).
+- Lawn: shells on a patch around the creature that follows it (`lawn.ts`, `lawn-patch.ts`).
+- The patch shares the vertices of the finest terrain tiles and fades into the terrain with distance.
+
+## Not planned
+- Virtual texturing: the creatures are small and procedural. If textures are needed, use small tiling or
+  compressed ones.
+
+## Order of work
+1. ✓ Skin per body part in the definition, with vocabulary terms first.
+2. ✓ Gloss and environment map.
+3. ✓ Fur on one abdomen as a test; measure the cost.
+4. ✓ Fur on the other parts, distance levels.
+5. ✓ Patterns and further effects.
+
+## Open questions
+- Which presets get which skin?
+- What frame rate and which device set the budget?
+- One creature or several at once? This limits the number of shells.

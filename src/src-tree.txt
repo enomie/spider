@@ -10,17 +10,21 @@ src/
 │   ├── i18n.ts
 │   └── keyboard.ts
 ├── core/
+│   ├── ants.test.ts
 │   ├── appendage.ts
 │   ├── body-chain.ts
 │   ├── body-clearance.test.ts
 │   ├── body-clearance.ts
 │   ├── centipede.test.ts
 │   ├── climbing.test.ts
+│   ├── crab.test.ts
 │   ├── creature.test.ts
 │   ├── creature.ts
 │   ├── face.test.ts
 │   ├── footfall.test.ts
 │   ├── gait.ts
+│   ├── gaze.test.ts
+│   ├── gaze.ts
 │   ├── harvestman.test.ts
 │   ├── index.ts
 │   ├── jump-pose.ts
@@ -29,11 +33,13 @@ src/
 │   ├── landing.test.ts
 │   ├── leg-solver.test.ts
 │   ├── leg-solver.ts
+│   ├── look.test.ts
 │   ├── perception.test.ts
 │   ├── perception.ts
 │   ├── resting.test.ts
 │   ├── running.test.ts
 │   ├── scorpion.test.ts
+│   ├── sideways.test.ts
 │   ├── sprint.test.ts
 │   └── surface.ts
 ├── docs/
@@ -41,21 +47,40 @@ src/
 │   ├── CREATURE_DEFINITION.md
 │   ├── IMPROVEMENTS.md
 │   ├── PLAN.md
+│   ├── RENDERING.md
 │   ├── REQUIREMENTS.md
 │   └── vocabulary.md
 ├── render/
 │   ├── aim-marker.ts
+│   ├── body-shapes.test.ts
+│   ├── body-shapes.ts
 │   ├── creature-visual.ts
+│   ├── decoration.ts
+│   ├── distance-level.test.ts
+│   ├── distance-level.ts
+│   ├── fur.ts
+│   ├── ground-color.ts
+│   ├── lawn-patch.test.ts
+│   ├── lawn-patch.ts
+│   ├── lawn.ts
 │   ├── perception-view.ts
+│   ├── skin-materials.ts
+│   ├── sky.test.ts
+│   ├── sky.ts
 │   ├── stage.ts
-│   └── sun.ts
+│   ├── sun.ts
+│   └── translucent.ts
 ├── shared/
+│   ├── ants.ts
 │   ├── centipedes.ts
 │   ├── constants.ts
+│   ├── crabs.ts
+│   ├── creature-definition.test.ts
 │   ├── creature-definition.ts
 │   ├── creature-edit.test.ts
 │   ├── creature-edit.ts
-│   └── presets.ts
+│   ├── presets.ts
+│   └── thickness.test.ts
 ├── world/
 │   ├── suspension/
 │   │   ├── physics/

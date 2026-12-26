@@ -8,6 +8,7 @@ import type {
   MovementDefinition,
   SegmentDefinition,
 } from './creature-definition';
+import { nodeThicknesses } from './creature-definition';
 
 export const LIMITS = {
   bodyNodes: { min: 1, max: 30 },
@@ -40,15 +41,17 @@ const mapPairs = (
 });
 
 /** Splits the longest segment to add one, merges the last two to drop one: the total leg length stays. */
-function resizeLeg(segments: readonly SegmentDefinition[], wanted: number): SegmentDefinition[] {
-  const result = [...segments];
+function resizeLeg(leg: LegPairDefinition, wanted: number): SegmentDefinition[] {
+  const result = [...leg.segments];
   while (result.length < wanted) {
     let longest = 0;
     result.forEach((s, i) => (longest = s.length > result[longest]!.length ? i : longest));
     const segment = result[longest]!;
     const half = { ...segment, length: segment.length / 2 };
     const joint: JointDefinition = { axis: 'pitch', min: -40, max: 40, rest: 0 };
-    result.splice(longest, 1, half, { ...half, joint });
+    // the new joint lies halfway, so its thickness does too
+    const thickness = (segment.thickness + nodeThicknesses({ ...leg, segments: result })[longest + 1]!) / 2;
+    result.splice(longest, 1, half, { ...half, thickness, joint });
   }
   while (result.length > wanted) {
     const last = result.pop()!;
@@ -59,7 +62,7 @@ function resizeLeg(segments: readonly SegmentDefinition[], wanted: number): Segm
 }
 
 export const setSegmentCount = (d: CreatureDefinition, pair: PairSelection, wanted: number): CreatureDefinition =>
-  mapPairs(d, pair, (leg) => ({ ...leg, segments: resizeLeg(leg.segments, count(wanted, LIMITS.segments)) }));
+  mapPairs(d, pair, (leg) => ({ ...leg, segments: resizeLeg(leg, count(wanted, LIMITS.segments)) }));
 
 export interface SegmentChange {
   length?: number;
@@ -172,11 +175,11 @@ export function setBodyCount(d: CreatureDefinition, wanted: number): CreatureDef
   return { ...d, body, legs: inOrder(legs), ...(appendages && { appendages }) };
 }
 
-/** Bend range of every node behind the first; 0 makes the body rigid. */
-export const setBend = (d: CreatureDefinition, degrees: number): CreatureDefinition => ({
-  ...d,
-  body: d.body.map((node, i) => (i === 0 ? node : { ...node, bend: clamp(degrees, LIMITS.bend) })),
-});
+/** Bend range of every node behind the first; 0 makes the body rigid. A creature with a travel angle stays rigid. */
+export const setBend = (d: CreatureDefinition, degrees: number): CreatureDefinition =>
+  d.movement.travelAngle
+    ? d
+    : { ...d, body: d.body.map((node, i) => (i === 0 ? node : { ...node, bend: clamp(degrees, LIMITS.bend) })) };
 
 export const setStanceHeight = (d: CreatureDefinition, height: number): CreatureDefinition => ({
   ...d,
