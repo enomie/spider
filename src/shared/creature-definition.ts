@@ -2,7 +2,7 @@
 export type JointAxis = 'yaw' | 'pitch';
 
 /** how a body part looks */
-export const SKINS = ['chitin', 'gloss', 'velvet', 'fur', 'translucent', 'lacquer', 'enamel', 'metal'] as const;
+export const SKINS = ['chitin', 'gloss', 'velvet', 'fur', 'translucent', 'lacquer', 'satin', 'enamel', 'metal'] as const;
 export type Skin = (typeof SKINS)[number];
 
 /** light drawing on a body part */
@@ -10,7 +10,7 @@ export const MARKINGS = ['bands', 'stripe', 'stripes', 'chevrons', 'cap', 'tergi
 export type Marking = (typeof MARKINGS)[number];
 
 /** looks of a body node other than an ellipsoid */
-export const BODY_SHAPES = ['head', 'thorax', 'scale', 'gaster', 'dome', 'pod', 'plate', 'shield', 'turret'] as const;
+export const BODY_SHAPES = ['head', 'thorax', 'scale', 'gaster', 'dome', 'pod', 'plate', 'shield', 'turret', 'carapace'] as const;
 export type BodyShape = (typeof BODY_SHAPES)[number];
 
 export interface JointDefinition {
@@ -27,6 +27,8 @@ export interface SegmentDefinition {
   thickness: number;
   /** how much thicker the segment looks in the middle, share of its thickness; left out = none */
   swell?: number;
+  /** share by which the cross-section is narrower from side to side, 0..1; left out = round */
+  flatness?: number;
   /** joint at the start of the segment */
   joint: JointDefinition;
 }
@@ -53,6 +55,17 @@ export interface LegPairDefinition {
   hasPads?: boolean;
 }
 
+export interface FingerDefinition {
+  /** length and width in thicknesses of the end of the hand; width stays below 0.6 */
+  length: number;
+  width: number;
+  /** open up and down instead of side to side */
+  isUpright?: boolean;
+  /** 0xrrggbb toward the points; left out = one color */
+  tipColor?: number;
+  hasTeeth?: boolean;
+}
+
 /** A chain that does not touch the ground, such as a pincer or a tail. */
 export interface AppendageDefinition {
   /** decides how the end is drawn */
@@ -72,6 +85,11 @@ export interface AppendageDefinition {
   chargeLift?: number;
   /** degrees the first yaw joint turns outward while the creature charges */
   chargeSpread?: number;
+  /** degrees the whole chain tips up and the first yaw joint turns outward while something close is threatened */
+  threatLift?: number;
+  threatSpread?: number;
+  /** form of the two points of a pincer; left out = long thin ones side by side */
+  fingers?: FingerDefinition;
   segments: readonly SegmentDefinition[];
   /** radius at the outer end of the last segment; left out = a share of that segment */
   tipThickness?: number;
@@ -172,6 +190,8 @@ export interface TranslucencyDefinition {
 export interface MottlingDefinition {
   dark: number;
   light: number;
+  /** strength of the dark rings on the legs, 0..1; left out = 1 */
+  rings?: number;
 }
 
 export interface CreatureDefinition {
@@ -250,7 +270,8 @@ export function validateDefinition(definition: CreatureDefinition): string[] {
   definition.legs.forEach((leg, i) => {
     if (!definition.body[leg.bodyNode]) problems.push(`leg pair ${i}: body node ${leg.bodyNode} does not exist`);
     if (leg.segments.length === 0) problems.push(`leg pair ${i}: no segments`);
-    leg.segments.forEach(({ length, joint }, j) => {
+    leg.segments.forEach(({ length, joint, flatness = 0 }, j) => {
+      if (flatness < 0 || flatness >= 1) problems.push(`leg pair ${i}, segment ${j}: flatness must be within 0..1`);
       if (length <= 0) problems.push(`leg pair ${i}, segment ${j}: length must be positive`);
       if (joint.rest < joint.min || joint.rest > joint.max) {
         problems.push(`leg pair ${i}, segment ${j}: rest angle outside joint range`);

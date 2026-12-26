@@ -70,7 +70,7 @@ One name per concept. Add a term here before using it in code.
 | fang | pointed end of a chelicera | Giftklaue | tooth |
 | travel angle | angle between heading and the way a creature walks; none means forward | Laufwinkel | strafe, crab angle |
 | mandible | curved biting jaw at the front of an ant head | Mandibel | pincer or forcipule for this |
-| palp | feeling appendage between chelicerae and first legs; a pincer is a palp too | Taster | feeler |
+| palp | feeling appendage between chelicerae and first legs; a pincer is a palp too; the small mouthparts of a crab are palps | Taster | feeler |
 | antenna | long thin appendage for feeling, ahead of a centipede or an ant | Fühler | feeler |
 | forcipule | curved poison claw beside a centipede's head | Giftzange | maxilliped, pincer for this |
 | pincer | appendage ending in two fingers | Zange | claw, pedipalp in code |
@@ -90,6 +90,7 @@ One name per concept. Add a term here before using it in code.
 | chitin | plain matte skin, used when none is named | Chitin | default, plain |
 | gloss | shiny skin whose color shifts with the view angle | Käferglanz | shine, iridescent as a term |
 | velvet | soft skin with a sheen at grazing angles | Samt | sheen, fuzz |
+| satin | opaque skin with a broad soft shine and a fine grain, as of a crab shell | Seidenmatt | semi gloss |
 | lacquer | hard opaque skin with a sharp shine and fine grain | Lackpanzer | gloss (that shifts color) |
 | body shape | look of a body node other than an ellipsoid: head, thorax, scale, gaster, plate, shield, turret | Körperform | mesh |
 | scale | upright flat node of an ant's waist | Schuppe | petiole in code |
@@ -124,7 +125,11 @@ One name per concept. Add a term here before using it in code.
 | foot pad | dark cushion drawn at a foot of the metal spider | Fußpolster | shoe, sole |
 | coupling | plain piece drawn between two body nodes to close the gap | Verbindungsstück | waist (that is a scale), bellows |
 | plate | flat overlapping body node, its rear edge raised over the next one | Platte | tergite in code, scale (that is an ant waist) |
-| shield | flat front body node, broad at the back and cut off squarely toward the mouth | Rückenschild | carapace in code |
+| shield | flat front body node, broad at the back and cut off squarely toward the mouth | Rückenschild | carapace for this |
+| carapace | body shape of a crab: broad toothed front edge, narrower rear | Krabbenpanzer | shield (flat front node of the scorpion) |
+| flatness | share by which the cross-section of a segment is narrower from side to side than from top to bottom | Abflachung | squash |
+| fingers | the two points of a pincer; upright fingers open up and down | Scherenfinger | dactyl |
+| threat | a standing creature raising its pincers at something close | Drohhaltung | attack, aggression |
 | turret | body shape of the harvestman: folds across the back and a mound that carries the eyes | Augenhügel | ocularium in code |
 | granules | marking of a grainy surface, felt by the light only | Körnung | noise, grain as a term |
 | lens | eye made of dark coated glass | Linse | camera, sensor |

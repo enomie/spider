@@ -24,6 +24,7 @@ The definition picks a skin per body part; the renderer will map it to a materia
 | gloss | physical node material with iridescence and clearcoat | low to medium |
 | velvet | physical node material with sheen | low |
 | fur | shell texturing | high |
+| satin | physical node material, rough, weak reflection, shallow grain | low |
 | enamel | car paint: flakes under a clear coat | low to medium |
 | metal | brushed metal through uneven roughness | low |
 | translucent | view ray sampled through lobes and a gut inside the part (`translucent.ts`) | low to medium |
@@ -56,7 +57,8 @@ One furry creature on a desktop machine with WebGPU, frames rendered back to bac
 - A pincer has a closed hand with two curved fingers, the outer one opening now and then; a stinger is a hooked point.
 
 ## Relief
-- Shape that changes the outline is part of the geometry (`body-shapes.ts`): plates, gaster rings, folds and eye mound of the turret.
+- Shape that changes the outline is part of the geometry (`body-shapes.ts`): plates, gaster rings, folds and eye mound of the turret, teeth and
+  mounds of the carapace.
 - Relief too fine for geometry tips the normal in the shader (`decoration.ts`): grooves and rivets of sheet metal, granules.
 - Slopes are computed from the geometry, not from screen derivatives, which show as blocks of pixels.
 
@@ -67,6 +69,7 @@ One furry creature on a desktop machine with WebGPU, frames rendered back to bac
 
 ## Mottling
 - Blotches of two sizes, darker flanks, a paler belly and uneven leg rings, fixed to the part.
+- Works on any opaque skin; a definition may weaken the leg rings.
 - With fur, every hair has its own tone.
 
 ## Translucent

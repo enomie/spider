@@ -47,4 +47,14 @@ describe('body shapes', () => {
     expect(at('turret', 0, 0.9, 0.44).length()).toBeGreaterThan(1.2);
     expect(at('turret', 0, -1, 0).length()).toBeLessThan(1);
   });
+
+  it('gives the carapace a broad toothed front edge and a narrower rear', () => {
+    const width = (z: number) => at('carapace', Math.sqrt(1 - z * z), 0, z).x;
+    expect(width(0.4)).toBeGreaterThan(width(-0.4) * 1.2);
+    // between two teeth the edge steps back in
+    const edge = Array.from({ length: 80 }, (_, i) => width(0.1 + i * 0.01));
+    const notches = edge.filter((value, i) => i > 0 && i < edge.length - 1 && value < edge[i - 1]! && value <= edge[i + 1]!);
+    expect(notches.length).toBeGreaterThanOrEqual(4);
+    expect(at('carapace', 0, 1, 0).y).toBeLessThan(0.95);
+  });
 });

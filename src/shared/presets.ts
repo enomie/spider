@@ -229,6 +229,8 @@ const scorpionPincers: AppendageDefinition = {
   heading: 48,
   isMirrored: true,
   sway: 14,
+  threatLift: 32,
+  threatSpread: 8,
   segments: [
     segment(0.28, 0.05, 'yaw', 0),
     segment(0.28, 0.055, 'yaw', -40),

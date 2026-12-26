@@ -53,6 +53,17 @@ function lacquerMaterial(color: number, environment: Texture): MeshPhysicalNodeM
   return material;
 }
 
+/** grain of a satin shell: cells per meter and how far they tip the normal; coarse and shallow, so it never glitters */
+const SATIN_GRAIN = { frequency: 60, depth: 0.09 };
+
+/** A shell that is neither polished nor dull: one broad, weak shine over a fine grain. */
+function satinMaterial(color: number, environment: Texture): MeshPhysicalNodeMaterial {
+  const material = new MeshPhysicalNodeMaterial({ color, roughness: 0.62, envMap: environment, envMapIntensity: 0.35 });
+  const place = positionLocal.mul(modelScale);
+  material.normalNode = normalView.add(mx_noise_vec3(place.mul(SATIN_GRAIN.frequency)).mul(SATIN_GRAIN.depth)).normalize();
+  return material;
+}
+
 /** breaks up the shine under the lacquer, so it does not look like plastic */
 export const grainedNormal = () => normalView.add(mx_noise_vec3(positionLocal.mul(modelScale).mul(PIT_FREQUENCY)).mul(PIT_DEPTH)).normalize();
 
@@ -122,6 +133,8 @@ export function createSkinMaterial(
       ? glossMaterial(color, environment)
       : skin === 'lacquer'
         ? lacquerMaterial(color, environment)
+        : skin === 'satin'
+          ? satinMaterial(color, environment)
         : skin === 'chitin'
           ? new MeshStandardNodeMaterial({ color, roughness })
         : velvetMaterial(color);
@@ -132,8 +145,7 @@ export function createSkinMaterial(
     material.normalNode = relief;
     if (material instanceof MeshPhysicalNodeMaterial) material.clearcoatNormalNode = reliefNormal(normalView, decoration);
   }
-  // velvet lies under fur and stands for it far away
-  material.colorNode = skin === 'velvet' || skin === 'fur' ? mottledColor(marked, decoration) : marked;
+  material.colorNode = mottledColor(marked, decoration);
   if (decoration.backlight) material.emissiveNode = backlightGlow(decoration.backlight, decoration.translucency?.light);
   return material;
 }

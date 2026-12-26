@@ -21,6 +21,9 @@ const RADIAL_SEGMENTS = 20;
 const TIP_LENGTH = { pincer: 4.2, stinger: 3.4, fang: 2, forcipule: 3, mandible: 2.4 } as const;
 /** how far the point of a stinger hooks over, in its widths */
 const STINGER_HOOK = 2.4;
+/** teeth along a finger and how far they stand out, in widths */
+const TOOTH_COUNT = 4;
+const TOOTH_HEIGHT = 0.45;
 /**
  * the fingers of a pincer: curve in widths; width, distance from the middle and depth they are sunk into the hand, in
  * thicknesses of its end. Width and distance together stay below 1, or the flat base of a finger sticks out.
@@ -93,17 +96,21 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
   };
   const cone = new ConeGeometry(1, 1, 8);
   /** a cone whose point curves toward +z */
-  const curvedCone = (curve: number): ConeGeometry => {
-    const geometry = new ConeGeometry(1, 1, 8, 8);
+  const curvedCone = (curve: number, teeth = 0): ConeGeometry => {
+    const geometry = new ConeGeometry(1, 1, teeth ? 16 : 8, teeth ? 32 : 8);
     const positions = geometry.getAttribute('position');
     for (let i = 0; i < positions.count; i++) {
-      positions.setZ(i, positions.getZ(i) + curve * (positions.getY(i) + 0.5) ** 2);
+      const along = positions.getY(i) + 0.5;
+      // blunt teeth on the side it curves toward
+      const tooth = teeth && positions.getZ(i) > 0 ? 1 + teeth * Math.max(0, Math.sin(along * TOOTH_COUNT * 2 * Math.PI)) : 1;
+      positions.setZ(i, positions.getZ(i) * tooth + curve * along ** 2);
     }
     geometry.computeVertexNormals();
     return geometry;
   };
   const hook = curvedCone(STINGER_HOOK);
   const finger = curvedCone(FINGER.hook);
+  const toothedFinger = curvedCone(FINGER.hook, TOOTH_HEIGHT);
   const environment = createEnvironmentMap();
   const materials = new Map<string, SkinMaterial>();
   const materialOf = (tone: keyof typeof ROUGHNESS, decoration: Decoration, skin: Skin = 'chitin', own?: number): SkinMaterial => {
@@ -203,7 +210,7 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
         fur.wear(joint, sphere, 'joints', thickness, plain);
         fur.wear(bone, geometry, 'legs', (thickness + tipThickness) / 2, marked);
       }
-      return { thickness, tipThickness, joint, bone };
+      return { thickness, tipThickness, flatness: part.segments[i]!.flatness ?? 0, joint, bone };
     });
   };
 
@@ -228,13 +235,16 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
     const { tip, bodyNode, skin, color } = appendage;
     // the points of fangs and claws are wet, the others wear the skin of their appendage
     const isWeapon = tip === 'pincer' || tip === 'stinger';
-    const pointSkin =
-      tip === 'fang' || tip === 'forcipule' || tip === 'mandible'
+    const { fingers } = appendage;
+    const pointSkin = fingers
+      ? materialOf('legs', { shape: 'segment', tipColor: fingers.tipColor }, skin, color)
+      : tip === 'fang' || tip === 'forcipule' || tip === 'mandible'
         ? fangSkin
         : (isWeapon && accentSkin) || materialOf('legs', { shape: 'segment' }, skin, color);
     const ball = tip === 'eye' ? add(sphere, eyeSkin) : null;
     return {
     tip,
+    fingers,
     ball,
     bodyNode,
     // the finger on the outer side of a pincer is the movable one
@@ -243,7 +253,7 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
     knuckle: tip === 'pincer' ? add(sphere, materialOf('legs', { shape: 'segment' }, skin, color)) : null,
     segments: chain({ ...appendage, segments }, tip === 'palp' || tip === 'antenna'),
     // a pincer has two fingers, palps and antennae none, the others one point
-    points: (tip === 'pincer' ? [1, -1] : tip === 'palp' || tip === 'antenna' || tip === 'eye' ? [] : [0]).map((turn) => ({ turn, mesh: add(tip === 'stinger' ? hook : tip === 'pincer' ? finger : cone, pointSkin) })),
+    points: (tip === 'pincer' ? [1, -1] : tip === 'palp' || tip === 'antenna' || tip === 'eye' ? [] : [0]).map((turn) => ({ turn, mesh: add(tip === 'stinger' ? hook : tip === 'pincer' ? (fingers?.hasTeeth ? toothedFinger : finger) : cone, pointSkin) })),
     };
   });
 
@@ -254,7 +264,7 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
   const side = new Vector3();
   const basis = new Matrix4();
   const place = (segments: ReturnType<typeof chain>, points: readonly Vector3[]): void => {
-    segments.forEach(({ thickness, joint, bone }, j) => {
+    segments.forEach(({ thickness, flatness, joint, bone }, j) => {
       const from = points[j]!;
       const to = points[j + 1]!;
       joint.position.copy(from);
@@ -262,7 +272,15 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
       const length = direction.length();
       bone.position.addVectors(from, to).multiplyScalar(0.5);
       bone.scale.set(thickness, length, thickness);
-      bone.quaternion.setFromUnitVectors(UP, direction.divideScalar(length));
+      direction.divideScalar(length);
+      side.crossVectors(direction, bodyUp);
+      // a flat segment keeps its narrow side level; round ones need no particular turn
+      if (flatness && side.lengthSq() > 1e-6) {
+        side.normalize();
+        curl.crossVectors(side, direction);
+        bone.quaternion.setFromRotationMatrix(basis.makeBasis(side, direction, curl));
+        bone.scale.x *= 1 - flatness;
+      } else bone.quaternion.setFromUnitVectors(UP, direction);
     });
   };
   const update = (viewpoint?: Vector3): void => {
@@ -313,7 +331,7 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
         mesh.position.copy(foot).addScaledVector(direction, length / 2);
       }
     });
-    appendages.forEach(({ tip, ball, bodyNode, side: outer, knuckle, segments, points: tips }, i) => {
+    appendages.forEach(({ tip, fingers, ball, bodyNode, side: outer, knuckle, segments, points: tips }, i) => {
       const { points } = pose.appendages[i]!;
       place(segments, points);
       const end = points.at(-1)!;
@@ -325,16 +343,24 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
       if (tip === 'palp' || tip === 'antenna' || tip === 'eye') return;
       knuckle?.position.copy(end);
       knuckle?.scale.setScalar(tipThickness);
+      const flatness = segments.at(-1)!.flatness;
+      if (knuckle && flatness) {
+        knuckle.quaternion.copy(segments.at(-1)!.bone.quaternion);
+        knuckle.scale.x *= 1 - flatness;
+      }
       // opens now and then, the two hands at different times
       const opening = FINGER_OPEN.angle * Math.max(0, Math.sin(2 * Math.PI * FINGER_OPEN.rate * (performance.now() / 1000) + i * 2)) ** 6;
-      const length = thickness * TIP_LENGTH[tip];
+      const length = thickness * (fingers?.length ?? TIP_LENGTH[tip]);
       up.copy(UP).applyQuaternion(pose.bodyOrientations[bodyNode]!);
       for (const { turn, mesh } of tips) {
         if (tip === 'fang') direction.copy(FANG_DIRECTION).applyQuaternion(pose.bodyOrientations[bodyNode]!);
         else direction.subVectors(end, points.at(-2)!).normalize();
-        if (tip === 'pincer') direction.applyAxisAngle(up, turn * (FINGER_SPREAD + (turn === outer ? opening : 0)));
+        // upright fingers turn about a level axis, and the upper one moves
+        if (fingers?.isUpright) up.crossVectors(direction, bodyUp).normalize();
+        const movable = fingers?.isUpright ? 1 : outer;
+        if (tip === 'pincer') direction.applyAxisAngle(up, turn * (FINGER_SPREAD + (turn === movable ? opening : 0)));
         // each finger of a pincer is narrower than the hand, a single point continues the segment
-        const width = tip === 'pincer' ? tipThickness * FINGER.width : tipThickness;
+        const width = tip === 'pincer' ? tipThickness * (fingers?.width ?? FINGER.width) : tipThickness;
         mesh.scale.set(width, length, width);
         if (tip === 'stinger') {
           // the hook goes on the way the tail curls: toward where the last segment turned
@@ -362,7 +388,7 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
     dispose() {
       root.removeFromParent();
       fur.dispose();
-      for (const resource of [sphere, ...shapes.values(), ...tapers.values(), cone, hook, finger, ...materials.values(), eyeSkin, fangSkin, environment, eyeEnvironment]) resource.dispose();
+      for (const resource of [sphere, ...shapes.values(), ...tapers.values(), cone, hook, finger, toothedFinger, ...materials.values(), eyeSkin, fangSkin, environment, eyeEnvironment]) resource.dispose();
       accentSkin?.dispose();
     },
   };

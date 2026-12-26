@@ -36,6 +36,8 @@ export interface Decoration {
   hasRim?: boolean | undefined;
   mottling?: MottlingDefinition | undefined;
   translucency?: TranslucencyDefinition | undefined;
+  /** color the outer end of a pointed part takes */
+  tipColor?: number | undefined;
   /** strength of the backlight; thin parts only */
   backlight?: number | undefined;
 }
@@ -73,12 +75,16 @@ const EDGE = { size: 0.012, frequency: 40 };
 const BACKLIGHT = { color: 0xff7a30, strength: 0.5, ambient: 0.08 };
 
 /** Identifies parts that may share a material. */
-export const decorationKey = ({ marking, shape, backlight, hasRim }: Decoration): string =>
-  `${marking ?? ''}/${marking ? shape : ''}/${backlight ?? ''}/${hasRim ? 'rim' : ''}`;
+export const decorationKey = ({ marking, shape, backlight, hasRim, tipColor }: Decoration): string =>
+  `${marking ?? ''}/${marking ? shape : ''}/${backlight ?? ''}/${hasRim ? 'rim' : ''}/${tipColor ?? ''}`;
 
 /** The base color with marking and rim drawn on it. */
 export function markedColor(color: number, skin: Skin, decoration: Decoration): Node<'vec3'> {
-  const drawn = drawnColor(color, skin, decoration);
+  let drawn = drawnColor(color, skin, decoration);
+  if (decoration.tipColor !== undefined) {
+    const toward = smoothstep(float(0.02), float(0.4), positionGeometry.y);
+    drawn = mix(drawn, uniform(new Color(decoration.tipColor)), toward) as unknown as Node<'vec3'>;
+  }
   if (!decoration.hasRim) return drawn;
   const edge = smoothstep(float(-RIM.from), float(-RIM.to), positionGeometry.z.negate());
   return drawn.mul(mix(float(1), float(RIM.shade), edge)) as unknown as Node<'vec3'>;
@@ -211,7 +217,7 @@ export function mottledColor(base: Node<'vec3'>, { mottling, shape }: Decoration
     color = mix(color, light, smoothstep(float(-0.1), float(-0.7), positionGeometry.y).mul(MOTTLE.belly));
   } else {
     const ring = mx_noise_float(vec3(place.y.mul(MOTTLE.ring), place.x.mul(8), 0.5));
-    color = mix(color, dark, smoothstep(float(-0.05), float(0.2), ring).mul(MOTTLE.ringDark));
+    color = mix(color, dark, smoothstep(float(-0.05), float(0.2), ring).mul(MOTTLE.ringDark * (mottling.rings ?? 1)));
   }
   return color as unknown as Node<'vec3'>;
 }

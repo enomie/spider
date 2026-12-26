@@ -77,6 +77,10 @@ const LOOK_STOP = 0.05;
 const LOOK_NEAR = 2;
 /** how far an eye stalk leans toward what it looks at, radians */
 const STALK_LEAN = 0.4;
+/** something closer than this to the lead body node, in its widths, is threatened */
+const THREAT_NEAR = 2.5;
+/** how fast the threat posture comes and goes, per second */
+const THREAT_RATE = 6;
 
 export interface LegPose {
   bodyNode: number;
@@ -970,7 +974,15 @@ export function createCreature(options: CreatureOptions): Creature {
     turn.setFromAxisAngle(axis.set(Math.cos(stalkGaze.yaw), 0, -Math.sin(stalkGaze.yaw)), STALK_LEAN);
     for (const point of points.slice(1)) point.sub(points[0]!).applyQuaternion(turn).add(points[0]!);
   };
+  /** 0..1, how far the threat posture is taken */
+  let threat = 0;
   const solve = (): void => {
+    const isThreatened =
+      lookAt !== null &&
+      mode === 'attached' &&
+      !isSteered &&
+      lookAt.distanceTo(position) < definition.body[0]!.size[0] * THREAT_NEAR;
+    threat += ((isThreatened ? 1 : 0) - threat) * Math.min(1, THREAT_RATE * TICK);
     // ease in, so the body sinks quickly and then tenses the last bit
     const crouch = isCharging ? 1 - (1 - power) ** 2 : 0;
     const landing = absorb > 0 ? Math.sin(Math.PI * (1 - absorb / absorbTime)) * impact : 0;
@@ -1003,7 +1015,7 @@ export function createCreature(options: CreatureOptions): Creature {
     appendages.forEach((appendage, i) => {
       const index = appendage.definition.bodyNode;
       const { points } = current.appendages[i]!;
-      computeAppendagePoints(appendage, age, cycle, crouch, points);
+      computeAppendagePoints(appendage, age, cycle, crouch, threat, points);
       if (appendage.definition.tip === 'eye') leanStalk(points);
       for (const point of points) point.applyQuaternion(current.bodyOrientations[index]!).add(current.bodyNodes[index]!);
       clearance.solveChain(

@@ -9,6 +9,7 @@ const SWAY_LAG = 0.12;
 /** twitch bursts per second, and shakes per second inside a burst */
 const TWITCH_RATE = 0.6;
 const SHAKE_RATE = 9;
+const UP = new Vector3(0, 1, 0);
 
 export interface AppendageChain extends LegChain {
   definition: AppendageDefinition;
@@ -31,13 +32,13 @@ export const expandAppendages = (definition: CreatureDefinition): AppendageChain
 
 /**
  * Joint positions in the space of its body node. The joints swing around their rest angles, inside their ranges;
- * `time` in seconds and the gait `cycle` drive the sway, so it quickens while walking. `threat` 0..1 raises and
- * spreads the chain.
+ * `time` in seconds and the gait `cycle` drive the sway, so it quickens while walking. `charge` and `threat` 0..1
+ * raise and spread the chain.
  */
-export function computeAppendagePoints(chain: AppendageChain, time: number, cycle: number, threat: number, points: Vector3[]): Vector3[] {
+export function computeAppendagePoints(chain: AppendageChain, time: number, cycle: number, charge: number, threat: number, points: Vector3[]): Vector3[] {
   const phase = time * SWAY_RATE + cycle + (chain.side === 1 ? 0 : 0.5);
   const share = chain.definition.sway / chain.segments.length;
-  const { twitch = 0, chargeLift = 0, chargeSpread = 0 } = chain.definition;
+  const { twitch = 0, chargeLift = 0, chargeSpread = 0, threatLift = 0, threatSpread = 0 } = chain.definition;
   // a short burst once per period, at different times left and right
   const flick = Math.max(0, Math.sin(2 * Math.PI * time * TWITCH_RATE + chain.side * 2)) ** 24;
   const shake = twitch * flick * Math.sin(2 * Math.PI * time * SHAKE_RATE);
@@ -48,9 +49,16 @@ export function computeAppendagePoints(chain: AppendageChain, time: number, cycl
     if (i > 0) angle += shake;
     angle = MathUtils.clamp(angle, joint.min, joint.max);
     // threatening may leave the calm joint range
-    if (i === lifted) angle += chargeLift * threat;
-    if (i === spread) angle += chargeSpread * threat;
+    if (i === lifted) angle += chargeLift * charge;
+    if (i === spread) angle += chargeSpread * charge + threatSpread * threat;
     return angle;
   });
-  return computeLegPoints(chain, angles, points);
+  computeLegPoints(chain, angles, points);
+  if (threat * threatLift !== 0) {
+    // the whole chain tips up about its mount, also one that has no joint to lift it
+    const root = points[0]!;
+    const axis = new Vector3().subVectors(points.at(-1)!, root).cross(UP).normalize();
+    for (const point of points.slice(1)) point.sub(root).applyAxisAngle(axis, MathUtils.degToRad(threatLift * threat)).add(root);
+  }
+  return points;
 }

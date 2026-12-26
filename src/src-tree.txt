@@ -42,7 +42,8 @@ src/
 │   ├── scorpion.test.ts
 │   ├── sideways.test.ts
 │   ├── sprint.test.ts
-│   └── surface.ts
+│   ├── surface.ts
+│   └── threat.test.ts
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── CREATURE_DEFINITION.md

@@ -18,8 +18,8 @@ creature
 │       └─ joint: axis, angle range, rest angle
 ├─ appendages: chains that do not touch the ground (palps, chelicerae, pincers, tail, antennae, forcipules, mandibles, eye stalks), mounted on a body node
 │   ├─ tip, which decides how the end is drawn; mirrored or single
-│   ├─ mount, heading, sway, twitch, lift and spread while charging
-│   └─ segments as for legs
+│   ├─ mount, heading, sway, twitch, lift and spread while charging and while threatening; form of pincer fingers
+│   └─ segments as for legs; any segment may be flattened from side to side
 ├─ eyes: on the front of the lead node; place and radius
 ├─ gait: swing fraction, stride and step height (walking, sprinting), slowest cadence
 └─ movement: speed and jump strength (walking, sprinting), acceleration, turn rate, charge time, travel angle
@@ -28,7 +28,9 @@ creature
 - Every body node, leg pair and appendage may name a skin; none means chitin. It may also name a marking, and a creature its own colors; joints without one
   have a darker tone of the leg color. A body node may name its own color and a body shape (`BODY_SHAPES`). It may set pigment, luster and colors of translucent skin. How they are drawn:
   [RENDERING.md](RENDERING.md).
-- The marking color also colors pincer fingers and stingers.
+- The marking color also colors pincer fingers and stingers; fingers with a form of their own wear the skin of their
+  appendage.
+- An appendage with a threat lift rises while a standing creature looks at something close (`core/creature.ts`).
 - Drawn details, which the creature does not walk or collide with: foot pads on a leg pair, a coupling that closes the gap to the node ahead, lenses
   instead of eyes. An appendage may name its own color, and a creature one skin and size for all joint balls.
 
@@ -54,5 +56,5 @@ creature
 | Banded centipede | Scolopendra cingulata | long flexible body, short strong legs |
 | Ant worker | Formicidae | slender, quick, tripod gait |
 | Ant soldier | Formicidae | huge head, heavy mandibles, slower |
-| Shore crab | Carcinus | wide flat shell, walks sideways, unequal pincers, eyes on stalks |
+| Shore crab | Carcinus | toothed mottled carapace, walks sideways, unequal toothed pincers, flat legs, eyes on stalks, threatens what comes close |
 | Metal spider | own design | mechanical, lacquered, four legs in a trot, three lenses, two gripping arms |
