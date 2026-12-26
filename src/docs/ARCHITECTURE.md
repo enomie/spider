@@ -8,10 +8,11 @@
 | Kinematic nodes + leg solver + Rapier queries | limited only by settings | direct | low | **yes** |
 | Rapier joints with motors | slow or unstable at many legs | needs balance control | high | no |
 
-Rapier provides the world (colliders), ray casts for footholds and shape casts to stop the body from tunneling.
+Rapier provides the world (colliders), ray casts for footholds and ray casts and point
+projection to keep the body out of geometry.
 
 ## The five steps per tick
-1. **Path:** input gives a wanted velocity along the current surface. The lead body node moves, swept against the world.
+1. **Path:** input gives a wanted velocity along the current surface. The lead body node moves, checked against the world.
    The following body nodes trail it at their spacing, within their bend limits.
 2. **Footholds:** each leg has a rest point. Predicted ahead by the velocity, it is cast onto the surface.
    Several rays (down, forward, curled back under) find walls, steps and outer edges.
@@ -44,12 +45,13 @@ A fall without a jump keeps the velocity, turns the feet down and grabs the firs
 |---|---|---|
 | `src/shared/` | only `shared/` | creature data types, presets, constants |
 | `src/core/` | `shared/`, three.js math, Rapier | skeleton, gait, footholds, leg solver, jump |
-| `src/render/` | `shared/`, three.js | meshes from creature data, debug view of nodes and rays, camera |
+| `src/render/` | `shared/`, three.js | meshes from creature data, aim marker, camera and light |
 | `src/app/` | everything | input, panels, i18n |
-| `src/world/` | `shared/`, three.js, Rapier | adopted terrain, obstacle course |
+| `src/world/` | `shared/`, three.js, Rapier | adopted terrain (`suspension/`), its wiring, obstacle course, test floor |
 
 `src/core/` is the part another game copies. Its single entry point offers: create a creature from data,
-update it with input and time step, read node poses, dispose.
+update it with input and time step, jump, read node poses, and shift it when the world moves its origin. It owns no
+resources to dispose.
 
 ## Time and threads
 Fixed simulation step with interpolation for drawing, on the main thread. The core holds no DOM or scene access,
@@ -64,4 +66,5 @@ workers; the unit tests that need only level ground use `src/world/test-floor.ts
 
 ## Testing
 Headless, with a real Rapier world: leg solver keeps limits and reaches targets, planted feet do not move, gait never
-lifts too many feet, no tunneling at top speed, each obstacle of the course is crossed, jumps land on target.
+lifts too many feet, no tunneling at top speed, each obstacle of the course is crossed, jumps land on target, editing always yields a
+buildable definition, creatures run over the terrain.

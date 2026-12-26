@@ -24,6 +24,9 @@ One name per concept. Add a term here before using it in code.
 | attached | mode: holding a surface | haftend | grounded |
 | airborne | mode: flying or falling | in der Luft | jumping, falling |
 | obstacle course | the test world | Hindernisparcours | playground, level |
+| lane | one straight test track of the obstacle course | Bahn | track, row |
+| terrain | the ground adopted from `suspension` | Gelände | map, landscape |
+| origin shift | moving the world back toward its origin, far from the start | Nullpunktverschiebung | rebase, teleport |
 | rest angle | preferred angle of a joint | Ruhewinkel | default angle |
 | heading | horizontal direction of a creature or a leg | Richtung | azimuth, yaw as a noun |
 | reach | horizontal distance from mount to rest point | Reichweite | radius |
@@ -49,4 +52,4 @@ One name per concept. Add a term here before using it in code.
 | let go | leave the surface and fall | loslassen | drop, release |
 | control frame | rotation that carries the move input onto walls and ceilings | Steuerrahmen | camera frame |
 
-Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `attach`, `detach`.
+Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `shift`.
