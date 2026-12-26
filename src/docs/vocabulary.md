@@ -91,7 +91,7 @@ One name per concept. Add a term here before using it in code.
 | gloss | shiny skin whose color shifts with the view angle | Käferglanz | shine, iridescent as a term |
 | velvet | soft skin with a sheen at grazing angles | Samt | sheen, fuzz |
 | lacquer | hard opaque skin with a sharp shine and fine grain | Lackpanzer | gloss (that shifts color) |
-| body shape | look of a body node other than an ellipsoid: head, thorax, scale, gaster | Körperform | mesh |
+| body shape | look of a body node other than an ellipsoid: head, thorax, scale, gaster, plate, shield | Körperform | mesh |
 | scale | upright flat node of an ant's waist | Schuppe | petiole in code |
 | gaster | the big rear node of an ant | Hinterleib der Ameise | abdomen in code for ants |
 | claws | two small hooks drawn at a foot | Krallen | tarsus |
@@ -115,5 +115,7 @@ One name per concept. Add a term here before using it in code.
 | stripes | marking of three lines along the back of a body node | Längsstreifen | lines |
 | mottling | irregular lighter and darker spots on the ground | Flecken | noise as a term, texture |
 | lawn | short grass drawn in shells on the terrain around the creature | Rasen | grass field, turf |
+| plate | flat overlapping body node, its rear edge raised over the next one | Platte | tergite in code, scale (that is an ant waist) |
+| shield | flat front body node, broad at the back and cut off squarely toward the mouth | Rückenschild | carapace in code |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`.

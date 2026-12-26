@@ -29,6 +29,18 @@ export function shapePoint(shape: BodyShape, point: Vector3): Vector3 {
     const top = Math.max(0, y);
     return point.set(x * (1 - 0.2 * top), y > 0 ? y * 2.4 : y * 0.7, z * 0.3);
   }
+  if (shape === 'plate') {
+    // squared off, flat-bellied, the rear edge standing up over the plate behind
+    const boxy = (value: number): number => Math.sign(value) * Math.abs(value) ** 0.75;
+    const back = ramp(-z, -0.6, 0.8);
+    return point.set(boxy(x) * (0.94 + 0.08 * back), y > 0 ? y * (0.78 + 0.34 * back) : y * 0.6, boxy(z));
+  }
+  if (shape === 'shield') {
+    // a trapezoid seen from above, with a flat back
+    const boxy = (value: number, power: number): number => Math.sign(value) * Math.abs(value) ** power;
+    const taper = 1.08 - 0.36 * ramp(z, -0.7, 0.9);
+    return point.set(boxy(x, 0.75) * taper, y > 0 ? y ** 1.3 * 0.9 : y * 0.7, boxy(z, 0.7));
+  }
   const rear = Math.max(0, -z);
   const slim = 1 - 0.3 * rear ** 3;
   return point.set(x * slim, y * slim - 0.28 * rear ** 2, z < 0 ? z * (1 + 0.16 * rear ** 2) : z);

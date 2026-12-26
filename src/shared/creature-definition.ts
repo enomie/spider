@@ -10,7 +10,7 @@ export const MARKINGS = ['bands', 'stripe', 'stripes', 'chevrons', 'cap', 'tergi
 export type Marking = (typeof MARKINGS)[number];
 
 /** looks of a body node other than an ellipsoid */
-export const BODY_SHAPES = ['head', 'thorax', 'scale', 'gaster'] as const;
+export const BODY_SHAPES = ['head', 'thorax', 'scale', 'gaster', 'plate', 'shield'] as const;
 export type BodyShape = (typeof BODY_SHAPES)[number];
 
 export interface JointDefinition {

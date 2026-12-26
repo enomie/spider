@@ -6,6 +6,8 @@ import type { Surface } from './surface';
 const MAX_TILT = 0.7;
 /** tilting one node changes where its lowest point is, so it takes a few passes */
 const TILT_PASSES = 3;
+/** how far a rigid node may drop by the head leaning, as a share of its distance to the head */
+const REAR_DROP = 0.25;
 /** how fast a tilt (radians) and the lift (meters) are given back, per second */
 const TILT_RELEASE = 3;
 const LIFT_RELEASE = 0.6;
@@ -22,6 +24,7 @@ export interface Part {
 export function createBodyClearance(body: readonly BodyNodeDefinition[], surface: Surface) {
   const tilts = body.map(() => 0);
   let lift = 0;
+  const isRigid = body.map((_, i) => body.slice(1, i + 1).every(({ bend }) => !bend));
 
   const local = new Vector3();
   const lowest = new Vector3();
@@ -33,14 +36,17 @@ export function createBodyClearance(body: readonly BodyNodeDefinition[], surface
   const depthAt = (point: Vector3, up: Vector3, reach: number): number =>
     surface.cast(from.copy(point).addScaledVector(up, reach), point, hit) ? hit.sub(point).dot(up) : 0;
 
-  /** depth of the ellipsoid of a node; `lowest` is left at its lowest point */
-  const depthOf = ({ position, orientation }: Part, size: BodyNodeDefinition['size'], up: Vector3): number => {
+  /**
+   * depth of the ellipsoid of a node; `lowest` is left at its lowest point. `drop` is how much further it may have
+   * sunk than it is high, so the surface is looked for that much higher.
+   */
+  const depthOf = ({ position, orientation }: Part, size: BodyNodeDefinition['size'], up: Vector3, drop = 0): number => {
     local.copy(up).applyQuaternion(inverse.copy(orientation).invert());
     const [a, b, c] = [size[0] / 2, size[1] / 2, size[2] / 2];
     const extent = Math.hypot(local.x * a, local.y * b, local.z * c);
     local.set(local.x * a * a, local.y * b * b, local.z * c * c).divideScalar(-extent);
     lowest.copy(local).applyQuaternion(orientation).add(position);
-    return depthAt(lowest, up, 2 * extent);
+    return depthAt(lowest, up, 2 * extent + drop);
   };
 
   const pivot = new Vector3();
@@ -59,6 +65,8 @@ export function createBodyClearance(body: readonly BodyNodeDefinition[], surface
     let needed = 0;
     parts.forEach((part, i) => {
       const { size, spacing } = body[i]!;
+      // a rigid node swings down with the nose of the head, the further behind the more
+      const drop = isRigid[i] ? part.position.distanceTo(parts[0]!.position) * REAR_DROP : 0;
       // the lead node has no joint ahead: it can only be lifted
       if (i > 0) {
         // the wanted angle is found from the untilted pose, so a resting creature keeps still
@@ -66,7 +74,7 @@ export function createBodyClearance(body: readonly BodyNodeDefinition[], surface
         start.orientation.copy(part.orientation);
         let wanted = 0;
         for (let pass = 0; pass < TILT_PASSES && wanted < MAX_TILT; pass++) {
-          const depth = depthOf(part, size, up);
+          const depth = depthOf(part, size, up, drop);
           if (depth <= 0) break;
           forward.set(0, 0, 1).applyQuaternion(part.orientation);
           pivot.copy(forward).multiplyScalar(spacing / 2).add(part.position);
@@ -81,7 +89,7 @@ export function createBodyClearance(body: readonly BodyNodeDefinition[], surface
         part.orientation.copy(start.orientation);
         if (tilts[i]! > 0) tilt(part, tilts[i]!, spacing);
       }
-      needed = Math.max(needed, depthOf(part, size, up));
+      needed = Math.max(needed, depthOf(part, size, up, drop));
     });
     lift = Math.max(needed, lift - LIFT_RELEASE * dt);
     for (const { position } of parts) position.addScaledVector(up, lift);

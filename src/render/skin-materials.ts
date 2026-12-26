@@ -1,11 +1,15 @@
 import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, type Texture } from 'three/webgpu';
-import { modelScale, mx_noise_float, mx_noise_vec3, normalView, positionLocal } from 'three/tsl';
+import { modelScale, mx_noise_float, mx_noise_vec3, normalView, positionLocal, positionViewDirection } from 'three/tsl';
 import type { Skin } from '../shared/creature-definition';
 import { backlightGlow, markedColor, mottledColor, type Decoration } from './decoration';
 import { createTranslucentMaterial } from './translucent';
 
 /** color shift of gloss: film thickness in nanometers, varied over the part */
-const FILM_THICKNESS = { middle: 380, range: 160 };
+const FILM_THICKNESS = { middle: 380, range: 90 };
+/** how tightly the color shift keeps to the edges: the higher, the narrower the rim */
+const RIM_FOCUS = 0.7;
+/** share of the color shift seen head on */
+const RIM_FLOOR = 0.4;
 /** noise cells per meter */
 const FILM_FREQUENCY = 7;
 const PIT_FREQUENCY = 90;
@@ -14,7 +18,7 @@ const PIT_DEPTH = 0.12;
 
 export type SkinMaterial = MeshStandardNodeMaterial | MeshPhysicalNodeMaterial;
 
-/** Beetle gloss: a lacquer layer over a color-shifting film, both reflecting the environment map. */
+/** Beetle gloss: a lacquer layer over a film that shifts color toward the edges, both reflecting the environment map. */
 function glossMaterial(color: number, environment: Texture): MeshPhysicalNodeMaterial {
   const material = new MeshPhysicalNodeMaterial({
     color,
@@ -22,13 +26,14 @@ function glossMaterial(color: number, environment: Texture): MeshPhysicalNodeMat
     metalness: 0.55,
     clearcoat: 1,
     clearcoatRoughness: 0.08,
-    iridescence: 1,
     iridescenceIOR: 1.7,
     envMap: environment,
   });
   // in meters and fixed to the part: the pattern matches across parts and does not swim
   const place = positionLocal.mul(modelScale);
   material.iridescenceThicknessNode = mx_noise_float(place.mul(FILM_FREQUENCY)).mul(FILM_THICKNESS.range).add(FILM_THICKNESS.middle);
+  // a little where seen head on, full at grazing angles
+  material.iridescenceNode = normalView.dot(positionViewDirection).saturate().oneMinus().pow(RIM_FOCUS).mul(1 - RIM_FLOOR).add(RIM_FLOOR);
   // pits only under the lacquer, which stays smooth
   material.normalNode = normalView.add(mx_noise_vec3(place.mul(PIT_FREQUENCY)).mul(PIT_DEPTH)).normalize();
   return material;

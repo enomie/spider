@@ -32,9 +32,9 @@ const pincer = (side: 1 | -1, scale: number): AppendageDefinition => ({
     segment(0.22 * scale, 0.06 * scale, 'yaw', 0),
     segment(0.22 * scale, 0.065 * scale, 'pitch', 0, 20),
     segment(0.2 * scale, 0.07 * scale, 'yaw', -55 * side),
-    segment(0.22 * scale, 0.1 * scale, 'yaw', -35 * side),
+    { ...segment(0.22 * scale, 0.085 * scale, 'yaw', -35 * side), swell: 0.55 },
   ],
-  tipThickness: 0.09 * scale,
+  tipThickness: 0.085 * scale,
 });
 
 /** short stalks standing up from the front edge, each carrying an eye */

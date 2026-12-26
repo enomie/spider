@@ -200,20 +200,23 @@ export const HARVESTMAN: CreatureDefinition = {
   movement: { speed: 3, sprintSpeed: 6, acceleration: 30, turnRate: 360, jumpSpeed: 7, sprintJumpSpeed: 9, chargeTime: 0.8 },
 };
 
-const scorpionSegments: readonly SegmentDefinition[] = [
-  segment(0.1, 0.045, 'yaw', 0, 40),
-  segment(0.3, 0.038, 'pitch', 35, 45),
-  segment(0.3, 0.032, 'pitch', -70, 60),
-  segment(0.22, 0.022, 'pitch', -30, 50),
+/** stout at the hip, fine at the foot; `scale` sizes the length of a pair */
+const scorpionSegments = (scale: number): readonly SegmentDefinition[] => [
+  segment(0.1 * scale, 0.055, 'yaw', 0, 40),
+  segment(0.3 * scale, 0.045, 'pitch', 35, 45),
+  segment(0.3 * scale, 0.033, 'pitch', -70, 60),
+  segment(0.22 * scale, 0.02, 'pitch', -30, 50),
 ];
 
-const scorpionLeg = (mountZ: number, heading: number, phase: readonly [number, number]): LegPairDefinition => ({
+/** the legs grow longer toward the rear */
+const scorpionLeg = (mountZ: number, heading: number, phase: readonly [number, number], scale: number): LegPairDefinition => ({
   bodyNode: 0,
   mount: [0.2, -0.04, mountZ],
   heading,
-  reach: 0.65,
+  reach: 0.65 * scale,
   phase,
-  segments: scorpionSegments,
+  segments: scorpionSegments(scale),
+  tipThickness: 0.006,
 });
 
 /** reach forward and outward, the hands turned back in */
@@ -227,48 +230,66 @@ const scorpionPincers: AppendageDefinition = {
   segments: [
     segment(0.28, 0.05, 'yaw', 0),
     segment(0.28, 0.055, 'yaw', -40),
-    segment(0.24, 0.085, 'yaw', -18),
+    // the bulging hand
+    { ...segment(0.24, 0.07, 'yaw', -18), swell: 0.5 },
   ],
   // the hand stays thick up to its fingers
-  tipThickness: 0.085,
+  tipThickness: 0.072,
 };
+
+/** width and height of the plates of the rear body, front to rear */
+const scorpionPlates: readonly (readonly [number, number])[] = [
+  [0.48, 0.19],
+  [0.49, 0.19],
+  [0.44, 0.18],
+  [0.36, 0.16],
+  [0.26, 0.14],
+];
 
 /** curls up from the rear and over the back, the stinger pointing forward and down */
 const scorpionTail: AppendageDefinition = {
   tip: 'stinger',
-  bodyNode: 1,
-  mount: [0, 0.02, -0.27],
+  bodyNode: 5,
+  mount: [0, 0.02, 0.01],
   heading: 180,
   isMirrored: false,
   sway: 18,
+  // five rounded links, longer and thinner toward the end, then the venom bulb
   segments: [
-    segment(0.2, 0.075, 'pitch', 22, 20),
-    segment(0.2, 0.068, 'pitch', 32, 20),
-    segment(0.2, 0.062, 'pitch', 32, 20),
-    segment(0.2, 0.056, 'pitch', 34, 20),
-    segment(0.22, 0.05, 'pitch', 38, 20),
-    segment(0.14, 0.05, 'pitch', 55, 20),
+    { ...segment(0.16, 0.066, 'pitch', 22, 20), swell: 0.2 },
+    { ...segment(0.17, 0.062, 'pitch', 32, 20), swell: 0.2 },
+    { ...segment(0.18, 0.057, 'pitch', 32, 20), swell: 0.2 },
+    { ...segment(0.2, 0.052, 'pitch', 34, 20), swell: 0.2 },
+    { ...segment(0.23, 0.046, 'pitch', 38, 20), swell: 0.2 },
+    { ...segment(0.16, 0.038, 'pitch', 55, 20), swell: 1.1 },
   ],
+  tipThickness: 0.018,
 };
 
 export const SCORPION: CreatureDefinition = withSkin(
   {
     id: 'scorpion',
     stanceHeight: 0.2,
-    // flat front body and rear body, carried low and rigid
+    // blue black
+    colors: { body: 0x1b222e, legs: 0x1f2734, marking: 0xc98a3a },
+    // flat front body and a rear body of overlapping plates that narrows, carried low and rigid
     body: [
-      { size: [0.5, 0.2, 0.46], spacing: 0 },
-      { size: [0.48, 0.2, 0.6], spacing: 0.47 },
+      { size: [0.5, 0.2, 0.46], spacing: 0, shape: 'shield' },
+      ...scorpionPlates.map(([width, height], i) => ({
+        size: [width, height, 0.2] as const,
+        spacing: i === 0 ? 0.28 : 0.12,
+        shape: 'plate' as const,
+      })),
     ],
     legs: [
-      scorpionLeg(0.12, 42, [0, 0.5]),
-      scorpionLeg(0.02, 75, [0.5, 0]),
-      scorpionLeg(-0.08, 108, [0, 0.5]),
-      scorpionLeg(-0.18, 142, [0.5, 0]),
+      scorpionLeg(0.12, 42, [0, 0.5], 0.85),
+      scorpionLeg(0.02, 75, [0.5, 0], 0.95),
+      scorpionLeg(-0.08, 108, [0, 0.5], 1.05),
+      scorpionLeg(-0.18, 142, [0.5, 0], 1.15),
     ],
     appendages: [scorpionPincers, scorpionTail, chelicerae([0.045, -0.03, 0.21], 0.08, 0.032)],
-    // a pair on top and small ones at the front corners
-    eyes: [...eyePair(0.14, 0.78, 0.025), ...eyePair(0.6, 0.3, 0.014), ...eyePair(0.72, 0.22, 0.012)],
+    // a pair in the middle of the shield and small ones at the front corners
+    eyes: [...eyePair(0.13, 0.91, 0.025), ...eyePair(0.6, 0.3, 0.014), ...eyePair(0.72, 0.22, 0.012)],
     gait: { swingFraction: 0.4, maxStride: 0.28, stepHeight: 0.09, sprintStride: 0.42, sprintStepHeight: 0.12, minCadence: 3 },
     // scorpions hardly jump
     movement: { speed: 3, sprintSpeed: 6, acceleration: 40, turnRate: 360, jumpSpeed: 4, sprintJumpSpeed: 5, chargeTime: 0.6 },

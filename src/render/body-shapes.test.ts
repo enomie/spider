@@ -26,4 +26,14 @@ describe('body shapes', () => {
     expect(rear.z).toBeLessThan(-1);
     expect(rear.y).toBeLessThan(0);
   });
+
+  it('raises the rear edge of a plate over the one behind and flattens its belly', () => {
+    expect(at('plate', 0, 1, -0.6).y).toBeGreaterThan(at('plate', 0, 1, 0.6).y * 1.2);
+    expect(at('plate', 0, -1, 0).y).toBeGreaterThan(-0.7);
+  });
+
+  it('narrows the shield toward the front and flattens its back', () => {
+    expect(at('shield', 0.8, 0, 0.6).x).toBeLessThan(at('shield', 0.8, 0, -0.6).x * 0.85);
+    expect(at('shield', 0, 0.7, 0).y).toBeLessThan(0.6);
+  });
 });

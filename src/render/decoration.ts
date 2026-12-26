@@ -26,6 +26,8 @@ export interface Decoration {
   markColor?: number | undefined;
   bandSpacing?: number | undefined;
   shape: PartShape;
+  /** a body node with a dark rear edge, so overlapping plates read apart */
+  hasRim?: boolean | undefined;
   mottling?: MottlingDefinition | undefined;
   translucency?: TranslucencyDefinition | undefined;
   /** strength of the backlight; thin parts only */
@@ -46,6 +48,8 @@ const CHEVRONS = { heart: 0.13, width: 0.6, period: 0.32, share: 0.4, slant: 0.5
 const CAP_FROM = 0.52;
 /** segment rings of a gaster: distance in shares of the part, share that is light, and pale specks for short hairs */
 const TERGITES = { period: 0.34, share: 0.13, color: 0x8a6a48, speckFrequency: 90, speck: 0.55 };
+/** dark rear edge of a plate: where it starts and is full, as shares of half the length, and how dark it gets */
+const RIM = { from: -0.5, to: -0.75, shade: 0.3 };
 /** blotches of mottled coats, per meter, and how far each tone reaches */
 const MOTTLE = { coarse: 11, fine: 38, dark: 0.65, light: 0.5, flank: 0.6, belly: 0.45, ring: 20, ringDark: 0.92 };
 /** ragged edge of markings, meters */
@@ -54,11 +58,19 @@ const EDGE = { size: 0.012, frequency: 40 };
 const BACKLIGHT = { color: 0xff7a30, strength: 0.5, ambient: 0.08 };
 
 /** Identifies parts that may share a material. */
-export const decorationKey = ({ marking, shape, backlight }: Decoration): string =>
-  `${marking ?? ''}/${marking ? shape : ''}/${backlight ?? ''}`;
+export const decorationKey = ({ marking, shape, backlight, hasRim }: Decoration): string =>
+  `${marking ?? ''}/${marking ? shape : ''}/${backlight ?? ''}/${hasRim ? 'rim' : ''}`;
 
-/** The base color with the marking drawn on it. Measured in meters, so it fits parts of any scale. */
-export function markedColor(color: number, skin: Skin, { marking, shape, markColor, bandSpacing = 1 }: Decoration): Node<'vec3'> {
+/** The base color with marking and rim drawn on it. */
+export function markedColor(color: number, skin: Skin, decoration: Decoration): Node<'vec3'> {
+  const drawn = drawnColor(color, skin, decoration);
+  if (!decoration.hasRim) return drawn;
+  const edge = smoothstep(float(-RIM.from), float(-RIM.to), positionGeometry.z.negate());
+  return drawn.mul(mix(float(1), float(RIM.shade), edge)) as unknown as Node<'vec3'>;
+}
+
+/** The marking is measured in meters, so it fits parts of any scale. */
+function drawnColor(color: number, skin: Skin, { marking, shape, markColor, bandSpacing = 1 }: Decoration): Node<'vec3'> {
   const base = uniform(new Color(color));
   if (!marking) return base as unknown as Node<'vec3'>;
   const place = positionGeometry.mul(modelScale);

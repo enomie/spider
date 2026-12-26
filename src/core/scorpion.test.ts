@@ -35,7 +35,7 @@ describe('scorpion', () => {
     expect(left!.x).toBeGreaterThan(0);
     expect(right!.x).toBeLessThan(0);
     expect(stinger!.y).toBeGreaterThan(head.y + 0.3);
-    expect(stinger!.z).toBeGreaterThan(creature.pose.bodyNodes[1]!.z - 0.3);
+    expect(stinger!.z).toBeGreaterThan(creature.pose.bodyNodes[3]!.z - 0.3);
     for (const { points } of creature.pose.appendages) {
       for (const point of points) expect(point.y).toBeGreaterThan(0.05);
     }
