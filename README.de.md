@@ -1,0 +1,16 @@
+# spider
+
+Node-basiertes Animationssystem für Spinnen und Tausendfüßer mit three.js und Rapier: schnell laufen, springen,
+über Terrain und Hindernisse krabbeln, an Wänden und Decken gehen. Gemacht, um in andere Spiele kopiert zu werden,
+so wie `suspension`.
+
+**Stand:** Konzept. Noch kein Code.
+
+## Idee
+Ein Tier ist reine Datenbeschreibung: eine Kette von Rumpf-Nodes, daran die Beine, jedes Bein eine Kette von
+Segmenten mit Gelenkbereichen. Das System setzt die Füße auf die vorhandene Oberfläche und leitet daraus die Lage des
+Rumpfs ab. Die Bewegung ist Animation mit Kollisionsabfragen, keine motorgetriebenen Gelenke. Die Geschwindigkeit
+hängt damit nicht an simulierten Motoren.
+
+## Dokumentation (Englisch)
+Siehe die Übersicht in [README.md](README.md).

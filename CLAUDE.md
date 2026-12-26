@@ -1,0 +1,43 @@
+# Project rules for AI assistants
+
+Full guidelines: https://github.com/enomie/General-Project-Guidelines (README.md). Short version below.
+
+## Before every task
+- **Clarify before building.** No guesswork. If you find the likely answer yourself, confirm it. Decide trivia yourself and state the assumption. For bigger tasks, summarize the plan and wait for an OK.
+- **Reuse before building.** Read `src/src-tree.txt` (once it exists) and `src/docs/vocabulary.md`, search the code, extend before creating. No parallel systems; replace old code when superseding it.
+- **Vocabulary first.** Add new terms before using them in code.
+
+## Do only what was asked
+- Change only what the request names. If more is needed, say what and why and wait for a yes.
+
+## Language
+- Code, comments, docs, commit messages: **English**. German only in `locales/de.json` and `README.de.md`.
+- No hard-coded UI strings; use i18n.
+
+## Docs
+- Short. **No concrete values** in docs; point to the file that defines them.
+
+## Structure and tooling
+- `src/` frontend, `scripts/` tooling, `.backups/` hidden and git-ignored.
+- After adding or removing files: `node scripts/src-tree.mjs`. Before bigger changes: `node scripts/backup.mjs`.
+
+## Naming
+- `camelCase` variables and functions (verb first, booleans `isX`/`hasX`), `PascalCase` types, `UPPER_SNAKE_CASE` constants, `kebab-case` files. No abbreviations, no German names in code.
+
+## Testing
+- Vitest. Bugfix = failing test first. `npm run build` runs the tests first.
+
+## Deployment
+- Apache only. `dist/` must work from any folder: relative base, no server dependencies.
+
+## Dev server port
+- Never a default port; random free 5-digit port in the Vite config with `strictPort`.
+
+## Git
+- `main` always works; branches `feat/`, `fix/`, `chore/`. Small commits with prefix. Never commit secrets, `node_modules/`, `.backups/`, build output.
+
+## Project-specific
+- Purpose: node-based spider and centipede animation kit, see [README.md](README.md).
+- Plan and open questions: [src/docs/PLAN.md](src/docs/PLAN.md).
+- Terrain is copied from `suspension` and stays unchanged here.
+- Entry points and dev port: defined at project setup.

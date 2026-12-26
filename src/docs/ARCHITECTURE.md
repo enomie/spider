@@ -1,0 +1,54 @@
+# Architecture
+
+## Approach
+**Procedural kinematic animation on a node skeleton.** Not physical joints with motors.
+
+| Option | Speed and agility | Walls, ceilings, jumps | Effort | Choice |
+|---|---|---|---|---|
+| Kinematic nodes + leg solver + Rapier queries | limited only by settings | direct | low | **yes** |
+| Rapier joints with motors | slow or unstable at many legs | needs balance control | high | no |
+
+Rapier provides the world (colliders), ray casts for footholds and shape casts to stop the body from tunneling.
+
+## The five steps per tick
+1. **Path:** input gives a wanted velocity along the current surface. The lead body node moves, swept against the world.
+   The following body nodes trail it at their spacing, within their bend limits.
+2. **Footholds:** each leg has a rest point. Predicted ahead by the velocity, it is cast onto the surface.
+   Several rays (down, forward, curled back under) find walls, steps and outer edges.
+3. **Gait:** decides which feet may swing. Planted feet stay fixed in the world; a swinging foot arcs to its foothold.
+   Pattern and rhythm are creature settings and adapt to speed.
+4. **Body pose:** height and orientation come from a plane fitted through the planted feet, smoothed per body node.
+   This is what makes walls and ceilings work: "up" is the surface normal, not the world axis.
+5. **Legs:** each leg chain is solved from hip to foot inside its joint ranges.
+
+## Modes
+| Mode | Meaning | Leaves when |
+|---|---|---|
+| `attached` | holds the surface, gravity does not apply | jump, or too few footholds |
+| `airborne` | ballistic flight, legs posed, body turns toward the landing surface | a foothold is reached |
+
+A jump solves the ballistic arc to the aimed point before take-off and checks it against the world.
+
+## Folders
+| Folder | May import | Contents |
+|---|---|---|
+| `src/shared/` | only `shared/` | creature data types, presets, constants |
+| `src/core/` | `shared/`, three.js math, Rapier | skeleton, gait, footholds, leg solver, jump |
+| `src/render/` | `shared/`, three.js | meshes from creature data, debug view of nodes and rays, camera |
+| `src/app/` | everything | input, panels, i18n |
+| `src/world/` | `shared/`, three.js, Rapier | adopted terrain, obstacle course |
+
+`src/core/` is the part another game copies. Its single entry point offers: create a creature from data,
+update it with input and time step, read node poses, dispose.
+
+## Time and threads
+Fixed simulation step with interpolation for drawing, on the main thread. The core holds no DOM or scene access,
+so moving it into a worker later stays possible.
+
+## Terrain
+Adopted from `suspension`, following its `src/docs/INTEGRATION_TERRAIN.md`. Copied files stay unchanged so they can
+be updated from there. The creature also sees obstacles, because both are ordinary Rapier colliders.
+
+## Testing
+Headless, with a real Rapier world: leg solver keeps limits and reaches targets, planted feet do not move, gait never
+lifts too many feet, no tunneling at top speed, each obstacle of the course is crossed, jumps land on target.

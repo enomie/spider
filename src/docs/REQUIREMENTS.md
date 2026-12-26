@@ -1,0 +1,58 @@
+# Requirements
+
+## Goal
+Creatures that are genuinely fast and agile, unlike typical walking robots. References for the feel:
+- **House centipede** (Scutigera coleoptrata) and **Mediterranean banded centipede** (Scolopendra cingulata): speed, many legs, flexible body.
+- **Jumping spiders** (Salticidae, e.g. the zebra spider): instant leg extension, jumps of many body lengths, precise landing.
+
+## Movement
+| ID | Requirement | Done when |
+|---|---|---|
+| M1 | Fast running | Top speed is many body lengths per second; planted feet do not slide |
+| M2 | Instant response | Start, stop and turn react without noticeable lag |
+| M3 | Terrain | Runs over rough and steep ground without sinking in or floating |
+| M4 | Obstacles | Scrambles over logs, rocks, steps and gaps without stopping |
+| M5 | Walls | Moves from ground to wall and back, inner and outer edges |
+| M6 | Ceilings | Walks upside down and passes wall-ceiling edges |
+| M7 | Jumping | Jumps to an aimed target, including onto walls and ceilings, and lands on its feet |
+| M8 | Falling | Loses grip when there is nothing to hold, falls, recovers on landing |
+| M9 | No tunneling | Never passes through geometry, at any speed |
+
+## Creatures
+| ID | Requirement | Done when |
+|---|---|---|
+| C1 | Choosable leg segments | Segment count and lengths per leg are settings |
+| C2 | Choosable joint ranges | Each joint has its own limits, and the pose never leaves them |
+| C3 | Choosable leg count | Leg pairs per body node are settings |
+| C4 | Multi-part body | Any number of body segments, bending along the path (centipedes) |
+| C5 | Default creatures | Selectable in a dropdown, editable, see [CREATURE_DEFINITION.md](CREATURE_DEFINITION.md) |
+| C6 | Live editing | A changed setting rebuilds the creature without reload |
+
+## World
+| ID | Requirement |
+|---|---|
+| W1 | Terrain is adopted from `suspension` (generator, LOD visuals, ground colliders, floating origin), not rebuilt |
+| W2 | An obstacle course covering M3 to M7: logs, rocks, steps, gap, wall, overhang, ceiling, tunnel, pillar |
+| W3 | Any Rapier collider counts as walkable; no special markup needed |
+
+## Integration
+| ID | Requirement |
+|---|---|
+| I1 | As simple as `suspension`: copy the folders, one public entry point, a few calls per frame |
+| I2 | The kit does not know the terrain; it only queries the Rapier world |
+| I3 | Core logic is independent of rendering and testable headless |
+| I4 | Latest three.js (WebGPU) and latest Rapier (SIMD build) |
+
+## Controls (demo)
+Keyboard moves relative to the camera, a key jumps to the aimed point, mouse orbits and zooms, dropdown selects the
+creature. Bindings: see the keyboard module.
+
+## Non-goals (first version)
+- No motor-driven physical joints or balance simulation
+- No creatures pushing or being pushed by dynamic bodies
+- No autonomous AI or pathfinding
+- No skinned or modeled meshes, only simple geometry built from the data
+- No sound
+
+## Quality
+Project rules: see [CLAUDE.md](../../CLAUDE.md). UI texts in English and German. The build runs the tests.
