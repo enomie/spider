@@ -41,6 +41,20 @@ Broadleaf tree, spruce and willow use the same growth: the crown start keeps the
 length of the limbs by height, twigs carry clusters of leaves or needle sprigs, and a willow's twigs hang while its
 limbs rise. At most two branches leave a ball, also on the spruce. Open: distance levels and field tiles for forests.
 
+## Forest and climbing
+Rendering uses three.js node materials (WebGPU). `core/colliders.ts` gives the wood as capsules; the host turns them
+into physics (`src/world/plant-colliders.ts`), so the plant system stays independent. The trees in the spider world are in
+`src/world/tree.ts`.
+
+| Step | State |
+|---|---|
+| 1 Climbable trees in the spider world | done |
+| 2 Forest on the terrain: a few grown variants per kind, instanced; colliders only near the creature | open |
+| 3 Distance levels per tile: all, then fewer and larger leaves, then impostors | open |
+| 4 At least ten kinds (new: fern, grass tuft, birch, pine) | open |
+
+Open: ants hold only on the thick old tree; on thinner trunks they let go.
+
 ## Draw calls
 `createPlantField` in `render/plant-field.ts` draws any number of plants in shared instances: one call for all balls,
 one for all segments (a shader narrows each toward its top) and one per leaf shape and droop. Shadows draw them again.
@@ -66,4 +80,4 @@ All done. Each one ended runnable and tested.
 
 ## Assumptions (change if wrong)
 - The plant is shown fully grown and stands still.
-- Plants do not collide with anything.
+- Plants do not move; the host may give their wood fixed colliders.

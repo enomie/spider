@@ -156,5 +156,6 @@ One name per concept. Add a term here before using it in code.
 | crown shape | how long the limbs are by height: free, cone, round, umbrella | Kronenform | silhouette |
 | leaf cluster | leaves at one leaf place of a twig | Laubbüschel | tuft |
 | twig | a thin outer part that carries leaves | Zweig | |
+| wood capsule | solid piece of a plant that creatures can hold on to | Holzkapsel | hitbox |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`, `grow`.

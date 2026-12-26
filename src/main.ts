@@ -14,6 +14,7 @@ import { createPerceptionView } from './render/perception-view';
 import { createStage } from './render/stage';
 import { createObstacleCourse } from './world/obstacle-course';
 import { createTerrain, useTerrain } from './world/terrain';
+import { createTrees } from './world/tree';
 
 async function boot(): Promise<void> {
   document.documentElement.lang = language;
@@ -26,6 +27,8 @@ async function boot(): Promise<void> {
   const terrain = createTerrain(RAPIER, world, stage.scene);
   const course = createObstacleCourse(RAPIER, world, groundAt);
   stage.scene.add(course);
+  const trees = createTrees(RAPIER, world, groundAt);
+  stage.scene.add(trees);
   stage.start(groundAt(0, 0));
   world.step(); // makes the colliders visible to ray casts
 
@@ -74,6 +77,8 @@ async function boot(): Promise<void> {
     stage.move(dx, dz);
     course.position.x -= dx;
     course.position.z -= dz;
+    trees.position.x -= dx;
+    trees.position.z -= dz;
   });
 
   const keyboard = createKeyboard(

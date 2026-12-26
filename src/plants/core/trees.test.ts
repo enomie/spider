@@ -34,6 +34,15 @@ describe('trees', () => {
     expect(nodes.length).toBeLessThan(6000);
   });
 
+  it('scales as a whole, leaves included', () => {
+    const mount = { point: new Vector3(), up: new Vector3(0, 1, 0), scale: 3 };
+    const [small, large] = [growPlant(PLANT_PRESETS.broadleaf, 1), growPlant(PLANT_PRESETS.broadleaf, 1, mount)];
+    expect(top(large)).toBeCloseTo(3 * top(small));
+    const leaf = (nodes: PlantNode[]) => placeLeaves(nodes, PLANT_PRESETS.broadleaf, 1);
+    expect(leaf(large)).toHaveLength(leaf(small).length);
+    expect(leaf(large)[9]!.size).toBeCloseTo(3 * leaf(small)[9]!.size);
+  });
+
   it('keeps the stem bare below the crown start', () => {
     const lowest = (crownStart: number) =>
       Math.min(...limbs(growPlant(definitionOf('broadleaf', { crownStart }), 1)).map((limb) => limb.height));

@@ -13,6 +13,8 @@ export interface PlantNode {
   ballRadius: number;
   /** 0 green, 1 woody */
   wood: number;
+  /** size of the plant it belongs to */
+  scale: number;
   /** zero for the stem, one for its branches, and so on */
   order: number;
   /** where the leaves of this node will point */
@@ -23,6 +25,8 @@ export interface PlantNode {
 export interface PlantMount {
   point: Vector3;
   up: Vector3;
+  /** size of the whole plant, one if left out */
+  scale?: number;
 }
 
 const UP = new Vector3(0, 1, 0);
@@ -78,7 +82,7 @@ export function growPlant(definition: PlantDefinition, seed: number, mount?: Pla
 }
 
 function createNode(parent: number, position: Vector3, order: number): PlantNode {
-  return { parent, position, radius: 0, baseRadius: 0, ballRadius: 0, wood: 0, order, leafDirections: [] };
+  return { parent, position, radius: 0, baseRadius: 0, ballRadius: 0, wood: 0, scale: 1, order, leafDirections: [] };
 }
 
 function growAxis(axis: Axis, { settings, shape }: PlantDefinition, nodes: PlantNode[], axes: Axis[]): void {
@@ -195,10 +199,14 @@ function applyThickness(nodes: PlantNode[], { settings, shape }: PlantDefinition
   }
 }
 
-function placeOnMount(nodes: PlantNode[], { point, up }: PlantMount): void {
+function placeOnMount(nodes: PlantNode[], { point, up, scale = 1 }: PlantMount): void {
   const rotation = new Quaternion().setFromUnitVectors(UP, up.clone().normalize());
   for (const node of nodes) {
-    node.position.applyQuaternion(rotation).add(point);
+    node.position.multiplyScalar(scale).applyQuaternion(rotation).add(point);
+    node.radius *= scale;
+    node.baseRadius *= scale;
+    node.ballRadius *= scale;
+    node.scale = scale;
     for (const leaf of node.leafDirections) leaf.applyQuaternion(rotation);
   }
 }

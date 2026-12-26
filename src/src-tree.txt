@@ -54,6 +54,7 @@ src/
 │   └── vocabulary.md
 ├── plants/
 │   ├── core/
+│   │   ├── colliders.ts
 │   │   ├── grow.test.ts
 │   │   ├── grow.ts
 │   │   ├── index.ts
@@ -145,8 +146,11 @@ src/
 │   │   │   └── tileGeometry.ts
 │   │   └── README.md
 │   ├── obstacle-course.ts
+│   ├── plant-climbing.test.ts
+│   ├── plant-colliders.ts
 │   ├── terrain.test.ts
 │   ├── terrain.ts
-│   └── test-floor.ts
+│   ├── test-floor.ts
+│   └── tree.ts
 ├── main.ts
 └── style.css

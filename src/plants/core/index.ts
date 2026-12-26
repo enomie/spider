@@ -3,3 +3,4 @@ export { placeLeaves, type PlantLeaf } from './leaves';
 export * from './plant-definition';
 export { PLANT_PRESETS, PRESET_NAMES, type PresetName } from './presets';
 export { createRandom } from './random';
+export { woodCapsules, type Capsule } from './colliders';

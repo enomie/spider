@@ -1,7 +1,7 @@
 import {
-  Box3, CircleGeometry, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, PCFShadowMap,
-  PerspectiveCamera, Scene, Vector3, WebGLRenderer,
-} from 'three';
+  Box3, CircleGeometry, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardNodeMaterial, PCFShadowMap,
+  PerspectiveCamera, Scene, Vector3, WebGPURenderer,
+} from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createRandom, growPlant, placeLeaves, type PlantDefinition } from '../core';
 import { createPlantField, type FieldPlant, type PlantMesh } from '../render/plant-field';
@@ -12,7 +12,8 @@ import './style.css';
 document.documentElement.lang = language;
 document.title = t('title');
 
-const renderer = new WebGLRenderer({ antialias: true });
+const renderer = new WebGPURenderer({ antialias: true });
+await renderer.init();
 renderer.setPixelRatio(window.devicePixelRatio);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = PCFShadowMap;
@@ -31,7 +32,7 @@ const GROUND_RADIUS = 4;
 /** distance between the plants of a field */
 const SPACING = 1.3;
 
-const ground = new Mesh(new CircleGeometry(GROUND_RADIUS, 64), new MeshStandardMaterial({ color: 0xa89a80, roughness: 1 }));
+const ground = new Mesh(new CircleGeometry(GROUND_RADIUS, 64), new MeshStandardNodeMaterial({ color: 0xa89a80, roughness: 1 }));
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
@@ -96,11 +97,9 @@ const resize = (): void => {
 };
 window.addEventListener('resize', resize);
 resize();
-// count the shadow pass too
-renderer.info.autoReset = false;
-renderer.setAnimationLoop(() => {
-  renderer.info.reset();
+void renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
-  const text = `${t('drawCalls')}: ${renderer.info.render.calls}`;
+  // counts the shadow pass too
+  const text = `${t('drawCalls')}: ${renderer.info.render.drawCalls}`;
   if (readout.textContent !== text) readout.textContent = text;
 });

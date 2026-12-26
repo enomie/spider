@@ -1,10 +1,10 @@
 import {
-  Color, CylinderGeometry, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshDepthMaterial,
-  MeshStandardMaterial, Quaternion, RGBADepthPacking, SphereGeometry, Vector3,
+  Color, CylinderGeometry, DoubleSide, Group, InstancedInterleavedBuffer, InstancedMesh,
+  InterleavedBufferAttribute, Matrix4, MeshStandardNodeMaterial, Quaternion, SphereGeometry, Vector3,
   type BufferGeometry, type Material,
-} from 'three';
+} from 'three/webgpu';
 import type { LeafShape, PlantLeaf, PlantNode } from '../core';
-import { withPlantShader } from './bark';
+import { createPlantMaterial } from './bark';
 import { createLeafGeometry } from './leaf-geometry';
 
 const STEM_COLOR = new Color(0x3f7d2c);
@@ -13,6 +13,10 @@ const YOUNG_COLOR = new Color(0x7fb841);
 const BALL_SHADE = 0.85;
 const SIDES = 8;
 const UP = new Vector3(0, 1, 0);
+/** bark ridges around a stem per unit of its radius, their fewest and most */
+const RIDGES_PER_RADIUS = 45;
+const MIN_RIDGES = 2.5;
+const MAX_RIDGES = 9;
 
 export interface Foliage {
   leaves: readonly PlantLeaf[];
@@ -46,29 +50,25 @@ export function createPlantField(plants: readonly FieldPlant[]): PlantMesh {
     return mesh;
   };
 
-  const material = (): MeshStandardMaterial => new MeshStandardMaterial({ roughness: 0.7 });
   const nodeCount = plants.reduce((sum, plant) => sum + plant.nodes.length, 0);
   const segmentCount = plants.reduce((sum, plant) => sum + Math.max(0, plant.nodes.length - 1), 0);
 
   const sphere = new SphereGeometry(1, SIDES + 2, SIDES);
-  const ballWood = new Float32Array(nodeCount);
-  sphere.setAttribute('wood', new InstancedBufferAttribute(ballWood, 1));
-  const balls = instances(sphere, withPlantShader(material(), { hasBark: true }), nodeCount);
+  sphere.deleteAttribute('uv');
+  // one interleaved buffer each: WebGPU allows only a few vertex buffers
+  const ballData = instanceData(sphere, nodeCount, { tint: 4, along: 3 });
+  const balls = instances(sphere, createPlantMaterial({ isTapered: false }), nodeCount);
 
   // a unit cylinder standing on its base; the shader narrows it toward the top
   const cylinder = new CylinderGeometry(1, 1, 1, SIDES, 1, true).translate(0, 0.5, 0);
-  const tapers = new Float32Array(segmentCount);
-  cylinder.setAttribute('taper', new InstancedBufferAttribute(tapers, 1));
-  const segmentWood = new Float32Array(segmentCount);
-  cylinder.setAttribute('wood', new InstancedBufferAttribute(segmentWood, 1));
-  const segments = instances(cylinder, withPlantShader(material(), { isTapered: true, hasBark: true }), segmentCount);
-  const depth = withPlantShader(new MeshDepthMaterial({ depthPacking: RGBADepthPacking }), { isTapered: true });
-  segments.customDepthMaterial = depth;
-  resources.push(depth);
+  cylinder.deleteAttribute('uv');
+  const segmentData = instanceData(cylinder, segmentCount, { tint: 4, along: 3, segmentStart: 4, segmentAxis: 3 });
+  const segments = instances(cylinder, createPlantMaterial({ isTapered: true }), segmentCount);
 
   const matrix = new Matrix4();
   const turn = new Quaternion();
   const scale = new Vector3();
+  const ridges = (radius: number) => Math.min(MAX_RIDGES, Math.max(MIN_RIDGES, radius * RIDGES_PER_RADIUS));
   let ball = 0;
   let segment = 0;
   for (const { nodes } of plants) {
@@ -76,26 +76,30 @@ export function createPlantField(plants: readonly FieldPlant[]): PlantMesh {
     const thinnest = nodes.reduce((least, node) => Math.min(least, node.radius), thickest);
     for (const node of nodes) {
       const color = YOUNG_COLOR.clone().lerp(STEM_COLOR, Math.sqrt((node.radius - thinnest) / (thickest - thinnest || 1)));
-      matrix.makeScale(node.ballRadius, node.ballRadius, node.ballRadius).setPosition(node.position);
+      const shade = color.clone().multiplyScalar(BALL_SHADE);
+      const size = node.ballRadius;
+      matrix.makeScale(size, size, size).setPosition(node.position);
       balls.setMatrixAt(ball, matrix);
-      ballWood[ball] = node.wood;
-      balls.setColorAt(ball++, color.clone().multiplyScalar(BALL_SHADE));
+      ballData(ball++, [shade.r, shade.g, shade.b, node.wood, ridges(size), node.position.y, size]);
 
       if (node.parent < 0) continue;
       const start = nodes[node.parent]!.position;
       const way = node.position.clone().sub(start);
       const length = way.length();
-      turn.setFromUnitVectors(UP, way.normalize());
+      turn.setFromUnitVectors(UP, way.clone().normalize());
       matrix.compose(start, turn, scale.set(node.baseRadius, length, node.baseRadius));
       segments.setMatrixAt(segment, matrix);
-      segments.setColorAt(segment, color);
-      segmentWood[segment] = node.wood;
-      tapers[segment++] = node.radius / node.baseRadius;
+      segmentData(segment++, [
+        color.r, color.g, color.b, node.wood,
+        ridges(node.baseRadius), start.y, length,
+        start.x, start.y, start.z, node.radius / node.baseRadius,
+        way.x, way.y, way.z,
+      ]);
     }
   }
 
   for (const group of groupFoliage(plants)) {
-    const leafMaterial = new MeshStandardMaterial({ roughness: 0.6, vertexColors: true, side: DoubleSide });
+    const leafMaterial = new MeshStandardNodeMaterial({ roughness: 0.6, vertexColors: true, side: DoubleSide });
     fillLeaves(instances(createLeafGeometry(group.shape, group.droop), leafMaterial, group.leaves.length), group.leaves);
   }
 
@@ -106,6 +110,18 @@ export function createPlantField(plants: readonly FieldPlant[]): PlantMesh {
       for (const resource of resources) resource.dispose();
     },
   };
+}
+
+/** adds named per-instance attributes of the given sizes to a geometry; returns the writer for one instance */
+function instanceData(geometry: BufferGeometry, count: number, sizes: Record<string, number>) {
+  const stride = Object.values(sizes).reduce((sum, size) => sum + size, 0);
+  const buffer = new InstancedInterleavedBuffer(new Float32Array(stride * count), stride);
+  let offset = 0;
+  for (const [name, size] of Object.entries(sizes)) {
+    geometry.setAttribute(name, new InterleavedBufferAttribute(buffer, size, offset));
+    offset += size;
+  }
+  return (index: number, values: number[]) => buffer.array.set(values, index * stride);
 }
 
 /** leaves that can share one geometry */

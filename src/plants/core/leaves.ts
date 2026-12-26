@@ -37,7 +37,7 @@ export function placeLeaves(nodes: readonly PlantNode[], { settings, shape }: Pl
   nodes.forEach((node, index) => {
     if (node.parent < 0) return;
     const along = node.position.clone().sub(nodes[node.parent]!.position).normalize();
-    const isTwig = node.radius <= shape.tipRadius * settings.thickness * shape.leafReach;
+    const isTwig = node.radius <= shape.tipRadius * settings.thickness * shape.leafReach * node.scale;
     if (!isTwig) return;
     const age = isContinued.has(index) ? 1 : 1 - YOUNG_SHRINK;
     const height = node.position.distanceTo(ground.position);
@@ -60,7 +60,7 @@ export function placeLeaves(nodes: readonly PlantNode[], { settings, shape }: Pl
         outward,
         along,
         direction: along.clone().multiplyScalar(Math.cos(angle)).addScaledVector(outward, Math.sin(angle)),
-        size: Math.min(shape.leafLength * settings.leafSize * age * (0.85 + 0.3 * variation), height * GROUND_REACH),
+        size: Math.min(shape.leafLength * node.scale * settings.leafSize * age * (0.85 + 0.3 * variation), height * GROUND_REACH),
         tint,
       });
     };
