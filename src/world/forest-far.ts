@@ -16,13 +16,14 @@ export function createFarForest(renderer: WebGPURenderer, groundAt: (x: number, 
   const root = new Group();
   const meshes = new Map<string, InstancedMesh>();
   for (const kind of Object.keys(KINDS) as PresetName[]) {
+    if (KINDS[kind].isSmall) continue;
     for (let variant = 0; variant < VARIANTS; variant++) {
       const definition = PLANT_PRESETS[kind];
       const mount = { point: new Vector3(), up: new Vector3(0, 1, 0), scale: KINDS[kind].scale };
       const nodes = growPlant(definition, variant + 1, mount);
       const { leafShape: shape, leafDroop: droop } = definition.settings;
       const leaves = placeLeaves(nodes, definition, variant + 1);
-      const impostor = createImpostor(renderer, { nodes, foliage: { leaves, shape, droop } });
+      const impostor = createImpostor(renderer, { nodes, bark: definition.shape.bark, foliage: { leaves, shape, droop } });
       const mesh = new InstancedMesh(impostor.geometry, impostor.material, CAPACITY);
       mesh.count = 0;
       impostor.geometry.setAttribute('fade', new InstancedBufferAttribute(new Float32Array(CAPACITY), 1));
@@ -66,8 +67,9 @@ export function createFarForest(renderer: WebGPURenderer, groundAt: (x: number, 
           const fade = fadeOf(x, z);
           if (fade === null) continue;
           for (const { placement, y } of spotsOf(x, z)) {
-            const mesh = meshes.get(`${placement.kind}:${placement.variant}`)!;
-            if (mesh.count >= CAPACITY) continue;
+            const mesh = meshes.get(`${placement.kind}:${placement.variant}`);
+            // small plants have no pictures
+            if (!mesh || mesh.count >= CAPACITY) continue;
             matrix.makeRotationY(placement.turn).setPosition(placement.x, y, placement.z);
             mesh.geometry.getAttribute('fade').setX(mesh.count, fade);
             mesh.setMatrixAt(mesh.count++, matrix);

@@ -13,8 +13,8 @@ import { MIN_WOOD_RADIUS } from './tree';
  * Levels by the distance in tiles from the creature's tile: all of a plant, then thinned out, then only pictures.
  * A tile keeps its level for one tile more, so walking along a border does not rebuild.
  */
-const NEAR = 2;
-const MIDDLE = 3;
+const NEAR = 1;
+const MIDDLE = 2;
 /** updates a change of level takes to dissolve */
 const FADE_STEPS = 30;
 const FAR = 10;
@@ -87,11 +87,12 @@ export function createForest(
   const build = (x: number, z: number, level: Level): Tile => {
     const placements = placementsOf(x, z);
     const isNear = level === 'near';
-    const plants = placements.map((placement) => {
+    const drawn = isNear ? placements : placements.filter(({ kind }) => !KINDS[kind].isSmall);
+    const plants = drawn.map((placement) => {
       const source = isNear ? variantOf(placement) : thinOf(placement);
       const { nodes, leaves } = placed(source, placement, x * TILE_SIZE, z * TILE_SIZE);
-      const { leafShape: shape, leafDroop: droop } = PLANT_PRESETS[placement.kind].settings;
-      return { nodes, foliage: { leaves, shape, droop } };
+      const { settings: { leafShape: shape, leafDroop: droop }, shape: { bark } } = PLANT_PRESETS[placement.kind];
+      return { nodes, bark, foliage: { leaves, shape, droop } };
     });
     const mesh = plants.length > 0 ? createPlantField(plants, isNear ? {} : { hasBalls: false, sides: 5 }) : null;
     if (mesh) {

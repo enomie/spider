@@ -4,8 +4,8 @@ import {
   type BufferGeometry, type Material,
 } from 'three/webgpu';
 import { uniform } from 'three/tsl';
-import type { LeafShape, PlantLeaf, PlantNode } from '../core';
-import { createPlantMaterial } from './bark';
+import type { BarkKind, LeafShape, PlantLeaf, PlantNode } from '../core';
+import { BARKS, createPlantMaterial } from './bark';
 import { ditherMask } from './fade';
 import { createLeafGeometry } from './leaf-geometry';
 
@@ -32,6 +32,7 @@ export interface Foliage {
 export interface FieldPlant {
   nodes: readonly PlantNode[];
   foliage?: Foliage;
+  bark?: BarkKind;
 }
 
 /** dissolves a whole field; see `ditherMask` for the values */
@@ -80,13 +81,13 @@ export function createPlantField(plants: readonly FieldPlant[], { hasBalls = tru
   const sphere = new SphereGeometry(1, sides + 2, sides);
   sphere.deleteAttribute('uv');
   // one interleaved buffer each: WebGPU allows only a few vertex buffers
-  const ballData = instanceData(sphere, nodeCount, { tint: 4, along: 3 });
+  const ballData = instanceData(sphere, nodeCount, { tint: 4, along: 3, barkDark: 4, barkLight: 3 });
   const balls = hasBalls ? instances(sphere, materials().balls, nodeCount) : null;
 
   // a unit cylinder standing on its base; the shader narrows it toward the top
   const cylinder = new CylinderGeometry(1, 1, 1, sides, 1, true).translate(0, 0.5, 0);
   cylinder.deleteAttribute('uv');
-  const segmentData = instanceData(cylinder, segmentCount, { tint: 4, along: 3, segmentStart: 4, segmentAxis: 3 });
+  const segmentData = instanceData(cylinder, segmentCount, { tint: 4, along: 3, barkDark: 4, barkLight: 3, segmentStart: 4, segmentAxis: 3 });
   const segments = instances(cylinder, materials().segments, segmentCount);
 
   const matrix = new Matrix4();
@@ -95,7 +96,9 @@ export function createPlantField(plants: readonly FieldPlant[], { hasBalls = tru
   const ridges = (radius: number) => Math.min(MAX_RIDGES, Math.max(MIN_RIDGES, radius * RIDGES_PER_RADIUS));
   let ball = 0;
   let segment = 0;
-  for (const { nodes } of plants) {
+  for (const { nodes, bark = 'brown' } of plants) {
+    const { dark, light, marks } = BARKS[bark];
+    const barkData = [dark.r, dark.g, dark.b, marks, light.r, light.g, light.b];
     const thickest = nodes[0]?.radius ?? 1;
     const thinnest = nodes.reduce((least, node) => Math.min(least, node.radius), thickest);
     for (const node of nodes) {
@@ -104,7 +107,7 @@ export function createPlantField(plants: readonly FieldPlant[], { hasBalls = tru
       const size = node.ballRadius;
       matrix.makeScale(size, size, size).setPosition(node.position);
       balls?.setMatrixAt(ball, matrix);
-      ballData(ball++, [shade.r, shade.g, shade.b, node.wood, ridges(size), node.position.y, size]);
+      ballData(ball++, [shade.r, shade.g, shade.b, node.wood, ridges(size), node.position.y, size, ...barkData]);
 
       if (node.parent < 0) continue;
       const way = node.position.clone().sub(nodes[node.parent]!.position);
@@ -119,6 +122,7 @@ export function createPlantField(plants: readonly FieldPlant[], { hasBalls = tru
       segmentData(segment++, [
         color.r, color.g, color.b, node.wood,
         ridges(node.baseRadius), start.y, length,
+        ...barkData,
         start.x, start.y, start.z, node.radius / node.baseRadius,
         way.x, way.y, way.z,
       ]);

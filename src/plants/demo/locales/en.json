@@ -38,5 +38,10 @@
   "crownShape.round": "Round",
   "crownShape.umbrella": "Umbrella",
   "leafShape.needles": "Needles",
-  "newPlant": "New plant"
+  "newPlant": "New plant",
+  "preset.birch": "Birch",
+  "preset.pine": "Pine",
+  "preset.fern": "Fern",
+  "preset.tussock": "Grass tussock",
+  "leafShape.frond": "Frond"
 }

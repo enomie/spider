@@ -11,6 +11,7 @@ export const SOIL_SPREAD = 1;
 /** radius of bare soil around each kind, meters */
 const SOIL_RADIUS: Record<PresetName, number> = {
   broadleaf: 2.4, spruce: 3, willow: 2.4, sapling: 1.2, shrub: 1, bamboo: 0.8, herb: 0.45,
+  birch: 1.8, pine: 2.4, fern: 0.7, tussock: 0.5,
 };
 const TREE_RADIUS = 2.6;
 

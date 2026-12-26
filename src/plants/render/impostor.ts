@@ -35,7 +35,7 @@ export function createImpostor(renderer: WebGPURenderer, plant: FieldPlant): Imp
   field.dispose();
   field = createPlantField([
     plant,
-    { nodes: beside.nodes, foliage: plant.foliage && { ...plant.foliage, leaves: beside.leaves } },
+    { nodes: beside.nodes, bark: plant.bark, foliage: plant.foliage && { ...plant.foliage, leaves: beside.leaves } },
   ]);
   const scene = new Scene();
   // lit and shadowed once, so the picture keeps the light and dark of a real crown

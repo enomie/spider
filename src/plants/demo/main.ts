@@ -65,7 +65,7 @@ function growField(definition: PlantDefinition, seed: number, count: number): Fi
     const own = seed + index;
     const nodes = growPlant(definition, own, { point: new Vector3(x, 0, z), up: new Vector3(0, 1, 0) });
     const { leafShape: shape, leafDroop: droop } = definition.settings;
-    return { nodes, foliage: { leaves: placeLeaves(nodes, definition, own), shape, droop } };
+    return { nodes, bark: definition.shape.bark, foliage: { leaves: placeLeaves(nodes, definition, own), shape, droop } };
   });
 }
 

@@ -8,14 +8,19 @@ export const VARIANTS = 2;
 const CLEARING = { minX: -36, maxX: 36, minZ: -16, maxZ: 34 };
 
 /** how large each kind grows in the spider world, and how many of it a tile holds */
-export const KINDS: Record<PresetName, { scale: number; perTile: number }> = {
-  broadleaf: { scale: 3, perTile: 1 },
-  spruce: { scale: 3, perTile: 0.5 },
-  willow: { scale: 3, perTile: 0.25 },
-  sapling: { scale: 2, perTile: 1 },
-  shrub: { scale: 1.6, perTile: 2 },
-  bamboo: { scale: 1.6, perTile: 0.5 },
-  herb: { scale: 1.2, perTile: 3 },
+/** small ones are only drawn close by: far off they are hardly seen but cost as much */
+export const KINDS: Record<PresetName, { scale: number; perTile: number; isSmall?: boolean }> = {
+  broadleaf: { scale: 3, perTile: 0.7 },
+  spruce: { scale: 3, perTile: 0.35 },
+  willow: { scale: 3, perTile: 0.2 },
+  birch: { scale: 3, perTile: 0.4 },
+  pine: { scale: 3, perTile: 0.3 },
+  sapling: { scale: 2, perTile: 0.6 },
+  shrub: { scale: 1.6, perTile: 1.2, isSmall: true },
+  bamboo: { scale: 1.6, perTile: 0.4, isSmall: true },
+  herb: { scale: 1.2, perTile: 1.5, isSmall: true },
+  fern: { scale: 1.6, perTile: 1.5, isSmall: true },
+  tussock: { scale: 1.3, perTile: 1.5, isSmall: true },
 };
 
 export interface Placement {

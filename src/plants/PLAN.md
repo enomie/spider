@@ -57,6 +57,8 @@ A change of level dissolves pixel by pixel (`render/fade.ts`). Without balls, se
 
 Ground cover: bare soil with a hard, frayed edge around every plant (`src/world/soil-map.ts`, `src/render/soil.ts`) and three grass tufts (`render/tufts.ts`, laid out in `src/world/meadow-layout.ts`). Tufts have no colliders.
 
+The kinds are in `core/presets.ts`. A rosette (fern, grass tussock) has long leaves on a tiny stem; bark colors are in `render/bark.ts`. Small kinds (`src/world/forest-layout.ts`) are drawn only close to the creature.
+
 Open: ants hold only on the thick old tree; on thinner trunks they let go.
 
 ## Draw calls

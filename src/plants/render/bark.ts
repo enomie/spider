@@ -1,18 +1,24 @@
-import { Color, MeshStandardNodeMaterial, type Node } from 'three/webgpu';
+import { Color, MeshStandardNodeMaterial } from 'three/webgpu';
 import {
   atan, attribute, cos, float, mix, mx_noise_float, normalView, positionGeometry, positionLocal, positionView, sin,
   smoothstep, vec3,
 } from 'three/tsl';
+import type { BarkKind } from '../core';
 
-const BARK_DARK = new Color(0x3b2a1c);
-const BARK_LIGHT = new Color(0x8a6c4c);
+/** furrow and ridge color of each bark; `marks` is one for bark with dark dashes across instead of furrows */
+export const BARKS: Record<BarkKind, { dark: Color; light: Color; marks: number }> = {
+  brown: { dark: new Color(0x3b2a1c), light: new Color(0x8a6c4c), marks: 0 },
+  birch: { dark: new Color(0x2a2824), light: new Color(0xe4e1d6), marks: 1 },
+  pine: { dark: new Color(0x55301f), light: new Color(0xb5734a), marks: 0 },
+};
 /** how often the ridges break per unit of length */
 const BREAKS = 14;
 /** depth of the furrows in world units */
 const RELIEF = 0.012;
 
 /**
- * Material of instanced plant parts. Per instance it reads `tint` (green and share of wood) and `along` (ridges around
+ * Material of instanced plant parts. Per instance it reads `tint` (green and share of wood), `barkDark` (with the
+ * marks in `w`), `barkLight` and `along` (ridges around
  * the part, where it starts and how long it is along the grain). With `isTapered` it also narrows each instance toward
  * its top, around the line given by `segmentStart` and `segmentAxis`.
  */
@@ -39,10 +45,15 @@ export function createPlantMaterial({ isTapered }: { isTapered: boolean }): Mesh
   const noise = mx_noise_float(pattern).mul(0.7).add(mx_noise_float(pattern.mul(2.7)).mul(0.3));
   const height = smoothstep(-0.35, 0.35, noise);
   const wood = tint.w.toVarying();
-  material.colorNode = mix(tint.xyz.toVarying(), mix(rgb(BARK_DARK), rgb(BARK_LIGHT), height), wood);
+  const dark = attribute<'vec4'>('barkDark', 'vec4').toVarying();
+  const light = attribute<'vec3'>('barkLight', 'vec3').toVarying();
+  // short dashes that run around the stem
+  const dashes = smoothstep(0.18, 0.3, mx_noise_float(pattern.mul(vec3(0.35, 0.35, 2.2))));
+  const bark = mix(mix(dark.xyz, light, height), mix(light, dark.xyz, dashes), dark.w);
+  material.colorNode = mix(tint.xyz.toVarying(), bark, wood);
 
   // tilts the normal by the slope of the furrows, seen on screen
-  const relief = height.mul(wood).mul(RELIEF);
+  const relief = height.mul(wood).mul(dark.w.oneMinus()).mul(RELIEF);
   const stepX = positionView.dFdx();
   const stepY = positionView.dFdy();
   const acrossX = stepY.cross(normalView);
@@ -51,8 +62,4 @@ export function createPlantMaterial({ isTapered }: { isTapered: boolean }): Mesh
   const slope = area.sign().mul(acrossX.mul(relief.dFdx()).add(acrossY.mul(relief.dFdy())));
   material.normalNode = area.abs().mul(normalView).sub(slope).normalize();
   return material;
-}
-
-function rgb(color: Color): Node<'vec3'> {
-  return vec3(color.r, color.g, color.b);
 }

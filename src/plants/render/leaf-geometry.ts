@@ -12,7 +12,7 @@ interface Outline {
   lobe: number;
 }
 
-const OUTLINES: Record<Exclude<LeafShape, 'needles'>, Outline> = {
+const OUTLINES: Record<Exclude<LeafShape, 'needles' | 'frond'>, Outline> = {
   lanceolate: { stalk: 0.12, halfWidth: 0.13, lobe: 0, width: (t) => Math.sin(Math.PI * t ** 0.8) },
   ovate: { stalk: 0.2, halfWidth: 0.28, lobe: 0, width: (t) => Math.sin(Math.PI * t ** 0.65) * (1 - 0.15 * t) },
   heart: { stalk: 0.28, halfWidth: 0.4, lobe: 0.14, width: (t) => (t < 0.2 ? 0.8 + t : Math.cos((t - 0.2) / 0.8 * (Math.PI / 2)) ** 0.9) },
@@ -37,6 +37,7 @@ const STALK = new Color(0x6da33c);
  */
 export function createLeafGeometry(shape: LeafShape, droop: number): BufferGeometry {
   if (shape === 'needles') return createNeedleSprig(droop);
+  if (shape === 'frond') return createFrond(droop);
   const outline = OUTLINES[shape];
   const positions: number[] = [];
   const colors: number[] = [];
@@ -119,6 +120,42 @@ function createNeedleSprig(droop: number): BufferGeometry {
       add(0, 0, z + NEEDLE_WIDTH * 2, NEEDLE);
       add(x, y, z + NEEDLE_LENGTH * 0.7, NEEDLE_TIP);
     }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
+  geometry.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+const PINNA_PAIRS = 12;
+/** longest leaflet relative to the frond */
+const PINNA_LENGTH = 0.22;
+/** half width of a leaflet where it starts */
+const PINNA_WIDTH = 0.035;
+
+/** a fern frond of length one along +Z: a midrib with leaflets on both sides, getting shorter toward the tip */
+function createFrond(droop: number): BufferGeometry {
+  const positions: number[] = [];
+  const colors: number[] = [];
+  const sag = (z: number) => -droop * 0.55 * z * z;
+  const add = (x: number, z: number, color: Color) => {
+    positions.push(x, sag(z), z);
+    color.toArray(colors, colors.length);
+  };
+  for (let pair = 0; pair < PINNA_PAIRS; pair++) {
+    const z = 0.12 + (0.86 * pair) / PINNA_PAIRS;
+    const length = PINNA_LENGTH * Math.sin(Math.PI * (0.2 + 0.75 * (pair / PINNA_PAIRS)));
+    for (const side of [-1, 1]) {
+      add(0, z - PINNA_WIDTH, BLADE);
+      add(side * length, z + length * 0.55, MIDRIB);
+      add(0, z + PINNA_WIDTH, BLADE);
+    }
+  }
+  for (const [from, to] of [[0, 0.34], [0.34, 0.67], [0.67, 1]] as const) {
+    add(-STALK_WIDTH, from, STALK);
+    add(STALK_WIDTH, from, STALK);
+    add(0, to, STALK);
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));

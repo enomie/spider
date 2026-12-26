@@ -2,7 +2,7 @@ export const LEAF_ARRANGEMENTS = ['alternate', 'opposite', 'spiral'] as const;
 export type LeafArrangement = (typeof LEAF_ARRANGEMENTS)[number];
 
 /** what the panel offers; the ranges are in `SETTING_RANGES` */
-export const LEAF_SHAPES = ['lanceolate', 'ovate', 'heart', 'grass', 'needles'] as const;
+export const LEAF_SHAPES = ['lanceolate', 'ovate', 'heart', 'grass', 'needles', 'frond'] as const;
 export type LeafShape = (typeof LEAF_SHAPES)[number];
 
 /** how long the branches of the stem are by height; `free` leaves it to what the stem has left */
@@ -36,6 +36,8 @@ export interface PlantSettings {
   leafDroop: number;
 }
 
+export type BarkKind = 'brown' | 'birch' | 'pine';
+
 /** fixed traits of a preset */
 export interface PlantShape {
   minSegments: number;
@@ -54,6 +56,10 @@ export interface PlantShape {
   /** buds at the root, for shoots that start at the ground */
   basalBuds: 0 | 1 | 2;
   tipRadius: number;
+  /** leaves spring from the ground: they may be far longer than the stem is high */
+  isRosette?: boolean;
+  /** brown if left out */
+  bark?: BarkKind;
 }
 
 export interface PlantDefinition {

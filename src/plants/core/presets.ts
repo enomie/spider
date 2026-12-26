@@ -1,6 +1,6 @@
 import type { PlantDefinition } from './plant-definition';
 
-export const PRESET_NAMES = ['herb', 'shrub', 'bamboo', 'sapling', 'broadleaf', 'spruce', 'willow'] as const;
+export const PRESET_NAMES = ['herb', 'shrub', 'bamboo', 'sapling', 'broadleaf', 'spruce', 'willow', 'birch', 'pine', 'fern', 'tussock'] as const;
 export type PresetName = (typeof PRESET_NAMES)[number];
 
 export const PLANT_PRESETS: Record<PresetName, PlantDefinition> = {
@@ -31,5 +31,21 @@ export const PLANT_PRESETS: Record<PresetName, PlantDefinition> = {
   willow: {
     settings: { height: 0.6, branching: 0.85, gnarl: 0.25, growthDirection: -0.95, branchAngle: 50, thickness: 1.3, ballSize: 1.02, arrangement: 'spiral', crownStart: 0.3, crownShape: 'round', leafCluster: 3, lignification: 0.85, leafShape: 'lanceolate', leafSize: 1, leafDensity: 0.95, leafDroop: 0.7 },
     shape: { minSegments: 8, maxSegments: 14, segmentLength: 0.4, branchLength: 0.6, basalBuds: 0, maxOrder: 2, leafReach: 3, directedOrder: 2, directedSegments: 9, leafLength: 0.26, tipRadius: 0.009 },
+  },
+  birch: {
+    settings: { height: 0.65, branching: 0.75, gnarl: 0.12, growthDirection: -0.55, branchAngle: 42, thickness: 0.95, ballSize: 1.01, arrangement: 'spiral', crownStart: 0.35, crownShape: 'round', leafCluster: 4, lignification: 0.95, leafShape: 'heart', leafSize: 0.7, leafDensity: 0.85, leafDroop: 0.55 },
+    shape: { minSegments: 10, maxSegments: 20, segmentLength: 0.4, branchLength: 0.45, basalBuds: 0, maxOrder: 3, leafReach: 3, directedOrder: 2, directedSegments: 3, leafLength: 0.26, tipRadius: 0.009, bark: 'birch' },
+  },
+  pine: {
+    settings: { height: 0.65, branching: 0.8, gnarl: 0.18, growthDirection: 0.15, branchAngle: 72, thickness: 1.25, ballSize: 1.02, arrangement: 'opposite', crownStart: 0.55, crownShape: 'umbrella', leafCluster: 4, lignification: 0.95, leafShape: 'needles', leafSize: 1.3, leafDensity: 1, leafDroop: 0.1 },
+    shape: { minSegments: 12, maxSegments: 22, segmentLength: 0.34, branchLength: 0.32, basalBuds: 0, maxOrder: 2, leafReach: 4, directedOrder: 1, directedSegments: 2, leafLength: 0.42, tipRadius: 0.011, bark: 'pine' },
+  },
+  fern: {
+    settings: { height: 0.5, branching: 0, gnarl: 0, growthDirection: 0.5, branchAngle: 45, thickness: 1, ballSize: 1, arrangement: 'spiral', crownStart: 0, crownShape: 'free', leafCluster: 4, lignification: 0, leafShape: 'frond', leafSize: 1, leafDensity: 1, leafDroop: 0.6 },
+    shape: { minSegments: 3, maxSegments: 3, segmentLength: 0.03, branchLength: 0, basalBuds: 0, maxOrder: 0, leafReach: 100, directedOrder: 1, directedSegments: 1, leafLength: 0.75, tipRadius: 0.008, isRosette: true },
+  },
+  tussock: {
+    settings: { height: 0.5, branching: 0, gnarl: 0, growthDirection: 0.5, branchAngle: 45, thickness: 1, ballSize: 1, arrangement: 'spiral', crownStart: 0, crownShape: 'free', leafCluster: 8, lignification: 0, leafShape: 'grass', leafSize: 1, leafDensity: 1, leafDroop: 0.45 },
+    shape: { minSegments: 6, maxSegments: 6, segmentLength: 0.012, branchLength: 0, basalBuds: 0, maxOrder: 0, leafReach: 100, directedOrder: 1, directedSegments: 1, leafLength: 0.7, tipRadius: 0.005, isRosette: true },
   },
 };

@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { growPlant, PLANT_PRESETS, PRESET_NAMES, type PlantDefinition, type PlantNode, type PlantSettings } from '.';
+import { growPlant, placeLeaves, PLANT_PRESETS, PRESET_NAMES, type PlantDefinition, type PlantNode, type PlantSettings } from '.';
 
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -112,3 +112,19 @@ describe('growPlant', () => {
     expect(heading(nodes, nodes.at(-1)!).distanceTo(mount.up)).toBeCloseTo(0);
   });
 });
+
+describe('plant kinds', () => {
+  it('has at least ten', () => {
+    expect(PRESET_NAMES.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it.each(['fern', 'tussock'] as const)('%s spreads long leaves from a stem far shorter than they are', (name) => {
+    const definition = PLANT_PRESETS[name];
+    const nodes = growPlant(definition, 1);
+    const stem = Math.max(...nodes.map((node) => node.position.y));
+    const leaves = placeLeaves(nodes, definition, 1);
+    expect(leaves.length).toBeGreaterThan(8);
+    expect(Math.max(...leaves.map((leaf) => leaf.size))).toBeGreaterThan(2 * stem);
+  });
+});
+

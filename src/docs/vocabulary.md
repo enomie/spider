@@ -162,5 +162,8 @@ One name per concept. Add a term here before using it in code.
 | soil | bare ground around a plant, where lawn and tufts stop | Erde | dirt |
 | tuft | a bunch of blades standing on the ground, one of a few kinds | Grasbüschel | clump |
 | meadow | the tufts around the creature | Wiese | |
+| rosette | a plant whose long leaves spring from the ground | Rosette | |
+| frond | a long leaf with leaflets on both sides of its midrib | Wedel | |
+| bark kind | colors and pattern of the woody parts | Rindenart | |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`, `grow`.

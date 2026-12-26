@@ -38,5 +38,10 @@
   "crownShape.round": "Rund",
   "crownShape.umbrella": "Schirm",
   "leafShape.needles": "Nadeln",
-  "newPlant": "Neue Pflanze"
+  "newPlant": "Neue Pflanze",
+  "preset.birch": "Birke",
+  "preset.pine": "Kiefer",
+  "preset.fern": "Farn",
+  "preset.tussock": "Grasbüschel",
+  "leafShape.frond": "Wedel"
 }

@@ -19,7 +19,7 @@ export interface PlantLeaf {
 }
 
 /** angle between the stem and the start of a leaf, in degrees; grass hugs its stem */
-const STEM_ANGLE: Record<LeafShape, number> = { lanceolate: 45, ovate: 55, heart: 60, grass: 22, needles: 50 };
+const STEM_ANGLE: Record<LeafShape, number> = { lanceolate: 45, ovate: 55, heart: 60, grass: 22, needles: 50, frond: 40 };
 const GOLDEN_ANGLE = 2.4;
 /** how much smaller the leaves of the youngest node of an axis are */
 const YOUNG_SHRINK = 0.35;
@@ -60,7 +60,7 @@ export function placeLeaves(nodes: readonly PlantNode[], { settings, shape }: Pl
         outward,
         along,
         direction: along.clone().multiplyScalar(Math.cos(angle)).addScaledVector(outward, Math.sin(angle)),
-        size: Math.min(shape.leafLength * node.scale * settings.leafSize * age * (0.85 + 0.3 * variation), height * GROUND_REACH),
+        size: Math.min(shape.leafLength * node.scale * settings.leafSize * age * (0.85 + 0.3 * variation), shape.isRosette ? Infinity : height * GROUND_REACH),
         tint,
       });
     };
