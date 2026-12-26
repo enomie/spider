@@ -5,13 +5,16 @@ src/
 │   │   └── en.json
 │   ├── creature-picker.ts
 │   ├── i18n.test.ts
-│   └── i18n.ts
+│   ├── i18n.ts
+│   └── keyboard.ts
 ├── core/
 │   ├── creature.test.ts
 │   ├── creature.ts
+│   ├── gait.ts
 │   ├── index.ts
 │   ├── leg-solver.test.ts
-│   └── leg-solver.ts
+│   ├── leg-solver.ts
+│   └── running.test.ts
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── CREATURE_DEFINITION.md

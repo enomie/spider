@@ -30,5 +30,11 @@ One name per concept. Add a term here before using it in code.
 | stance height | height of the lead body node above the footholds | Standhöhe | ride height |
 | pose | node positions of a creature at one time | Haltung | state, snapshot |
 | test floor | flat ground for development | Testboden | ground plane |
+| move input | wanted direction and strength of movement on the ground | Bewegungseingabe | control, command |
+| phase | position of a leg in the gait cycle | Phase | timing, offset |
+| swing fraction | share of the cycle a foot is in the air | Schwunganteil | duty factor |
+| stride | distance the body covers during one stance | Schrittweite | step length |
+| step height | how high a swinging foot lifts | Schritthöhe | lift |
+| tick | one fixed simulation step | Takt | frame |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `attach`, `detach`.

@@ -10,6 +10,7 @@ creature
 ├─ legs: leg pairs, each bound to a body node (mirrored left and right)
 │   ├─ mount point on the node
 │   ├─ rest point of the foot
+│   ├─ gait phase of the left and the right leg
 │   └─ segments from hip to foot
 │       ├─ length, thickness
 │       └─ joint: axis and angle range

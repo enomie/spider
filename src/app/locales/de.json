@@ -1,6 +1,7 @@
 {
   "app.title": "Spinne",
   "creature.label": "Tier",
+  "controls.hint": "WASD / Pfeile: laufen · ziehen: drehen",
   "preset.wolfSpider": "Wolfsspinne",
   "error.start": "Start fehlgeschlagen"
 }

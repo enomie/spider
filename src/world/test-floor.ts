@@ -1,7 +1,7 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { BoxGeometry, GridHelper, Group, Mesh, MeshStandardMaterial } from 'three';
 
-const SIZE = 40;
+const SIZE = 400;
 const THICKNESS = 1;
 
 /** Flat ground with its top at y = 0: collider and matching mesh. */

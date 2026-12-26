@@ -2,7 +2,8 @@ import './style.css';
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { createCreaturePicker } from './app/creature-picker';
 import { language, t } from './app/i18n';
-import { createCreature, PRESETS, type CreatureDefinition } from './core';
+import { createKeyboard } from './app/keyboard';
+import { createCreature, PRESETS, type Creature, type CreatureDefinition } from './core';
 import { createCreatureVisual, type CreatureVisual } from './render/creature-visual';
 import { createStage } from './render/stage';
 import { createTestFloor } from './world/test-floor';
@@ -17,16 +18,30 @@ async function boot(): Promise<void> {
   stage.scene.add(createTestFloor(RAPIER, world));
   world.step(); // makes the colliders visible to ray casts
 
+  let creature: Creature;
   let visual: CreatureVisual | null = null;
   const show = (definition: CreatureDefinition): void => {
     visual?.dispose();
-    visual = createCreatureVisual(createCreature({ rapier: RAPIER, world, definition }));
+    creature = createCreature({ rapier: RAPIER, world, definition });
+    visual = createCreatureVisual(creature);
     stage.scene.add(visual.root);
   };
   createCreaturePicker(document.querySelector<HTMLElement>('#hud')!, show);
   show(PRESETS[0]!);
 
-  void stage.renderer.setAnimationLoop(() => stage.renderer.render(stage.scene, stage.camera));
+  const hint = document.createElement('div');
+  hint.textContent = t('controls.hint');
+  document.querySelector('#hud')!.append(hint);
+
+  const keyboard = createKeyboard();
+  let last = performance.now();
+  void stage.renderer.setAnimationLoop((now: number) => {
+    creature.update(Math.max(0, now - last) / 1000, keyboard.read(stage.camera));
+    last = now;
+    visual!.update();
+    stage.follow(creature.pose.bodyNodes[0]!);
+    stage.renderer.render(stage.scene, stage.camera);
+  });
 }
 
 void boot().catch((error: unknown) => {

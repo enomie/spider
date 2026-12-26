@@ -24,6 +24,8 @@ export interface LegPairDefinition {
   /** direction of the leg seen from above: 0 = forward, 90 = sideways */
   heading: number;
   reach: number;
+  /** gait phase of the left and the right leg, 0..1 */
+  phase: readonly [number, number];
   segments: readonly SegmentDefinition[];
 }
 
@@ -34,18 +36,42 @@ export interface BodyNodeDefinition {
   spacing: number;
 }
 
+export interface GaitDefinition {
+  /** share of the cycle a foot is in the air, at most half */
+  swingFraction: number;
+  /** longest distance the body may travel over a planted foot; faster movement raises the cadence */
+  maxStride: number;
+  stepHeight: number;
+  /** cycles per second at slow speed */
+  minCadence: number;
+}
+
+export interface MovementDefinition {
+  /** meters per second */
+  speed: number;
+  /** meters per second squared */
+  acceleration: number;
+  /** degrees per second */
+  turnRate: number;
+}
+
 export interface CreatureDefinition {
   /** i18n key suffix */
   id: string;
   stanceHeight: number;
   body: readonly BodyNodeDefinition[];
   legs: readonly LegPairDefinition[];
+  gait: GaitDefinition;
+  movement: MovementDefinition;
 }
 
 /** Returns the problems of a definition; empty when it can be built. */
 export function validateDefinition(definition: CreatureDefinition): string[] {
   const problems: string[] = [];
   if (definition.body.length === 0) problems.push('body is empty');
+  const { swingFraction, maxStride, minCadence } = definition.gait;
+  if (swingFraction <= 0 || swingFraction > 0.5) problems.push('gait: swing fraction must be within 0..0.5');
+  if (maxStride <= 0 || minCadence <= 0) problems.push('gait: stride and cadence must be positive');
   definition.legs.forEach((leg, i) => {
     if (!definition.body[leg.bodyNode]) problems.push(`leg pair ${i}: body node ${leg.bodyNode} does not exist`);
     if (leg.segments.length === 0) problems.push(`leg pair ${i}: no segments`);

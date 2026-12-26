@@ -6,7 +6,7 @@ Each one ends runnable and tested.
 | # | Milestone | Covers |
 |---|---|---|
 | 1 ✓ | Project setup (Vite, TypeScript, Vitest, scripts, i18n), flat test floor, one spider standing from data | C1–C3 |
-| 2 | Fast running with gait, footholds and leg solver | M1, M2 |
+| 2 ✓ | Fast running with gait, footholds and leg solver | M1, M2 |
 | 3 | Obstacles, walls, ceilings, edges | M3–M6, M9 |
 | 4 | Jumping and falling | M7, M8 |
 | 5 | Multi-part body and centipede presets | C4, C5 |

@@ -7,11 +7,12 @@ const wolfSegments: readonly SegmentDefinition[] = [
   { length: 0.3, thickness: 0.028, joint: { axis: 'pitch', min: -80, max: 40, rest: -30 } },
 ];
 
-const wolfLeg = (mountZ: number, heading: number): LegPairDefinition => ({
+const wolfLeg = (mountZ: number, heading: number, phase: readonly [number, number], reach = 1.1): LegPairDefinition => ({
   bodyNode: 0,
   mount: [0.18, -0.04, mountZ],
   heading,
-  reach: 1.1,
+  reach,
+  phase,
   segments: wolfSegments,
 });
 
@@ -22,7 +23,15 @@ export const WOLF_SPIDER: CreatureDefinition = {
     { size: [0.5, 0.28, 0.6], spacing: 0 },
     { size: [0.56, 0.44, 0.78], spacing: 0.64 },
   ],
-  legs: [wolfLeg(0.2, 35), wolfLeg(0.07, 70), wolfLeg(-0.07, 108), wolfLeg(-0.2, 145)],
+  // alternating tetrapod: two sets of four legs take turns
+  legs: [
+    wolfLeg(0.2, 35, [0, 0.5]),
+    wolfLeg(0.07, 70, [0.5, 0]),
+    wolfLeg(-0.07, 108, [0, 0.5]),
+    wolfLeg(-0.2, 145, [0.5, 0], 1),
+  ],
+  gait: { swingFraction: 0.45, maxStride: 0.45, stepHeight: 0.18, minCadence: 3 },
+  movement: { speed: 8, acceleration: 60, turnRate: 540 },
 };
 
 export const PRESETS: readonly CreatureDefinition[] = [WOLF_SPIDER];

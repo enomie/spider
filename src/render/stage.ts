@@ -1,4 +1,4 @@
-import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu';
+import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const MAX_PIXEL_RATIO = 2;
@@ -41,5 +41,18 @@ export async function createStage(host: HTMLElement) {
   addEventListener('resize', resize);
   resize();
 
-  return { renderer, scene, camera, controls };
+  const sunOffset = sun.position.clone();
+  const shift = new Vector3();
+  scene.add(sun.target);
+  /** Keeps camera and shadows with a moving point, leaving the orbit angle as the user set it. */
+  const follow = (point: Vector3): void => {
+    shift.set(point.x, 0, point.z).sub(controls.target).setY(0);
+    camera.position.add(shift);
+    controls.target.add(shift);
+    sun.target.position.copy(controls.target);
+    sun.position.copy(controls.target).add(sunOffset);
+    controls.update();
+  };
+
+  return { renderer, scene, camera, controls, follow };
 }
