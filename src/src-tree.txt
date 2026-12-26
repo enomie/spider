@@ -34,6 +34,7 @@ src/
 │   ├── leg-solver.test.ts
 │   ├── leg-solver.ts
 │   ├── look.test.ts
+│   ├── metal-spider.test.ts
 │   ├── perception.test.ts
 │   ├── perception.ts
 │   ├── resting.test.ts
@@ -79,6 +80,7 @@ src/
 │   ├── creature-definition.ts
 │   ├── creature-edit.test.ts
 │   ├── creature-edit.ts
+│   ├── metal-spider.ts
 │   ├── presets.ts
 │   └── thickness.test.ts
 ├── world/

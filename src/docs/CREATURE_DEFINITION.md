@@ -1,6 +1,6 @@
 # Creature definition
 
-A creature is plain data. Types: `src/shared/creature-definition.ts`, values: `src/shared/presets.ts`, `centipedes.ts`, `ants.ts` and `crabs.ts`. This file only
+A creature is plain data. Types: `src/shared/creature-definition.ts`, values: `src/shared/presets.ts`, `centipedes.ts`, `ants.ts`, `crabs.ts` and `metal-spider.ts`. This file only
 explains the structure.
 
 ```
@@ -26,8 +26,11 @@ creature
 ```
 
 - Every body node, leg pair and appendage may name a skin; none means chitin. It may also name a marking, and a creature its own colors; joints without one
-  have the color of the legs. A body node may name its own color and a body shape. It may set pigment, luster and colors of translucent skin. How they are drawn:
+  have a darker tone of the leg color. A body node may name its own color and a body shape (`BODY_SHAPES`). It may set pigment, luster and colors of translucent skin. How they are drawn:
   [RENDERING.md](RENDERING.md).
+- The marking color also colors pincer fingers and stingers.
+- Drawn details, which the creature does not walk or collide with: foot pads on a leg pair, a coupling that closes the gap to the node ahead, lenses
+  instead of eyes. An appendage may name its own color, and a creature one skin and size for all joint balls.
 
 - With a travel angle the creature walks at that angle to its heading and leads with the side that needs the smaller
   turn. Only rigid bodies can have one.
@@ -45,10 +48,11 @@ creature
 |---|---|---|
 | Wolf spider | Lycosidae | all-round runner |
 | Zebra jumping spider | Salticus scenicus | compact, big jumps |
-| Harvestman | Opiliones | small round body, very long thin legs |
-| Scorpion | Scorpiones | low flat body, pincers, tail curled over the back |
+| Harvestman | Opiliones | small folded body with an eye mound, very long thin legs |
+| Scorpion | Scorpiones | shield and overlapping plates, bulging pincers, tail with venom bulb curled over the back |
 | House centipede | Scutigera coleoptrata | very long legs, extremely fast |
 | Banded centipede | Scolopendra cingulata | long flexible body, short strong legs |
 | Ant worker | Formicidae | slender, quick, tripod gait |
 | Ant soldier | Formicidae | huge head, heavy mandibles, slower |
 | Shore crab | Carcinus | wide flat shell, walks sideways, unequal pincers, eyes on stalks |
+| Metal spider | own design | mechanical, lacquered, four legs in a trot, three lenses, two gripping arms |

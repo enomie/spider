@@ -91,7 +91,7 @@ One name per concept. Add a term here before using it in code.
 | gloss | shiny skin whose color shifts with the view angle | Käferglanz | shine, iridescent as a term |
 | velvet | soft skin with a sheen at grazing angles | Samt | sheen, fuzz |
 | lacquer | hard opaque skin with a sharp shine and fine grain | Lackpanzer | gloss (that shifts color) |
-| body shape | look of a body node other than an ellipsoid: head, thorax, scale, gaster, plate, shield | Körperform | mesh |
+| body shape | look of a body node other than an ellipsoid: head, thorax, scale, gaster, plate, shield, turret | Körperform | mesh |
 | scale | upright flat node of an ant's waist | Schuppe | petiole in code |
 | gaster | the big rear node of an ant | Hinterleib der Ameise | abdomen in code for ants |
 | claws | two small hooks drawn at a foot | Krallen | tarsus |
@@ -106,7 +106,7 @@ One name per concept. Add a term here before using it in code.
 | mottling | uneven coloring of fur and velvet: blotches, grizzled hairs, leg rings | Melierung | noise, texture |
 | chevrons | marking of angles along the back of an abdomen | Winkelflecken | arrows |
 | cap | marking of a dark crown on a head | Kappe | helmet |
-| tergites | marking of segment rings with pale specks on a gaster | Segmentringe | rings |
+| tergites | marking of the rear edges of the overlapping rings of a gaster, with pale specks | Segmentringe | rings |
 | marking | light drawing on a body part; names one of the markings below | Zeichnung | pattern (a gait word), texture |
 | bands | marking of rings across a part | Bänder | rings |
 | stripe | marking of one line along the back of a body node | Rückenstreifen | line |
@@ -115,7 +115,18 @@ One name per concept. Add a term here before using it in code.
 | stripes | marking of three lines along the back of a body node | Längsstreifen | lines |
 | mottling | irregular lighter and darker spots on the ground | Flecken | noise as a term, texture |
 | lawn | short grass drawn in shells on the terrain around the creature | Rasen | grass field, turf |
+| metal spider | the mechanical four-legged preset | Metallspinne | robot, tank, walker |
+| dome | round-topped, flat-bellied front node of the metal spider | Kuppel | head for this |
+| pod | tall rounded rear node of the metal spider | Kapsel | abdomen for this |
+| enamel | skin of painted sheet metal under clear coat | Autolack | lacquer (that is armor), paint |
+| metal | skin of brushed bare metal | Metall | steel, chrome |
+| seams | marking of the grooves and rivets of sheet metal | Fugen | panel lines |
+| foot pad | dark cushion drawn at a foot of the metal spider | Fußpolster | shoe, sole |
+| coupling | plain piece drawn between two body nodes to close the gap | Verbindungsstück | waist (that is a scale), bellows |
 | plate | flat overlapping body node, its rear edge raised over the next one | Platte | tergite in code, scale (that is an ant waist) |
 | shield | flat front body node, broad at the back and cut off squarely toward the mouth | Rückenschild | carapace in code |
+| turret | body shape of the harvestman: folds across the back and a mound that carries the eyes | Augenhügel | ocularium in code |
+| granules | marking of a grainy surface, felt by the light only | Körnung | noise, grain as a term |
+| lens | eye made of dark coated glass | Linse | camera, sensor |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`.

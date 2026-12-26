@@ -1,5 +1,6 @@
 import { ANT_SOLDIER, ANT_WORKER } from './ants';
 import { SHORE_CRAB } from './crabs';
+import { METAL_SPIDER } from './metal-spider';
 import { BANDED_CENTIPEDE, HOUSE_CENTIPEDE } from './centipedes';
 import { withMarking, withSkin, type AppendageDefinition, type CreatureDefinition, type EyeDefinition, type LegPairDefinition, type SegmentDefinition } from './creature-definition';
 
@@ -156,7 +157,8 @@ export const ZEBRA_SPIDER: CreatureDefinition = withMarking(
 
 /** harvestman legs: very long and thin, the knee far above the body; `scale` sizes the length of a pair */
 const harvestmanSegments = (scale: number): readonly SegmentDefinition[] => [
-  { length: 0.1 * scale, thickness: 0.035, joint: { axis: 'yaw', min: -40, max: 40, rest: 0 } },
+  // a stout hip on a very thin leg
+  { length: 0.1 * scale, thickness: 0.048, swell: 0.3, joint: { axis: 'yaw', min: -40, max: 40, rest: 0 } },
   { length: 0.9 * scale, thickness: 0.022, joint: { axis: 'pitch', min: -10, max: 85, rest: 55 } },
   { length: 0.6 * scale, thickness: 0.018, joint: { axis: 'pitch', min: -120, max: -15, rest: -65 } },
   { length: 1.1 * scale, thickness: 0.012, joint: { axis: 'pitch', min: -100, max: -5, rest: -55 } },
@@ -184,8 +186,8 @@ export const HARVESTMAN: CreatureDefinition = {
   colors: { body: 0xb8a67c, legs: 0x8a7a58, marking: 0x574a32 },
   translucency: { pigment: 0.7, luster: 0.15, tissue: 0xd6c496, innards: 0x6a5838, light: 0xd8c89c },
   stanceHeight: 0.55,
-  // one rounded body without a waist
-  body: [{ size: [0.36, 0.3, 0.46], spacing: 0, skin: 'translucent' }],
+  // one rounded body without a waist: folded back, the eyes on a mound
+  body: [{ size: [0.36, 0.3, 0.46], spacing: 0, skin: 'translucent', shape: 'turret', marking: 'granules' }],
   // the second pair is the longest
   legs: [
     harvestmanLeg(0.11, 32, [0, 0.5], 0.95),
@@ -194,8 +196,8 @@ export const HARVESTMAN: CreatureDefinition = {
     harvestmanLeg(-0.11, 148, [0.5, 0], 1.05),
   ].map((leg) => ({ ...leg, skin: 'translucent' as const })),
   appendages: [palps([0.07, -0.06, 0.18], 0.9, 0.018), chelicerae([0.04, -0.03, 0.19], 0.08, 0.03)],
-  // a single pair on top
-  eyes: eyePair(0.18, 0.8, 0.032),
+  // a single pair, one on each side of the mound
+  eyes: eyePair(0.13, 0.89, 0.026),
   gait: { swingFraction: 0.4, maxStride: 0.8, stepHeight: 0.35, sprintStride: 1, sprintStepHeight: 0.45, minCadence: 1.8 },
   movement: { speed: 3, sprintSpeed: 6, acceleration: 30, turnRate: 360, jumpSpeed: 7, sprintJumpSpeed: 9, chargeTime: 0.8 },
 };
@@ -297,4 +299,4 @@ export const SCORPION: CreatureDefinition = withSkin(
   'gloss',
 );
 
-export const PRESETS: readonly CreatureDefinition[] = [WOLF_SPIDER, ZEBRA_SPIDER, HARVESTMAN, SCORPION, HOUSE_CENTIPEDE, BANDED_CENTIPEDE, ANT_WORKER, ANT_SOLDIER, SHORE_CRAB];
+export const PRESETS: readonly CreatureDefinition[] = [WOLF_SPIDER, ZEBRA_SPIDER, HARVESTMAN, SCORPION, HOUSE_CENTIPEDE, BANDED_CENTIPEDE, ANT_WORKER, ANT_SOLDIER, SHORE_CRAB, METAL_SPIDER];

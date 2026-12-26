@@ -12,6 +12,28 @@ const ramp = (value: number, from: number, to: number): number => {
 };
 const bump = (value: number, centre: number, width: number): number => Math.exp(-(((value - centre) / width) ** 2));
 
+/**
+ * segment rings of a gaster: distance in shares of half the length, how far they lean back toward belly and back, the
+ * share taken by the rear edge, and how far a ring stands over the one behind, as a share of the radius
+ */
+export const TERGITES = { period: 0.34, lean: 0.12, share: 0.13, step: 0.085 };
+/** rings of vertices along a shape with edges or folds */
+const DETAIL = 144;
+
+/** 0..1: how far a point of the gaster stands out. Each ring rises to its rear edge and drops onto the next one. */
+export function tergiteRise(y: number, z: number): number {
+  const along = (z + Math.abs(y) * TERGITES.lean) / TERGITES.period;
+  const f = along - Math.floor(along);
+  const rise = f < TERGITES.share ? ramp(f, 0, TERGITES.share) : (1 - (f - TERGITES.share) / (1 - TERGITES.share)) ** 2;
+  // the front, at the waist, stays smooth
+  return rise * (1 - ramp(z, 0.4, 0.55));
+}
+
+/** the eye mound of a turret: its direction from the middle, its width and how far it stands out */
+const MOUND = { at: new Vector3(0, 0.9, 0.44).normalize(), width: 0.17, height: 0.62 };
+/** folds across the back of a turret: where they run along the body; the first parts the front from the rear */
+const FOLDS = { at: [0.12, -0.14, -0.4, -0.64], width: 0.05, height: 0.085, groove: 0.07 };
+
 /** Moves a point of the unit sphere to its place on the shape; changes and returns `point`. */
 export function shapePoint(shape: BodyShape, point: Vector3): Vector3 {
   const { x, y, z } = point;
@@ -29,6 +51,16 @@ export function shapePoint(shape: BodyShape, point: Vector3): Vector3 {
     const top = Math.max(0, y);
     return point.set(x * (1 - 0.2 * top), y > 0 ? y * 2.4 : y * 0.7, z * 0.3);
   }
+  if (shape === 'dome') {
+    // full round top, flattened belly
+    return point.set(x * 1.04, y > 0 ? y * 1.08 : y * 0.62, z);
+  }
+  if (shape === 'pod') {
+    // a rounded box that narrows upward and leans back
+    const boxy = (value: number): number => Math.sign(value) * Math.abs(value) ** 0.7;
+    const narrow = 1 - 0.22 * ramp(y, -0.2, 1);
+    return point.set(boxy(x) * 0.92 * narrow, boxy(y) * 0.95 + 0.18, boxy(z) * 0.88 * narrow - 0.1 * ramp(y, -0.5, 1));
+  }
   if (shape === 'plate') {
     // squared off, flat-bellied, the rear edge standing up over the plate behind
     const boxy = (value: number): number => Math.sign(value) * Math.abs(value) ** 0.75;
@@ -41,13 +73,23 @@ export function shapePoint(shape: BodyShape, point: Vector3): Vector3 {
     const taper = 1.08 - 0.36 * ramp(z, -0.7, 0.9);
     return point.set(boxy(x, 0.75) * taper, y > 0 ? y ** 1.3 * 0.9 : y * 0.7, boxy(z, 0.7));
   }
+  if (shape === 'turret') {
+    const onBack = ramp(y, 0, 0.5);
+    const folds = FOLDS.at.reduce((sum, at) => sum + bump(z, at, FOLDS.width), 0) * FOLDS.height;
+    const parting = bump(z, FOLDS.at[0]! + 2 * FOLDS.width, FOLDS.width) * FOLDS.groove;
+    const mound = Math.exp(-(point.distanceToSquared(MOUND.at) / MOUND.width ** 2)) * MOUND.height;
+    const size = 1 + (folds - parting) * onBack + mound;
+    return point.set(x * size, (y > 0 ? y : y * 0.85) * size, z * size);
+  }
   const rear = Math.max(0, -z);
   const slim = 1 - 0.3 * rear ** 3;
-  return point.set(x * slim, y * slim - 0.28 * rear ** 2, z < 0 ? z * (1 + 0.16 * rear ** 2) : z);
+  const long = z < 0 ? z * (1 + 0.16 * rear ** 2) : z;
+  const wide = slim * (1 + TERGITES.step * tergiteRise(y * slim, long));
+  return point.set(x * wide, y * wide - 0.28 * rear ** 2, long);
 }
 
 export function createBodyGeometry(shape: BodyShape): SphereGeometry {
-  const geometry = new SphereGeometry(1, 32, 24);
+  const geometry = new SphereGeometry(1, 32, shape === 'gaster' || shape === 'turret' ? DETAIL : 24);
   // the poles of the sphere go to front and rear, where the shapes need their points
   geometry.rotateX(Math.PI / 2);
   const positions = geometry.getAttribute('position');

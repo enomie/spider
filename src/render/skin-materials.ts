@@ -1,7 +1,7 @@
 import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, type Texture } from 'three/webgpu';
-import { modelScale, mx_noise_float, mx_noise_vec3, normalView, positionLocal, positionViewDirection } from 'three/tsl';
+import { modelScale, mx_noise_float, mx_noise_vec3, normalView, positionLocal, positionViewDirection, vec3 } from 'three/tsl';
 import type { Skin } from '../shared/creature-definition';
-import { backlightGlow, markedColor, mottledColor, type Decoration } from './decoration';
+import { backlightGlow, markedColor, mottledColor, reliefNormal, type Decoration } from './decoration';
 import { createTranslucentMaterial } from './translucent';
 
 /** color shift of gloss: film thickness in nanometers, varied over the part */
@@ -56,6 +56,49 @@ function lacquerMaterial(color: number, environment: Texture): MeshPhysicalNodeM
 /** breaks up the shine under the lacquer, so it does not look like plastic */
 export const grainedNormal = () => normalView.add(mx_noise_vec3(positionLocal.mul(modelScale).mul(PIT_FREQUENCY)).mul(PIT_DEPTH)).normalize();
 
+/** metallic flakes of car paint: cells per meter and how far they tip the normal */
+const FLAKES = { frequency: 320, depth: 0.05 };
+/** brushed metal: noise stretched along the part, and how much it changes the roughness */
+const BRUSH = { across: 260, along: 8, roughness: 0.3, range: 0.16 };
+
+/** Car paint: a metallic color coat under a mirror-smooth clear coat. */
+function enamelMaterial(color: number, environment: Texture): MeshPhysicalNodeMaterial {
+  const material = new MeshPhysicalNodeMaterial({
+    color,
+    roughness: 0.32,
+    metalness: 0.55,
+    clearcoat: 1,
+    clearcoatRoughness: 0.03,
+    envMap: environment,
+    envMapIntensity: 1.1,
+  });
+  // flakes only under the clear coat
+  material.normalNode = normalView.add(mx_noise_vec3(positionLocal.mul(modelScale).mul(FLAKES.frequency)).mul(FLAKES.depth)).normalize();
+  return material;
+}
+
+/** Bare metal with fine brush marks. */
+function metalMaterial(color: number, environment: Texture): MeshPhysicalNodeMaterial {
+  const material = new MeshPhysicalNodeMaterial({ color, metalness: 1, envMap: environment, envMapIntensity: 1.3 });
+  const place = positionLocal.mul(modelScale);
+  material.roughnessNode = mx_noise_float(place.mul(vec3(BRUSH.across, BRUSH.along, BRUSH.across))).mul(BRUSH.range).add(BRUSH.roughness);
+  return material;
+}
+
+/** Dark coated glass of a lens, with a colored reflex. */
+export function createLensMaterial(environment: Texture): MeshPhysicalNodeMaterial {
+  return new MeshPhysicalNodeMaterial({
+    color: 0x06101c,
+    roughness: 0.05,
+    metalness: 0.4,
+    clearcoat: 1,
+    clearcoatRoughness: 0.02,
+    iridescence: 1,
+    iridescenceIOR: 1.6,
+    envMap: environment,
+  });
+}
+
 /** Soft skin with a light sheen at grazing angles; also what lies under fur and stands for it far away. */
 function velvetMaterial(color: number): MeshPhysicalNodeMaterial {
   return new MeshPhysicalNodeMaterial({ color, roughness: 0.95, sheen: 1, sheenRoughness: 0.5, sheenColor: 0x8a7560 });
@@ -71,7 +114,11 @@ export function createSkinMaterial(
 ): SkinMaterial {
   if (skin === 'translucent') return createTranslucentMaterial(color, environment, decoration);
   const material =
-    skin === 'gloss'
+    skin === 'enamel'
+      ? enamelMaterial(color, environment)
+      : skin === 'metal'
+        ? metalMaterial(color, environment)
+        : skin === 'gloss'
       ? glossMaterial(color, environment)
       : skin === 'lacquer'
         ? lacquerMaterial(color, environment)
@@ -79,6 +126,12 @@ export function createSkinMaterial(
           ? new MeshStandardNodeMaterial({ color, roughness })
         : velvetMaterial(color);
   const marked = markedColor(color, skin, decoration);
+  // on top of the grain of the skin, and in the clear coat as well, or its shine stays flat
+  const relief = reliefNormal((material.normalNode as typeof normalView | null) ?? normalView, decoration);
+  if (relief) {
+    material.normalNode = relief;
+    if (material instanceof MeshPhysicalNodeMaterial) material.clearcoatNormalNode = reliefNormal(normalView, decoration);
+  }
   // velvet lies under fur and stands for it far away
   material.colorNode = skin === 'velvet' || skin === 'fur' ? mottledColor(marked, decoration) : marked;
   if (decoration.backlight) material.emissiveNode = backlightGlow(decoration.backlight, decoration.translucency?.light);

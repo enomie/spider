@@ -11,6 +11,7 @@
   "preset.antWorker": "Ant, worker",
   "preset.antSoldier": "Ant, soldier",
   "preset.shoreCrab": "Shore crab",
+  "preset.metalSpider": "Metal spider",
   "error.start": "Start failed",
   "panel.title": "Edit creature",
   "panel.body": "Body",

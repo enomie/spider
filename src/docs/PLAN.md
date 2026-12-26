@@ -37,6 +37,14 @@ for running, climbing and footfall written first.
 Assumptions: the crab is a shore crab that walks and climbs like the others and hardly jumps; ants are drawn about as
 large as the spiders, not to scale; one creature at a time (a colony depends on the swarm question below).
 
+## Metal spider
+| # | Milestone | Covers |
+|---|---|---|
+| 11 ✓ | Metal spider preset | dome and pod body shapes, enamel and metal skins, seams marking, lenses, gripping arms, foot pads, coupling |
+
+Decisions: an own design, no copy of an existing figure; glossy lacquer rather than cel shading; no wheels; no rings,
+pistons or other machine parts that a spider does not have. The gripping fingers stay.
+
 ## Assumptions (change if wrong)
 | Topic | Assumption |
 |---|---|

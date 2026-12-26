@@ -4,12 +4,17 @@ import { createBodyGeometry, shapePoint } from './body-shapes';
 import { decorationKey, type Decoration } from './decoration';
 import { createFurCoat } from './fur';
 import { createEnvironmentMap, createEyeEnvironmentMap } from './sky';
-import { createSkinMaterial, createWetMaterial, type SkinMaterial } from './skin-materials';
+import { createLensMaterial, createSkinMaterial, createWetMaterial, type SkinMaterial } from './skin-materials';
 import { SUN_DIRECTION } from './sun';
 import type { Creature } from '../core';
 import { expandAppendages } from '../core/appendage';
 
 const UP = new Vector3(0, 1, 0);
+/** foot pad: half width and half height in thicknesses of the foot */
+const PAD = { width: 1.7, height: 0.8 };
+const PAD_COLOR = 0x16181d;
+/** radius of a coupling as a share of the narrower node's half width */
+const COUPLING_RADIUS = 0.52;
 /** radial faces of a segment, as many as the joint sphere has, so both meet without a step */
 const RADIAL_SEGMENTS = 20;
 /** length of a finger or stinger point, in thicknesses of the last segment */
@@ -27,6 +32,8 @@ const FINGER_OPEN = { angle: 0.4, rate: 0.35 };
 const LEG_SWELL = 0.22;
 /** radius of a joint of a living creature, in thicknesses: it stands out as a ring */
 const JOINT_SIZE = 1.14;
+/** machines keep straight tubes */
+const HARD_SKINS: readonly Skin[] = ['enamel', 'metal'];
 /** where a fang points, in the space of its body node */
 const FANG_DIRECTION = new Vector3(0, -1, -0.25).normalize();
 const FUR_COLORS = { body: 0x6b5240, legs: 0x6b5240 };
@@ -110,7 +117,7 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
   };
 
   const eyeEnvironment = createEyeEnvironmentMap(SUN_DIRECTION);
-  const eyeSkin = createWetMaterial(0x050505, eyeEnvironment);
+  const eyeSkin = creature.definition.hasLenses ? createLensMaterial(eyeEnvironment) : createWetMaterial(0x050505, eyeEnvironment);
   const fangSkin = createWetMaterial(0x1a0d08, environment);
 
   const add = (geometry: SphereGeometry | CylinderGeometry | ConeGeometry, material: SkinMaterial): Mesh => {
@@ -132,6 +139,14 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
     mesh.scale.set(size[0] / 2, size[1] / 2, size[2] / 2);
     if (skin === 'fur') fur.wear(mesh, sphere, 'body', Math.min(...size) / 2, decoration, i === 0 ? headHair : undefined);
     return mesh;
+  });
+
+  // a coupling closes the gap between two nodes
+  const couplings = definition.body.flatMap(({ hasCoupling, size }, i) => {
+    if (!hasCoupling || i === 0) return [];
+    const radius = (Math.min(size[0], definition.body[i - 1]!.size[0]) / 2) * COUPLING_RADIUS;
+    const core = add(taperedCylinder(1), materialOf('body', { shape: 'segment' }, 'chitin', PAD_COLOR));
+    return [{ from: i - 1, to: i, radius, core }];
   });
 
   // a waist scale hangs on a thin stalk between its neighbors
@@ -165,9 +180,10 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
     tipThickness?: number;
     skin?: Skin | undefined;
     marking?: Marking | undefined;
+    color?: number | undefined;
   };
   const chain = (part: Look, isThin: boolean) => {
-    const { skin, marking } = part;
+    const { skin, marking, color } = part;
     const thicknesses = nodeThicknesses(part);
     return part.segments.map(({ thickness, swell }, i) => {
       const tipThickness = thicknesses[i + 1]!;
@@ -179,9 +195,10 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
         mottling: definition.mottling,
       };
       const marked: Decoration = { ...plain, marking, markColor, bandSpacing: definition.bandSpacing };
-      const joint = add(sphere, materialOf('joints', plain, skin));
-      joint.scale.setScalar(thickness * JOINT_SIZE);
-      const bone = add(geometry, materialOf('legs', marked, skin));
+      const jointMaterial = materialOf('joints', plain, definition.jointSkin ?? skin);
+      const joint = add(sphere, jointMaterial);
+      joint.scale.setScalar(thickness * (definition.jointSize ?? (skin && HARD_SKINS.includes(skin) ? 1 : JOINT_SIZE)));
+      const bone = add(geometry, materialOf('legs', marked, skin, color));
       if (skin === 'fur') {
         fur.wear(joint, sphere, 'joints', thickness, plain);
         fur.wear(bone, geometry, 'legs', (thickness + tipThickness) / 2, marked);
@@ -192,7 +209,8 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
 
   // two legs per pair, left then right: same order as `pose.legs`
   const legs = definition.legs.flatMap((leg) => {
-    const look = { ...leg, segments: leg.segments.map((segment) => ({ swell: LEG_SWELL, ...segment })) };
+    const isHard = leg.skin !== undefined && HARD_SKINS.includes(leg.skin);
+    const look = isHard ? leg : { ...leg, segments: leg.segments.map((segment) => ({ swell: LEG_SWELL, ...segment })) };
     return [chain(look, true), chain(look, true)];
   });
   const claws = definition.legs.flatMap((leg) => {
@@ -200,16 +218,20 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
       leg.hasClaws ? [-1, 1].map((side) => ({ side, mesh: add(cone, materialOf('legs', { shape: 'segment' }, 'lacquer')) })) : [];
     return [pair(), pair()];
   });
+  const pads = definition.legs.flatMap((leg) => {
+    const pad = () => (leg.hasPads ? add(sphere, materialOf('legs', { shape: 'segment' }, 'chitin', PAD_COLOR)) : null);
+    return [pad(), pad()];
+  });
   // the weapons, fingers and stinger, stand out in the marking color of the creature
   const accentSkin = markColor === undefined ? null : createWetMaterial(markColor, environment);
   const appendages = expandAppendages(definition).map(({ definition: appendage, segments, mount }) => {
-    const { tip, bodyNode, skin } = appendage;
+    const { tip, bodyNode, skin, color } = appendage;
     // the points of fangs and claws are wet, the others wear the skin of their appendage
     const isWeapon = tip === 'pincer' || tip === 'stinger';
     const pointSkin =
       tip === 'fang' || tip === 'forcipule' || tip === 'mandible'
         ? fangSkin
-        : (isWeapon && accentSkin) || materialOf('legs', { shape: 'segment' }, skin);
+        : (isWeapon && accentSkin) || materialOf('legs', { shape: 'segment' }, skin, color);
     const ball = tip === 'eye' ? add(sphere, eyeSkin) : null;
     return {
     tip,
@@ -218,7 +240,7 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
     // the finger on the outer side of a pincer is the movable one
     side: Math.sign(mount.x) || 1,
     // closes the end of a hand
-    knuckle: tip === 'pincer' ? add(sphere, materialOf('legs', { shape: 'segment' }, skin)) : null,
+    knuckle: tip === 'pincer' ? add(sphere, materialOf('legs', { shape: 'segment' }, skin, color)) : null,
     segments: chain({ ...appendage, segments }, tip === 'palp' || tip === 'antenna'),
     // a pincer has two fingers, palps and antennae none, the others one point
     points: (tip === 'pincer' ? [1, -1] : tip === 'palp' || tip === 'antenna' || tip === 'eye' ? [] : [0]).map((turn) => ({ turn, mesh: add(tip === 'stinger' ? hook : tip === 'pincer' ? finger : cone, pointSkin) })),
@@ -227,6 +249,7 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
 
   const direction = new Vector3();
   const up = new Vector3();
+  const bodyUp = new Vector3();
   const curl = new Vector3();
   const side = new Vector3();
   const basis = new Matrix4();
@@ -247,6 +270,15 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
       mesh.position.copy(pose.bodyNodes[i]!);
       mesh.quaternion.copy(pose.bodyOrientations[i]!);
     });
+    for (const { from, to, radius, core } of couplings) {
+      const start = pose.bodyNodes[from]!;
+      direction.subVectors(pose.bodyNodes[to]!, start);
+      const length = direction.length();
+      direction.divideScalar(length);
+      core.position.copy(start).addScaledVector(direction, length / 2);
+      core.scale.set(radius, length, radius);
+      core.quaternion.setFromUnitVectors(UP, direction);
+    }
     for (const { from, to, radius, mesh } of stalks) {
       direction.subVectors(pose.bodyNodes[to]!, pose.bodyNodes[from]!);
       const length = direction.length();
@@ -255,6 +287,7 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
       mesh.quaternion.setFromUnitVectors(UP, direction.divideScalar(length));
     }
     fur.update(pose.bodyNodes[0]!, viewpoint);
+    bodyUp.copy(UP).applyQuaternion(pose.bodyOrientations[0]!);
     eyes.forEach(({ local, eye }) => {
       eye.quaternion.copy(pose.bodyOrientations[0]!);
       eye.position.copy(local).applyQuaternion(pose.bodyOrientations[0]!).add(pose.bodyNodes[0]!);
@@ -264,6 +297,12 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
       place(segments, points);
       const foot = points.at(-1)!;
       const thickness = segments.at(-1)!.tipThickness;
+      const pad = pads[i];
+      if (pad) {
+        pad.scale.set(thickness * PAD.width, thickness * PAD.height, thickness * PAD.width);
+        pad.quaternion.copy(pose.bodyOrientations[0]!);
+        pad.position.copy(foot).addScaledVector(bodyUp, thickness * PAD.height * 0.6);
+      }
       for (const { side, mesh } of claws[i]!) {
         // along the ground, onward from the last segment
         up.copy(UP).applyQuaternion(pose.bodyOrientations[0]!);

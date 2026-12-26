@@ -1,13 +1,18 @@
 /** Drawing and light effects computed in the shader, on top of any skin. */
 import { Color, type Node } from 'three/webgpu';
 import {
+  atan,
   cameraViewMatrix,
   float,
+  max,
   mix,
+  modelNormalMatrix,
   modelScale,
   mx_noise_float,
+  mx_noise_vec3,
   normalView,
   positionGeometry,
+  positionView,
   positionViewDirection,
   smoothstep,
   uniform,
@@ -15,6 +20,7 @@ import {
   vec4,
 } from 'three/tsl';
 import type { Marking, MottlingDefinition, Skin, TranslucencyDefinition } from '../shared/creature-definition';
+import { TERGITES } from './body-shapes';
 import { SUN_DIRECTION } from './sun';
 
 /** which way the part's geometry points along the creature: bodies along z, segments along y */
@@ -47,9 +53,18 @@ const CHEVRONS = { heart: 0.13, width: 0.6, period: 0.32, share: 0.4, slant: 0.5
 /** dark crown of a head, from this height of the part upward */
 const CAP_FROM = 0.52;
 /** segment rings of a gaster: distance in shares of the part, share that is light, and pale specks for short hairs */
-const TERGITES = { period: 0.34, share: 0.13, color: 0x8a6a48, speckFrequency: 90, speck: 0.55 };
+const TERGITE_LOOK = { color: 0x8a6a48, speckFrequency: 90, speck: 0.55 };
+/**
+ * grooves between sheets: half width and depth in meters; heights and lengths as shares of the part. A segment carries a
+ * collar of two grooves toward its upper joint, clear of the foot. `shade` is how much groove color collects inside.
+ */
+const SEAMS = { halfWidth: 0.008, depth: 0.004, belt: -0.18, hatch: 0.45, collar: [-0.26, -0.04], color: 0x101010, shade: 0.35 };
+/** domed rivets between the grooves of a collar and above the belt: radius and height in meters, and how many around */
+const RIVETS = { radius: 0.009, height: 0.005, aroundSegment: 8, aroundBody: 24, aboveBelt: 0.035 };
 /** dark rear edge of a plate: where it starts and is full, as shares of half the length, and how dark it gets */
 const RIM = { from: -0.5, to: -0.75, shade: 0.3 };
+/** granules: cells per meter and how far they tip the normal */
+const GRANULES = { frequency: 150, depth: 0.45 };
 /** blotches of mottled coats, per meter, and how far each tone reaches */
 const MOTTLE = { coarse: 11, fine: 38, dark: 0.65, light: 0.5, flank: 0.6, belly: 0.45, ring: 20, ringDark: 0.92 };
 /** ragged edge of markings, meters */
@@ -69,6 +84,70 @@ export function markedColor(color: number, skin: Skin, decoration: Decoration): 
   return drawn.mul(mix(float(1), float(RIM.shade), edge)) as unknown as Node<'vec3'>;
 }
 
+/**
+ * The relief of sheet metal: `share` is 1 at the bottom of a groove, `slope` the rise of the surface per meter in the
+ * space of the part. Computed from the geometry, not from the screen, so it stays smooth up close.
+ */
+function seamRelief(shape: PartShape): { share: Node<'float'>; slope: Node<'vec3'> } {
+  const unit = positionGeometry;
+  const place = unit.mul(modelScale);
+  // never thinner than a pixel and a half, so far grooves do not flicker
+  const width = max(float(SEAMS.halfWidth), positionView.fwidth().length());
+  let share: Node<'float'> = float(0);
+  let slope: Node<'vec3'> = vec3(0, 0, 0);
+  const groove = (offset: Node<'float'>, axis: Node<'vec3'>, isThere: Node<'float'>): void => {
+    const t = offset.abs().div(width).min(1);
+    share = max(share, smoothstep(float(0), float(1), t).oneMinus().mul(isThere));
+    const rise = t.mul(t.oneMinus()).mul(6 * SEAMS.depth).div(width);
+    slope = slope.add(axis.mul(offset.sign().mul(rise).mul(isThere)));
+  };
+  // `count` rivets around the axis across the plane of `a` and `b`; `along` is the distance from their row
+  const rivets = (
+    a: Node<'float'>,
+    b: Node<'float'>,
+    along: Node<'float'>,
+    count: number,
+    around: (x: Node<'float'>, z: Node<'float'>) => Node<'vec3'>,
+    axis: Node<'vec3'>,
+  ): void => {
+    const step = (2 * Math.PI) / count;
+    const angle = atan(a, b);
+    const off = angle.div(step).fract().sub(0.5).mul(step);
+    const radius = a.mul(a).add(b.mul(b)).sqrt();
+    const sideways = off.mul(radius);
+    const q = sideways.mul(sideways).add(along.mul(along)).div(RIVETS.radius ** 2);
+    const fall = q.oneMinus().max(0).mul((-4 * RIVETS.height) / RIVETS.radius ** 2);
+    const tangent = around(angle.cos(), angle.sin().negate());
+    slope = slope.add(tangent.mul(sideways).add(axis.mul(along)).mul(fall));
+  };
+  if (shape === 'body') {
+    const isUpper = unit.y.greaterThan(SEAMS.belt).select(float(1), float(0));
+    const fromBelt = unit.y.sub(SEAMS.belt).mul(modelScale.y);
+    groove(fromBelt, vec3(0, 1, 0), float(1));
+    groove(place.x, vec3(1, 0, 0), isUpper);
+    groove(unit.z.abs().sub(SEAMS.hatch).mul(modelScale.z), vec3(0, 0, 1).mul(unit.z.sign()), isUpper);
+    rivets(place.x, place.z, fromBelt.sub(RIVETS.aboveBelt), RIVETS.aroundBody, (x, z) => vec3(x, 0, z), vec3(0, 1, 0));
+  } else {
+    const [from, to] = SEAMS.collar as [number, number];
+    for (const at of [from, to]) groove(unit.y.sub(at).mul(modelScale.y), vec3(0, 1, 0), float(1));
+    const fromMiddle = unit.y.sub((from + to) / 2).mul(modelScale.y);
+    rivets(place.x, place.z, fromMiddle, RIVETS.aroundSegment, (x, z) => vec3(x, 0, z), vec3(0, 1, 0));
+  }
+  return { share, slope };
+}
+
+/** The normal with the relief of a marking pressed into it; null for a marking that is only paint. */
+export function reliefNormal(normal: Node<'vec3'>, { marking, shape }: Decoration): Node<'vec3'> | null {
+  if (marking === 'granules') {
+    const tip = mx_noise_vec3(positionGeometry.mul(modelScale).mul(GRANULES.frequency)).mul(GRANULES.depth);
+    return normal.add(tip).normalize() as unknown as Node<'vec3'>;
+  }
+  if (marking !== 'seams') return null;
+  // the slope is per meter: undo the scale the normal matrix divides by, then keep what lies along the surface
+  const slope = cameraViewMatrix.mul(vec4(modelNormalMatrix.mul(seamRelief(shape).slope.mul(modelScale)), 0)).xyz;
+  return normal.sub(slope.sub(normal.mul(slope.dot(normal)))).normalize() as unknown as Node<'vec3'>;
+}
+
 /** The marking is measured in meters, so it fits parts of any scale. */
 function drawnColor(color: number, skin: Skin, { marking, shape, markColor, bandSpacing = 1 }: Decoration): Node<'vec3'> {
   const base = uniform(new Color(color));
@@ -84,10 +163,15 @@ function drawnColor(color: number, skin: Skin, { marking, shape, markColor, band
     return mix(base, uniform(new Color(markColor ?? MARK_COLOR.other)), crown) as unknown as Node<'vec3'>;
   }
   if (marking === 'tergites') {
-    const ring = unit.z.add(unit.y.abs().mul(0.12)).div(TERGITES.period).fract().lessThan(TERGITES.share);
-    const speck = mx_noise_float(place.mul(TERGITES.speckFrequency)).greaterThan(TERGITES.speck);
+    const ring = unit.z.add(unit.y.abs().mul(TERGITES.lean)).div(TERGITES.period).fract().lessThan(TERGITES.share);
+    const speck = mx_noise_float(place.mul(TERGITE_LOOK.speckFrequency)).greaterThan(TERGITE_LOOK.speck);
     const pale = ring.and(unit.z.lessThan(0.5)).or(speck).select(float(0.6), float(0));
-    return mix(base, uniform(new Color(TERGITES.color)), pale) as unknown as Node<'vec3'>;
+    return mix(base, uniform(new Color(TERGITE_LOOK.color)), pale) as unknown as Node<'vec3'>;
+  }
+  if (marking === 'granules') return base as unknown as Node<'vec3'>;
+  if (marking === 'seams') {
+    const color2 = uniform(new Color(markColor ?? SEAMS.color));
+    return mix(base, color2, seamRelief(shape).share.mul(SEAMS.shade)) as unknown as Node<'vec3'>;
   }
   const angles = unit.z.add(unit.x.abs().mul(CHEVRONS.slant)).add(ragged.mul(4)).div(CHEVRONS.period).fract();
   const drawn = {

@@ -2,15 +2,15 @@
 export type JointAxis = 'yaw' | 'pitch';
 
 /** how a body part looks */
-export const SKINS = ['chitin', 'gloss', 'velvet', 'fur', 'translucent', 'lacquer'] as const;
+export const SKINS = ['chitin', 'gloss', 'velvet', 'fur', 'translucent', 'lacquer', 'enamel', 'metal'] as const;
 export type Skin = (typeof SKINS)[number];
 
 /** light drawing on a body part */
-export const MARKINGS = ['bands', 'stripe', 'stripes', 'chevrons', 'cap', 'tergites'] as const;
+export const MARKINGS = ['bands', 'stripe', 'stripes', 'chevrons', 'cap', 'tergites', 'seams', 'granules'] as const;
 export type Marking = (typeof MARKINGS)[number];
 
 /** looks of a body node other than an ellipsoid */
-export const BODY_SHAPES = ['head', 'thorax', 'scale', 'gaster', 'plate', 'shield'] as const;
+export const BODY_SHAPES = ['head', 'thorax', 'scale', 'gaster', 'dome', 'pod', 'plate', 'shield', 'turret'] as const;
 export type BodyShape = (typeof BODY_SHAPES)[number];
 
 export interface JointDefinition {
@@ -49,6 +49,8 @@ export interface LegPairDefinition {
   marking?: Marking;
   /** two small claws drawn at the foot */
   hasClaws?: boolean;
+  /** a dark cushion drawn at the foot */
+  hasPads?: boolean;
 }
 
 /** A chain that does not touch the ground, such as a pincer or a tail. */
@@ -76,6 +78,8 @@ export interface AppendageDefinition {
   /** left out = chitin */
   skin?: Skin;
   marking?: Marking;
+  /** 0xrrggbb; left out = the color of the legs */
+  color?: number;
 }
 
 /** tip thickness of a chain that names none, as a share of its last segment */
@@ -110,6 +114,8 @@ export interface BodyNodeDefinition {
   /** left out = chitin */
   skin?: Skin;
   marking?: Marking;
+  /** a plain piece closes the gap to the node ahead */
+  hasCoupling?: boolean;
 }
 
 export interface GaitDefinition {
@@ -176,6 +182,12 @@ export interface CreatureDefinition {
   legs: readonly LegPairDefinition[];
   appendages?: readonly AppendageDefinition[];
   eyes?: readonly EyeDefinition[];
+  /** of every joint; left out = the skin of its leg or appendage */
+  jointSkin?: Skin;
+  /** radius of the joint balls in thicknesses; left out = 1, as thick as the leg */
+  jointSize?: number;
+  /** eyes are lenses of dark coated glass */
+  hasLenses?: boolean;
   /** light shining through every part, as a factor; left out = only thin parts, at 1 */
   backlight?: number;
   /** left out = the colors of the renderer */
@@ -222,6 +234,7 @@ export function validateDefinition(definition: CreatureDefinition): string[] {
   checkLooks('body node', definition.body);
   checkLooks('leg pair', definition.legs);
   checkLooks('appendage', definition.appendages ?? []);
+  if (definition.jointSkin && !SKINS.includes(definition.jointSkin)) problems.push('joints: unknown skin');
   const { swingFraction, maxStride, minCadence } = definition.gait;
   if (swingFraction <= 0 || swingFraction > 0.5) problems.push('gait: swing fraction must be within 0..0.5');
   if (maxStride <= 0 || minCadence <= 0) problems.push('gait: stride and cadence must be positive');

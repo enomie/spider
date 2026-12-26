@@ -24,10 +24,12 @@ The definition picks a skin per body part; the renderer will map it to a materia
 | gloss | physical node material with iridescence and clearcoat | low to medium |
 | velvet | physical node material with sheen | low |
 | fur | shell texturing | high |
+| enamel | car paint: flakes under a clear coat | low to medium |
+| metal | brushed metal through uneven roughness | low |
 | translucent | view ray sampled through lobes and a gut inside the part (`translucent.ts`) | low to medium |
 
 ## Beetle gloss
-- Iridescence thickness varied by noise; grooves and pits through the normal.
+- The color shift is strongest at grazing angles; its film thickness is varied by noise; pits through the normal.
 - Needs an environment map, otherwise gloss looks flat. It is painted from the sky colors and set on the gloss
   materials only, so the terrain looks as before.
 
@@ -48,9 +50,20 @@ One furry creature on a desktop machine with WebGPU, frames rendered back to bac
 - Every part is its own draw call; instancing across parts would be the next step if several creatures run at once.
 - Not measured: the WebGL fallback, mobile devices, several creatures.
 
+## Shared by living creatures
+- Leg segments swell in the middle and joints stand out as rings. Hard machine skins keep straight tubes.
+- Plates and shields have a dark rear edge, so overlapping parts read apart.
+- A pincer has a closed hand with two curved fingers, the outer one opening now and then; a stinger is a hooked point.
+
+## Relief
+- Shape that changes the outline is part of the geometry (`body-shapes.ts`): plates, gaster rings, folds and eye mound of the turret.
+- Relief too fine for geometry tips the normal in the shader (`decoration.ts`): grooves and rivets of sheet metal, granules.
+- Slopes are computed from the geometry, not from screen derivatives, which show as blocks of pixels.
+
 ## Ants
 - Body shapes are bent spheres (`body-shapes.ts`), legs swell in the middle and end in claws. Only the look changes.
 - Head and gaster wear opaque lacquer, thorax and waist stay translucent.
+- The rings of the gaster overlap like roof tiles; the marking colors their rear edge.
 
 ## Mottling
 - Blotches of two sizes, darker flanks, a paler belly and uneven leg rings, fixed to the part.
@@ -63,7 +76,12 @@ One furry creature on a desktop machine with WebGPU, frames rendered back to bac
 - Nothing behind the creature shows through.
 - Legs hold one soft core along their axis.
 - A definition may set pigment and luster.
+- Relief markings work on it too.
 - Worn by the bodies and legs of the harvestman and the ants and by the legs of the house centipede.
+
+## Metal spider
+- Foot pads and the coupling between dome and pod are drawn only, too.
+- Lenses are dark coated glass, seams are a marking with relief: grooves, and a riveted collar near the upper joint of each segment.
 
 ## Further effects
 - Markings: the definition names one per body part; drawn in meters on any skin, fur included.

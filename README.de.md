@@ -6,6 +6,7 @@ so wie `suspension`.
 
 **Stand:** alle geplanten Meilensteine: aus Daten gebaute, live editierbare Spinnen und Tausendfüßer laufen und sprinten
 über Gelände, Hindernisse, Wände und Decken, springen aus dem Stand oder mit Anlauf, landen und fallen.
+Unter den Vorlagen sind Tiere und eine mechanische Metallspinne.
 
 ## Starten
 ```bash

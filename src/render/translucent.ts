@@ -21,7 +21,7 @@ import {
   vec4,
 } from 'three/tsl';
 import type { TranslucencyDefinition } from '../shared/creature-definition';
-import { backlightGlow, markedColor, type Decoration } from './decoration';
+import { backlightGlow, markedColor, reliefNormal, type Decoration } from './decoration';
 import { SUN_DIRECTION } from './sun';
 
 /** samples along the view ray through the part */
@@ -106,6 +106,8 @@ export function createTranslucentMaterial(
 
   const tissue = mix(uniform(new Color(tissueColor ?? COLORS.tissue)), markedColor(color, 'translucent', decoration), isBody ? pigment : pigment + (1 - pigment) * SEGMENT_PIGMENT);
   material.colorNode = tissue.mul(clear).add(innards);
+  const relief = reliefNormal(normalView, decoration);
+  if (relief) material.normalNode = material.clearcoatNormalNode = relief;
 
   const sun = cameraViewMatrix.mul(vec4(uniform(SUN_DIRECTION), 0)).xyz.normalize();
   const against = positionViewDirection.negate().dot(sun).max(0).pow(2);
