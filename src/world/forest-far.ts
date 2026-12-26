@@ -1,0 +1,87 @@
+import { Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Vector3 } from 'three';
+import type { WebGPURenderer } from 'three/webgpu';
+import { growPlant, placeLeaves, PLANT_PRESETS, type PresetName } from '../plants/core';
+import { createImpostor } from '../plants/render/impostor';
+import { KINDS, placementsOf, TILE_SIZE, VARIANTS, type Placement } from './forest-layout';
+import { ORIGIN } from './suspension/shared/origin';
+
+/** most pictures of one variant at once */
+const CAPACITY = 1500;
+
+/**
+ * The far distance of the forest: one instanced picture per kind and variant, so a handful of draw calls whatever the
+ * number of plants. Positions are absolute; the caller shifts `root` by the floating origin.
+ */
+export function createFarForest(renderer: WebGPURenderer, groundAt: (x: number, z: number) => number) {
+  const root = new Group();
+  const meshes = new Map<string, InstancedMesh>();
+  for (const kind of Object.keys(KINDS) as PresetName[]) {
+    for (let variant = 0; variant < VARIANTS; variant++) {
+      const definition = PLANT_PRESETS[kind];
+      const mount = { point: new Vector3(), up: new Vector3(0, 1, 0), scale: KINDS[kind].scale };
+      const nodes = growPlant(definition, variant + 1, mount);
+      const { leafShape: shape, leafDroop: droop } = definition.settings;
+      const leaves = placeLeaves(nodes, definition, variant + 1);
+      const impostor = createImpostor(renderer, { nodes, foliage: { leaves, shape, droop } });
+      const mesh = new InstancedMesh(impostor.geometry, impostor.material, CAPACITY);
+      mesh.count = 0;
+      impostor.geometry.setAttribute('fade', new InstancedBufferAttribute(new Float32Array(CAPACITY), 1));
+      // spread all around the creature, so culling the whole would never drop it
+      mesh.frustumCulled = false;
+      meshes.set(`${kind}:${variant}`, mesh);
+      root.add(mesh);
+    }
+  }
+
+  /** what stands on each tile; ground heights are costly to ask for again */
+  const spots = new Map<string, { placement: Placement; y: number }[]>();
+  const spotsOf = (x: number, z: number) => {
+    const key = `${x}:${z}`;
+    let list = spots.get(key);
+    if (!list) {
+      list = placementsOf(x, z).map((placement) => ({
+        placement,
+        y: groundAt(placement.x - ORIGIN.x, placement.z - ORIGIN.z),
+      }));
+      spots.set(key, list);
+    }
+    return list;
+  };
+
+  const matrix = new Matrix4();
+  let at = '';
+
+  return {
+    root,
+    /**
+     * Refills the pictures when the creature changes tile or `isChanged`. `fadeOf` gives how a tile's pictures show
+     * (see `ditherMask`), null for not at all.
+     */
+    update(atX: number, atZ: number, range: number, fadeOf: (x: number, z: number) => number | null, isChanged: boolean) {
+      if (!isChanged && at === `${atX}:${atZ}`) return;
+      at = `${atX}:${atZ}`;
+      for (const mesh of meshes.values()) mesh.count = 0;
+      for (let x = atX - range; x <= atX + range; x++) {
+        for (let z = atZ - range; z <= atZ + range; z++) {
+          const fade = fadeOf(x, z);
+          if (fade === null) continue;
+          for (const { placement, y } of spotsOf(x, z)) {
+            const mesh = meshes.get(`${placement.kind}:${placement.variant}`)!;
+            if (mesh.count >= CAPACITY) continue;
+            matrix.makeRotationY(placement.turn).setPosition(placement.x, y, placement.z);
+            mesh.geometry.getAttribute('fade').setX(mesh.count, fade);
+            mesh.setMatrixAt(mesh.count++, matrix);
+          }
+        }
+      }
+      for (const mesh of meshes.values()) {
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.geometry.getAttribute('fade').needsUpdate = true;
+      }
+      for (const key of spots.keys()) {
+        const [x, z] = key.split(':').map(Number) as [number, number];
+        if (Math.max(Math.abs(x - atX), Math.abs(z - atZ)) > range + TILE_SIZE / 4) spots.delete(key);
+      }
+    },
+  };
+}

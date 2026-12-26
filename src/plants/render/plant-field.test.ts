@@ -1,4 +1,4 @@
-import { InstancedMesh } from 'three';
+import { InstancedMesh, Matrix4, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { growPlant, placeLeaves, PLANT_PRESETS, type PresetName } from '../core';
 import { createPlantField, type FieldPlant } from './plant-field';
@@ -23,6 +23,18 @@ describe('createPlantField', () => {
     expect(meshes.map((mesh) => mesh.count).sort((a, b) => a - b)).toEqual(
       [nodes, nodes - plants.length, leaves].sort((a, b) => a - b),
     );
+  });
+
+  it('overlaps the segments when there are no balls to hide the kinks', () => {
+    const single = [plant('shrub', 1)];
+    const lengths = (hasBalls: boolean) => {
+      const meshes = createPlantField(single, { hasBalls }).object.children as unknown[] as InstancedMesh[];
+      const segments = meshes[hasBalls ? 1 : 0]!;
+      const matrix = new Matrix4();
+      segments.getMatrixAt(0, matrix);
+      return new Vector3().setFromMatrixScale(matrix).y;
+    };
+    expect(lengths(false)).toBeGreaterThan(lengths(true));
   });
 
   it('adds one mesh for each further leaf shape', () => {

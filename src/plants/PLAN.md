@@ -49,9 +49,13 @@ into physics (`src/world/plant-colliders.ts`), so the plant system stays indepen
 | Step | State |
 |---|---|
 | 1 Climbable trees in the spider world | done |
-| 2 Forest on the terrain: a few grown variants per kind, instanced; colliders only near the creature | open |
-| 3 Distance levels per tile: all, then fewer and larger leaves, then impostors | open |
+| 2 Forest on the terrain (`src/world/forest.ts`): tiles, a few grown variants per kind, colliders only near the creature | done |
+| 3 Distance levels per tile: all, then thinned (`core/thin.ts`), then impostors (`render/impostor.ts`) | done |
 | 4 At least ten kinds (new: fern, grass tuft, birch, pine) | open |
+
+A change of level dissolves pixel by pixel (`render/fade.ts`). Without balls, segments overlap to hide the kinks.
+
+Ground cover: bare soil with a hard, frayed edge around every plant (`src/world/soil-map.ts`, `src/render/soil.ts`) and three grass tufts (`render/tufts.ts`, laid out in `src/world/meadow-layout.ts`). Tufts have no colliders.
 
 Open: ants hold only on the thick old tree; on thinner trunks they let go.
 

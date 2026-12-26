@@ -16,6 +16,7 @@ import {
 } from 'three/tsl';
 import { ORIGIN } from '../world/suspension/shared/origin';
 import { groundColor, groundOrigin, groundPosition } from './ground-color';
+import { isSoil, updateSoil } from './soil';
 import { buildPatch, buildPatchIndex, isOffCenter, snapToPatch } from './lawn-patch';
 
 const SHELLS = 14;
@@ -49,7 +50,7 @@ export function createLawn() {
   const blade = mx_cell_noise_float(groundPosition.mul(BLADE_DENSITY));
   const level = layer.toVarying();
   const isOffRoad = varying(attribute<'float'>('road', 'float')).lessThan(0.5);
-  material.maskNode = blade.mul(near).greaterThan(level).and(isOffRoad);
+  material.maskNode = blade.mul(near).greaterThan(level).and(isOffRoad).and(isSoil(groundPosition).not());
 
   const shade = mix(float(1), mix(float(SHADE.root), float(SHADE.tip), level), near);
   material.colorNode = groundColor().mul(shade);
@@ -82,6 +83,7 @@ export function createLawn() {
       patch.value.set(mesh.position.x, mesh.position.z);
       creature.value.set(x, z);
       groundOrigin.value.set(ORIGIN.x, ORIGIN.z);
+      updateSoil(atX, atZ);
     },
   };
 }

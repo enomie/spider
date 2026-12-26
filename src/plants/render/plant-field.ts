@@ -3,8 +3,10 @@ import {
   InterleavedBufferAttribute, Matrix4, MeshStandardNodeMaterial, Quaternion, SphereGeometry, Vector3,
   type BufferGeometry, type Material,
 } from 'three/webgpu';
+import { uniform } from 'three/tsl';
 import type { LeafShape, PlantLeaf, PlantNode } from '../core';
 import { createPlantMaterial } from './bark';
+import { ditherMask } from './fade';
 import { createLeafGeometry } from './leaf-geometry';
 
 const STEM_COLOR = new Color(0x3f7d2c);
@@ -17,6 +19,8 @@ const UP = new Vector3(0, 1, 0);
 const RIDGES_PER_RADIUS = 45;
 const MIN_RIDGES = 2.5;
 const MAX_RIDGES = 9;
+/** without balls, segments reach this far into their neighbours, in radii, so no slit opens at a kink */
+const OVERLAP = 0.6;
 
 export interface Foliage {
   leaves: readonly PlantLeaf[];
@@ -30,40 +34,60 @@ export interface FieldPlant {
   foliage?: Foliage;
 }
 
+/** dissolves a whole field; see `ditherMask` for the values */
+export function setFade({ object }: PlantMesh, value: number): void {
+  for (const child of object.children) child.userData.fade = value;
+}
+
 export interface PlantMesh {
   object: Group;
   dispose: () => void;
 }
 
+const createMaterials = () => {
+  const all = {
+    balls: createPlantMaterial({ isTapered: false }),
+    segments: createPlantMaterial({ isTapered: true }),
+    leaves: new MeshStandardNodeMaterial({ roughness: 0.6, vertexColors: true, side: DoubleSide }),
+  };
+  // read per object, so fields can dissolve one by one although they share the materials
+  const fade = uniform(1).onObjectUpdate(({ object }) => (object?.userData.fade as number | undefined) ?? 1);
+  for (const material of Object.values(all)) material.maskNode = ditherMask(fade);
+  return all;
+};
+let shared: ReturnType<typeof createMaterials> | null = null;
+/** all fields share their materials, so a new field compiles no new shader */
+const materials = () => (shared ??= createMaterials());
+
 /**
  * Any number of plants in shared instances: one draw call for all balls, one for all segments and one for the leaves
  * of each leaf shape and droop.
  */
-export function createPlantField(plants: readonly FieldPlant[]): PlantMesh {
+export function createPlantField(plants: readonly FieldPlant[], { hasBalls = true, sides = SIDES } = {}): PlantMesh {
   const object = new Group();
   const resources: { dispose: () => void }[] = [];
   const instances = (geometry: BufferGeometry, material: Material, count: number): InstancedMesh => {
     const mesh = new InstancedMesh(geometry, material, count);
     mesh.castShadow = mesh.receiveShadow = true;
     object.add(mesh);
-    resources.push(mesh, geometry, material);
+    resources.push(mesh, geometry);
     return mesh;
   };
 
   const nodeCount = plants.reduce((sum, plant) => sum + plant.nodes.length, 0);
   const segmentCount = plants.reduce((sum, plant) => sum + Math.max(0, plant.nodes.length - 1), 0);
 
-  const sphere = new SphereGeometry(1, SIDES + 2, SIDES);
+  const sphere = new SphereGeometry(1, sides + 2, sides);
   sphere.deleteAttribute('uv');
   // one interleaved buffer each: WebGPU allows only a few vertex buffers
   const ballData = instanceData(sphere, nodeCount, { tint: 4, along: 3 });
-  const balls = instances(sphere, createPlantMaterial({ isTapered: false }), nodeCount);
+  const balls = hasBalls ? instances(sphere, materials().balls, nodeCount) : null;
 
   // a unit cylinder standing on its base; the shader narrows it toward the top
-  const cylinder = new CylinderGeometry(1, 1, 1, SIDES, 1, true).translate(0, 0.5, 0);
+  const cylinder = new CylinderGeometry(1, 1, 1, sides, 1, true).translate(0, 0.5, 0);
   cylinder.deleteAttribute('uv');
   const segmentData = instanceData(cylinder, segmentCount, { tint: 4, along: 3, segmentStart: 4, segmentAxis: 3 });
-  const segments = instances(cylinder, createPlantMaterial({ isTapered: true }), segmentCount);
+  const segments = instances(cylinder, materials().segments, segmentCount);
 
   const matrix = new Matrix4();
   const turn = new Quaternion();
@@ -79,14 +103,17 @@ export function createPlantField(plants: readonly FieldPlant[]): PlantMesh {
       const shade = color.clone().multiplyScalar(BALL_SHADE);
       const size = node.ballRadius;
       matrix.makeScale(size, size, size).setPosition(node.position);
-      balls.setMatrixAt(ball, matrix);
+      balls?.setMatrixAt(ball, matrix);
       ballData(ball++, [shade.r, shade.g, shade.b, node.wood, ridges(size), node.position.y, size]);
 
       if (node.parent < 0) continue;
-      const start = nodes[node.parent]!.position;
-      const way = node.position.clone().sub(start);
+      const way = node.position.clone().sub(nodes[node.parent]!.position);
+      const direction = way.clone().normalize();
+      const overlap = hasBalls ? 0 : OVERLAP;
+      const start = nodes[node.parent]!.position.clone().addScaledVector(direction, -node.baseRadius * overlap);
+      way.addScaledVector(direction, (node.baseRadius + node.radius) * overlap);
       const length = way.length();
-      turn.setFromUnitVectors(UP, way.clone().normalize());
+      turn.setFromUnitVectors(UP, direction);
       matrix.compose(start, turn, scale.set(node.baseRadius, length, node.baseRadius));
       segments.setMatrixAt(segment, matrix);
       segmentData(segment++, [
@@ -99,8 +126,7 @@ export function createPlantField(plants: readonly FieldPlant[]): PlantMesh {
   }
 
   for (const group of groupFoliage(plants)) {
-    const leafMaterial = new MeshStandardNodeMaterial({ roughness: 0.6, vertexColors: true, side: DoubleSide });
-    fillLeaves(instances(createLeafGeometry(group.shape, group.droop), leafMaterial, group.leaves.length), group.leaves);
+    fillLeaves(instances(createLeafGeometry(group.shape, group.droop), materials().leaves, group.leaves.length), group.leaves);
   }
 
   return {

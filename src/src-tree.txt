@@ -60,9 +60,12 @@ src/
 │   │   ├── index.ts
 │   │   ├── leaves.test.ts
 │   │   ├── leaves.ts
+│   │   ├── move.ts
 │   │   ├── plant-definition.ts
 │   │   ├── presets.ts
 │   │   ├── random.ts
+│   │   ├── thin.test.ts
+│   │   ├── thin.ts
 │   │   ├── trees.test.ts
 │   │   └── wood.test.ts
 │   ├── demo/
@@ -75,9 +78,12 @@ src/
 │   │   └── style.css
 │   ├── render/
 │   │   ├── bark.ts
+│   │   ├── fade.ts
+│   │   ├── impostor.ts
 │   │   ├── leaf-geometry.ts
 │   │   ├── plant-field.test.ts
-│   │   └── plant-field.ts
+│   │   ├── plant-field.ts
+│   │   └── tufts.ts
 │   ├── independence.test.ts
 │   └── PLAN.md
 ├── render/
@@ -97,6 +103,7 @@ src/
 │   ├── skin-materials.ts
 │   ├── sky.test.ts
 │   ├── sky.ts
+│   ├── soil.ts
 │   ├── stage.ts
 │   ├── sun.ts
 │   └── translucent.ts
@@ -145,9 +152,17 @@ src/
 │   │   │   ├── terrainHeight.ts
 │   │   │   └── tileGeometry.ts
 │   │   └── README.md
+│   ├── forest-far.ts
+│   ├── forest-layout.ts
+│   ├── forest.test.ts
+│   ├── forest.ts
+│   ├── ground-cover.test.ts
+│   ├── meadow-layout.ts
+│   ├── meadow.ts
 │   ├── obstacle-course.ts
 │   ├── plant-climbing.test.ts
 │   ├── plant-colliders.ts
+│   ├── soil-map.ts
 │   ├── terrain.test.ts
 │   ├── terrain.ts
 │   ├── test-floor.ts

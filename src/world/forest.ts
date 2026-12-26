@@ -1,0 +1,212 @@
+import type RAPIER from '@dimforge/rapier3d-simd-compat';
+import { Group, Vector3 } from 'three';
+import type { WebGPURenderer } from 'three/webgpu';
+import { growPlant, movePlant, placeLeaves, PLANT_PRESETS, thinPlant, woodCapsules, type GrownPlant } from '../plants/core';
+import { createPlantField, setFade, type PlantMesh } from '../plants/render/plant-field';
+import { KINDS, placementsOf, TILE_SIZE, type Placement } from './forest-layout';
+import { createFarForest } from './forest-far';
+import { createPlantColliders } from './plant-colliders';
+import { ORIGIN } from './suspension/shared/origin';
+import { MIN_WOOD_RADIUS } from './tree';
+
+/**
+ * Levels by the distance in tiles from the creature's tile: all of a plant, then thinned out, then only pictures.
+ * A tile keeps its level for one tile more, so walking along a border does not rebuild.
+ */
+const NEAR = 2;
+const MIDDLE = 3;
+/** updates a change of level takes to dissolve */
+const FADE_STEPS = 30;
+const FAR = 10;
+/** the middle level drops wood thinner than this and keeps one leaf of so many */
+const MIDDLE_WOOD = 0.06;
+const MIDDLE_STRIDE = 2;
+/** plants closer than this to the creature are solid, meters; larger than a crown is wide */
+const SOLID_WITHIN = 30;
+
+type Level = 'near' | 'middle';
+
+interface Tile {
+  x: number;
+  z: number;
+  level: Level;
+  mesh: PlantMesh | null;
+  /** the look the mesh replaces, while both show */
+  old: PlantMesh | null;
+  /** 0..1 of the dissolve */
+  fade: number;
+  /** on the way out, back to pictures */
+  isLeaving: boolean;
+  plants: { placement: Placement; colliders: ReturnType<typeof createPlantColliders> | null }[];
+}
+
+/**
+ * An endless forest of the plant presets around the creature, standing on the ground `groundAt` reports. Without a
+ * renderer there are no pictures for the far distance.
+ */
+export function createForest(
+  rapier: typeof RAPIER,
+  world: RAPIER.World,
+  groundAt: (x: number, z: number) => number,
+  renderer?: WebGPURenderer,
+) {
+  const root = new Group();
+  const tiles = new Map<string, Tile>();
+  const grown = new Map<string, GrownPlant>();
+  const thinned = new Map<string, GrownPlant>();
+  const far = renderer ? createFarForest(renderer, groundAt) : null;
+  if (far) root.add(far.root);
+
+  /** one individual at the origin, grown once */
+  const variantOf = ({ kind, variant }: Placement): GrownPlant => {
+    const key = `${kind}:${variant}`;
+    let plant = grown.get(key);
+    if (!plant) {
+      const definition = PLANT_PRESETS[kind];
+      const seed = variant + 1;
+      const mount = { point: new Vector3(), up: new Vector3(0, 1, 0), scale: KINDS[kind].scale };
+      const nodes = growPlant(definition, seed, mount);
+      grown.set(key, (plant = { nodes, leaves: placeLeaves(nodes, definition, seed) }));
+    }
+    return plant;
+  };
+
+  const thinOf = (placement: Placement): GrownPlant => {
+    const key = `${placement.kind}:${placement.variant}`;
+    let plant = thinned.get(key);
+    if (!plant) thinned.set(key, (plant = thinPlant(variantOf(placement), MIDDLE_WOOD, MIDDLE_STRIDE)));
+    return plant;
+  };
+
+  /** the plant of a placement, relative to the point (originX, originZ) of the world */
+  const placed = (plant: GrownPlant, { x, z, turn }: Placement, originX: number, originZ: number): GrownPlant => {
+    const y = groundAt(x - ORIGIN.x, z - ORIGIN.z);
+    return movePlant(plant, new Vector3(x - originX, y, z - originZ), turn);
+  };
+
+  const build = (x: number, z: number, level: Level): Tile => {
+    const placements = placementsOf(x, z);
+    const isNear = level === 'near';
+    const plants = placements.map((placement) => {
+      const source = isNear ? variantOf(placement) : thinOf(placement);
+      const { nodes, leaves } = placed(source, placement, x * TILE_SIZE, z * TILE_SIZE);
+      const { leafShape: shape, leafDroop: droop } = PLANT_PRESETS[placement.kind].settings;
+      return { nodes, foliage: { leaves, shape, droop } };
+    });
+    const mesh = plants.length > 0 ? createPlantField(plants, isNear ? {} : { hasBalls: false, sides: 5 }) : null;
+    if (mesh) {
+      for (const child of mesh.object.children) child.castShadow = isNear;
+      root.add(mesh.object);
+    }
+    return { x, z, level, mesh, old: null, fade: 0, isLeaving: false, plants: placements.map((placement) => ({ placement, colliders: null })) };
+  };
+
+  /** shows the state of a tile's dissolve on its meshes */
+  const applyFade = ({ mesh, old, fade, isLeaving }: Tile): void => {
+    const shown = Math.max(fade, 1 / FADE_STEPS);
+    if (mesh) setFade(mesh, isLeaving ? -shown : shown);
+    if (old) setFade(old, -shown);
+  };
+
+  const remove = (tile: Tile): void => {
+    tile.old?.dispose();
+    tile.mesh?.dispose();
+    for (const { colliders } of tile.plants) colliders?.dispose();
+  };
+
+  return {
+    root,
+    /** call every frame with the creature's local position; builds at most one tile per call */
+    update(localX: number, localZ: number): void {
+      const x = localX + ORIGIN.x;
+      const z = localZ + ORIGIN.z;
+      const atX = Math.floor(x / TILE_SIZE);
+      const atZ = Math.floor(z / TILE_SIZE);
+      const away = (tile: { x: number; z: number }) => Math.max(Math.abs(tile.x - atX), Math.abs(tile.z - atZ));
+      let isChanged = false;
+
+      for (const [key, tile] of tiles) {
+        const isOut = away(tile) > MIDDLE + 1;
+        // without pictures to dissolve into it just goes
+        if (isOut && !far) {
+          remove(tile);
+          tiles.delete(key);
+          continue;
+        }
+        if (isOut && !tile.isLeaving) {
+          tile.isLeaving = true;
+          tile.fade = 0;
+          isChanged = true;
+        }
+        if (tile.fade >= 1) continue;
+        tile.fade = Math.min(1, tile.fade + 1 / FADE_STEPS);
+        isChanged = true;
+        if (tile.fade < 1) continue;
+        tile.old?.dispose();
+        tile.old = null;
+        if (tile.isLeaving) {
+          remove(tile);
+          tiles.delete(key);
+        }
+      }
+
+      // the closest tile that is missing or has the wrong level; its old mesh stays until the new one is there
+      let next: { x: number; z: number; level: Level } | null = null;
+      for (let dx = -MIDDLE; dx <= MIDDLE; dx++) {
+        for (let dz = -MIDDLE; dz <= MIDDLE; dz++) {
+          const spot = { x: atX + dx, z: atZ + dz };
+          const distance = away(spot);
+          const tile = tiles.get(`${spot.x}:${spot.z}`);
+          const level: Level = distance <= NEAR ? 'near' : 'middle';
+          const isRight = tile && (tile.level === level || (tile.level === 'near' && distance === NEAR + 1));
+          if ((!isRight || tile.isLeaving) && (!next || distance < away(next))) next = { ...spot, level };
+        }
+      }
+      if (next) {
+        const key = `${next.x}:${next.z}`;
+        const old = tiles.get(key);
+        const tile = build(next.x, next.z, next.level);
+        if (old) {
+          // the old look dissolves; its plants keep their colliders
+          old.old?.dispose();
+          tile.old = old.mesh;
+          tile.plants = old.plants;
+        }
+        tiles.set(key, tile);
+        isChanged = true;
+      }
+
+      for (const tile of tiles.values()) applyFade(tile);
+
+      if (far) {
+        // every tile without a mesh shows pictures, and they dissolve against the mesh that comes or goes
+        const fadeOf = (tileX: number, tileZ: number): number | null => {
+          const tile = tiles.get(`${tileX}:${tileZ}`);
+          if (!tile) return 1;
+          const shown = Math.max(tile.fade, 1 / FADE_STEPS);
+          if (tile.isLeaving) return shown;
+          return tile.fade < 1 && !tile.old ? -shown : null;
+        };
+        far.update(atX, atZ, FAR, fadeOf, isChanged);
+        far.root.position.set(-ORIGIN.x, 0, -ORIGIN.z);
+      }
+
+      for (const tile of tiles.values()) {
+        // the origin may have moved since the tile was built
+        for (const mesh of [tile.mesh, tile.old]) {
+          mesh?.object.position.set(tile.x * TILE_SIZE - ORIGIN.x, 0, tile.z * TILE_SIZE - ORIGIN.z);
+        }
+        for (const plant of tile.plants) {
+          const isNear = Math.hypot(plant.placement.x - x, plant.placement.z - z) < SOLID_WITHIN;
+          if (isNear && !plant.colliders) {
+            const { nodes } = placed(variantOf(plant.placement), plant.placement, ORIGIN.x, ORIGIN.z);
+            plant.colliders = createPlantColliders(rapier, world, woodCapsules(nodes, MIN_WOOD_RADIUS));
+          } else if (!isNear && plant.colliders) {
+            plant.colliders.dispose();
+            plant.colliders = null;
+          }
+        }
+      }
+    },
+  };
+}

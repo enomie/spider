@@ -13,6 +13,8 @@ import { GRAVITY } from './shared/constants';
 import { createPerceptionView } from './render/perception-view';
 import { createStage } from './render/stage';
 import { createObstacleCourse } from './world/obstacle-course';
+import { createForest } from './world/forest';
+import { createMeadow } from './world/meadow';
 import { createTerrain, useTerrain } from './world/terrain';
 import { createTrees } from './world/tree';
 
@@ -29,6 +31,10 @@ async function boot(): Promise<void> {
   stage.scene.add(course);
   const trees = createTrees(RAPIER, world, groundAt);
   stage.scene.add(trees);
+  const forest = createForest(RAPIER, world, groundAt, stage.renderer);
+  stage.scene.add(forest.root);
+  const meadow = createMeadow(groundAt);
+  stage.scene.add(meadow.root);
   stage.start(groundAt(0, 0));
   world.step(); // makes the colliders visible to ray casts
 
@@ -110,6 +116,8 @@ async function boot(): Promise<void> {
   let last = performance.now();
   void stage.renderer.setAnimationLoop((now: number) => {
     const at = creature.pose.bodyNodes[0]!;
+    forest.update(at.x, at.z);
+    meadow.update(at.x, at.z);
     terrain.update(at.x, at.z);
     if (isSpaceHeld) creature.charge(aim.read(stage.camera)?.point);
     // at the pointer, without one at the viewer

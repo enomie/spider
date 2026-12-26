@@ -1,5 +1,6 @@
 import { attribute, mix, mx_noise_float, normalWorld, positionWorld, smoothstep, uniform, varying, vec2, vec3 } from 'three/tsl';
 import { Vector2, type Node } from 'three/webgpu';
+import { isSoil, soilColor } from './soil';
 
 /** floating origin, so the mottling stays fixed to the ground when the scene shifts */
 export const groundOrigin = uniform(new Vector2());
@@ -31,5 +32,6 @@ const mottling = SPOTS.reduce<Node<'float'>>(
 export function groundColor(): Node<'vec3'> {
   const slope = smoothstep(0, STEEP_SLOPE, normalWorld.y.oneMinus());
   const grass = mix(FLAT, STEEP, slope).mul(mottling);
-  return mix(grass, ROAD, varying(attribute<'float'>('road', 'float')));
+  const ground = isSoil(groundPosition).select(soilColor(groundPosition), grass);
+  return mix(ground, ROAD, varying(attribute<'float'>('road', 'float')));
 }
