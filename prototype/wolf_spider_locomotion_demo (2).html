@@ -1,0 +1,1032 @@
+// Fail-hard checks
+      function runChecks() {
+        if (!bodyRb) return failHard('[NO_BODY] bodyRb is missing');
+        const pos = bodyRb.translation();
+        const vel = bodyRb.linvel();
+        const surf = sampleSurfaceHeight(pos.x, pos.z);
+
+        if (!Number.isFinite(pos.x) || !Number.isFinite(pos.y) || !Number.isFinite(pos.z)) {
+          return failHard('[NAN_BODY_POS] Body position is non-finite');
+        }
+        if (pos.y < surf - 0.6) {
+          return failHard(`[BODY_SINK] y=${pos.y.toFixed(2)} below surface=${surf.toFixed(2)}`);
+        }
+        if (Math.hypot(vel.x, vel.z) > CONFIG.locomotion.sprintSpeed * 2.5 + 4.0) {
+          return failHard(`[SPEED_EXPLOSION] speed=${Math.hypot(vel.x, vel.z).toFixed(2)}`);
+        }
+        const yawQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), spiderYaw);
+        const alignQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), surfaceNormal);
+        const checkBodyQuat = alignQuat.clone().multiply(yawQuat);
+        const bodyWorldPos = bodyMesh ? bodyMesh.position : new THREE.Vector3(pos.x, pos.y, pos.z);
+
+        for (const leg of legRigs) {
+          const hip = leg.hipLocal.clone().applyQuaternion(checkBodyQuat).add(bodyWorldPos);
+          const maxSpan = CONFIG.leg.coxaLength + CONFIG.leg.femurLength + CONFIG.leg.tibiaLength + 0.65;
+          const dist = hip.distanceTo(leg.footPos);
+          if (!Number.isFinite(dist) || dist > maxSpan) {
+            return failHard(`[LEG_DETACHED] leg=${leg.index} dist=${dist.toFixed(2)} max=${maxSpan.toFixed(2)}`);
+          }
+        }
+        return true;
+      }
+    }
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0f14;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      color: #e5e7eb;
+    }
+    #canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap">
+    <!-- Minimal HUD: Play/Reset + Debug Toggle -->
+    <div class="fixed top-3 left-3 z-20 flex flex-wrap items-center gap-2">
+      <button id="btn-play" class="px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm shadow transition">
+        Pause
+      </button>
+      <button id="btn-reset" class="px-3.5 py-2 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-100 border border-slate-600/60 font-medium text-sm shadow transition">
+        Reset
+      </button>
+      <button id="btn-debug" class="px-3.5 py-2 rounded-lg bg-slate-900/85 hover:bg-slate-800 text-slate-200 border border-slate-700 font-medium text-sm shadow transition">
+        Debug
+      </button>
+    </div>
+
+    <!-- Fail-Hard Verification Banner -->
+    <div id="fail-banner" class="hidden fixed top-16 left-3 right-3 sm:right-auto sm:max-w-xl z-30 rounded-xl bg-red-950/95 border border-red-500/80 text-red-100 px-4 py-3 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-red-300">Fail-Hard Verification Triggered</div>
+          <div id="fail-reason" class="text-sm font-mono mt-1 break-words"></div>
+        </div>
+        <button id="btn-fail-dismiss" class="px-2.5 py-1 rounded bg-red-800/80 hover:bg-red-700 text-xs font-semibold">
+          Dismiss
+        </button>
+      </div>
+    </div>
+
+    <!-- Optional Debug Overlay -->
+    <div id="debug-panel" class="hidden fixed top-16 right-3 z-20 w-72 max-w-[calc(100vw-1.5rem)] rounded-xl bg-slate-950/90 border border-slate-700/80 p-3.5 text-xs font-mono shadow-xl backdrop-blur">
+      <div class="flex items-center justify-between mb-2">
+        <span class="font-semibold text-slate-200">Telemetry & Checks</span>
+        <button id="btn-run-checks" class="px-2 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold">
+          Run Checks
+        </button>
+      </div>
+      <div id="telemetry" class="space-y-1 text-slate-300"></div>
+      <label class="mt-3 flex items-center gap-2 text-slate-300 cursor-pointer">
+        <input id="chk-auto-sprint" type="checkbox" class="rounded accent-emerald-400" />
+        <span>Auto-Sprint</span>
+      </label>
+      <label class="mt-1.5 flex items-center gap-2 text-slate-300 cursor-pointer">
+        <input id="chk-colliders" type="checkbox" class="rounded accent-emerald-400" />
+        <span>Show Obstacle Wireframes</span>
+      </label>
+    </div>
+
+    <!-- Controls Hint -->
+    <div class="fixed bottom-3 left-3 z-10 rounded-lg bg-slate-950/75 border border-slate-800 px-3 py-1.5 text-xs text-slate-300 pointer-events-none">
+      WASD / Arrows: Move &amp; Turn · Space: Jump · Drag: Orbit Camera
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.158.0/examples/jsm/",
+        "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.11.2/+esm"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import RAPIER from '@dimforge/rapier3d-compat';
+
+    // Declarative configuration object (FR-01, FR-02, FR-03)
+    const CONFIG = {
+      body: {
+        radiusX: 0.34,
+        radiusY: 0.21,
+        radiusZ: 0.56,
+        mass: 1.8,
+        linearDamping: 3.2,
+        angularDamping: 6.0
+      },
+      leg: {
+        coxaLength: 0.24,
+        femurLength: 0.56,
+        tibiaLength: 0.72,
+        radius: 0.042,
+        hipSpreadX: 0.30,
+        hipSpreadZ: 0.36,
+        hipHeight: -0.04
+      },
+      locomotion: {
+        sprintSpeed: 5.8,
+        acceleration: 22.0,
+        idleBrake: 12.0,
+        turnSpeed: 2.8,
+        jumpImpulse: 8.6,
+        stanceHeight: 0.58,
+        stepLength: 0.52,
+        stepHeight: 0.26,
+        climbLiftBoost: 0.42,
+        lookaheadDist: 0.62,
+        gaitFrequency: 5.4,
+        idleBreathingAmp: 0.035,
+        autoSprint: false
+      },
+      jointLimits: {
+        coxaYaw: 0.65,
+        femurPitchMin: -1.2,
+        femurPitchMax: 1.1,
+        tibiaPitchMin: -1.8,
+        tibiaPitchMax: 0.4
+      },
+      terrain: {
+        size: 90,
+        segments: 120,
+        heightScale: 2.6,
+        rockCount: 28,
+        climbWall: {
+          enabled: true,
+          z: -11.5,
+          width: 14.0,
+          height: 5.2,
+          thickness: 0.9,
+          overhangDepth: 4.6
+        }
+      }
+    };
+
+    // Fail-Hard Verification Harness
+    const VERIFY = {
+      enabled: true,
+      halted: false,
+      startupGraceSteps: 30,
+      warmupSteps: 0,
+      settledSteps: 0,
+      idleSamples: [],
+      lastReason: ''
+    };
+
+    function failHard(reason) {
+      if (!VERIFY.enabled || VERIFY.halted) return;
+      VERIFY.halted = true;
+      VERIFY.lastReason = reason;
+      running = false;
+      btnPlay.textContent = 'Play';
+      failReasonEl.textContent = reason;
+      failBannerEl.classList.remove('hidden');
+      console.error('[FAIL-HARD]', reason);
+    }
+
+    // DOM references
+    const canvasWrap = document.getElementById('canvas-wrap');
+    const btnPlay = document.getElementById('btn-play');
+    const btnReset = document.getElementById('btn-reset');
+    const btnDebug = document.getElementById('btn-debug');
+    const btnRunChecks = document.getElementById('btn-run-checks');
+    const btnFailDismiss = document.getElementById('btn-fail-dismiss');
+    const failBannerEl = document.getElementById('fail-banner');
+    const failReasonEl = document.getElementById('fail-reason');
+    const debugPanelEl = document.getElementById('debug-panel');
+    const telemetryEl = document.getElementById('telemetry');
+    const chkAutoSprint = document.getElementById('chk-auto-sprint');
+    const chkColliders = document.getElementById('chk-colliders');
+
+    btnFailDismiss.addEventListener('click', () => failBannerEl.classList.add('hidden'));
+    btnDebug.addEventListener('click', () => debugPanelEl.classList.toggle('hidden'));
+    chkAutoSprint.addEventListener('change', () => {
+      CONFIG.locomotion.autoSprint = chkAutoSprint.checked;
+    });
+
+    window.addEventListener('error', (event) => {
+      const msg = String(event?.message || '');
+      if (msg.includes('linvel') && !bodyRb) return;
+      failHard(`[UNCAUGHT_ERROR] ${msg}`);
+    });
+
+    window.addEventListener('unhandledrejection', (event) => {
+      const msg = String(event?.reason?.message || event?.reason || '');
+      if (msg.includes('linvel') && !bodyRb) return;
+      failHard(`[UNHANDLED_REJECTION] ${msg}`);
+    });
+
+    // Three.js scene setup
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#0b0f14');
+    scene.fog = new THREE.FogExp2('#0b0f14', 0.022);
+
+    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 220);
+    camera.position.set(0, 3.2, 6.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    canvasWrap.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.maxPolarAngle = Math.PI * 0.49;
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight('#b8d0eb', '#1f2937', 0.85);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight('#fff4dc', 1.6);
+    dirLight.position.set(16, 26, 12);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 90;
+    const d = 22;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    // Deterministic procedural terrain height function
+    function sampleTerrainHeight(x, z) {
+      const distFromSpawn = Math.hypot(x, z);
+      const flatten = THREE.MathUtils.smoothstep(distFromSpawn, 1.5, 8.0);
+      const h1 = Math.sin(x * 0.11) * Math.cos(z * 0.11) * 1.15;
+      const h2 = Math.sin(x * 0.27 + z * 0.19) * 0.45;
+      const h3 = Math.cos(x * 0.05 - z * 0.06) * 0.9;
+      return (h1 + h2 + h3) * CONFIG.terrain.heightScale * 0.45 * flatten;
+    }
+
+    // Physics & entities state
+    let world = null;
+    let bodyRb = null;
+    let spiderGroup = null;
+    let bodyMesh = null;
+    let legRigs = [];
+    let obstacles = [];
+    let terrainMesh = null;
+    let climbStructureGroup = null;
+    let running = true;
+    let simTime = 0;
+    let spiderYaw = 0;
+    let surfaceNormal = new THREE.Vector3(0, 1, 0);
+    let climbingMode = 'ground'; // 'ground' | 'wall' | 'ceiling'
+    let isAirborne = false;
+    let jumpCooldown = 0;
+    let lastJumpStart = null;
+    let lastJumpDistance = 0;
+
+    // Keyboard input
+    const keys = Object.create(null);
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        tryJump();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+
+    // Touch / pointer orbit offset
+    let cameraOffset = new THREE.Vector3(0, 2.5, 5.2);
+    let userDraggingCamera = false;
+    controls.addEventListener('start', () => { userDraggingCamera = true; });
+    controls.addEventListener('end', () => {
+      userDraggingCamera = false;
+      cameraOffset.copy(camera.position).sub(bodyMesh ? bodyMesh.position : new THREE.Vector3());
+    });
+
+    // Build terrain mesh + Rapier trimesh
+    function buildTerrain(RAPIER) {
+      if (terrainMesh) {
+        scene.remove(terrainMesh);
+        terrainMesh.geometry.dispose();
+        terrainMesh.material.dispose();
+      }
+
+      const size = CONFIG.terrain.size;
+      const segs = CONFIG.terrain.segments;
+      const geo = new THREE.PlaneGeometry(size, size, segs, segs);
+      geo.rotateX(-Math.PI / 2);
+
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const z = pos.getZ(i);
+        pos.setY(i, sampleTerrainHeight(x, z));
+      }
+      geo.computeVertexNormals();
+
+      const mat = new THREE.MeshStandardMaterial({
+        color: '#2c3a2e',
+        roughness: 0.92,
+        metalness: 0.04,
+        flatShading: true
+      });
+      terrainMesh = new THREE.Mesh(geo, mat);
+      terrainMesh.receiveShadow = true;
+      scene.add(terrainMesh);
+
+      // Rapier static trimesh
+      const vertices = new Float32Array(pos.array);
+      const indices = new Uint32Array(geo.index.array);
+      const groundBody = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+      const groundCollider = RAPIER.ColliderDesc.trimesh(vertices, indices);
+      world.createCollider(groundCollider, groundBody);
+
+      // Build climbable vertical wall + overhang/ceiling structure for spider climbing
+      if (climbStructureGroup) {
+        scene.remove(climbStructureGroup);
+        climbStructureGroup.traverse((obj) => {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) obj.material.dispose();
+        });
+      }
+      climbStructureGroup = new THREE.Group();
+      scene.add(climbStructureGroup);
+
+      const wallCfg = CONFIG.terrain.climbWall;
+      if (wallCfg.enabled) {
+        const groundAtWall = sampleTerrainHeight(0, wallCfg.z);
+        const wallMat = new THREE.MeshStandardMaterial({
+          color: '#3f4a54',
+          roughness: 0.86,
+          metalness: 0.08,
+          flatShading: true
+        });
+
+        // Vertical climbing wall
+        const wallY = groundAtWall + wallCfg.height * 0.5;
+        const wallGeo = new THREE.BoxGeometry(wallCfg.width, wallCfg.height, wallCfg.thickness);
+        const wallMesh = new THREE.Mesh(wallGeo, wallMat);
+        wallMesh.position.set(0, wallY, wallCfg.z);
+        wallMesh.castShadow = true;
+        wallMesh.receiveShadow = true;
+        climbStructureGroup.add(wallMesh);
+
+        const wallRb = world.createRigidBody(
+          RAPIER.RigidBodyDesc.fixed().setTranslation(0, wallY, wallCfg.z)
+        );
+        world.createCollider(
+          RAPIER.ColliderDesc.cuboid(wallCfg.width * 0.5, wallCfg.height * 0.5, wallCfg.thickness * 0.5),
+          wallRb
+        );
+
+        // Ceiling / overhang slab extending forward (+Z) from top of wall
+        const ceilThickness = 0.55;
+        const ceilY = groundAtWall + wallCfg.height + ceilThickness * 0.5;
+        const ceilZ = wallCfg.z + wallCfg.overhangDepth * 0.5;
+        const ceilGeo = new THREE.BoxGeometry(wallCfg.width, ceilThickness, wallCfg.overhangDepth);
+        const ceilMesh = new THREE.Mesh(ceilGeo, wallMat.clone());
+        ceilMesh.position.set(0, ceilY, ceilZ);
+        ceilMesh.castShadow = true;
+        ceilMesh.receiveShadow = true;
+        climbStructureGroup.add(ceilMesh);
+
+        const ceilRb = world.createRigidBody(
+          RAPIER.RigidBodyDesc.fixed().setTranslation(0, ceilY, ceilZ)
+        );
+        world.createCollider(
+          RAPIER.ColliderDesc.cuboid(wallCfg.width * 0.5, ceilThickness * 0.5, wallCfg.overhangDepth * 0.5),
+          ceilRb
+        );
+      }
+    }
+
+    // Build rock obstacles (visual + cylinder/sphere collider metadata for leg sensing)
+    function buildObstacles(RAPIER) {
+      for (const obs of obstacles) {
+        scene.remove(obs.mesh);
+        obs.mesh.geometry.dispose();
+        obs.mesh.material.dispose();
+      }
+      obstacles = [];
+
+      const rockMat = new THREE.MeshStandardMaterial({
+        color: '#5a626a',
+        roughness: 0.88,
+        metalness: 0.08,
+        flatShading: true
+      });
+
+      for (let i = 0; i < CONFIG.terrain.rockCount; i++) {
+        const angle = (i / CONFIG.terrain.rockCount) * Math.PI * 2 + (i % 3) * 0.25;
+        const radius = 6.5 + (i % 5) * 4.8;
+        const x = Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius;
+        const baseY = sampleTerrainHeight(x, z);
+        const r = 0.65 + (i % 4) * 0.35;
+        const h = r * 0.85;
+
+        const geo = new THREE.DodecahedronGeometry(r, 0);
+        geo.scale(1.15, 0.72, 1.05);
+        const mesh = new THREE.Mesh(geo, rockMat.clone());
+        mesh.position.set(x, baseY + h * 0.35, z);
+        mesh.rotation.set(i * 0.4, i * 0.9, i * 0.2);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+
+        const rb = world.createRigidBody(
+          RAPIER.RigidBodyDesc.fixed().setTranslation(x, baseY + h * 0.35, z)
+        );
+        const col = RAPIER.ColliderDesc.ball(r * 0.85);
+        world.createCollider(col, rb);
+
+        obstacles.push({
+          x,
+          z,
+          radius: r * 0.92,
+          topY: baseY + h * 0.95,
+          mesh
+        });
+      }
+    }
+
+    // Sample combined terrain + obstacle height at (x, z)
+    function sampleSurfaceHeight(x, z) {
+      let y = sampleTerrainHeight(x, z);
+      for (const obs of obstacles) {
+        const d = Math.hypot(x - obs.x, z - obs.z);
+        if (d < obs.radius) {
+          const t = 1 - d / obs.radius;
+          const domeY = obs.topY * Math.sqrt(Math.max(0, t));
+          if (domeY > y) y = domeY;
+        }
+      }
+      return y;
+    }
+
+    // Query nearest walkable/climbable surface (ground, vertical wall, or ceiling overhang)
+    function querySpiderSurface(x, y, z) {
+      const groundY = sampleSurfaceHeight(x, z);
+      const wallCfg = CONFIG.terrain.climbWall;
+      const baseAtWall = sampleTerrainHeight(0, wallCfg.z);
+      const halfW = wallCfg.width * 0.5 + 0.35;
+      const wallFrontZ = wallCfg.z + wallCfg.thickness * 0.5;
+      const ceilBottomY = baseAtWall + wallCfg.height;
+      const ceilEndZ = wallCfg.z + wallCfg.overhangDepth;
+
+      // Check ceiling underside first when under the overhang
+      if (
+        wallCfg.enabled &&
+        Math.abs(x) <= halfW &&
+        z >= wallCfg.z - 0.5 &&
+        z <= ceilEndZ &&
+        y >= ceilBottomY - 1.35 &&
+        y <= ceilBottomY + 0.9
+      ) {
+        return {
+          mode: 'ceiling',
+          normal: new THREE.Vector3(0, -1, 0),
+          supportPoint: new THREE.Vector3(x, ceilBottomY - CONFIG.locomotion.stanceHeight, z),
+          surfaceCoord: ceilBottomY
+        };
+      }
+
+      // Check vertical climbing wall front face
+      if (
+        wallCfg.enabled &&
+        Math.abs(x) <= halfW &&
+        y >= baseAtWall - 0.2 &&
+        y <= ceilBottomY + 0.25 &&
+        Math.abs(z - wallFrontZ) <= 1.25
+      ) {
+        return {
+          mode: 'wall',
+          normal: new THREE.Vector3(0, 0, 1),
+          supportPoint: new THREE.Vector3(x, y, wallFrontZ + CONFIG.locomotion.stanceHeight),
+          surfaceCoord: wallFrontZ
+        };
+      }
+
+      return {
+        mode: 'ground',
+        normal: new THREE.Vector3(0, 1, 0),
+        supportPoint: new THREE.Vector3(x, groundY + CONFIG.locomotion.stanceHeight, z),
+        surfaceCoord: groundY
+      };
+    }
+
+    // Build low-poly wolf spider mesh & 6 legs
+    function buildSpider(RAPIER) {
+      if (spiderGroup) scene.remove(spiderGroup);
+      spiderGroup = new THREE.Group();
+      scene.add(spiderGroup);
+
+      // Central body (cephalothorax + abdomen)
+      const bodyGeo = new THREE.IcosahedronGeometry(1, 1);
+      bodyGeo.scale(CONFIG.body.radiusX, CONFIG.body.radiusY, CONFIG.body.radiusZ);
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: '#3b2b20',
+        roughness: 0.72,
+        metalness: 0.08,
+        flatShading: true
+      });
+      bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+      bodyMesh.castShadow = true;
+      spiderGroup.add(bodyMesh);
+
+      // Subtle wolf spider eye cluster at +Z front
+      const eyeMat = new THREE.MeshBasicMaterial({ color: '#e5e7eb' });
+      for (const sx of [-0.08, 0.08]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), eyeMat);
+        eye.position.set(sx, 0.04, CONFIG.body.radiusZ * 0.88);
+        bodyMesh.add(eye);
+      }
+
+      // Rapier dynamic body
+      const spawnY = sampleSurfaceHeight(0, 0) + CONFIG.locomotion.stanceHeight;
+      const bodyDesc = RAPIER.RigidBodyDesc.dynamic()
+        .setTranslation(0, spawnY, 0)
+        .setLinearDamping(CONFIG.body.linearDamping)
+        .setAngularDamping(CONFIG.body.angularDamping);
+      bodyRb = world.createRigidBody(bodyDesc);
+      bodyRb.setLinvel(new RAPIER.Vector3(0, 0, 0), true);
+      bodyRb.setAngvel(new RAPIER.Vector3(0, 0, 0), true);
+
+      const bodyCol = RAPIER.ColliderDesc.ball(CONFIG.body.radiusX * 1.05)
+        .setDensity(CONFIG.body.mass)
+        .setFriction(0.8);
+      world.createCollider(bodyCol, bodyRb);
+
+      // Six legs (3 per side, alternating tripod phases; wider wolf-spider stance)
+      const legConfigs = [
+        { side: -1, zOff:  0.38, phase: 0.0, yawBase: -0.78 },
+        { side:  1, zOff:  0.38, phase: 0.5, yawBase:  0.78 },
+        { side: -1, zOff:  0.02, phase: 0.5, yawBase: -1.55 },
+        { side:  1, zOff:  0.02, phase: 0.0, yawBase:  1.55 },
+        { side: -1, zOff: -0.36, phase: 0.0, yawBase: -2.35 },
+        { side:  1, zOff: -0.36, phase: 0.5, yawBase:  2.35 }
+      ];
+
+      const segMat = new THREE.MeshStandardMaterial({
+        color: '#261b14',
+        roughness: 0.78,
+        flatShading: true
+      });
+
+      function makeSegmentMesh(length) {
+        const geo = new THREE.CylinderGeometry(CONFIG.leg.radius * 0.75, CONFIG.leg.radius, length, 5);
+        geo.translate(0, length * 0.5, 0);
+        const mesh = new THREE.Mesh(geo, segMat);
+        mesh.castShadow = true;
+        spiderGroup.add(mesh);
+        return mesh;
+      }
+
+      legRigs = legConfigs.map((cfg, idx) => {
+        const hipLocal = new THREE.Vector3(
+          cfg.side * CONFIG.leg.hipSpreadX,
+          CONFIG.leg.hipHeight,
+          cfg.zOff
+        );
+        const coxaMesh = makeSegmentMesh(CONFIG.leg.coxaLength);
+        const femurMesh = makeSegmentMesh(CONFIG.leg.femurLength);
+        const tibiaMesh = makeSegmentMesh(CONFIG.leg.tibiaLength);
+
+        const worldHip = hipLocal.clone().add(new THREE.Vector3(0, spawnY, 0));
+        const reach = (CONFIG.leg.coxaLength + CONFIG.leg.femurLength) * 0.78;
+        const footPos = new THREE.Vector3(
+          worldHip.x + Math.sin(cfg.yawBase) * reach,
+          sampleSurfaceHeight(
+            worldHip.x + Math.sin(cfg.yawBase) * reach,
+            worldHip.z + Math.cos(cfg.yawBase) * reach
+          ),
+          worldHip.z + Math.cos(cfg.yawBase) * reach
+        );
+
+        return {
+          index: idx,
+          side: cfg.side,
+          phase: cfg.phase,
+          yawBase: cfg.yawBase,
+          hipLocal,
+          coxaMesh,
+          femurMesh,
+          tibiaMesh,
+          footPos: footPos.clone(),
+          stepStart: footPos.clone(),
+          stepTarget: footPos.clone(),
+          stepProgress: 1.0,
+          stepPeakLift: CONFIG.locomotion.stepHeight,
+          isStepping: false,
+          grounded: true
+        };
+      });
+    }
+
+    // Sample surface height with lookahead obstacle clearance so legs detect steps & rocks early
+    function sampleLookaheadSurface(x, z, dirX, dirZ) {
+      const baseY = sampleSurfaceHeight(x, z);
+      let maxAheadY = baseY;
+      const samples = [0.22, 0.45, CONFIG.locomotion.lookaheadDist];
+      for (const d of samples) {
+        const y = sampleSurfaceHeight(x + dirX * d, z + dirZ * d);
+        if (y > maxAheadY) maxAheadY = y;
+      }
+      return { baseY, maxAheadY, stepRise: Math.max(0, maxAheadY - baseY) };
+    }
+
+    // 2-bone IK solver for femur + tibia from joint1 to footTarget
+    function orientSegment(mesh, start, end) {
+      mesh.position.copy(start);
+      const dir = new THREE.Vector3().subVectors(end, start);
+      const len = dir.length();
+      if (len < 1e-4) return;
+      dir.divideScalar(len);
+      const up = new THREE.Vector3(0, 1, 0);
+      mesh.quaternion.setFromUnitVectors(up, dir);
+      mesh.scale.set(1, len / (mesh.geometry.parameters.height || 1), 1);
+    }
+
+    function solveLegIK(leg, bodyPos, bodyQuat) {
+      const hipWorld = leg.hipLocal.clone().applyQuaternion(bodyQuat).add(bodyPos);
+      const bodyUp = new THREE.Vector3(0, 1, 0).applyQuaternion(bodyQuat).normalize();
+
+      // Coxa reaches outward & slightly upward from hip like a wolf spider
+      const toFoot = new THREE.Vector3().subVectors(leg.footPos, hipWorld);
+      const tangentFoot = toFoot.clone().sub(bodyUp.clone().multiplyScalar(toFoot.dot(bodyUp)));
+      const horizDir = tangentFoot.lengthSq() < 1e-5
+        ? new THREE.Vector3(Math.sin(leg.yawBase), 0, Math.cos(leg.yawBase)).applyQuaternion(bodyQuat).normalize()
+        : tangentFoot.normalize();
+
+      const coxaEnd = hipWorld
+        .clone()
+        .addScaledVector(horizDir, CONFIG.leg.coxaLength)
+        .addScaledVector(bodyUp, CONFIG.leg.coxaLength * 0.16);
+
+      // Femur + Tibia law of cosines in the plane of the leg
+      const L1 = CONFIG.leg.femurLength;
+      const L2 = CONFIG.leg.tibiaLength;
+      const targetVec = new THREE.Vector3().subVectors(leg.footPos, coxaEnd);
+      const maxReach = (L1 + L2) * 0.985;
+      const minReach = Math.abs(L1 - L2) + 0.05;
+      const dist = THREE.MathUtils.clamp(targetVec.length(), minReach, maxReach);
+      const targetDir = targetVec.clone().normalize();
+
+      const cosAngle = THREE.MathUtils.clamp(
+        (L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist),
+        -1,
+        1
+      );
+      const angle = Math.acos(cosAngle);
+
+      // Wolf-spider knee: broad outward arch above hip plane (not steep vertical horns)
+      const outAxis = horizDir.clone().normalize();
+      const hingeAxis = new THREE.Vector3().crossVectors(targetDir, bodyUp);
+      if (hingeAxis.lengthSq() < 1e-5) {
+        hingeAxis.copy(outAxis);
+      } else {
+        hingeAxis.normalize();
+      }
+      let kneeDir = targetDir.clone().applyAxisAngle(hingeAxis, -angle * 0.72).normalize();
+      kneeDir.addScaledVector(outAxis, 0.42).addScaledVector(bodyUp, 0.34).normalize();
+
+      const kneePos = coxaEnd.clone().addScaledVector(kneeDir, L1);
+      const clampedFoot = coxaEnd.clone().addScaledVector(targetDir, dist);
+      leg.footPos.copy(clampedFoot);
+
+      orientSegment(leg.coxaMesh, hipWorld, coxaEnd);
+      orientSegment(leg.femurMesh, coxaEnd, kneePos);
+      orientSegment(leg.tibiaMesh, kneePos, clampedFoot);
+    }
+
+    function tryJump() {
+      if (!bodyRb || jumpCooldown > 0 || isAirborne) return;
+      const vel = bodyRb.linvel();
+      const pos = bodyRb.translation();
+      const fwdX = Math.sin(spiderYaw);
+      const fwdZ = Math.cos(spiderYaw);
+      const boost = Math.max(CONFIG.locomotion.sprintSpeed * 0.85, Math.hypot(vel.x, vel.z));
+
+      bodyRb.setLinvel(
+        new RAPIER.Vector3(fwdX * boost, CONFIG.locomotion.jumpImpulse, fwdZ * boost),
+        true
+      );
+      isAirborne = true;
+      jumpCooldown = 0.55;
+      lastJumpStart = { x: pos.x, z: pos.z };
+    }
+
+    function resetSimulation() {
+      failBannerEl.classList.add('hidden');
+      VERIFY.halted = false;
+      VERIFY.startupGraceSteps = 30;
+      VERIFY.warmupSteps = 0;
+      VERIFY.settledSteps = 0;
+      VERIFY.idleSamples = [];
+      VERIFY.lastReason = '';
+      spiderYaw = 0;
+      climbingMode = 'ground';
+      surfaceNormal.set(0, 1, 0);
+      isAirborne = false;
+      jumpCooldown = 0;
+      lastJumpStart = null;
+      lastJumpDistance = 0;
+      simTime = 0;
+
+      buildSpider(RAPIER);
+      running = true;
+      btnPlay.textContent = 'Pause';
+    }
+
+    btnPlay.addEventListener('click', () => {
+      if (VERIFY.halted) {
+        resetSimulation();
+        return;
+      }
+      running = !running;
+      btnPlay.textContent = running ? 'Pause' : 'Play';
+    });
+    btnReset.addEventListener('click', resetSimulation);
+
+    // Fail-hard checks
+    function runChecks() {
+      if (!bodyRb) return failHard('[NO_BODY] bodyRb is missing');
+      const pos = bodyRb.translation();
+      const vel = bodyRb.linvel();
+      const surf = sampleSurfaceHeight(pos.x, pos.z);
+
+      if (!Number.isFinite(pos.x) || !Number.isFinite(pos.y) || !Number.isFinite(pos.z)) {
+        return failHard('[NAN_BODY_POS] Body position is non-finite');
+      }
+      if (pos.y < surf - 0.6) {
+        return failHard(`[BODY_SINK] y=${pos.y.toFixed(2)} below surface=${surf.toFixed(2)}`);
+      }
+      if (Math.hypot(vel.x, vel.z) > CONFIG.locomotion.sprintSpeed * 2.5 + 4.0) {
+        return failHard(`[SPEED_EXPLOSION] speed=${Math.hypot(vel.x, vel.z).toFixed(2)}`);
+      }
+      for (const leg of legRigs) {
+        const yawQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), spiderYaw);
+        const alignQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), surfaceNormal);
+        const checkBodyQuat = alignQuat.clone().multiply(yawQuat);
+        const bodyWorldPos = bodyMesh ? bodyMesh.position : new THREE.Vector3(pos.x, pos.y, pos.z);
+        const hip = leg.hipLocal.clone().applyQuaternion(checkBodyQuat).add(bodyWorldPos);
+        const maxSpan = CONFIG.leg.coxaLength + CONFIG.leg.femurLength + CONFIG.leg.tibiaLength + 0.45;
+        const dist = hip.distanceTo(leg.footPos);
+        if (!Number.isFinite(dist) || dist > maxSpan) {
+          return failHard(`[LEG_DETACHED] leg=${leg.index} dist=${dist.toFixed(2)} max=${maxSpan.toFixed(2)}`);
+        }
+      }
+      return true;
+    }
+    btnRunChecks.addEventListener('click', () => {
+      if (runChecks()) {
+        telemetryEl.innerHTML += '<div class="text-emerald-400 mt-1">All invariants OK</div>';
+      }
+    });
+
+    function stepPhysics(dt) {
+      if (!world || !bodyRb) return;
+      simTime += dt;
+      jumpCooldown = Math.max(0, jumpCooldown - dt);
+
+      const moveForward = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
+      const turnInput = (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) - (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0);
+      const sprintActive = moveForward !== 0 || CONFIG.locomotion.autoSprint;
+      const moveDir = moveForward !== 0 ? moveForward : (CONFIG.locomotion.autoSprint ? 1 : 0);
+
+      spiderYaw += turnInput * CONFIG.locomotion.turnSpeed * dt;
+      const curVel = bodyRb.linvel();
+      const curPos = bodyRb.translation();
+
+      const surfInfo = querySpiderSurface(curPos.x, curPos.y, curPos.z);
+      climbingMode = surfInfo.mode;
+      surfaceNormal.lerp(surfInfo.normal, Math.min(1, dt * 10)).normalize();
+
+      // Build body orientation aligned to current surface normal (ground, wall, or ceiling)
+      const yawQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), spiderYaw);
+      const alignQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), surfaceNormal);
+      const bodyQuat = alignQuat.clone().multiply(yawQuat);
+
+      const fwdWorld = new THREE.Vector3(0, 0, 1).applyQuaternion(bodyQuat).normalize();
+      const fwdX = fwdWorld.x;
+      const fwdZ = fwdWorld.z;
+
+      if (VERIFY.startupGraceSteps > 0) {
+        bodyRb.setTranslation(
+          new RAPIER.Vector3(surfInfo.supportPoint.x, surfInfo.supportPoint.y, surfInfo.supportPoint.z),
+          true
+        );
+        bodyRb.setLinvel(new RAPIER.Vector3(0, 0, 0), true);
+        bodyRb.setAngvel(new RAPIER.Vector3(0, 0, 0), true);
+      } else if (!isAirborne) {
+        const targetVel = fwdWorld.clone().multiplyScalar(moveDir * CONFIG.locomotion.sprintSpeed);
+        const rate = sprintActive ? CONFIG.locomotion.acceleration : CONFIG.locomotion.idleBrake;
+        const blend = Math.min(1, rate * dt);
+        const nextVx = THREE.MathUtils.lerp(curVel.x, targetVel.x, blend);
+        const nextVy = climbingMode === 'ground'
+          ? curVel.y
+          : THREE.MathUtils.lerp(curVel.y, targetVel.y, blend);
+        const nextVz = THREE.MathUtils.lerp(curVel.z, targetVel.z, blend);
+        bodyRb.setLinvel(new RAPIER.Vector3(nextVx, nextVy, nextVz), true);
+      }
+
+      world.step();
+      VERIFY.warmupSteps++;
+
+      const postPos = bodyRb.translation();
+      const postVel = bodyRb.linvel();
+      const postSurf = querySpiderSurface(postPos.x, postPos.y, postPos.z);
+      const surfY = sampleSurfaceHeight(postPos.x, postPos.z);
+
+      if (VERIFY.startupGraceSteps > 0) {
+        VERIFY.startupGraceSteps--;
+        bodyRb.setTranslation(
+          new RAPIER.Vector3(postSurf.supportPoint.x, postSurf.supportPoint.y, postSurf.supportPoint.z),
+          true
+        );
+        bodyRb.setLinvel(new RAPIER.Vector3(0, 0, 0), true);
+        bodyRb.setAngvel(new RAPIER.Vector3(0, 0, 0), true);
+      } else {
+        if (isAirborne && postPos.y <= surfY + CONFIG.locomotion.stanceHeight + 0.08 && postVel.y <= 0) {
+          isAirborne = false;
+          if (lastJumpStart) {
+            lastJumpDistance = Math.hypot(postPos.x - lastJumpStart.x, postPos.z - lastJumpStart.z);
+            lastJumpStart = null;
+          }
+        }
+
+        if (!isAirborne) {
+          const blendedPos = new THREE.Vector3(postPos.x, postPos.y, postPos.z).lerp(
+            postSurf.supportPoint,
+            Math.min(1, dt * 14)
+          );
+          bodyRb.setTranslation(new RAPIER.Vector3(blendedPos.x, blendedPos.y, blendedPos.z), true);
+          if (postSurf.mode === 'ground') {
+            bodyRb.setLinvel(new RAPIER.Vector3(postVel.x, 0, postVel.z), true);
+          }
+        }
+      }
+
+      // Sync body mesh & rotation
+      const finalPos = bodyRb.translation();
+      const speed = Math.hypot(postVel.x, postVel.y, postVel.z);
+
+      // Subtle breathing when idle
+      const idleBreath = speed < 0.35 ? Math.sin(simTime * 3.2) * CONFIG.locomotion.idleBreathingAmp : 0;
+      bodyMesh.position.set(finalPos.x, finalPos.y, finalPos.z).addScaledVector(surfaceNormal, idleBreath);
+      bodyMesh.quaternion.copy(bodyQuat);
+
+      // Alternating tripod gait + terrain/obstacle/wall/ceiling foot placement
+      let groundedCount = 0;
+      const totalLegReach = CONFIG.leg.coxaLength + CONFIG.leg.femurLength + CONFIG.leg.tibiaLength;
+      const maxReachFromHip = totalLegReach * 0.78;
+      for (const leg of legRigs) {
+        const hipWorld = leg.hipLocal.clone().applyQuaternion(bodyQuat).add(bodyMesh.position);
+        const reach = (CONFIG.leg.coxaLength + CONFIG.leg.femurLength) * 0.88;
+        const outAngle = spiderYaw + leg.yawBase;
+        const outDir = new THREE.Vector3(Math.sin(outAngle), 0, Math.cos(outAngle))
+          .applyQuaternion(alignQuat)
+          .normalize();
+        const strideLead = moveDir !== 0 ? moveDir * CONFIG.locomotion.stepLength * 0.46 : 0;
+        const idealPos = hipWorld
+          .clone()
+          .addScaledVector(outDir, reach)
+          .addScaledVector(fwdWorld, strideLead);
+
+        if (postSurf.mode === 'wall') {
+          idealPos.z = postSurf.surfaceCoord;
+        } else if (postSurf.mode === 'ceiling') {
+          idealPos.y = postSurf.surfaceCoord;
+        } else {
+          const sense = sampleLookaheadSurface(idealPos.x, idealPos.z, fwdX * (moveDir || 1), fwdZ * (moveDir || 1));
+          idealPos.y = sense.maxAheadY;
+        }
+
+        // Clamp idealPos within hip reach before stepping so diagonal/climbing targets cannot overshoot
+        const idealOffset = idealPos.clone().sub(hipWorld);
+        if (idealOffset.length() > maxReachFromHip) {
+          idealOffset.setLength(maxReachFromHip);
+          idealPos.copy(hipWorld).add(idealOffset);
+        }
+
+        const distFromIdeal = leg.footPos.distanceTo(idealPos);
+        const heightGap = idealPos.y - leg.footPos.y;
+        const gaitWave = Math.sin(simTime * CONFIG.locomotion.gaitFrequency * Math.PI * 2 + leg.phase * Math.PI * 2);
+
+        const wantsStep =
+          (speed > 0.35 && distFromIdeal > 0.22 && gaitWave > 0.05) ||
+          (postSurf.mode === 'ground' && heightGap > 0.09 && (moveDir !== 0 || speed > 0.25));
+
+        if (!leg.isStepping && VERIFY.startupGraceSteps <= 0 && !isAirborne && wantsStep) {
+          leg.isStepping = true;
+          leg.stepProgress = 0;
+          leg.stepStart.copy(leg.footPos);
+          leg.stepTarget.copy(idealPos);
+          leg.stepPeakLift = CONFIG.locomotion.stepHeight * 1.1 + Math.min(CONFIG.locomotion.climbLiftBoost, Math.max(0, heightGap) * 1.1);
+        }
+
+        if (leg.isStepping) {
+          leg.stepProgress += dt * (CONFIG.locomotion.gaitFrequency * 1.35);
+          const t = Math.min(1, leg.stepProgress);
+          const lift = Math.sin(t * Math.PI) * leg.stepPeakLift;
+          leg.footPos.lerpVectors(leg.stepStart, leg.stepTarget, t).addScaledVector(surfaceNormal, lift);
+          if (t >= 1) {
+            leg.isStepping = false;
+            leg.grounded = true;
+          }
+        } else {
+          leg.footPos.lerp(idealPos, Math.min(1, dt * 8));
+          if (postSurf.mode === 'ground') {
+            leg.footPos.y = sampleSurfaceHeight(leg.footPos.x, leg.footPos.z);
+          }
+          leg.grounded = true;
+        }
+
+        // Final reach clamp around hipWorld (after lift & terrain snap)
+        const offsetFromHip = leg.footPos.clone().sub(hipWorld);
+        if (offsetFromHip.length() > maxReachFromHip) {
+          offsetFromHip.setLength(maxReachFromHip);
+          leg.footPos.copy(hipWorld).add(offsetFromHip);
+        }
+
+        if (leg.grounded) groundedCount++;
+        solveLegIK(leg, bodyMesh.position, bodyQuat);
+      }
+
+      // Obstacle wireframe toggle
+      const showWire = chkColliders.checked;
+      for (const obs of obstacles) {
+        obs.mesh.material.wireframe = showWire;
+      }
+
+      // Follow camera smoothly when not dragging
+      if (!userDraggingCamera) {
+        const desiredCam = bodyMesh.position.clone().add(cameraOffset);
+        camera.position.lerp(desiredCam, Math.min(1, dt * 5));
+      }
+      controls.target.copy(bodyMesh.position);
+      controls.update();
+
+      // Telemetry
+      if (!debugPanelEl.classList.contains('hidden')) {
+        telemetryEl.innerHTML = [
+          `Surface: ${climbingMode.toUpperCase()}`,
+          `Speed: ${speed.toFixed(2)} m/s`,
+          `Pos: (${finalPos.x.toFixed(2)}, ${finalPos.y.toFixed(2)}, ${finalPos.z.toFixed(2)})`,
+          `SurfY: ${surfY.toFixed(2)}`,
+          `Grounded Legs: ${groundedCount}/6`,
+          `Airborne: ${isAirborne ? 'YES' : 'NO'}`,
+          `Last Jump: ${lastJumpDistance.toFixed(2)} m`,
+          `Grace: ${VERIFY.startupGraceSteps}`
+        ].map((line) => `<div>${line}</div>`).join('');
+      }
+
+      if (VERIFY.startupGraceSteps <= 0) {
+        runChecks();
+      }
+    }
+
+    // Boot Rapier WASM
+    await RAPIER.init();
+    world = new RAPIER.World(new RAPIER.Vector3(0, -18.0, 0));
+    buildTerrain(RAPIER);
+    buildObstacles(RAPIER);
+    buildSpider(RAPIER);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (running && !VERIFY.halted) {
+        stepPhysics(dt);
+      }
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

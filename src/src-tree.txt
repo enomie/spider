@@ -12,6 +12,8 @@ src/
 ├── core/
 │   ├── appendage.ts
 │   ├── body-chain.ts
+│   ├── body-clearance.test.ts
+│   ├── body-clearance.ts
 │   ├── centipede.test.ts
 │   ├── climbing.test.ts
 │   ├── creature.test.ts

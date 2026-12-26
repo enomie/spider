@@ -1,0 +1,112 @@
+import { MathUtils, Quaternion, Vector3 } from 'three';
+import type { BodyNodeDefinition } from '../shared/creature-definition';
+import type { Surface } from './surface';
+
+/** most a body node tilts about the joint ahead of it, radians */
+const MAX_TILT = 0.7;
+/** tilting one node changes where its lowest point is, so it takes a few passes */
+const TILT_PASSES = 3;
+/** how fast a tilt (radians) and the lift (meters) are given back, per second */
+const TILT_RELEASE = 3;
+const LIFT_RELEASE = 0.6;
+
+export interface Part {
+  position: Vector3;
+  orientation: Quaternion;
+}
+
+/**
+ * Keeps drawn body parts out of surfaces: a sunken node first turns away about the joint ahead of it, what is left is
+ * made up by lifting the whole body. Both take effect at once and ease off slowly.
+ */
+export function createBodyClearance(body: readonly BodyNodeDefinition[], surface: Surface) {
+  const tilts = body.map(() => 0);
+  let lift = 0;
+
+  const local = new Vector3();
+  const lowest = new Vector3();
+  const from = new Vector3();
+  const hit = new Vector3();
+  const inverse = new Quaternion();
+
+  /** how far the surface stands above `point`, looked for up to `reach` above it */
+  const depthAt = (point: Vector3, up: Vector3, reach: number): number =>
+    surface.cast(from.copy(point).addScaledVector(up, reach), point, hit) ? hit.sub(point).dot(up) : 0;
+
+  /** depth of the ellipsoid of a node; `lowest` is left at its lowest point */
+  const depthOf = ({ position, orientation }: Part, size: BodyNodeDefinition['size'], up: Vector3): number => {
+    local.copy(up).applyQuaternion(inverse.copy(orientation).invert());
+    const [a, b, c] = [size[0] / 2, size[1] / 2, size[2] / 2];
+    const extent = Math.hypot(local.x * a, local.y * b, local.z * c);
+    local.set(local.x * a * a, local.y * b * b, local.z * c * c).divideScalar(-extent);
+    lowest.copy(local).applyQuaternion(orientation).add(position);
+    return depthAt(lowest, up, 2 * extent);
+  };
+
+  const pivot = new Vector3();
+  const forward = new Vector3();
+  const side = new Vector3();
+  const turn = new Quaternion();
+  const tilt = (part: Part, angle: number, spacing: number): void => {
+    pivot.set(0, 0, spacing / 2).applyQuaternion(part.orientation).add(part.position);
+    turn.setFromAxisAngle(side.set(1, 0, 0).applyQuaternion(part.orientation), angle);
+    part.position.sub(pivot).applyQuaternion(turn).add(pivot);
+    part.orientation.premultiply(turn);
+  };
+
+  const start: Part = { position: new Vector3(), orientation: new Quaternion() };
+  const solve = (parts: readonly Part[], up: Vector3, dt: number): void => {
+    let needed = 0;
+    parts.forEach((part, i) => {
+      const { size, spacing } = body[i]!;
+      // the lead node has no joint ahead: it can only be lifted
+      if (i > 0) {
+        // the wanted angle is found from the untilted pose, so a resting creature keeps still
+        start.position.copy(part.position);
+        start.orientation.copy(part.orientation);
+        let wanted = 0;
+        for (let pass = 0; pass < TILT_PASSES && wanted < MAX_TILT; pass++) {
+          const depth = depthOf(part, size, up);
+          if (depth <= 0) break;
+          forward.set(0, 0, 1).applyQuaternion(part.orientation);
+          pivot.copy(forward).multiplyScalar(spacing / 2).add(part.position);
+          const arm = pivot.sub(lowest).dot(forward);
+          if (arm <= 0) break;
+          const more = Math.min(MAX_TILT - wanted, Math.asin(Math.min(1, depth / arm)));
+          tilt(part, more, spacing);
+          wanted += more;
+        }
+        tilts[i] = Math.max(wanted, tilts[i]! - TILT_RELEASE * dt);
+        part.position.copy(start.position);
+        part.orientation.copy(start.orientation);
+        if (tilts[i]! > 0) tilt(part, tilts[i]!, spacing);
+      }
+      needed = Math.max(needed, depthOf(part, size, up));
+    });
+    lift = Math.max(needed, lift - LIFT_RELEASE * dt);
+    for (const { position } of parts) position.addScaledVector(up, lift);
+  };
+
+  const axis = new Vector3();
+  const along = new Vector3();
+  /** bends an appendage upward, joint by joint from its root, until no joint sinks */
+  const solveChain = (points: readonly Vector3[], radii: readonly number[], up: Vector3): void => {
+    for (let i = 1; i < points.length; i++) {
+      const root = points[i - 1]!;
+      const radius = radii[i - 1]!;
+      lowest.copy(points[i]!).addScaledVector(up, -radius);
+      const depth = depthAt(lowest, up, 2 * radius);
+      if (depth <= 0) continue;
+      along.subVectors(points[i]!, root);
+      axis.crossVectors(along, up);
+      if (axis.lengthSq() < 1e-8) continue;
+      const length = along.length();
+      const rise = along.dot(up) / length;
+      const angle = Math.asin(Math.min(1, rise + depth / length)) - Math.asin(MathUtils.clamp(rise, -1, 1));
+      turn.setFromAxisAngle(axis.normalize(), angle);
+      for (let j = i; j < points.length; j++) points[j]!.sub(root).applyQuaternion(turn).add(root);
+    }
+  };
+
+  return { solve, solveChain };
+}

@@ -4,6 +4,7 @@ import { validateDefinition, type CreatureDefinition } from '../shared/creature-
 import { GRAVITY } from '../shared/constants';
 import { computeAppendagePoints, expandAppendages } from './appendage';
 import { createBodyChain, type Frame } from './body-chain';
+import { createBodyClearance } from './body-clearance';
 import { cadenceFor, swingProgress } from './gait';
 import { flightPoint, planFlight, type Flight } from './jump';
 import { airbornePose, liftBlend } from './jump-pose';
@@ -872,6 +873,7 @@ export function createCreature(options: CreatureOptions): Creature {
     }
   };
 
+  const clearance = createBodyClearance(definition.body, surface);
   const target = new Vector3();
   const inverse = new Quaternion();
   const lean = new Quaternion();
@@ -893,6 +895,11 @@ export function createCreature(options: CreatureOptions): Creature {
       }
       current.bodyNodes[i]!.addScaledVector(node.up, -dip);
     });
+    clearance.solve(
+      current.bodyNodes.map((position, i) => ({ position, orientation: current.bodyOrientations[i]! })),
+      chain.nodes[0]!.up,
+      TICK,
+    );
     for (const leg of legs) {
       const node = current.bodyNodes[leg.state.bodyNode]!;
       const shown = current.bodyOrientations[leg.state.bodyNode]!;
@@ -905,6 +912,11 @@ export function createCreature(options: CreatureOptions): Creature {
       const { points } = current.appendages[i]!;
       computeAppendagePoints(appendage, age, cycle, points);
       for (const point of points) point.applyQuaternion(current.bodyOrientations[index]!).add(current.bodyNodes[index]!);
+      clearance.solveChain(
+        points,
+        appendage.segments.map(({ thickness }) => thickness),
+        chain.nodes[0]!.up,
+      );
     });
   };
 
