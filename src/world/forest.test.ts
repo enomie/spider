@@ -20,7 +20,7 @@ describe('forest', () => {
 
   it('keeps the old look of a tile while the new one appears, then drops it', () => {
     const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    const forest = createForest(RAPIER, world, () => 0);
+    const forest = createForest(RAPIER, world, () => 0, undefined, Infinity);
     const stand = (x: number, updates: number) => {
       for (let step = 0; step < updates; step++) forest.update(x, 0);
     };
@@ -33,9 +33,21 @@ describe('forest', () => {
     expect(forest.root.children.length).toBeLessThan(settled + 10);
   });
 
+  it('spreads the building of a tile over several frames when the budget is small', () => {
+    const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    const forest = createForest(RAPIER, world, () => 0, undefined, 0);
+    let updates = 0;
+    while (forest.root.children.length === 0 && updates < 500) {
+      forest.update(500, 0);
+      updates++;
+    }
+    expect(updates).toBeGreaterThan(3);
+    expect(updates).toBeLessThan(500);
+  });
+
   it('builds tiles around the creature and gives colliders only to the plants near it', () => {
     const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    const forest = createForest(RAPIER, world, () => 0);
+    const forest = createForest(RAPIER, world, () => 0, undefined, Infinity);
     const walk = (x: number) => {
       // tiles are built one per update
       for (let step = 0; step < 60; step++) forest.update(x, 0);

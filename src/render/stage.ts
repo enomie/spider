@@ -1,10 +1,11 @@
 import { Color, Fog, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { VIEW_DISTANCE } from '../world/suspension/shared/config';
 import { SKY_COLOR } from './sky';
 import { createSun } from './sun';
 
-const MAX_PIXEL_RATIO = 2;
+const MAX_PIXEL_RATIO = 1.5;
+/** distances from the camera where the haze begins and where it hides everything, meters */
+const FOG = { near: 30, far: 300 };
 
 /** Renderer, camera, lights and orbit controls, filling `host`. */
 export async function createStage(host: HTMLElement) {
@@ -17,9 +18,10 @@ export async function createStage(host: HTMLElement) {
 
   const scene = new Scene();
   scene.background = new Color(SKY_COLOR);
-  scene.fog = new Fog(SKY_COLOR, VIEW_DISTANCE * 0.12, VIEW_DISTANCE);
+  scene.fog = new Fog(SKY_COLOR, FOG.near, FOG.far);
 
-  const camera = new PerspectiveCamera(45, 1, 0.1, VIEW_DISTANCE * 1.1);
+  // nothing shows beyond the haze, so nothing is drawn there
+  const camera = new PerspectiveCamera(45, 1, 0.1, FOG.far);
   camera.position.set(1.5, 2.6, -4.5); // behind the creature, so forward leads to the course
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, 0.32, 0);

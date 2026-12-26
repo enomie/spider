@@ -64,7 +64,27 @@ const materials = () => (shared ??= createMaterials());
  * Any number of plants in shared instances: one draw call for all balls, one for all segments and one for the leaves
  * of each leaf shape and droop.
  */
-export function createPlantField(plants: readonly FieldPlant[], { hasBalls = true, sides = SIDES } = {}): PlantMesh {
+export function createPlantField(plants: readonly FieldPlant[], options: FieldOptions = {}): PlantMesh {
+  const steps = plantFieldSteps(plants, options);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+
+export interface FieldOptions {
+  hasBalls?: boolean;
+  sides?: number;
+}
+
+/** nodes and leaves written between two pauses */
+const NODES_PER_STEP = 300;
+const LEAVES_PER_STEP = 600;
+
+/** `createPlantField` in pieces, for a host that builds while it keeps drawing; the last step returns the field. */
+export function* plantFieldSteps(
+  plants: readonly FieldPlant[],
+  { hasBalls = true, sides = SIDES }: FieldOptions = {},
+): Generator<void, PlantMesh> {
   const object = new Group();
   const resources: { dispose: () => void }[] = [];
   const instances = (geometry: BufferGeometry, material: Material, count: number): InstancedMesh => {
@@ -96,24 +116,29 @@ export function createPlantField(plants: readonly FieldPlant[], { hasBalls = tru
   const ridges = (radius: number) => Math.min(MAX_RIDGES, Math.max(MIN_RIDGES, radius * RIDGES_PER_RADIUS));
   let ball = 0;
   let segment = 0;
+  // reused for every node
+  const color = new Color();
+  const way = new Vector3();
+  const direction = new Vector3();
+  const start = new Vector3();
   for (const { nodes, bark = 'brown' } of plants) {
     const { dark, light, marks } = BARKS[bark];
     const barkData = [dark.r, dark.g, dark.b, marks, light.r, light.g, light.b];
     const thickest = nodes[0]?.radius ?? 1;
     const thinnest = nodes.reduce((least, node) => Math.min(least, node.radius), thickest);
     for (const node of nodes) {
-      const color = YOUNG_COLOR.clone().lerp(STEM_COLOR, Math.sqrt((node.radius - thinnest) / (thickest - thinnest || 1)));
-      const shade = color.clone().multiplyScalar(BALL_SHADE);
+      if (ball > 0 && ball % NODES_PER_STEP === 0) yield;
+      color.copy(YOUNG_COLOR).lerp(STEM_COLOR, Math.sqrt((node.radius - thinnest) / (thickest - thinnest || 1)));
       const size = node.ballRadius;
       matrix.makeScale(size, size, size).setPosition(node.position);
       balls?.setMatrixAt(ball, matrix);
-      ballData(ball++, [shade.r, shade.g, shade.b, node.wood, ridges(size), node.position.y, size, ...barkData]);
+      ballData(ball++, [color.r * BALL_SHADE, color.g * BALL_SHADE, color.b * BALL_SHADE, node.wood, ridges(size), node.position.y, size, ...barkData]);
 
       if (node.parent < 0) continue;
-      const way = node.position.clone().sub(nodes[node.parent]!.position);
-      const direction = way.clone().normalize();
+      way.subVectors(node.position, nodes[node.parent]!.position);
+      direction.copy(way).normalize();
       const overlap = hasBalls ? 0 : OVERLAP;
-      const start = nodes[node.parent]!.position.clone().addScaledVector(direction, -node.baseRadius * overlap);
+      start.copy(nodes[node.parent]!.position).addScaledVector(direction, -node.baseRadius * overlap);
       way.addScaledVector(direction, (node.baseRadius + node.radius) * overlap);
       const length = way.length();
       turn.setFromUnitVectors(UP, direction);
@@ -130,7 +155,11 @@ export function createPlantField(plants: readonly FieldPlant[], { hasBalls = tru
   }
 
   for (const group of groupFoliage(plants)) {
-    fillLeaves(instances(createLeafGeometry(group.shape, group.droop), materials().leaves, group.leaves.length), group.leaves);
+    const mesh = instances(createLeafGeometry(group.shape, group.droop), materials().leaves, group.leaves.length);
+    for (let first = 0; first < group.leaves.length; first += LEAVES_PER_STEP) {
+      yield;
+      fillLeaves(mesh, group.leaves, first, Math.min(group.leaves.length, first + LEAVES_PER_STEP));
+    }
   }
 
   return {
@@ -167,19 +196,23 @@ function groupFoliage(plants: readonly FieldPlant[]): Foliage[] {
   return [...groups.values()];
 }
 
-function fillLeaves(mesh: InstancedMesh, leaves: readonly PlantLeaf[]): void {
+function fillLeaves(mesh: InstancedMesh, leaves: readonly PlantLeaf[], first: number, end: number): void {
   const basis = new Matrix4();
   const tint = new Color();
-  leaves.forEach((leaf, index) => {
+  const up = new Vector3();
+  const across = new Vector3();
+  const size = new Vector3();
+  for (let index = first; index < end; index++) {
+    const leaf = leaves[index]!;
     // upper side toward the sky, so the droop pulls toward the ground on every stem
     const forward = leaf.direction;
-    const up = UP.clone().addScaledVector(forward, -forward.y);
+    up.copy(UP).addScaledVector(forward, -forward.y);
     if (up.lengthSq() < 1e-6) up.copy(leaf.along).addScaledVector(forward, -forward.dot(leaf.along));
     up.normalize();
     if (leaf.roll) up.applyAxisAngle(forward, leaf.roll);
-    basis.makeBasis(up.clone().cross(forward), up, forward);
-    basis.scale(new Vector3(leaf.size, leaf.size, leaf.size)).setPosition(leaf.position);
+    basis.makeBasis(across.crossVectors(up, forward), up, forward);
+    basis.scale(size.setScalar(leaf.size)).setPosition(leaf.position);
     mesh.setMatrixAt(index, basis);
     mesh.setColorAt(index, tint.setScalar(0.85 + 0.3 * leaf.tint));
-  });
+  }
 }

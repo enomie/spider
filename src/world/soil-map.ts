@@ -3,8 +3,12 @@ import { TREES } from './tree';
 import type { PresetName } from '../plants/core';
 
 /** edge of the square of ground the map covers, meters, and its texels per side */
-export const SOIL_MAP_SIZE = 160;
-export const SOIL_MAP_TEXELS = 640;
+export const SOIL_MAP_SIZE = 96;
+export const SOIL_MAP_TEXELS = 384;
+/** the map is repainted once the creature is this far from its center along an axis, meters */
+export const SOIL_MAP_OFFSET = 16;
+/** soil shrinks away between these distances to the creature, meters; all of it before the edge of the map */
+export const SOIL_FADE = { from: 22, to: 30 };
 /** a texel holds how far inside its patch it is, this many meters to either side of the edge */
 export const SOIL_SPREAD = 1;
 

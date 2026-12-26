@@ -41,6 +41,7 @@ The definition picks a skin per body part; the renderer will map it to a materia
 - Hair density follows world size, not mesh scale, so all parts match.
 - The pattern is fixed to the part, so it does not swim while walking.
 - Only the base mesh casts shadows.
+- Shells are drawn outside in; short hair gets fewer of them (`distance-level.ts`).
 - Fewer layers at distance; velvet as the farthest level.
 - Long single bristles would be their own geometry, not shells.
 
@@ -98,6 +99,8 @@ One furry creature on a desktop machine with WebGPU, frames rendered back to bac
 - Color: lighter where flat, darker where steep, mottled; roads keep theirs (`src/render/ground-color.ts`).
 - Lawn: shells on a patch around the creature that follows it (`lawn.ts`, `lawn-patch.ts`).
 - The patch shares the vertices of the finest terrain tiles and fades into the terrain with distance.
+- Lawn shells are drawn top down and have triangles only within their fade.
+- Bare soil shows near the creature only and shrinks away before the edge of its map (`soil-map.ts`).
 
 ## Not planned
 - Virtual texturing: the creatures are small and procedural. If textures are needed, use small tiling or

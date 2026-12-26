@@ -14,7 +14,7 @@ import {
   vec4,
 } from 'three/tsl';
 import { backlightGlow, decorationKey, markedColor, mottledColor, type Decoration } from './decoration';
-import { MAX_SHELLS, shellsAt } from './distance-level';
+import { MAX_SHELLS, shellsAt, shellsFor } from './distance-level';
 
 /** longest hair, meters */
 const HAIR_LENGTH = 0.04;
@@ -51,13 +51,13 @@ export function createFurCoat<Tone extends string>(colors: Record<Tone, number>,
   const longest = HAIR_LENGTH * scale;
   const density = HAIR_DENSITY / scale;
   const trail = uniform(new Vector3());
-  const shellCount = uniform(MAX_SHELLS);
+  const shellCount = uniform(MAX_SHELLS).onObjectUpdate(({ object }) => (object as InstancedMesh).count);
   const hairLength = uniform(longest).onObjectUpdate(({ object }) => object!.userData.hairLength as number);
 
   const createMaterial = (color: number, decoration: Decoration): MeshStandardNodeMaterial => {
     const material = new MeshStandardNodeMaterial({ color, roughness: 1 });
-    // 0..1 from the lowest to the outermost shell
-    const layer = instanceIndex.toFloat().add(1).div(shellCount);
+    // 1..0 from the outermost to the lowest shell: drawn outside in, so the covered ones fail the depth test unshaded
+    const layer = shellCount.sub(instanceIndex.toFloat()).div(shellCount);
     // normal of the scaled part in meters, then back into the unit geometry
     const outward = normalLocal.div(modelScale).normalize().mul(layer.mul(hairLength)).div(modelScale);
     // world offsets into the space of the part; hairs bend more toward the tip
@@ -101,10 +101,9 @@ export function createFurCoat<Tone extends string>(colors: Record<Tone, number>,
       lag.lerp(position, TRAIL_CATCH_UP);
       trail.value.subVectors(lag, position).clampLength(0, MAX_TRAIL * scale);
       const count = viewpoint ? shellsAt(viewpoint.distanceTo(position)) : MAX_SHELLS;
-      if (count > 0) shellCount.value = count;
       for (const shells of worn) {
         shells.visible = count > 0;
-        shells.count = count;
+        shells.count = shellsFor(count, (shells.userData.hairLength as number) / longest);
       }
     },
     dispose() {

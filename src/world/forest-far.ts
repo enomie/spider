@@ -50,7 +50,13 @@ export function createFarForest(renderer: WebGPURenderer, groundAt: (x: number, 
   };
 
   const matrix = new Matrix4();
-  let at = '';
+  /** which tiles show pictures, and where their instances sit, as long as that set stays */
+  let shown = '';
+  const slots = new Map<string, { fade: number; list: [InstancedMesh, number][] }>();
+
+  const markFades = (): void => {
+    for (const mesh of meshes.values()) mesh.geometry.getAttribute('fade').needsUpdate = true;
+  };
 
   return {
     root,
@@ -59,27 +65,46 @@ export function createFarForest(renderer: WebGPURenderer, groundAt: (x: number, 
      * (see `ditherMask`), null for not at all.
      */
     update(atX: number, atZ: number, range: number, fadeOf: (x: number, z: number) => number | null, isChanged: boolean) {
-      if (!isChanged && at === `${atX}:${atZ}`) return;
-      at = `${atX}:${atZ}`;
-      for (const mesh of meshes.values()) mesh.count = 0;
+      if (!isChanged && shown.startsWith(`${atX}:${atZ}|`)) return;
+      const tiles: { x: number; z: number; key: string; fade: number }[] = [];
       for (let x = atX - range; x <= atX + range; x++) {
         for (let z = atZ - range; z <= atZ + range; z++) {
           const fade = fadeOf(x, z);
-          if (fade === null) continue;
-          for (const { placement, y } of spotsOf(x, z)) {
-            const mesh = meshes.get(`${placement.kind}:${placement.variant}`);
-            // small plants have no pictures
-            if (!mesh || mesh.count >= CAPACITY) continue;
-            matrix.makeRotationY(placement.turn).setPosition(placement.x, y, placement.z);
-            mesh.geometry.getAttribute('fade').setX(mesh.count, fade);
-            mesh.setMatrixAt(mesh.count++, matrix);
-          }
+          if (fade !== null) tiles.push({ x, z, key: `${x}:${z}`, fade });
         }
       }
-      for (const mesh of meshes.values()) {
-        mesh.instanceMatrix.needsUpdate = true;
-        mesh.geometry.getAttribute('fade').needsUpdate = true;
+      const signature = `${atX}:${atZ}|${tiles.map(({ key }) => key).join()}`;
+      // a dissolve changes only the fades, not which pictures stand where
+      if (signature === shown) {
+        let isFaded = false;
+        for (const { key, fade } of tiles) {
+          const slot = slots.get(key)!;
+          if (slot.fade === fade) continue;
+          slot.fade = fade;
+          isFaded = true;
+          for (const [mesh, index] of slot.list) mesh.geometry.getAttribute('fade').setX(index, fade);
+        }
+        if (isFaded) markFades();
+        return;
       }
+      shown = signature;
+      slots.clear();
+      for (const mesh of meshes.values()) mesh.count = 0;
+      for (const { x, z, key, fade } of tiles) {
+        const list: [InstancedMesh, number][] = [];
+        slots.set(key, { fade, list });
+        for (const { placement, y } of spotsOf(x, z)) {
+          const mesh = meshes.get(`${placement.kind}:${placement.variant}`);
+          // small plants have no pictures
+          if (!mesh || mesh.count >= CAPACITY) continue;
+          matrix.makeRotationY(placement.turn).setPosition(placement.x, y, placement.z);
+          list.push([mesh, mesh.count]);
+          mesh.geometry.getAttribute('fade').setX(mesh.count, fade);
+          mesh.setMatrixAt(mesh.count++, matrix);
+        }
+      }
+      for (const mesh of meshes.values()) mesh.instanceMatrix.needsUpdate = true;
+      markFades();
       for (const key of spots.keys()) {
         const [x, z] = key.split(':').map(Number) as [number, number];
         if (Math.max(Math.abs(x - atX), Math.abs(z - atZ)) > range + TILE_SIZE / 4) spots.delete(key);

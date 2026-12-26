@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, InstancedMesh, MeshStandardNodeMaterial, Vector2 } from 'three/webgpu';
 import {
   attribute,
+  bool,
   cameraPosition,
   distance,
   float,
@@ -9,6 +10,7 @@ import {
   mx_cell_noise_float,
   positionLocal,
   positionWorld,
+  select,
   smoothstep,
   uniform,
   varying,
@@ -17,15 +19,13 @@ import {
 import { ORIGIN } from '../world/suspension/shared/origin';
 import { groundColor, groundOrigin, groundPosition } from './ground-color';
 import { isSoil, updateSoil } from './soil';
-import { buildPatch, buildPatchIndex, isOffCenter, snapToPatch } from './lawn-patch';
+import { buildPatch, buildPatchIndex, isOffCenter, LAWN_FADE, snapToPatch } from './lawn-patch';
 
 const SHELLS = 14;
 /** length of the longest blade, meters */
 const BLADE_HEIGHT = 0.045;
 /** blade cells per meter */
 const BLADE_DENSITY = 90;
-/** distance to the creature where the lawn starts and ends to fade into the terrain, meters */
-const FADE = { from: 7, to: 13 };
 /** same for the distance to the camera, where single blades would only flicker */
 const CAMERA_FADE = { from: 14, to: 24 };
 /** brightness at the root and at the tip of a blade */
@@ -37,20 +37,21 @@ export function createLawn() {
   const patch = uniform(new Vector2());
 
   const material = new MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0.02 });
-  // 0..1 from the lowest to the outermost shell
-  const layer = instanceIndex.toFloat().add(1).div(SHELLS);
+  // 1..0 from the outermost to the lowest shell: drawn top down, so the covered ones fail the depth test unshaded
+  const layer = float(SHELLS).sub(instanceIndex.toFloat()).div(SHELLS);
   const worldXZ = positionWorld.xz;
-  const near = smoothstep(FADE.from, FADE.to, distance(worldXZ, creature))
+  const near = smoothstep(LAWN_FADE.from, LAWN_FADE.to, distance(worldXZ, creature))
     .oneMinus()
     .mul(smoothstep(CAMERA_FADE.from, CAMERA_FADE.to, distance(positionWorld, cameraPosition)).oneMinus());
-  const vertexNear = smoothstep(FADE.from, FADE.to, distance(positionLocal.xz.add(patch), creature)).oneMinus();
+  const vertexNear = smoothstep(LAWN_FADE.from, LAWN_FADE.to, distance(positionLocal.xz.add(patch), creature)).oneMinus();
   material.positionNode = positionLocal.add(vec3(0, layer.mul(BLADE_HEIGHT).mul(vertexNear), 0));
 
   // cells are fixed to the ground; each blade has its own length, and fewer remain toward the edge
   const blade = mx_cell_noise_float(groundPosition.mul(BLADE_DENSITY));
   const level = layer.toVarying();
   const isOffRoad = varying(attribute<'float'>('road', 'float')).lessThan(0.5);
-  material.maskNode = blade.mul(near).greaterThan(level).and(isOffRoad).and(isSoil(groundPosition).not());
+  // the soil is only asked about where a blade would stand
+  material.maskNode = select(blade.mul(near).greaterThan(level).and(isOffRoad), isSoil(groundPosition).not(), bool(false));
 
   const shade = mix(float(1), mix(float(SHADE.root), float(SHADE.tip), level), near);
   material.colorNode = groundColor().mul(shade);

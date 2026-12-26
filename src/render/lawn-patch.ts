@@ -7,6 +7,8 @@ export const PATCH_CELLS = 64;
 export const PATCH_SIZE = PATCH_CELLS * CELL;
 /** the patch is rebuilt once the creature is this far from its center, meters */
 const MAX_OFFSET = 2;
+/** distance to the creature where the lawn starts and ends to fade into the terrain, meters */
+export const LAWN_FADE = { from: 7, to: 13 };
 
 /** absolute position of a patch center; on the terrain grid, so both surfaces share their vertices */
 export const snapToPatch = (value: number): number => Math.round(value / MAX_OFFSET) * MAX_OFFSET;
@@ -33,11 +35,16 @@ export function buildPatch(centerX: number, centerZ: number) {
   return { position, road };
 }
 
+/** triangles of the cells a blade can show on: within the fade of a creature anywhere near the patch center */
 export function buildPatchIndex(): number[] {
   const side = PATCH_CELLS + 1;
+  const reach = LAWN_FADE.to + Math.hypot(MAX_OFFSET, MAX_OFFSET);
+  /** distance from the center to the closest point of a row or column of cells */
+  const away = (cell: number) => Math.max(0, cell * CELL - PATCH_SIZE / 2, PATCH_SIZE / 2 - (cell + 1) * CELL);
   const index: number[] = [];
   for (let j = 0; j < PATCH_CELLS; j++) {
     for (let i = 0; i < PATCH_CELLS; i++) {
+      if (Math.hypot(away(i), away(j)) > reach) continue;
       const a = j * side + i;
       const b = a + 1;
       const d = a + side;
