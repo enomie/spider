@@ -38,6 +38,9 @@ obstruction ahead is reported only; the movement does not use it yet. The demo d
 Body nodes are rigid, or bending: a bending node follows the trail of the lead node within its bend limit
 (`core/body-chain.ts`). The first leg pairs steer orientation and height.
 
+Appendages are not solved and do not probe: they hold the rest pose of their joints and sway around it
+(`core/appendage.ts`).
+
 ## Modes
 | Mode | Meaning | Leaves when |
 |---|---|---|

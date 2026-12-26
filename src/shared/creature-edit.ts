@@ -167,7 +167,9 @@ export function setBodyCount(d: CreatureDefinition, wanted: number): CreatureDef
       }),
     ];
   }
-  return { ...d, body, legs: inOrder(legs) };
+  // appendages of cut nodes move to the new tail end
+  const appendages = d.appendages?.map((a) => ({ ...a, bodyNode: Math.min(a.bodyNode, next - 1) }));
+  return { ...d, body, legs: inOrder(legs), ...(appendages && { appendages }) };
 }
 
 /** Bend range of every node behind the first; 0 makes the body rigid. */

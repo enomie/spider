@@ -10,6 +10,7 @@ src/
 │   ├── i18n.ts
 │   └── keyboard.ts
 ├── core/
+│   ├── appendage.ts
 │   ├── body-chain.ts
 │   ├── centipede.test.ts
 │   ├── climbing.test.ts
@@ -29,6 +30,7 @@ src/
 │   ├── perception.ts
 │   ├── resting.test.ts
 │   ├── running.test.ts
+│   ├── scorpion.test.ts
 │   ├── sprint.test.ts
 │   └── surface.ts
 ├── docs/

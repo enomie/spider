@@ -29,6 +29,22 @@ export interface LegPairDefinition {
   segments: readonly SegmentDefinition[];
 }
 
+/** A chain that does not touch the ground, such as a pincer or a tail. */
+export interface AppendageDefinition {
+  /** decides how the end is drawn */
+  tip: 'pincer' | 'stinger';
+  /** index into `body` */
+  bodyNode: number;
+  /** relative to its body node; of a mirrored appendage, the left one */
+  mount: readonly [number, number, number];
+  /** 0 = forward, 180 = backward */
+  heading: number;
+  isMirrored: boolean;
+  /** degrees the whole chain swings around its rest pose */
+  sway: number;
+  segments: readonly SegmentDefinition[];
+}
+
 export interface BodyNodeDefinition {
   /** width, height, length */
   size: readonly [number, number, number];
@@ -72,6 +88,7 @@ export interface CreatureDefinition {
   stanceHeight: number;
   body: readonly BodyNodeDefinition[];
   legs: readonly LegPairDefinition[];
+  appendages?: readonly AppendageDefinition[];
   gait: GaitDefinition;
   movement: MovementDefinition;
 }
@@ -90,6 +107,16 @@ export function validateDefinition(definition: CreatureDefinition): string[] {
       if (length <= 0) problems.push(`leg pair ${i}, segment ${j}: length must be positive`);
       if (joint.rest < joint.min || joint.rest > joint.max) {
         problems.push(`leg pair ${i}, segment ${j}: rest angle outside joint range`);
+      }
+    });
+  });
+  definition.appendages?.forEach((appendage, i) => {
+    if (!definition.body[appendage.bodyNode]) problems.push(`appendage ${i}: body node ${appendage.bodyNode} does not exist`);
+    if (appendage.segments.length === 0) problems.push(`appendage ${i}: no segments`);
+    appendage.segments.forEach(({ length, joint }, j) => {
+      if (length <= 0) problems.push(`appendage ${i}, segment ${j}: length must be positive`);
+      if (joint.rest < joint.min || joint.rest > joint.max) {
+        problems.push(`appendage ${i}, segment ${j}: rest angle outside joint range`);
       }
     });
   });

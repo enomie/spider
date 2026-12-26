@@ -57,6 +57,11 @@ One name per concept. Add a term here before using it in code.
 | debug view | drawing of rays, hits and footholds | Debug-Ansicht | overlay, gizmos |
 | clearance | closest the body node may get to a surface | Abstand | margin, radius |
 | aim | the surface point the pointer is on | Ziel | crosshair, destination |
+| appendage | chain of segments on a body node that does not touch the ground | Anhang | extra limb |
+| pincer | appendage ending in two fingers | Zange | claw, pedipalp in code |
+| tail | appendage reaching back from the rear of the body | Schwanz | metasoma in code |
+| stinger | pointed end of a tail | Stachel | sting, needle |
+| sway | small swinging of the joints of an appendage | Mitschwingen | wobble |
 | flight | the planned path of a jump | Sprungbahn | trajectory, arc |
 | charge | holding the jump key to build power, shown as a crouch; possible while walking | Aufladen | wind-up, tension |
 | power | share 0..1 of the full jump strength | Kraft | force, strength |

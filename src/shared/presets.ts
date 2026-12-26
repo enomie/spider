@@ -1,5 +1,5 @@
 import { BANDED_CENTIPEDE, HOUSE_CENTIPEDE } from './centipedes';
-import type { CreatureDefinition, LegPairDefinition, SegmentDefinition } from './creature-definition';
+import type { AppendageDefinition, CreatureDefinition, LegPairDefinition, SegmentDefinition } from './creature-definition';
 
 const wolfSegments: readonly SegmentDefinition[] = [
   { length: 0.18, thickness: 0.06, joint: { axis: 'yaw', min: -40, max: 40, rest: 0 } },
@@ -108,4 +108,82 @@ export const HARVESTMAN: CreatureDefinition = {
   movement: { speed: 3, sprintSpeed: 6, acceleration: 30, turnRate: 360, jumpSpeed: 7, sprintJumpSpeed: 9, chargeTime: 0.8 },
 };
 
-export const PRESETS: readonly CreatureDefinition[] = [WOLF_SPIDER, ZEBRA_SPIDER, HARVESTMAN, HOUSE_CENTIPEDE, BANDED_CENTIPEDE];
+/** a segment whose joint may move `range` degrees to both sides of its rest angle */
+const segment = (
+  length: number,
+  thickness: number,
+  axis: 'yaw' | 'pitch',
+  rest: number,
+  range = 30,
+): SegmentDefinition => ({ length, thickness, joint: { axis, min: rest - range, max: rest + range, rest } });
+
+const scorpionSegments: readonly SegmentDefinition[] = [
+  segment(0.1, 0.045, 'yaw', 0, 40),
+  segment(0.3, 0.038, 'pitch', 35, 45),
+  segment(0.3, 0.032, 'pitch', -70, 60),
+  segment(0.22, 0.022, 'pitch', -30, 50),
+];
+
+const scorpionLeg = (mountZ: number, heading: number, phase: readonly [number, number]): LegPairDefinition => ({
+  bodyNode: 0,
+  mount: [0.2, -0.04, mountZ],
+  heading,
+  reach: 0.65,
+  phase,
+  segments: scorpionSegments,
+});
+
+/** reach forward and outward, the hands turned back in */
+const scorpionPincers: AppendageDefinition = {
+  tip: 'pincer',
+  bodyNode: 0,
+  mount: [0.17, -0.01, 0.2],
+  heading: 48,
+  isMirrored: true,
+  sway: 14,
+  segments: [
+    segment(0.28, 0.05, 'yaw', 0),
+    segment(0.28, 0.055, 'yaw', -40),
+    segment(0.24, 0.085, 'yaw', -18),
+  ],
+};
+
+/** curls up from the rear and over the back, the stinger pointing forward and down */
+const scorpionTail: AppendageDefinition = {
+  tip: 'stinger',
+  bodyNode: 1,
+  mount: [0, 0.02, -0.27],
+  heading: 180,
+  isMirrored: false,
+  sway: 18,
+  segments: [
+    segment(0.2, 0.075, 'pitch', 22, 20),
+    segment(0.2, 0.068, 'pitch', 32, 20),
+    segment(0.2, 0.062, 'pitch', 32, 20),
+    segment(0.2, 0.056, 'pitch', 34, 20),
+    segment(0.22, 0.05, 'pitch', 38, 20),
+    segment(0.14, 0.05, 'pitch', 55, 20),
+  ],
+};
+
+export const SCORPION: CreatureDefinition = {
+  id: 'scorpion',
+  stanceHeight: 0.2,
+  // flat front body and rear body, carried low and rigid
+  body: [
+    { size: [0.5, 0.2, 0.46], spacing: 0 },
+    { size: [0.48, 0.2, 0.6], spacing: 0.47 },
+  ],
+  legs: [
+    scorpionLeg(0.12, 42, [0, 0.5]),
+    scorpionLeg(0.02, 75, [0.5, 0]),
+    scorpionLeg(-0.08, 108, [0, 0.5]),
+    scorpionLeg(-0.18, 142, [0.5, 0]),
+  ],
+  appendages: [scorpionPincers, scorpionTail],
+  gait: { swingFraction: 0.4, maxStride: 0.28, stepHeight: 0.09, sprintStride: 0.42, sprintStepHeight: 0.12, minCadence: 3 },
+  // scorpions hardly jump
+  movement: { speed: 3, sprintSpeed: 6, acceleration: 40, turnRate: 360, jumpSpeed: 4, sprintJumpSpeed: 5, chargeTime: 0.6 },
+};
+
+export const PRESETS: readonly CreatureDefinition[] = [WOLF_SPIDER, ZEBRA_SPIDER, HARVESTMAN, SCORPION, HOUSE_CENTIPEDE, BANDED_CENTIPEDE];

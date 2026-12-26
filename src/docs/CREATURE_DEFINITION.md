@@ -16,6 +16,10 @@ creature
 │   └─ segments from hip to foot
 │       ├─ length, thickness
 │       └─ joint: axis, angle range, rest angle
+├─ appendages: chains that do not touch the ground (pincers, tail), mounted on a body node
+│   ├─ tip, which decides how the end is drawn; mirrored or single
+│   ├─ mount, heading, sway
+│   └─ segments as for legs
 ├─ gait: swing fraction, stride and step height (walking, sprinting), slowest cadence
 └─ movement: speed and jump strength (walking, sprinting), acceleration, turn rate, charge time
 ```
@@ -32,5 +36,6 @@ creature
 | Wolf spider | Lycosidae | all-round runner |
 | Zebra jumping spider | Salticus scenicus | compact, big jumps |
 | Harvestman | Opiliones | small round body, very long thin legs |
+| Scorpion | Scorpiones | low flat body, pincers, tail curled over the back |
 | House centipede | Scutigera coleoptrata | very long legs, extremely fast |
 | Banded centipede | Scolopendra cingulata | long flexible body, short strong legs |

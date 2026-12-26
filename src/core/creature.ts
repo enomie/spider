@@ -2,6 +2,7 @@ import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { validateDefinition, type CreatureDefinition } from '../shared/creature-definition';
 import { GRAVITY } from '../shared/constants';
+import { computeAppendagePoints, expandAppendages } from './appendage';
 import { createBodyChain, type Frame } from './body-chain';
 import { cadenceFor, swingProgress } from './gait';
 import { flightPoint, planFlight, type Flight } from './jump';
@@ -81,6 +82,8 @@ export interface CreaturePose {
   bodyNodes: Vector3[];
   bodyOrientations: Quaternion[];
   legs: LegPose[];
+  /** world positions from mount to tip */
+  appendages: { points: Vector3[] }[];
 }
 
 /**
@@ -178,7 +181,8 @@ interface Leg {
   state: LegPose;
 }
 
-const createPose = (bodyCount: number, legs: readonly LegPose[]): CreaturePose => ({
+const createPose = (bodyCount: number, legs: readonly LegPose[], segmentCounts: readonly number[]): CreaturePose => ({
+  appendages: segmentCounts.map((count) => ({ points: Array.from({ length: count + 1 }, () => new Vector3()) })),
   orientation: new Quaternion(),
   bodyNodes: Array.from({ length: bodyCount }, () => new Vector3()),
   bodyOrientations: Array.from({ length: bodyCount }, () => new Quaternion()),
@@ -194,6 +198,9 @@ function blendPose(out: CreaturePose, from: CreaturePose, to: CreaturePose, t: n
   out.orientation.slerpQuaternions(from.orientation, to.orientation, t);
   out.bodyNodes.forEach((node, i) => node.lerpVectors(from.bodyNodes[i]!, to.bodyNodes[i]!, t));
   out.bodyOrientations.forEach((q, i) => q.slerpQuaternions(from.bodyOrientations[i]!, to.bodyOrientations[i]!, t));
+  out.appendages.forEach(({ points }, i) =>
+    points.forEach((point, j) => point.lerpVectors(from.appendages[i]!.points[j]!, to.appendages[i]!.points[j]!, t)),
+  );
   out.legs.forEach((leg, i) => {
     const a = from.legs[i]!;
     const b = to.legs[i]!;
@@ -276,8 +283,13 @@ export function createCreature(options: CreatureOptions): Creature {
   /** distance of the outermost foot from the body, for the foot speed while turning */
   const footRadius = Math.max(0, ...legs.map((leg) => Math.hypot(leg.rest.x, leg.rest.z)));
 
+  const appendages = expandAppendages(definition);
+  const segmentCounts = appendages.map((appendage) => appendage.segments.length);
+  /** seconds simulated, drives the sway */
+  let age = 0;
+
   const states = legs.map((leg) => leg.state);
-  const current = createPose(definition.body.length, states);
+  const current = createPose(definition.body.length, states, segmentCounts);
   current.legs = states;
 
   const perception: CreaturePerception = {
@@ -888,6 +900,12 @@ export function createCreature(options: CreatureOptions): Creature {
       solveLeg(leg.chain, target, leg.angles, leg.state.points);
       for (const point of leg.state.points) point.applyQuaternion(shown).add(node);
     }
+    appendages.forEach((appendage, i) => {
+      const index = appendage.definition.bodyNode;
+      const { points } = current.appendages[i]!;
+      computeAppendagePoints(appendage, age, cycle, points);
+      for (const point of points) point.applyQuaternion(current.bodyOrientations[index]!).add(current.bodyNodes[index]!);
+    });
   };
 
   orient();
@@ -900,8 +918,8 @@ export function createCreature(options: CreatureOptions): Creature {
   }
   solve();
 
-  const previous = createPose(definition.body.length, states);
-  const pose = createPose(definition.body.length, states);
+  const previous = createPose(definition.body.length, states, segmentCounts);
+  const pose = createPose(definition.body.length, states, segmentCounts);
   copyPose(previous, current);
   copyPose(pose, current);
 
@@ -912,6 +930,7 @@ export function createCreature(options: CreatureOptions): Creature {
     while (pending >= TICK) {
       copyPose(previous, current);
       perception.rays.length = 0;
+      age += TICK;
       surface.record(isDebug ? perception.rays : null);
       absorb = Math.max(0, absorb - TICK);
       if (mode === 'airborne') {
@@ -947,6 +966,7 @@ export function createCreature(options: CreatureOptions): Creature {
     const posed = [current, previous, pose].flatMap((p) => [
       ...p.bodyNodes,
       ...p.legs.flatMap((leg) => [leg.foot, ...leg.points]),
+      ...p.appendages.flatMap(({ points }) => points),
     ]);
     // `current.legs` shares its vectors with the leg states, so each vector is moved once
     const points = new Set([position, ...posed, ...legs.flatMap((leg) => [leg.foothold, leg.swingEnd]), ...takeOffFeet, plannedFor, ...landingFeet.map((foot) => foot.point)]);

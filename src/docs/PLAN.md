@@ -37,6 +37,7 @@ Milestone 3 carries the most risk (edge transitions); it comes before anything t
 - The look ahead is sensed but does not steer the movement; it checks one line, not the width of the body.
 - A foot feels touch only, no load.
 - Bending bodies set their rear nodes down at once when landing.
+- Appendages can reach into geometry and cannot be edited in the panel.
 - Edits in the panel are not saved; a reload or another preset drops them.
 
 ## Open questions
