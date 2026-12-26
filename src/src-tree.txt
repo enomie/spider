@@ -4,6 +4,7 @@ src/
 │   │   ├── de.json
 │   │   └── en.json
 │   ├── aim.ts
+│   ├── creature-panel.ts
 │   ├── creature-picker.ts
 │   ├── i18n.test.ts
 │   ├── i18n.ts
@@ -37,6 +38,8 @@ src/
 │   ├── centipedes.ts
 │   ├── constants.ts
 │   ├── creature-definition.ts
+│   ├── creature-edit.test.ts
+│   ├── creature-edit.ts
 │   └── presets.ts
 ├── world/
 │   ├── obstacle-course.ts

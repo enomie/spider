@@ -17,3 +17,35 @@ body,
   color: #fff;
   font: 14px system-ui, sans-serif;
 }
+
+#hud {
+  max-width: min(440px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
+#hud fieldset {
+  margin: 8px 0;
+  border: 1px solid rgb(255 255 255 / 25%);
+  border-radius: 6px;
+}
+
+#hud fieldset label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 3px 0;
+}
+
+#hud input {
+  width: 64px;
+}
+
+#hud table input {
+  width: 52px;
+}
+
+#hud summary {
+  cursor: pointer;
+  margin-top: 6px;
+}

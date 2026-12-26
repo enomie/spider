@@ -25,7 +25,8 @@ export function createKeyboard(
   const pressed = new Set<string>();
   const held = new Set<string>();
   addEventListener('keydown', (event) => {
-    if (event.metaKey || event.ctrlKey) return;
+    // typing in a field of the editor must not move the creature
+    if (event.metaKey || event.ctrlKey || event.target instanceof HTMLInputElement) return;
     const action = actions[event.code];
     if (action) {
       if (!event.repeat) {

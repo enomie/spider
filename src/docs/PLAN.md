@@ -10,7 +10,7 @@ Each one ends runnable and tested.
 | 3 ✓ | Obstacles, walls, ceilings, edges | M3–M6, M9 |
 | 4 ✓ | Jumping and falling | M7, M8 |
 | 5 ✓ | Multi-part body and centipede presets | C4, C5 |
-| 6 | Editor panel | C6 |
+| 6 ✓ | Editor panel | C6 |
 | 7 | Terrain from `suspension` and full obstacle course | W1–W3 |
 
 Milestone 3 carries the most risk (edge transitions); it comes before anything that builds on it.
@@ -34,6 +34,7 @@ Milestone 3 carries the most risk (edge transitions); it comes before anything t
 
 - Centipedes orient by their first leg pairs only; rear legs and body nodes can clip corners.
 - The zebra jumping spider preset is not built yet.
+- Edits in the panel are not saved; a reload or another preset drops them.
 
 ## Open questions
 - Should several creatures run at once (swarm)? This affects the budget for ray casts.

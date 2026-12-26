@@ -21,6 +21,7 @@ creature
 - One body node with several leg pairs gives a spider; many nodes with one pair each give a centipede.
 - A template ("repeat this node and leg pair") keeps long creatures short to write and to edit in the panel.
 - A segment count change in the panel adds or removes joints and keeps the total reach.
+- What the panel can change, and its bounds: `src/shared/creature-edit.ts`.
 
 ## Default creatures
 | Preset | Model | Character |

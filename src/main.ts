@@ -1,6 +1,8 @@
 import './style.css';
 import RAPIER from '@dimforge/rapier3d-simd-compat';
+import { Vector3 } from 'three';
 import { createAim } from './app/aim';
+import { createCreaturePanel } from './app/creature-panel';
 import { createCreaturePicker } from './app/creature-picker';
 import { language, t } from './app/i18n';
 import { createKeyboard } from './app/keyboard';
@@ -25,13 +27,30 @@ async function boot(): Promise<void> {
 
   let creature: Creature;
   let visual: CreatureVisual | null = null;
-  const show = (definition: CreatureDefinition): void => {
+  /** replaces the creature; with `keepPlace` the new one appears where the old one is */
+  const show = (definition: CreatureDefinition, keepPlace = false): void => {
+    let place = {};
+    if (keepPlace) {
+      const { bodyNodes, orientation } = creature.pose;
+      const ahead = new Vector3(0, 0, 1).applyQuaternion(orientation);
+      const position = bodyNodes[0]!.clone();
+      position.y -= creature.definition.stanceHeight;
+      place = { position, heading: Math.atan2(ahead.x, ahead.z) };
+    }
     visual?.dispose();
-    creature = createCreature({ rapier: RAPIER, world, definition });
+    creature = createCreature({ rapier: RAPIER, world, definition, ...place });
     visual = createCreatureVisual(creature);
     stage.scene.add(visual.root);
   };
-  createCreaturePicker(document.querySelector<HTMLElement>('#hud')!, show);
+  const hud = document.querySelector<HTMLElement>('#hud')!;
+  const panelHost = document.createElement('div');
+  const panel = createCreaturePanel(panelHost, (definition) => show(definition, true));
+  createCreaturePicker(hud, (definition) => {
+    panel.load(definition);
+    show(definition);
+  });
+  hud.append(panelHost);
+  panel.load(PRESETS[0]!);
   show(PRESETS[0]!);
 
   const hint = document.createElement('div');
