@@ -57,7 +57,10 @@ so moving it into a worker later stays possible.
 
 ## Terrain
 Adopted from `suspension`, following its `src/docs/INTEGRATION_TERRAIN.md`. Copied files stay unchanged so they can
-be updated from there. The creature also sees obstacles, because both are ordinary Rapier colliders.
+be updated from there; they live in `src/world/suspension/`, and `src/world/terrain.ts` is the only place that wires
+them in. The creature also sees obstacles, because both are ordinary Rapier colliders. When the floating origin shifts,
+colliders, creature (`shift`), camera and course move together. The terrain is built on the main thread and in tile
+workers; the unit tests that need only level ground use `src/world/test-floor.ts`.
 
 ## Testing
 Headless, with a real Rapier world: leg solver keeps limits and reaches targets, planted feet do not move, gait never

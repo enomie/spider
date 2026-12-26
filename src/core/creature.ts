@@ -87,6 +87,8 @@ export interface Creature {
   cancelCharge(): void;
   /** 0..1 while charging, otherwise 0 */
   readonly power: number;
+  /** the world moved its origin by (x, z): every position moves by the opposite */
+  shift(x: number, z: number): void;
 }
 
 export type CreatureMode = 'attached' | 'airborne';
@@ -645,10 +647,25 @@ export function createCreature(options: CreatureOptions): Creature {
     blendPose(pose, previous, current, pending / TICK);
   };
 
+  const shift = (x: number, z: number): void => {
+    const move = new Vector3(-x, 0, -z);
+    const posed = [current, previous, pose].flatMap((p) => [
+      ...p.bodyNodes,
+      ...p.legs.flatMap((leg) => [leg.foot, ...leg.points]),
+    ]);
+    // `current.legs` shares its vectors with the leg states, so each vector is moved once
+    const points = new Set([position, ...posed, ...legs.map((leg) => leg.foothold), ...takeOffFeet]);
+    if (flight) points.add(flight.from);
+    if (chargeToward.lengthSq() > 0) points.add(chargeToward);
+    for (const point of points) point.add(move);
+    chain.shift(x, z);
+  };
+
   return {
     definition,
     pose,
     update,
+    shift,
     get mode() {
       return mode;
     },

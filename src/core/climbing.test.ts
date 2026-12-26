@@ -67,6 +67,18 @@ describe('climbing creature', () => {
     expect(clearance).toBeGreaterThan(0.1);
   });
 
+  it('climbs the overhang', () => {
+    const { some, clearance } = run(LANES.overhang, 4);
+    expect(some((p, up) => up.y < -0.2 && p.y > 2)).toBe(true);
+    expect(clearance).toBeGreaterThan(0.1);
+  });
+
+  it('climbs the stairs', () => {
+    const { some, clearance } = run(LANES.stairs, 4);
+    expect(some((p) => p.y > 2.1 && p.z > 10)).toBe(true);
+    expect(clearance).toBeGreaterThan(0.1);
+  });
+
   it.each(Object.entries(LANES))('never gets inside geometry at top speed (%s)', (_name, lane) => {
     expect(run(lane, 3, 1).clearance).toBeGreaterThan(0.1);
   });

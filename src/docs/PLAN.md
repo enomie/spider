@@ -11,7 +11,7 @@ Each one ends runnable and tested.
 | 4 ✓ | Jumping and falling | M7, M8 |
 | 5 ✓ | Multi-part body and centipede presets | C4, C5 |
 | 6 ✓ | Editor panel | C6 |
-| 7 | Terrain from `suspension` and full obstacle course | W1–W3 |
+| 7 ✓ | Terrain from `suspension` and full obstacle course | W1–W3 |
 
 Milestone 3 carries the most risk (edge transitions); it comes before anything that builds on it.
 
@@ -22,6 +22,7 @@ Milestone 3 carries the most risk (edge transitions); it comes before anything t
 | Terrain | Reused from `suspension`; better obstacles are built here |
 | Simulation | Kinematic animation, main thread |
 | Look | Simple geometry, no modeled meshes |
+| Obstacle course | Stands on the calm spawn area of the terrain (`src/world/obstacle-course.ts`) |
 | UI language | English and German |
 
 ## Known limits

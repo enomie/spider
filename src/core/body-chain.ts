@@ -24,6 +24,8 @@ export interface BodyChain {
   /** lays the trail straight out behind the head, on whatever surface is there */
   reset(): void;
   follow(dt: number): void;
+  /** moves trail and nodes; the head frame is moved by its owner */
+  shift(x: number, z: number): void;
 }
 
 /**
@@ -137,5 +139,12 @@ export function createBodyChain(
     place(1 - Math.exp(-FOLLOW_RATE * dt));
   };
 
-  return { nodes, isRigid, offsets, reset, follow };
+  const shift = (x: number, z: number): void => {
+    for (const { position } of [...trail, ...nodes.slice(1)]) {
+      position.x -= x;
+      position.z -= z;
+    }
+  };
+
+  return { nodes, isRigid, offsets, reset, follow, shift };
 }

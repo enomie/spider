@@ -3,7 +3,7 @@
 Node-based spider and centipede animation kit for three.js and Rapier: fast running, jumping, scrambling over terrain
 and obstacles, walking on walls and ceilings. Built to be copied into other games, like `suspension`.
 
-**Status:** milestone 6 (spiders and centipedes built from data and editable live run over obstacles, walls and ceilings, jump
+**Status:** milestone 7 (spiders and centipedes built from data and editable live run over terrain and obstacles, walls and ceilings, jump
 and fall). See [src/docs/PLAN.md](src/docs/PLAN.md).
 
 ## Run

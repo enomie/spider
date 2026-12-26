@@ -2,7 +2,7 @@ import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'node_modules/**', 'prototype/**', '.backups/**', 'scripts/**'] },
+  { ignores: ['dist/**', 'node_modules/**', 'prototype/**', '.backups/**', 'scripts/**', 'src/world/suspension/**'] },
   eslint.configs.recommended,
   ...tseslint.configs.strictTypeChecked.map((config) => ({ ...config, files: ['**/*.ts'] })),
   {

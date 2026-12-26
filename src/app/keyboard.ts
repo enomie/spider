@@ -24,7 +24,7 @@ export function createKeyboard(
   /** action keys currently down */
   const pressed = new Set<string>();
   const held = new Set<string>();
-  addEventListener('keydown', (event) => {
+  window.addEventListener('keydown', (event) => {
     // typing in a field of the editor must not move the creature
     if (event.metaKey || event.ctrlKey || event.target instanceof HTMLInputElement) return;
     const action = actions[event.code];
@@ -41,11 +41,11 @@ export function createKeyboard(
     // arrows would otherwise change the focused dropdown
     event.preventDefault();
   });
-  addEventListener('keyup', (event) => {
+  window.addEventListener('keyup', (event) => {
     held.delete(event.code);
     if (pressed.delete(event.code)) releases[event.code]?.();
   });
-  addEventListener('blur', () => {
+  window.addEventListener('blur', () => {
     held.clear();
     pressed.clear();
     cancel();

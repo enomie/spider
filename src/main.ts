@@ -12,7 +12,7 @@ import { createCreatureVisual, type CreatureVisual } from './render/creature-vis
 import { GRAVITY } from './shared/constants';
 import { createStage } from './render/stage';
 import { createObstacleCourse } from './world/obstacle-course';
-import { createTestFloor } from './world/test-floor';
+import { createTerrain, useTerrain } from './world/terrain';
 
 async function boot(): Promise<void> {
   document.documentElement.lang = language;
@@ -21,15 +21,18 @@ async function boot(): Promise<void> {
   await RAPIER.init();
   const world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 });
   const stage = await createStage(document.querySelector<HTMLElement>('#app')!);
-  stage.scene.add(createTestFloor(RAPIER, world));
-  stage.scene.add(createObstacleCourse(RAPIER, world));
+  const groundAt = useTerrain();
+  const terrain = createTerrain(RAPIER, world, stage.scene);
+  const course = createObstacleCourse(RAPIER, world, groundAt);
+  stage.scene.add(course);
+  stage.start(groundAt(0, 0));
   world.step(); // makes the colliders visible to ray casts
 
   let creature: Creature;
   let visual: CreatureVisual | null = null;
   /** replaces the creature; with `keepPlace` the new one appears where the old one is */
   const show = (definition: CreatureDefinition, keepPlace = false): void => {
-    let place = {};
+    let place: { position: Vector3; heading?: number } = { position: new Vector3(0, groundAt(0, 0), 0) };
     if (keepPlace) {
       const { bodyNodes, orientation } = creature.pose;
       const ahead = new Vector3(0, 0, 1).applyQuaternion(orientation);
@@ -61,6 +64,13 @@ async function boot(): Promise<void> {
   const marker = createAimMarker();
   stage.scene.add(marker.mesh);
   let isSpaceHeld = false;
+  terrain.onShift((dx, dz) => {
+    creature.shift(dx, dz);
+    stage.move(dx, dz);
+    course.position.x -= dx;
+    course.position.z -= dz;
+  });
+
   const keyboard = createKeyboard(
     {
       Space: () => (isSpaceHeld = true),
@@ -84,6 +94,8 @@ async function boot(): Promise<void> {
   );
   let last = performance.now();
   void stage.renderer.setAnimationLoop((now: number) => {
+    const at = creature.pose.bodyNodes[0]!;
+    terrain.update(at.x, at.z);
     if (isSpaceHeld) creature.charge(aim.read(stage.camera)?.point);
     creature.update(Math.max(0, now - last) / 1000, keyboard.read(stage.camera));
     last = now;
@@ -91,6 +103,7 @@ async function boot(): Promise<void> {
     const target = creature.mode === 'attached' ? aim.read(stage.camera) : null;
     marker.update(target, target !== null && creature.canJump(target.point, target.normal));
     stage.follow(creature.pose.bodyNodes[0]!);
+    terrain.render(stage.renderer, stage.camera);
     stage.renderer.render(stage.scene, stage.camera);
   });
 }

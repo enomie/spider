@@ -11,7 +11,10 @@ interface Block {
 }
 
 /** Lanes side by side, all reached by running forward (+z) from their start. */
-export const LANES = { logs: 0, ceiling: -8, gap: 8, pillar: -16, tunnel: 16 } as const;
+export const LANES = { logs: 0, ceiling: -8, gap: 8, pillar: -16, tunnel: 16, overhang: -24, stairs: 24 } as const;
+
+/** a wall leaning toward the start */
+const LEAN = 0.5;
 
 const log = (z: number, radius: number): Block => ({
   size: [radius, 5],
@@ -44,10 +47,20 @@ export const BLOCKS: readonly Block[] = [
   { size: [0.4, 1.6, 7], position: [LANES.tunnel - 1.7, 0.8, 8] },
   { size: [0.4, 1.6, 7], position: [LANES.tunnel + 1.7, 0.8, 8] },
   { size: [3.8, 0.3, 7], position: [LANES.tunnel, 1.75, 8], isRoof: true },
+  { size: [5, 5, 0.6], position: [LANES.overhang, 2.5 * Math.cos(LEAN) - 0.1, 8], rotation: [-LEAN, 0, 0] },
+  // stairs
+  { size: [4, 0.5, 2], position: [LANES.stairs, 0.25, 5] },
+  { size: [4, 1, 2], position: [LANES.stairs, 0.5, 7] },
+  { size: [4, 1.5, 2], position: [LANES.stairs, 0.75, 9] },
+  { size: [4, 2, 2], position: [LANES.stairs, 1, 11] },
 ];
 
-/** Colliders and matching meshes for every block. */
-export function createObstacleCourse(rapier: typeof RAPIER, world: RAPIER.World): Group {
+/** Colliders and matching meshes for every block, standing on the ground `groundAt` reports (flat by default). */
+export function createObstacleCourse(
+  rapier: typeof RAPIER,
+  world: RAPIER.World,
+  groundAt: (x: number, z: number) => number = () => 0,
+): Group {
   const group = new Group();
   const solid = new MeshStandardMaterial({ color: 0x7d6b58, roughness: 0.9 });
   const roof = new MeshStandardMaterial({ color: 0x8b8f99, transparent: true, opacity: 0.22, depthWrite: false });
@@ -55,7 +68,8 @@ export function createObstacleCourse(rapier: typeof RAPIER, world: RAPIER.World)
   const euler = new Euler();
 
   for (const block of BLOCKS) {
-    const [x, y, z] = block.position;
+    const [x, height, z] = block.position;
+    const y = height + groundAt(x, z);
     rotation.setFromEuler(euler.set(...(block.rotation ?? [0, 0, 0])));
     const [a, b, c] = block.size;
     const collider =
