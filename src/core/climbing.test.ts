@@ -1,10 +1,13 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { WOLF_SPIDER } from '../shared/presets';
+import { WOLF_SPIDER as SHIPPED_WOLF_SPIDER } from '../shared/presets';
 import { createObstacleCourse, LANES } from '../world/obstacle-course';
 import { createTestFloor } from '../world/test-floor';
+import { atModelSize } from '../shared/creature-scale';
 import { createCreature, TICK } from './creature';
+
+const WOLF_SPIDER = atModelSize(SHIPPED_WOLF_SPIDER);
 
 describe('climbing creature', () => {
   let world: RAPIER.World;

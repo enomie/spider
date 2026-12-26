@@ -238,8 +238,11 @@ export function createCreature(options: CreatureOptions): Creature {
   if (problems.length > 0) throw new Error(`Invalid creature definition: ${problems.join('; ')}`);
   const { gait, movement } = definition;
 
-  const surface = createSurface(rapier, world);
-  const senses = createPerception(surface);
+  const scale = definition.scale ?? 1;
+  /** speeds that go with the size under the same gravity */
+  const pace = Math.sqrt(scale);
+  const surface = createSurface(rapier, world, scale);
+  const senses = createPerception(surface, scale);
   /** the body origin: the lead body node, stance height above the surface */
   const position = options.position?.clone() ?? new Vector3();
   // place the creature on the ground next to the wanted position
@@ -253,7 +256,7 @@ export function createCreature(options: CreatureOptions): Creature {
   let cycle = 0;
   let pending = 0;
   const head: Frame = { position, orientation, up };
-  const chain = createBodyChain(definition.body, head, surface, definition.stanceHeight);
+  const chain = createBodyChain(definition.body, head, surface, definition.stanceHeight, scale);
 
   const legs: Leg[] = definition.legs.flatMap((pair, pairIndex) =>
     ([1, -1] as const).map((side, i) => {
@@ -658,14 +661,14 @@ export function createCreature(options: CreatureOptions): Creature {
   const letGo = (): void => {
     if (mode !== 'attached') return;
     flight = null;
-    velocity.addScaledVector(up, PUSH_OFF);
+    velocity.addScaledVector(up, PUSH_OFF * pace);
     takeToAir();
   };
 
   /** holds the surface again; feet that reached their foothold stay there, `speed` is the impact along the normal */
   const land = (speed: number, travel: Vector3): void => {
     mode = 'attached';
-    impact = Math.min(1, speed / HARD_LANDING);
+    impact = Math.min(1, speed / (HARD_LANDING * pace));
     absorbTime = MathUtils.lerp(...ABSORB_TIME, impact);
     absorb = absorbTime;
     // the speed along the surface carries into running, as long as the creature is steered
@@ -715,7 +718,7 @@ export function createCreature(options: CreatureOptions): Creature {
     const prepared = MathUtils.clamp(1 - left / PREPARE_TIME, 0, 1);
     legs.forEach((leg, i) => {
       const node = chain.nodes[leg.frame]!;
-      airbornePose(leg.rest, airTime, progress, tucked).applyQuaternion(node.orientation).add(node.position);
+      airbornePose(leg.rest, airTime, progress, tucked, scale).applyQuaternion(node.orientation).add(node.position);
       leg.state.foot.lerpVectors(takeOffFeet[i]!, tucked, lifted);
       const planned = landingFeet[i]!;
       if (leg.frame === 0 && hasLandingFeet && planned.hasGround) {
@@ -854,7 +857,7 @@ export function createCreature(options: CreatureOptions): Creature {
       legs.some((leg) => {
         if (leg.state.isSwinging || leg.settleSteps === 0) return false;
         probe(leg, 0, rest, 0);
-        return leg.foothold.distanceTo(leg.state.foot) > SETTLE_DISTANCE;
+        return leg.foothold.distanceTo(leg.state.foot) > SETTLE_DISTANCE * scale;
       });
     // stride and step height grow with the speed above walking pace, not with the key, so they never jump
     const sprinting = MathUtils.clamp(
@@ -901,7 +904,7 @@ export function createCreature(options: CreatureOptions): Creature {
         if (!leg.isOnGround || anchor.distanceTo(state.foot) > leg.span) {
           leg.isOnGround = false;
           rest.copy(leg.rest).applyQuaternion(node.orientation).add(node.position);
-          state.foot.add(change.subVectors(rest, state.foot).clampLength(0, (RETARGET_SPEED + 2 * velocity.length()) * TICK));
+          state.foot.add(change.subVectors(rest, state.foot).clampLength(0, (RETARGET_SPEED * pace + 2 * velocity.length()) * TICK));
         }
         continue;
       }
@@ -929,7 +932,7 @@ export function createCreature(options: CreatureOptions): Creature {
       if (starts) leg.swingEnd.copy(leg.foothold);
       else {
         const share = Math.max(1 - Math.exp(-RETARGET_RATE * TICK), TICK / (remaining + TICK));
-        const most = (RETARGET_SPEED + 2 * velocity.length()) * TICK;
+        const most = (RETARGET_SPEED * pace + 2 * velocity.length()) * TICK;
         leg.swingEnd.add(change.subVectors(leg.foothold, leg.swingEnd).multiplyScalar(share).clampLength(0, most));
       }
       // the arc is blended relative to the body, so a swinging foot never trails behind a fast creature
@@ -941,7 +944,7 @@ export function createCreature(options: CreatureOptions): Creature {
         .applyQuaternion(node.orientation);
       state.foot.copy(leg.rest).applyQuaternion(node.orientation).add(node.position).add(offset);
       state.foot.addScaledVector(node.up, Math.sin(Math.PI * t) * stepHeight);
-      leg.isLate = progress === null && leg.swingEnd.distanceTo(leg.foothold) > SETTLE_DISTANCE;
+      leg.isLate = progress === null && leg.swingEnd.distanceTo(leg.foothold) > SETTLE_DISTANCE * scale;
       if (progress === null && !leg.isLate) {
         state.foot.copy(leg.swingEnd);
         leg.plantedNormal.copy(leg.normal);
@@ -951,7 +954,7 @@ export function createCreature(options: CreatureOptions): Creature {
     }
   };
 
-  const clearance = createBodyClearance(definition.body, surface);
+  const clearance = createBodyClearance(definition.body, surface, scale);
   const target = new Vector3();
   const inverse = new Quaternion();
   const lean = new Quaternion();

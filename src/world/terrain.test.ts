@@ -42,7 +42,7 @@ describe('on the terrain', () => {
   it.each(PRESETS.map((p) => [p.id, p] as const))('%s runs across it without sinking in or flying off', (_id, preset) => {
     const { creature, run } = setUp(preset, 87, 130);
     const { lowest, highest } = run(8);
-    expect(creature.pose.bodyNodes[0]!.z).toBeGreaterThan(150);
+    expect(creature.pose.bodyNodes[0]!.z).toBeGreaterThan(130 + 20 * Math.sqrt(preset.scale!));
     expect(lowest).toBeGreaterThan(preset.stanceHeight * 0.4);
     expect(highest).toBeLessThan(preset.stanceHeight * 3);
     expect(creature.mode).toBe('attached');

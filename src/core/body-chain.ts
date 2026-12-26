@@ -45,7 +45,9 @@ export function createBodyChain(
   head: Frame,
   surface: Surface,
   height: number,
+  scale = 1,
 ): BodyChain {
+  const sampleSpacing = SAMPLE_SPACING * scale;
   let length = 0;
   const offsets = body.map(({ spacing }) => (length += spacing));
   const nodes: Frame[] = body.map((_, i) =>
@@ -145,7 +147,7 @@ export function createBodyChain(
     lowered = Infinity;
     trail.length = 0;
     const back = new Vector3(0, 0, -1).applyQuaternion(head.orientation);
-    for (let distance = SAMPLE_SPACING; distance <= length + SAMPLE_SPACING; distance += SAMPLE_SPACING) {
+    for (let distance = sampleSpacing; distance <= length + sampleSpacing; distance += sampleSpacing) {
       const position = head.position.clone().addScaledVector(back, distance);
       from.copy(position).addScaledVector(head.up, height);
       to.copy(position).addScaledVector(head.up, -2 * height);
@@ -158,10 +160,10 @@ export function createBodyChain(
 
   const follow = (dt: number): void => {
     const newest = trail[0];
-    if (trail.length === 0 || newest!.position.distanceTo(head.position) >= SAMPLE_SPACING) {
+    if (trail.length === 0 || newest!.position.distanceTo(head.position) >= sampleSpacing) {
       trail.unshift({ position: head.position.clone(), up: head.up.clone() });
       // enough for the whole body even on a winding path
-      trail.length = Math.min(trail.length, Math.ceil((2 * length) / SAMPLE_SPACING) + 2);
+      trail.length = Math.min(trail.length, Math.ceil((2 * length) / sampleSpacing) + 2);
     }
     place(1 - Math.exp(-FOLLOW_RATE * dt));
     lowered += dt;

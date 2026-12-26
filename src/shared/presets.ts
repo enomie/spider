@@ -1,3 +1,4 @@
+import { LIVING_SCALE, scaleCreature } from './creature-scale';
 import { ANT_SOLDIER, ANT_WORKER } from './ants';
 import { SHORE_CRAB } from './crabs';
 import { METAL_SPIDER } from './metal-spider';
@@ -67,7 +68,7 @@ const wolfLeg = (mountZ: number, heading: number, phase: readonly [number, numbe
   segments: wolfSegments,
 });
 
-export const WOLF_SPIDER: CreatureDefinition = withMarking(
+export const WOLF_SPIDER: CreatureDefinition = scaleCreature(withMarking(
   withMarking(
   withSkin(
     {
@@ -102,7 +103,7 @@ export const WOLF_SPIDER: CreatureDefinition = withMarking(
   'stripe',
   ),
   'chevrons', { firstNode: 1 },
-);
+), LIVING_SCALE);
 
 /** jumping spider legs: short and sturdy; `scale` sizes length and thickness of a pair */
 const zebraSegments = (scale: number, thickness = 1): readonly SegmentDefinition[] =>
@@ -119,7 +120,7 @@ const zebraLeg = (
   segments: readonly SegmentDefinition[],
 ): LegPairDefinition => ({ bodyNode: 0, mount: [0.15, -0.04, mountZ], heading, reach: 1.05, phase, segments });
 
-export const ZEBRA_SPIDER: CreatureDefinition = withMarking(
+export const ZEBRA_SPIDER: CreatureDefinition = scaleCreature(withMarking(
   withSkin(
     {
       id: 'zebraSpider',
@@ -153,7 +154,7 @@ export const ZEBRA_SPIDER: CreatureDefinition = withMarking(
     'fur',
   ),
   'bands', { firstNode: 1, isOnLegs: true },
-);
+), LIVING_SCALE);
 
 /** harvestman legs: very long and thin, the knee far above the body; `scale` sizes the length of a pair */
 const harvestmanSegments = (scale: number): readonly SegmentDefinition[] => [
@@ -179,7 +180,7 @@ const harvestmanLeg = (
   segments: harvestmanSegments(scale),
 });
 
-export const HARVESTMAN: CreatureDefinition = {
+export const HARVESTMAN: CreatureDefinition = scaleCreature({
   id: 'harvestman',
   backlight: 2.4,
   // dirty grey brown with darker legs; no red cast, also where light comes through
@@ -200,7 +201,7 @@ export const HARVESTMAN: CreatureDefinition = {
   eyes: eyePair(0.13, 0.89, 0.026),
   gait: { swingFraction: 0.4, maxStride: 0.8, stepHeight: 0.35, sprintStride: 1, sprintStepHeight: 0.45, minCadence: 1.8 },
   movement: { speed: 3, sprintSpeed: 6, acceleration: 30, turnRate: 360, jumpSpeed: 7, sprintJumpSpeed: 9, chargeTime: 0.8 },
-};
+}, LIVING_SCALE);
 
 /** stout at the hip, fine at the foot; `scale` sizes the length of a pair */
 const scorpionSegments = (scale: number): readonly SegmentDefinition[] => [
@@ -270,7 +271,7 @@ const scorpionTail: AppendageDefinition = {
   tipThickness: 0.018,
 };
 
-export const SCORPION: CreatureDefinition = withSkin(
+export const SCORPION: CreatureDefinition = scaleCreature(withSkin(
   {
     id: 'scorpion',
     stanceHeight: 0.2,
@@ -299,6 +300,6 @@ export const SCORPION: CreatureDefinition = withSkin(
     movement: { speed: 3, sprintSpeed: 6, acceleration: 40, turnRate: 360, jumpSpeed: 4, sprintJumpSpeed: 5, chargeTime: 0.6 },
   },
   'gloss',
-);
+), LIVING_SCALE);
 
 export const PRESETS: readonly CreatureDefinition[] = [WOLF_SPIDER, ZEBRA_SPIDER, HARVESTMAN, SCORPION, HOUSE_CENTIPEDE, BANDED_CENTIPEDE, ANT_WORKER, ANT_SOLDIER, SHORE_CRAB, METAL_SPIDER];

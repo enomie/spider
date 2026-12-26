@@ -116,6 +116,8 @@ src/
 │   ├── creature-definition.ts
 │   ├── creature-edit.test.ts
 │   ├── creature-edit.ts
+│   ├── creature-scale.test.ts
+│   ├── creature-scale.ts
 │   ├── metal-spider.ts
 │   ├── presets.ts
 │   └── thickness.test.ts

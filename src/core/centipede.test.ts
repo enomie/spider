@@ -1,11 +1,15 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { MathUtils, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BANDED_CENTIPEDE, HOUSE_CENTIPEDE } from '../shared/centipedes';
+import { BANDED_CENTIPEDE as SHIPPED_BANDED_CENTIPEDE, HOUSE_CENTIPEDE as SHIPPED_HOUSE_CENTIPEDE } from '../shared/centipedes';
 import type { CreatureDefinition } from '../shared/creature-definition';
 import { createObstacleCourse, LANES } from '../world/obstacle-course';
 import { createTestFloor } from '../world/test-floor';
+import { atModelSize } from '../shared/creature-scale';
 import { createCreature, TICK, type Creature, type MoveInput } from './creature';
+
+const BANDED_CENTIPEDE = atModelSize(SHIPPED_BANDED_CENTIPEDE);
+const HOUSE_CENTIPEDE = atModelSize(SHIPPED_HOUSE_CENTIPEDE);
 
 describe.each([HOUSE_CENTIPEDE, BANDED_CENTIPEDE])('centipede $id', (definition: CreatureDefinition) => {
   let world: RAPIER.World;

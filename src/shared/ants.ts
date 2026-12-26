@@ -1,3 +1,4 @@
+import { LIVING_SCALE, scaleCreature } from './creature-scale';
 import { segment } from './centipedes';
 import type { AppendageDefinition, ColorDefinition, CreatureDefinition, LegPairDefinition } from './creature-definition';
 
@@ -109,7 +110,7 @@ function ant(shape: AntShape): CreatureDefinition {
 }
 
 /** slender and quick */
-export const ANT_WORKER = ant({
+export const ANT_WORKER: CreatureDefinition = scaleCreature(ant({
   id: 'antWorker',
   head: [0.3, 0.22, 0.32],
   thorax: [0.2, 0.2, 0.42],
@@ -122,10 +123,10 @@ export const ANT_WORKER = ant({
   colors: WOOD_ANT_COLORS,
   gait: { swingFraction: 0.45, maxStride: 0.32, stepHeight: 0.11, sprintStride: 0.46, sprintStepHeight: 0.15, minCadence: 3.5 },
   movement: { speed: 4, sprintSpeed: 8, acceleration: 55, turnRate: 600, jumpSpeed: 6, sprintJumpSpeed: 8, chargeTime: 0.6 },
-});
+}), LIVING_SCALE);
 
 /** huge head and heavy mandibles, slower than the worker */
-export const ANT_SOLDIER = ant({
+export const ANT_SOLDIER: CreatureDefinition = scaleCreature(ant({
   id: 'antSoldier',
   head: [0.56, 0.36, 0.5],
   thorax: [0.28, 0.26, 0.5],
@@ -138,4 +139,4 @@ export const ANT_SOLDIER = ant({
   colors: WOOD_ANT_COLORS,
   gait: { swingFraction: 0.45, maxStride: 0.36, stepHeight: 0.12, sprintStride: 0.5, sprintStepHeight: 0.16, minCadence: 3 },
   movement: { speed: 3, sprintSpeed: 6, acceleration: 40, turnRate: 420, jumpSpeed: 5, sprintJumpSpeed: 7, chargeTime: 0.8 },
-});
+}), LIVING_SCALE);

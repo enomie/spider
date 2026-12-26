@@ -13,11 +13,11 @@ const gathered = new Vector3();
  * back, all are gathered in mid flight and spread again for the landing.
  *
  * `rest` is the standing position of the foot, `airTime` seconds since take-off, `progress` 0..1 of a planned flight
- * (stays 0 in a fall, which keeps the legs gathered).
+ * (stays 0 in a fall, which keeps the legs gathered). `scale` is the size of the creature.
  */
-export function airbornePose(rest: Vector3, airTime: number, progress: number, out: Vector3): Vector3 {
+export function airbornePose(rest: Vector3, airTime: number, progress: number, out: Vector3, scale = 1): Vector3 {
   const isFront = rest.z > 0;
-  trailing.set(rest.x * 0.65, isFront ? rest.y * 0.2 : rest.y * 1.5, rest.z + (isFront ? 0.3 : -0.35));
+  trailing.set(rest.x * 0.65, isFront ? rest.y * 0.2 : rest.y * 1.5, rest.z + (isFront ? 0.3 : -0.35) * scale);
   gathered.set(rest.x * 0.7, rest.y * 0.7, rest.z * 0.7);
   out.copy(trailing).lerp(gathered, MathUtils.smoothstep(airTime, LIFT_TIME, LIFT_TIME + 0.25));
   // front legs reach for the surface a little before the rear legs

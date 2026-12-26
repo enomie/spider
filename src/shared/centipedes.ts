@@ -1,3 +1,4 @@
+import { LIVING_SCALE, scaleCreature } from './creature-scale';
 import { withMarking, withSkin, type AppendageDefinition, type BodyNodeDefinition, type CreatureDefinition, type LegPairDefinition, type Skin } from './creature-definition';
 
 interface CentipedeShape {
@@ -120,17 +121,17 @@ const houseShape = centipede({
 });
 
 /** Scutigera coleoptrata: very long legs, longest at the back, extremely fast. */
-export const HOUSE_CENTIPEDE: CreatureDefinition = {
+export const HOUSE_CENTIPEDE: CreatureDefinition = scaleCreature({
   ...houseShape,
   body: houseShape.body.map((node) => ({ ...node, marking: 'stripes' })),
   legs: houseShape.legs.map((leg) => ({ ...leg, marking: 'bands', skin: 'translucent' })),
   translucency: { pigment: 0.55, luster: 0.4 },
   bandSpacing: 2.2,
   colors: { body: 0xa88a45, legs: 0xdcc68c, marking: 0x2a2038 },
-};
+}, LIVING_SCALE);
 
 /** Scolopendra cingulata: long flexible body, short strong legs. */
-export const BANDED_CENTIPEDE = withMarking(
+export const BANDED_CENTIPEDE: CreatureDefinition = scaleCreature(withMarking(
   centipede({
     id: 'bandedCentipede',
     skin: 'gloss',
@@ -149,4 +150,4 @@ export const BANDED_CENTIPEDE = withMarking(
     movement: { speed: 4, sprintSpeed: 8, acceleration: 45, turnRate: 360, jumpSpeed: 5, sprintJumpSpeed: 7, chargeTime: 0.8 },
   }),
   'bands',
-);
+), LIVING_SCALE);

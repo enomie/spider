@@ -21,7 +21,7 @@ export interface Part {
  * Keeps drawn body parts out of surfaces: a sunken node first turns away about the joint ahead of it, what is left is
  * made up by lifting the whole body. Both take effect at once and ease off slowly.
  */
-export function createBodyClearance(body: readonly BodyNodeDefinition[], surface: Surface) {
+export function createBodyClearance(body: readonly BodyNodeDefinition[], surface: Surface, scale = 1) {
   const tilts = body.map(() => 0);
   let lift = 0;
   const isRigid = body.map((_, i) => body.slice(1, i + 1).every(({ bend }) => !bend));
@@ -91,7 +91,7 @@ export function createBodyClearance(body: readonly BodyNodeDefinition[], surface
       }
       needed = Math.max(needed, depthOf(part, size, up, drop));
     });
-    lift = Math.max(needed, lift - LIFT_RELEASE * dt);
+    lift = Math.max(needed, lift - LIFT_RELEASE * scale * dt);
     for (const { position } of parts) position.addScaledVector(up, lift);
   };
 

@@ -1,8 +1,11 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { WOLF_SPIDER } from '../shared/presets';
+import { WOLF_SPIDER as SHIPPED_WOLF_SPIDER } from '../shared/presets';
 import type { SegmentDefinition } from '../shared/creature-definition';
+import { atModelSize } from '../shared/creature-scale';
 import { computeLegPoints, solveLeg, type LegChain } from './leg-solver';
+
+const WOLF_SPIDER = atModelSize(SHIPPED_WOLF_SPIDER);
 
 const chain = (side: 1 | -1, segments: readonly SegmentDefinition[]): LegChain => ({
   mount: new Vector3(0.2 * side, 0, 0),

@@ -116,6 +116,7 @@ One name per concept. Add a term here before using it in code.
 | stripes | marking of three lines along the back of a body node | Längsstreifen | lines |
 | mottling | irregular lighter and darker spots on the ground | Flecken | noise as a term, texture |
 | lawn | short grass drawn in shells on the terrain around the creature | Rasen | grass field, turf |
+| size factor | how much a whole creature is resized against the dimensions written in its preset | Größenfaktor | zoom |
 | metal spider | the mechanical four-legged preset | Metallspinne | robot, tank, walker |
 | dome | round-topped, flat-bellied front node of the metal spider | Kuppel | head for this |
 | pod | tall rounded rear node of the metal spider | Kapsel | abdomen for this |

@@ -137,11 +137,11 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
 
   const { definition, pose } = creature;
   const markColor = creature.definition.colors?.marking;
-  const fur = createFurCoat(withJoints(creature.definition.colors ?? FUR_COLORS));
+  const fur = createFurCoat(withJoints(creature.definition.colors ?? FUR_COLORS), definition.scale);
   // hair on the lead node stays short enough to leave the smallest eye free
   const headHair = Math.min(...(creature.definition.eyes ?? []).map(({ radius }) => radius), Infinity);
   const bodies = definition.body.map(({ size, skin, marking, shape, color }, i) => {
-    const decoration: Decoration = { marking, markColor, shape: 'body', backlight: definition.backlight, translucency: definition.translucency, mottling: definition.mottling, hasRim: shape === 'plate' || shape === 'shield' };
+    const decoration: Decoration = { marking, markColor, scale: definition.scale, shape: 'body', backlight: definition.backlight, translucency: definition.translucency, mottling: definition.mottling, hasRim: shape === 'plate' || shape === 'shield' };
     const mesh = add(shape ? bodyGeometry(shape) : sphere, materialOf('body', decoration, skin, color));
     mesh.scale.set(size[0] / 2, size[1] / 2, size[2] / 2);
     if (skin === 'fur') fur.wear(mesh, sphere, 'body', Math.min(...size) / 2, decoration, i === 0 ? headHair : undefined);
@@ -197,6 +197,7 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
       const geometry = taperedCylinder(tipThickness / thickness, swell);
       const plain: Decoration = {
         shape: 'segment',
+        scale: definition.scale,
         backlight: definition.backlight ?? (isThin ? 1 : undefined),
         translucency: definition.translucency,
         mottling: definition.mottling,

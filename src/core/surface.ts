@@ -15,7 +15,10 @@ export interface Ray {
 /** Questions about the surfaces of a Rapier world: any collider counts. */
 export type Surface = ReturnType<typeof createSurface>;
 
-export function createSurface(rapier: typeof RAPIER, world: RAPIER.World) {
+/** `scale` is the size of the creature that asks: it sizes the probes */
+export function createSurface(rapier: typeof RAPIER, world: RAPIER.World, scale = 1) {
+  const probeUp = PROBE_UP * scale;
+  const probeDepth = PROBE_DEPTH * scale;
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
   const direction = new Vector3();
 
@@ -63,18 +66,18 @@ export function createSurface(rapier: typeof RAPIER, world: RAPIER.World) {
     normal: Vector3,
   ): boolean => {
     outward.copy(reach).addScaledVector(up, -reach.dot(up));
-    const depth = height + PROBE_DEPTH;
+    const depth = height + probeDepth;
     const found = (from: Vector3, to: Vector3): boolean =>
       cast(from, to, point, normal) && point.distanceTo(anchor) <= span;
 
     if (found(body, a.copy(body).add(outward))) return true;
-    a.copy(body).add(outward).addScaledVector(up, PROBE_UP);
-    if (found(a, b.copy(a).addScaledVector(up, -PROBE_UP - depth))) return true;
+    a.copy(body).add(outward).addScaledVector(up, probeUp);
+    if (found(a, b.copy(a).addScaledVector(up, -probeUp - depth))) return true;
     // slanting back under the body: reaches around an edge the body is already past
     a.copy(body).add(outward);
     if (found(a, b.copy(body).addScaledVector(up, -depth))) return true;
     // two depths, so thin ledges are found as well as thick ones
-    for (const below of [height + PROBE_DEPTH / 3, depth]) {
+    for (const below of [height + probeDepth / 3, depth]) {
       a.copy(body).add(outward).addScaledVector(up, -below);
       if (found(a, b.copy(body).addScaledVector(up, -below))) return true;
     }

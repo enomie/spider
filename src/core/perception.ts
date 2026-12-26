@@ -40,13 +40,13 @@ export interface BodySense {
 }
 
 /** Questions a creature asks about its surroundings, on top of the surface queries. */
-export function createPerception(surface: Surface) {
+export function createPerception(surface: Surface, scale = 1) {
   const a = new Vector3();
   const b = new Vector3();
   const point = new Vector3();
   const normal = new Vector3();
 
-  const isTouching = (foot: Vector3): boolean => surface.distanceTo(foot) <= TOUCH;
+  const isTouching = (foot: Vector3): boolean => surface.distanceTo(foot) <= TOUCH * scale;
 
   /**
    * The first obstruction on the way from `body` along `direction` (a unit vector in the surface plane), for a creature

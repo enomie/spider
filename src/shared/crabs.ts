@@ -1,3 +1,4 @@
+import { LIVING_SCALE, scaleCreature } from './creature-scale';
 import { segment } from './centipedes';
 import { withSkin, type AppendageDefinition, type CreatureDefinition, type LegPairDefinition } from './creature-definition';
 
@@ -85,7 +86,7 @@ const mouthPalps: AppendageDefinition = {
 };
 
 /** Carcinus: wide flat shell, walks sideways, one pincer larger than the other. */
-export const SHORE_CRAB: CreatureDefinition = withSkin(
+export const SHORE_CRAB: CreatureDefinition = scaleCreature(withSkin(
 {
   id: 'shoreCrab',
   stanceHeight: 0.26,
@@ -102,4 +103,4 @@ export const SHORE_CRAB: CreatureDefinition = withSkin(
   movement: { travelAngle: 90, speed: 3, sprintSpeed: 6, acceleration: 45, turnRate: 300, jumpSpeed: 4, sprintJumpSpeed: 5, chargeTime: 0.6 },
 },
   'satin',
-);
+), LIVING_SCALE);

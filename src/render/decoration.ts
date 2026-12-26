@@ -31,6 +31,8 @@ export interface Decoration {
   /** of the creature; left out = chosen by the skin */
   markColor?: number | undefined;
   bandSpacing?: number | undefined;
+  /** size of the creature: every length in meters below grows with it; left out = 1 */
+  scale?: number | undefined;
   shape: PartShape;
   /** a body node with a dark rear edge, so overlapping plates read apart */
   hasRim?: boolean | undefined;
@@ -94,11 +96,11 @@ export function markedColor(color: number, skin: Skin, decoration: Decoration): 
  * The relief of sheet metal: `share` is 1 at the bottom of a groove, `slope` the rise of the surface per meter in the
  * space of the part. Computed from the geometry, not from the screen, so it stays smooth up close.
  */
-function seamRelief(shape: PartShape): { share: Node<'float'>; slope: Node<'vec3'> } {
+function seamRelief(shape: PartShape, scale: number): { share: Node<'float'>; slope: Node<'vec3'> } {
   const unit = positionGeometry;
-  const place = unit.mul(modelScale);
+  const place = unit.mul(modelScale).div(scale);
   // never thinner than a pixel and a half, so far grooves do not flicker
-  const width = max(float(SEAMS.halfWidth), positionView.fwidth().length());
+  const width = max(float(SEAMS.halfWidth), positionView.fwidth().length().div(scale));
   let share: Node<'float'> = float(0);
   let slope: Node<'vec3'> = vec3(0, 0, 0);
   const groove = (offset: Node<'float'>, axis: Node<'vec3'>, isThere: Node<'float'>): void => {
@@ -128,37 +130,37 @@ function seamRelief(shape: PartShape): { share: Node<'float'>; slope: Node<'vec3
   };
   if (shape === 'body') {
     const isUpper = unit.y.greaterThan(SEAMS.belt).select(float(1), float(0));
-    const fromBelt = unit.y.sub(SEAMS.belt).mul(modelScale.y);
+    const fromBelt = unit.y.sub(SEAMS.belt).mul(modelScale.y).div(scale);
     groove(fromBelt, vec3(0, 1, 0), float(1));
     groove(place.x, vec3(1, 0, 0), isUpper);
-    groove(unit.z.abs().sub(SEAMS.hatch).mul(modelScale.z), vec3(0, 0, 1).mul(unit.z.sign()), isUpper);
+    groove(unit.z.abs().sub(SEAMS.hatch).mul(modelScale.z).div(scale), vec3(0, 0, 1).mul(unit.z.sign()), isUpper);
     rivets(place.x, place.z, fromBelt.sub(RIVETS.aboveBelt), RIVETS.aroundBody, (x, z) => vec3(x, 0, z), vec3(0, 1, 0));
   } else {
     const [from, to] = SEAMS.collar as [number, number];
-    for (const at of [from, to]) groove(unit.y.sub(at).mul(modelScale.y), vec3(0, 1, 0), float(1));
-    const fromMiddle = unit.y.sub((from + to) / 2).mul(modelScale.y);
+    for (const at of [from, to]) groove(unit.y.sub(at).mul(modelScale.y).div(scale), vec3(0, 1, 0), float(1));
+    const fromMiddle = unit.y.sub((from + to) / 2).mul(modelScale.y).div(scale);
     rivets(place.x, place.z, fromMiddle, RIVETS.aroundSegment, (x, z) => vec3(x, 0, z), vec3(0, 1, 0));
   }
   return { share, slope };
 }
 
 /** The normal with the relief of a marking pressed into it; null for a marking that is only paint. */
-export function reliefNormal(normal: Node<'vec3'>, { marking, shape }: Decoration): Node<'vec3'> | null {
+export function reliefNormal(normal: Node<'vec3'>, { marking, shape, scale = 1 }: Decoration): Node<'vec3'> | null {
   if (marking === 'granules') {
-    const tip = mx_noise_vec3(positionGeometry.mul(modelScale).mul(GRANULES.frequency)).mul(GRANULES.depth);
+    const tip = mx_noise_vec3(positionGeometry.mul(modelScale).div(scale).mul(GRANULES.frequency)).mul(GRANULES.depth);
     return normal.add(tip).normalize() as unknown as Node<'vec3'>;
   }
   if (marking !== 'seams') return null;
   // the slope is per meter: undo the scale the normal matrix divides by, then keep what lies along the surface
-  const slope = cameraViewMatrix.mul(vec4(modelNormalMatrix.mul(seamRelief(shape).slope.mul(modelScale)), 0)).xyz;
+  const slope = cameraViewMatrix.mul(vec4(modelNormalMatrix.mul(seamRelief(shape, scale).slope.mul(modelScale)), 0)).xyz;
   return normal.sub(slope.sub(normal.mul(slope.dot(normal)))).normalize() as unknown as Node<'vec3'>;
 }
 
 /** The marking is measured in meters, so it fits parts of any scale. */
-function drawnColor(color: number, skin: Skin, { marking, shape, markColor, bandSpacing = 1 }: Decoration): Node<'vec3'> {
+function drawnColor(color: number, skin: Skin, { marking, shape, markColor, bandSpacing = 1, scale = 1 }: Decoration): Node<'vec3'> {
   const base = uniform(new Color(color));
   if (!marking) return base as unknown as Node<'vec3'>;
-  const place = positionGeometry.mul(modelScale);
+  const place = positionGeometry.mul(modelScale).div(scale);
   const ragged = mx_noise_float(place.mul(EDGE.frequency)).mul(EDGE.size);
   const isAbove = positionGeometry.y.greaterThan(0);
   const across = place.x.add(ragged).abs();
@@ -177,7 +179,7 @@ function drawnColor(color: number, skin: Skin, { marking, shape, markColor, band
   if (marking === 'granules') return base as unknown as Node<'vec3'>;
   if (marking === 'seams') {
     const color2 = uniform(new Color(markColor ?? SEAMS.color));
-    return mix(base, color2, seamRelief(shape).share.mul(SEAMS.shade)) as unknown as Node<'vec3'>;
+    return mix(base, color2, seamRelief(shape, scale).share.mul(SEAMS.shade)) as unknown as Node<'vec3'>;
   }
   const angles = unit.z.add(unit.x.abs().mul(CHEVRONS.slant)).add(ragged.mul(4)).div(CHEVRONS.period).fract();
   const drawn = {
@@ -199,9 +201,9 @@ function drawnColor(color: number, skin: Skin, { marking, shape, markColor, band
  * Breaks a color up into blotches of two sizes, with darker flanks, a paler belly and uneven rings on the legs.
  * Fixed to the part, so it does not swim.
  */
-export function mottledColor(base: Node<'vec3'>, { mottling, shape }: Decoration): Node<'vec3'> {
+export function mottledColor(base: Node<'vec3'>, { mottling, shape, scale = 1 }: Decoration): Node<'vec3'> {
   if (!mottling) return base;
-  const place = positionGeometry.mul(modelScale);
+  const place = positionGeometry.mul(modelScale).div(scale);
   const dark = uniform(new Color(mottling.dark));
   const light = uniform(new Color(mottling.light));
   const coarse = mx_noise_float(place.mul(MOTTLE.coarse));

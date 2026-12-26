@@ -1,3 +1,4 @@
+import { scaleCreature } from './creature-scale';
 import { segment } from './centipedes';
 import type { AppendageDefinition, CreatureDefinition, LegPairDefinition } from './creature-definition';
 
@@ -38,7 +39,10 @@ const arms: AppendageDefinition = {
 };
 
 /** An original mechanical spider: a lens dome in front, a tall pod behind, four jointed legs. */
-export const METAL_SPIDER: CreatureDefinition = {
+/** brings the highest point of the machine to two meters */
+const METAL_SPIDER_SCALE = 2.53;
+
+export const METAL_SPIDER: CreatureDefinition = scaleCreature({
   id: 'metalSpider',
   stanceHeight: 0.42,
   colors: { body: 0x1d5fc4, legs: 0x2a6fd6, joints: 0xb9c0c8, marking: 0x0b1830 },
@@ -60,4 +64,4 @@ export const METAL_SPIDER: CreatureDefinition = {
   hasLenses: true,
   gait: { swingFraction: 0.4, maxStride: 0.36, stepHeight: 0.14, sprintStride: 0.55, sprintStepHeight: 0.18, minCadence: 2.6 },
   movement: { speed: 4, sprintSpeed: 8, acceleration: 45, turnRate: 360, jumpSpeed: 9, sprintJumpSpeed: 11, chargeTime: 0.7 },
-};
+}, METAL_SPIDER_SCALE);

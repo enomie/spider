@@ -58,3 +58,7 @@ creature
 | Ant soldier | Formicidae | huge head, heavy mandibles, slower |
 | Shore crab | Carcinus | toothed mottled carapace, walks sideways, unequal toothed pincers, flat legs, eyes on stalks, threatens what comes close |
 | Metal spider | own design | mechanical, lacquered, four legs in a trot, three lenses, two gripping arms |
+
+## Size
+
+Presets are written at model size and resized as a whole by `scaleCreature` (`src/shared/creature-scale.ts`); the factors stand there and in `metal-spider.ts`. Lengths grow with the factor, speeds with its root. The definition keeps the factor in `scale`, which sizes probes, tolerances and surface detail.

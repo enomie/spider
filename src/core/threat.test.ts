@@ -30,7 +30,7 @@ describe('threat', () => {
 
   it.each([SHORE_CRAB, SCORPION])('raises the pincers of the $id at something close, not at something far', (definition) => {
     const calm = pincerHeight(definition, null);
-    expect(pincerHeight(definition, new Vector3(-20, 0, 1.2))).toBeGreaterThan(calm + 0.1);
+    expect(pincerHeight(definition, new Vector3(-20, 0, 1.2 * definition.scale!))).toBeGreaterThan(calm + 0.1 * definition.scale!);
     expect(pincerHeight(definition, new Vector3(-20, 0, 12))).toBeLessThan(calm + 0.05);
   });
 });

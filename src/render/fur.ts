@@ -47,10 +47,12 @@ export interface FurCoat<Tone extends string> {
  * Shell texturing: each part's geometry drawn again in layers pushed out along the normal, noise cutting the hairs out
  * of each. Lengths are in meters, so parts of any scale wear the same fur. All parts of a creature share the materials.
  */
-export function createFurCoat<Tone extends string>(colors: Record<Tone, number>): FurCoat<Tone> {
+export function createFurCoat<Tone extends string>(colors: Record<Tone, number>, scale = 1): FurCoat<Tone> {
+  const longest = HAIR_LENGTH * scale;
+  const density = HAIR_DENSITY / scale;
   const trail = uniform(new Vector3());
   const shellCount = uniform(MAX_SHELLS);
-  const hairLength = uniform(HAIR_LENGTH).onObjectUpdate(({ object }) => object!.userData.hairLength as number);
+  const hairLength = uniform(longest).onObjectUpdate(({ object }) => object!.userData.hairLength as number);
 
   const createMaterial = (color: number, decoration: Decoration): MeshStandardNodeMaterial => {
     const material = new MeshStandardNodeMaterial({ color, roughness: 1 });
@@ -64,12 +66,12 @@ export function createFurCoat<Tone extends string>(colors: Record<Tone, number>)
     material.positionNode = positionLocal.add(outward).add(bend);
 
     // cells are fixed to the part, so the fur does not swim; each has its own hair length
-    const hair = mx_cell_noise_float(positionGeometry.mul(modelScale).mul(HAIR_DENSITY));
+    const hair = mx_cell_noise_float(positionGeometry.mul(modelScale).mul(density));
     material.maskNode = hair.greaterThan(layer.toVarying());
     let coat = mottledColor(markedColor(color, 'fur', decoration), decoration);
     if (decoration.mottling) {
       // every hair has its own tone, taken from its cell
-      const tone = mx_cell_noise_float(positionGeometry.mul(modelScale).mul(HAIR_DENSITY).add(TONE_OFFSET));
+      const tone = mx_cell_noise_float(positionGeometry.mul(modelScale).mul(density).add(TONE_OFFSET));
       const dark = uniform(new Color(decoration.mottling.dark));
       const light = uniform(new Color(decoration.mottling.light));
       const grizzled = mix(coat, dark, tone.lessThan(GRIZZLE.dark).select(float(GRIZZLE.strength), float(0)));
@@ -84,20 +86,20 @@ export function createFurCoat<Tone extends string>(colors: Record<Tone, number>)
   const worn: InstancedMesh[] = [];
   let lag: Vector3 | null = null;
   return {
-    wear(mesh, geometry, tone, thickness, decoration, limit = HAIR_LENGTH) {
+    wear(mesh, geometry, tone, thickness, decoration, limit = longest) {
       const key = `${tone}/${decorationKey(decoration)}`;
       let material = materials.get(key);
       if (!material) materials.set(key, (material = createMaterial(colors[tone], decoration)));
       const shells = new InstancedMesh(geometry, material, MAX_SHELLS);
       shells.receiveShadow = true;
-      shells.userData.hairLength = Math.min(HAIR_LENGTH, thickness * HAIR_PER_THICKNESS, limit);
+      shells.userData.hairLength = Math.min(longest, thickness * HAIR_PER_THICKNESS, limit);
       mesh.add(shells);
       worn.push(shells);
     },
     update(position, viewpoint) {
       lag ??= position.clone();
       lag.lerp(position, TRAIL_CATCH_UP);
-      trail.value.subVectors(lag, position).clampLength(0, MAX_TRAIL);
+      trail.value.subVectors(lag, position).clampLength(0, MAX_TRAIL * scale);
       const count = viewpoint ? shellsAt(viewpoint.distanceTo(position)) : MAX_SHELLS;
       if (count > 0) shellCount.value = count;
       for (const shells of worn) {

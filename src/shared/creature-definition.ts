@@ -198,6 +198,8 @@ export interface CreatureDefinition {
   /** i18n key suffix */
   id: string;
   stanceHeight: number;
+  /** size factor the lengths were resized by, for tolerances and surface detail; left out = 1 */
+  scale?: number;
   body: readonly BodyNodeDefinition[];
   legs: readonly LegPairDefinition[];
   appendages?: readonly AppendageDefinition[];

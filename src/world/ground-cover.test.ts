@@ -1,6 +1,7 @@
 import { Box3, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createTuftGeometry, TUFT_KINDS } from '../plants/render/tufts';
+import { atModelSize } from '../shared/creature-scale';
 import { WOLF_SPIDER } from '../shared/presets';
 import { meadowAround } from './meadow-layout';
 import { paintSoil, SOIL_MAP_SIZE, SOIL_MAP_TEXELS, soilSpotsAround } from './soil-map';
@@ -33,8 +34,8 @@ describe('meadow', () => {
     expect(again).toEqual(expect.arrayContaining(shared));
   });
 
-  it.each(TUFT_KINDS)('%s stays lower than a spider', (kind) => {
+  it.each(TUFT_KINDS)('%s stays lower than a spider of model size', (kind) => {
     const top = new Box3().setFromBufferAttribute(createTuftGeometry(kind).getAttribute('position') as never).getSize(new Vector3()).y;
-    expect(top * 1.2).toBeLessThan(WOLF_SPIDER.stanceHeight);
+    expect(top * 1.2).toBeLessThan(atModelSize(WOLF_SPIDER).stanceHeight);
   });
 });

@@ -30,8 +30,8 @@ describe('creatures on a tree', () => {
     await RAPIER.init();
   });
 
-  // ants lose their hold on the thin trunk
-  it.each(creatures.filter(([id]) => !/^ant/i.test(id)))('%s climbs the young tree', (_id, definition) => {
+  // ants lose their hold on the thin trunk, and the metal spider is too big for it
+  it.each(creatures.filter(([id]) => !/^ant|metal/i.test(id)))('%s climbs the young tree', (_id, definition) => {
     expect(climb(definition, TREES.young)).toBeGreaterThan(6);
   });
 
