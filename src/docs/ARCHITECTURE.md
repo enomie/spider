@@ -17,7 +17,7 @@ Rapier provides the world (colliders), ray casts for footholds and shape casts t
    Several rays (down, forward, curled back under) find walls, steps and outer edges.
 3. **Gait:** decides which feet may swing. Planted feet stay fixed in the world; a swinging foot arcs to its foothold.
    Pattern and rhythm are creature settings and adapt to speed.
-4. **Body pose:** height and orientation come from a plane fitted through the planted feet, smoothed per body node.
+4. **Body pose:** height and orientation come from the positions and surface directions of the planted feet, smoothed.
    This is what makes walls and ceilings work: "up" is the surface normal, not the world axis.
 5. **Legs:** each leg chain is solved from hip to foot inside its joint ranges.
 
