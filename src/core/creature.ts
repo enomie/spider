@@ -910,7 +910,7 @@ export function createCreature(options: CreatureOptions): Creature {
     appendages.forEach((appendage, i) => {
       const index = appendage.definition.bodyNode;
       const { points } = current.appendages[i]!;
-      computeAppendagePoints(appendage, age, cycle, points);
+      computeAppendagePoints(appendage, age, cycle, crouch, points);
       for (const point of points) point.applyQuaternion(current.bodyOrientations[index]!).add(current.bodyNodes[index]!);
       clearance.solveChain(
         points,

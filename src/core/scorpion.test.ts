@@ -15,14 +15,14 @@ describe('scorpion', () => {
   });
 
   const create = () => createCreature({ rapier: RAPIER, world, definition: SCORPION });
-  /** left pincer, right pincer, tail */
+  /** left pincer, right pincer, tail, then the chelicerae */
   const tipsOf = (creature: ReturnType<typeof create>) => creature.pose.appendages.map(({ points }) => points.at(-1)!);
 
   it('is a buildable preset with eight legs, two pincers and a tail', () => {
     expect(PRESETS).toContain(SCORPION);
     expect(validateDefinition(SCORPION)).toEqual([]);
     expect(SCORPION.legs).toHaveLength(4);
-    expect(create().pose.appendages).toHaveLength(3);
+    expect(create().pose.appendages).toHaveLength(5);
   });
 
   it('holds the pincers in front and the stinger above its back', () => {

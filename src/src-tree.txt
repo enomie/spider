@@ -18,6 +18,7 @@ src/
 │   ├── climbing.test.ts
 │   ├── creature.test.ts
 │   ├── creature.ts
+│   ├── face.test.ts
 │   ├── footfall.test.ts
 │   ├── gait.ts
 │   ├── harvestman.test.ts

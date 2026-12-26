@@ -61,6 +61,10 @@ One name per concept. Add a term here before using it in code.
 | lift | the whole body rising so no part sinks | Anheben | offset |
 | aim | the surface point the pointer is on | Ziel | crosshair, destination |
 | appendage | chain of segments on a body node that does not touch the ground | Anhang | extra limb |
+| eye | glossy ball on the front of the lead body node | Auge | ocellus in code |
+| chelicera | short appendage with a fang in front of the mouth | Kieferklaue | jaw, mandible |
+| fang | pointed end of a chelicera | Giftklaue | tooth |
+| palp | feeling appendage between chelicerae and first legs; a pincer is a palp too | Taster | feeler, antenna |
 | pincer | appendage ending in two fingers | Zange | claw, pedipalp in code |
 | tail | appendage reaching back from the rear of the body | Schwanz | metasoma in code |
 | stinger | pointed end of a tail | Stachel | sting, needle |

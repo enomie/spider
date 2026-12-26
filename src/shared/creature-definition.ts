@@ -32,7 +32,7 @@ export interface LegPairDefinition {
 /** A chain that does not touch the ground, such as a pincer or a tail. */
 export interface AppendageDefinition {
   /** decides how the end is drawn */
-  tip: 'pincer' | 'stinger';
+  tip: 'pincer' | 'stinger' | 'palp' | 'fang';
   /** index into `body` */
   bodyNode: number;
   /** relative to its body node; of a mirrored appendage, the left one */
@@ -42,7 +42,20 @@ export interface AppendageDefinition {
   isMirrored: boolean;
   /** degrees the whole chain swings around its rest pose */
   sway: number;
+  /** degrees of short, quick flicks of the outer joints, now and then */
+  twitch?: number;
+  /** degrees the first pitch joint rises while the creature charges */
+  chargeLift?: number;
+  /** degrees the first yaw joint turns outward while the creature charges */
+  chargeSpread?: number;
   segments: readonly SegmentDefinition[];
+}
+
+/** An eye on the front of the lead body node. */
+export interface EyeDefinition {
+  /** place seen from the front, as shares of the node's half width and half height; positive x is left */
+  at: readonly [number, number];
+  radius: number;
 }
 
 export interface BodyNodeDefinition {
@@ -89,6 +102,7 @@ export interface CreatureDefinition {
   body: readonly BodyNodeDefinition[];
   legs: readonly LegPairDefinition[];
   appendages?: readonly AppendageDefinition[];
+  eyes?: readonly EyeDefinition[];
   gait: GaitDefinition;
   movement: MovementDefinition;
 }
@@ -109,6 +123,10 @@ export function validateDefinition(definition: CreatureDefinition): string[] {
         problems.push(`leg pair ${i}, segment ${j}: rest angle outside joint range`);
       }
     });
+  });
+  definition.eyes?.forEach(({ at, radius }, i) => {
+    if (Math.hypot(...at) >= 1) problems.push(`eye ${i}: outside the front of the body`);
+    if (radius <= 0) problems.push(`eye ${i}: radius must be positive`);
   });
   definition.appendages?.forEach((appendage, i) => {
     if (!definition.body[appendage.bodyNode]) problems.push(`appendage ${i}: body node ${appendage.bodyNode} does not exist`);

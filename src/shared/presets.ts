@@ -1,5 +1,51 @@
 import { BANDED_CENTIPEDE, HOUSE_CENTIPEDE } from './centipedes';
-import type { AppendageDefinition, CreatureDefinition, LegPairDefinition, SegmentDefinition } from './creature-definition';
+import type { AppendageDefinition, CreatureDefinition, EyeDefinition, LegPairDefinition, SegmentDefinition } from './creature-definition';
+
+/** a segment whose joint may move `range` degrees to both sides of its rest angle */
+const segment = (
+  length: number,
+  thickness: number,
+  axis: 'yaw' | 'pitch',
+  rest: number,
+  range = 30,
+): SegmentDefinition => ({ length, thickness, joint: { axis, min: rest - range, max: rest + range, rest } });
+
+/** an eye and its mirror image */
+const eyePair = (x: number, y: number, radius: number): EyeDefinition[] => [
+  { at: [x, y], radius },
+  { at: [-x, y], radius },
+];
+
+/** short feeling arms in front of the first legs; `scale` sizes them */
+const palps = (mount: readonly [number, number, number], scale: number, thickness: number): AppendageDefinition => ({
+  tip: 'palp',
+  bodyNode: 0,
+  mount,
+  heading: 18,
+  isMirrored: true,
+  sway: 16,
+  twitch: 18,
+  chargeLift: 50,
+  segments: [
+    segment(0.1 * scale, thickness, 'yaw', 0),
+    segment(0.16 * scale, thickness * 0.9, 'pitch', 25),
+    segment(0.13 * scale, thickness * 0.85, 'pitch', -55),
+    segment(0.1 * scale, thickness, 'pitch', -20),
+  ],
+});
+
+/** two stout stumps below the eyes, each ending in a fang */
+const chelicerae = (mount: readonly [number, number, number], length: number, thickness: number): AppendageDefinition => ({
+  tip: 'fang',
+  bodyNode: 0,
+  mount,
+  heading: 0,
+  isMirrored: true,
+  sway: 4,
+  chargeSpread: 25,
+  chargeLift: 20,
+  segments: [segment(length * 0.3, thickness, 'yaw', 4, 10), segment(length, thickness, 'pitch', -45, 10)],
+});
 
 const wolfSegments: readonly SegmentDefinition[] = [
   { length: 0.18, thickness: 0.06, joint: { axis: 'yaw', min: -40, max: 40, rest: 0 } },
@@ -30,6 +76,13 @@ export const WOLF_SPIDER: CreatureDefinition = {
     wolfLeg(0.07, 70, [0.5, 0]),
     wolfLeg(-0.07, 108, [0, 0.5]),
     wolfLeg(-0.2, 145, [0.5, 0], 1),
+  ],
+  appendages: [palps([0.11, -0.06, 0.23], 1.1, 0.032), chelicerae([0.055, -0.035, 0.26], 0.11, 0.045)],
+  eyes: [
+    ...eyePair(0.1, 0.12, 0.018),
+    ...eyePair(0.28, 0.14, 0.018),
+    ...eyePair(0.22, 0.46, 0.042),
+    ...eyePair(0.46, 0.72, 0.028),
   ],
   gait: { swingFraction: 0.45, maxStride: 0.45, stepHeight: 0.18, sprintStride: 0.65, sprintStepHeight: 0.24, minCadence: 3 },
   movement: { speed: 5, sprintSpeed: 11, acceleration: 60, turnRate: 540, jumpSpeed: 12, sprintJumpSpeed: 15, chargeTime: 0.8 },
@@ -63,6 +116,14 @@ export const ZEBRA_SPIDER: CreatureDefinition = {
     zebraLeg(0.04, 72, [0.5, 0], zebraSegments(0.9)),
     zebraLeg(-0.05, 110, [0, 0.5], zebraSegments(0.95)),
     zebraLeg(-0.14, 148, [0.5, 0], zebraSegments(1.15)),
+  ],
+  appendages: [palps([0.11, -0.03, 0.17], 0.7, 0.032), chelicerae([0.05, -0.065, 0.17], 0.09, 0.042)],
+  // two huge eyes look straight ahead
+  eyes: [
+    ...eyePair(0.29, 0.14, 0.066),
+    ...eyePair(0.7, 0.26, 0.032),
+    ...eyePair(0.66, 0.6, 0.018),
+    ...eyePair(0.46, 0.79, 0.028),
   ],
   gait: { swingFraction: 0.45, maxStride: 0.3, stepHeight: 0.12, sprintStride: 0.45, sprintStepHeight: 0.16, minCadence: 4 },
   // the jump reaches about twenty body lengths
@@ -104,18 +165,12 @@ export const HARVESTMAN: CreatureDefinition = {
     harvestmanLeg(-0.04, 112, [0, 0.5], 0.9),
     harvestmanLeg(-0.11, 148, [0.5, 0], 1.05),
   ],
+  appendages: [palps([0.07, -0.06, 0.18], 0.9, 0.018), chelicerae([0.04, -0.03, 0.19], 0.08, 0.03)],
+  // a single pair on top
+  eyes: eyePair(0.18, 0.8, 0.032),
   gait: { swingFraction: 0.4, maxStride: 0.8, stepHeight: 0.35, sprintStride: 1, sprintStepHeight: 0.45, minCadence: 1.8 },
   movement: { speed: 3, sprintSpeed: 6, acceleration: 30, turnRate: 360, jumpSpeed: 7, sprintJumpSpeed: 9, chargeTime: 0.8 },
 };
-
-/** a segment whose joint may move `range` degrees to both sides of its rest angle */
-const segment = (
-  length: number,
-  thickness: number,
-  axis: 'yaw' | 'pitch',
-  rest: number,
-  range = 30,
-): SegmentDefinition => ({ length, thickness, joint: { axis, min: rest - range, max: rest + range, rest } });
 
 const scorpionSegments: readonly SegmentDefinition[] = [
   segment(0.1, 0.045, 'yaw', 0, 40),
@@ -180,7 +235,9 @@ export const SCORPION: CreatureDefinition = {
     scorpionLeg(-0.08, 108, [0, 0.5]),
     scorpionLeg(-0.18, 142, [0.5, 0]),
   ],
-  appendages: [scorpionPincers, scorpionTail],
+  appendages: [scorpionPincers, scorpionTail, chelicerae([0.045, -0.03, 0.21], 0.08, 0.032)],
+  // a pair on top and small ones at the front corners
+  eyes: [...eyePair(0.14, 0.78, 0.025), ...eyePair(0.6, 0.3, 0.014), ...eyePair(0.72, 0.22, 0.012)],
   gait: { swingFraction: 0.4, maxStride: 0.28, stepHeight: 0.09, sprintStride: 0.42, sprintStepHeight: 0.12, minCadence: 3 },
   // scorpions hardly jump
   movement: { speed: 3, sprintSpeed: 6, acceleration: 40, turnRate: 360, jumpSpeed: 4, sprintJumpSpeed: 5, chargeTime: 0.6 },

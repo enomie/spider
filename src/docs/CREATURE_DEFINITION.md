@@ -16,10 +16,11 @@ creature
 │   └─ segments from hip to foot
 │       ├─ length, thickness
 │       └─ joint: axis, angle range, rest angle
-├─ appendages: chains that do not touch the ground (pincers, tail), mounted on a body node
+├─ appendages: chains that do not touch the ground (palps, chelicerae, pincers, tail), mounted on a body node
 │   ├─ tip, which decides how the end is drawn; mirrored or single
-│   ├─ mount, heading, sway
+│   ├─ mount, heading, sway, twitch, lift and spread while charging
 │   └─ segments as for legs
+├─ eyes: on the front of the lead node; place and radius
 ├─ gait: swing fraction, stride and step height (walking, sprinting), slowest cadence
 └─ movement: speed and jump strength (walking, sprinting), acceleration, turn rate, charge time
 ```
