@@ -35,4 +35,38 @@ export const WOLF_SPIDER: CreatureDefinition = {
   movement: { speed: 8, acceleration: 60, turnRate: 540, jumpSpeed: 12, chargeTime: 0.8 },
 };
 
-export const PRESETS: readonly CreatureDefinition[] = [WOLF_SPIDER, HOUSE_CENTIPEDE, BANDED_CENTIPEDE];
+/** jumping spider legs: short and sturdy; `scale` sizes length and thickness of a pair */
+const zebraSegments = (scale: number, thickness = 1): readonly SegmentDefinition[] =>
+  wolfSegments.map((segment, i) => ({
+    ...segment,
+    length: [0.11, 0.3, 0.3, 0.18][i]! * scale,
+    thickness: segment.thickness * thickness,
+  }));
+
+const zebraLeg = (
+  mountZ: number,
+  heading: number,
+  phase: readonly [number, number],
+  segments: readonly SegmentDefinition[],
+): LegPairDefinition => ({ bodyNode: 0, mount: [0.15, -0.04, mountZ], heading, reach: 1.05, phase, segments });
+
+export const ZEBRA_SPIDER: CreatureDefinition = {
+  id: 'zebraSpider',
+  stanceHeight: 0.24,
+  body: [
+    { size: [0.42, 0.3, 0.42], spacing: 0 },
+    { size: [0.36, 0.3, 0.52], spacing: 0.44 },
+  ],
+  // strong front legs, long rear legs to push off with
+  legs: [
+    zebraLeg(0.13, 30, [0, 0.5], zebraSegments(1, 1.5)),
+    zebraLeg(0.04, 72, [0.5, 0], zebraSegments(0.9)),
+    zebraLeg(-0.05, 110, [0, 0.5], zebraSegments(0.95)),
+    zebraLeg(-0.14, 148, [0.5, 0], zebraSegments(1.15)),
+  ],
+  gait: { swingFraction: 0.45, maxStride: 0.3, stepHeight: 0.12, minCadence: 4 },
+  // the jump reaches about twenty body lengths
+  movement: { speed: 5, acceleration: 60, turnRate: 720, jumpSpeed: 14, chargeTime: 0.5 },
+};
+
+export const PRESETS: readonly CreatureDefinition[] = [WOLF_SPIDER, ZEBRA_SPIDER, HOUSE_CENTIPEDE, BANDED_CENTIPEDE];

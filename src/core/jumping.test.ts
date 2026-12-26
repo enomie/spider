@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { WOLF_SPIDER } from '../shared/presets';
+import { WOLF_SPIDER, ZEBRA_SPIDER } from '../shared/presets';
 import { createObstacleCourse, LANES } from '../world/obstacle-course';
 import { createTestFloor } from '../world/test-floor';
 import { createCreature, TICK, type Creature } from './creature';
@@ -117,6 +117,17 @@ describe('jumping and falling', () => {
     };
     expect(jumpAfter(1)).toBeCloseTo(10, 0);
     expect(jumpAfter(0.05)).toBeLessThan(8);
+  });
+
+  it('lets the zebra spider jump about twenty of its body lengths', () => {
+    const [head, abdomen] = ZEBRA_SPIDER.body;
+    const bodyLength = head!.size[2] / 2 + abdomen!.spacing + abdomen!.size[2] / 2;
+    const creature = createCreature({ rapier: RAPIER, world, definition: ZEBRA_SPIDER, position: v(30, 0, 0) });
+    const target = v(30, 0, 19 * bodyLength);
+    expect(creature.jump(target, v(0, 1, 0))).toBe(true);
+    fly(creature);
+    expect(body(creature).z).toBeCloseTo(target.z, 0);
+    for (const leg of creature.pose.legs) expect(leg.points.at(-1)!.distanceTo(leg.foot)).toBeLessThan(0.05);
   });
 
   it('cannot jump again while in the air', () => {

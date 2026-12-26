@@ -34,7 +34,7 @@ Milestone 3 carries the most risk (edge transitions); it comes before anything t
 - A jump cannot be steered once started, and a flight ignores geometry that appears after take-off.
 
 - Centipedes orient by their first leg pairs only; rear legs and body nodes can clip corners.
-- The zebra jumping spider preset is not built yet.
+- The zebra jumping spider has no stripes or eyes and does not turn to aim before a jump.
 - Edits in the panel are not saved; a reload or another preset drops them.
 
 ## Open questions

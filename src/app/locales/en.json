@@ -3,6 +3,7 @@
   "creature.label": "Creature",
   "controls.hint": "WASD / arrows: run · drag: orbit · hold Space: charge, release: jump to pointer · X: let go",
   "preset.wolfSpider": "Wolf spider",
+  "preset.zebraSpider": "Zebra jumping spider",
   "preset.houseCentipede": "House centipede",
   "preset.bandedCentipede": "Banded centipede",
   "error.start": "Start failed",
