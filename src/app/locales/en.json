@@ -1,7 +1,7 @@
 {
   "app.title": "Spider",
   "creature.label": "Creature",
-  "controls.hint": "WASD / arrows: run · drag: orbit",
+  "controls.hint": "WASD / arrows: run · drag: orbit · Space: jump to pointer · X: let go",
   "preset.wolfSpider": "Wolf spider",
   "error.start": "Start failed"
 }

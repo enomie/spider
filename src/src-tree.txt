@@ -3,6 +3,7 @@ src/
 │   ├── locales/
 │   │   ├── de.json
 │   │   └── en.json
+│   ├── aim.ts
 │   ├── creature-picker.ts
 │   ├── i18n.test.ts
 │   ├── i18n.ts
@@ -13,6 +14,8 @@ src/
 │   ├── creature.ts
 │   ├── gait.ts
 │   ├── index.ts
+│   ├── jump.ts
+│   ├── jumping.test.ts
 │   ├── leg-solver.test.ts
 │   ├── leg-solver.ts
 │   ├── running.test.ts
@@ -24,9 +27,11 @@ src/
 │   ├── REQUIREMENTS.md
 │   └── vocabulary.md
 ├── render/
+│   ├── aim-marker.ts
 │   ├── creature-visual.ts
 │   └── stage.ts
 ├── shared/
+│   ├── constants.ts
 │   ├── creature-definition.ts
 │   └── presets.ts
 ├── world/

@@ -39,6 +39,9 @@ One name per concept. Add a term here before using it in code.
 | up | direction away from the surface the creature holds | Oben | normal as a creature property |
 | probe | ray casts that look for a foothold | Abtastung | scan, sensor |
 | clearance | closest the body node may get to a surface | Abstand | margin, radius |
+| aim | the surface point the pointer is on | Ziel | crosshair, destination |
+| flight | the planned path of a jump | Sprungbahn | trajectory, arc |
+| let go | leave the surface and fall | loslassen | drop, release |
 | control frame | rotation that carries the move input onto walls and ceilings | Steuerrahmen | camera frame |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `attach`, `detach`.

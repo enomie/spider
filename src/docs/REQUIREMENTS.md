@@ -44,7 +44,7 @@ Creatures that are genuinely fast and agile, unlike typical walking robots. Refe
 | I4 | Latest three.js (WebGPU) and latest Rapier (SIMD build) |
 
 ## Controls (demo)
-Keyboard moves relative to the camera, a key jumps to the aimed point, mouse orbits and zooms, dropdown selects the
+Keyboard moves relative to the camera, a key jumps to the aimed point, another lets go of the surface, mouse orbits and zooms, dropdown selects the
 creature. Bindings: see the keyboard module.
 
 ## Non-goals (first version)

@@ -8,7 +8,7 @@ Each one ends runnable and tested.
 | 1 ✓ | Project setup (Vite, TypeScript, Vitest, scripts, i18n), flat test floor, one spider standing from data | C1–C3 |
 | 2 ✓ | Fast running with gait, footholds and leg solver | M1, M2 |
 | 3 ✓ | Obstacles, walls, ceilings, edges | M3–M6, M9 |
-| 4 | Jumping and falling | M7, M8 |
+| 4 ✓ | Jumping and falling | M7, M8 |
 | 5 | Multi-part body and centipede presets | C4, C5 |
 | 6 | Editor panel | C6 |
 | 7 | Terrain from `suspension` and full obstacle course | W1–W3 |
@@ -28,7 +28,9 @@ Milestone 3 carries the most risk (edge transitions); it comes before anything t
 - On obstacles a planted leg sometimes cannot reach its foothold (joint ranges, footholds close to the body); it
   stops short until the next step.
 - The body node is kept out of geometry; legs and the rest of the body can clip corners.
-- A leg that finds no surface follows the body. Falling comes with milestone 4.
+- A leg that finds no surface follows the body. The creature falls only when the body is far from every surface or
+  lets go.
+- A jump cannot be steered once started, and a flight ignores geometry that appears after take-off.
 
 ## Open questions
 - Should several creatures run at once (swarm)? This affects the budget for ray casts.

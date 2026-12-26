@@ -1,10 +1,13 @@
 import './style.css';
 import RAPIER from '@dimforge/rapier3d-simd-compat';
+import { createAim } from './app/aim';
 import { createCreaturePicker } from './app/creature-picker';
 import { language, t } from './app/i18n';
 import { createKeyboard } from './app/keyboard';
 import { createCreature, PRESETS, type Creature, type CreatureDefinition } from './core';
+import { createAimMarker } from './render/aim-marker';
 import { createCreatureVisual, type CreatureVisual } from './render/creature-visual';
+import { GRAVITY } from './shared/constants';
 import { createStage } from './render/stage';
 import { createObstacleCourse } from './world/obstacle-course';
 import { createTestFloor } from './world/test-floor';
@@ -14,7 +17,7 @@ async function boot(): Promise<void> {
   document.title = t('app.title');
 
   await RAPIER.init();
-  const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+  const world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 });
   const stage = await createStage(document.querySelector<HTMLElement>('#app')!);
   stage.scene.add(createTestFloor(RAPIER, world));
   stage.scene.add(createObstacleCourse(RAPIER, world));
@@ -35,12 +38,23 @@ async function boot(): Promise<void> {
   hint.textContent = t('controls.hint');
   document.querySelector('#hud')!.append(hint);
 
-  const keyboard = createKeyboard();
+  const aim = createAim(RAPIER, world, stage.renderer.domElement);
+  const marker = createAimMarker();
+  stage.scene.add(marker.mesh);
+  const keyboard = createKeyboard({
+    Space: () => {
+      const target = aim.read(stage.camera);
+      if (target) creature.jump(target.point, target.normal);
+    },
+    KeyX: () => creature.letGo(),
+  });
   let last = performance.now();
   void stage.renderer.setAnimationLoop((now: number) => {
     creature.update(Math.max(0, now - last) / 1000, keyboard.read(stage.camera));
     last = now;
     visual!.update();
+    const target = creature.mode === 'attached' ? aim.read(stage.camera) : null;
+    marker.update(target, target !== null && creature.canJump(target.point, target.normal));
     stage.follow(creature.pose.bodyNodes[0]!);
     stage.renderer.render(stage.scene, stage.camera);
   });

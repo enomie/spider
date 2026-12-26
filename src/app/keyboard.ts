@@ -12,12 +12,22 @@ const DIRECTIONS: Record<string, readonly [forward: number, right: number]> = {
   ArrowLeft: [0, -1],
 };
 
-/** Held movement keys, turned into a move input relative to where the camera looks. */
-export function createKeyboard() {
+/**
+ * Held movement keys, turned into a move input relative to where the camera looks; `actions` run once per key press,
+ * by key code.
+ */
+export function createKeyboard(actions: Partial<Record<string, () => void>> = {}) {
   const held = new Set<string>();
   addEventListener('keydown', (event) => {
-    if (!(event.code in DIRECTIONS) || event.metaKey || event.ctrlKey) return;
-    held.add(event.code);
+    if (event.metaKey || event.ctrlKey) return;
+    const action = actions[event.code];
+    if (action) {
+      if (!event.repeat) action();
+    } else if (event.code in DIRECTIONS) {
+      held.add(event.code);
+    } else {
+      return;
+    }
     // arrows would otherwise change the focused dropdown
     event.preventDefault();
   });

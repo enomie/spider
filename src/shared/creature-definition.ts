@@ -53,6 +53,8 @@ export interface MovementDefinition {
   acceleration: number;
   /** degrees per second */
   turnRate: number;
+  /** fastest take-off of a jump, meters per second */
+  jumpSpeed: number;
 }
 
 export interface CreatureDefinition {

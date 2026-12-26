@@ -1,7 +1,9 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { validateDefinition, type CreatureDefinition } from '../shared/creature-definition';
+import { GRAVITY } from '../shared/constants';
 import { cadenceFor, swingProgress } from './gait';
+import { flightPoint, planFlight, type Flight } from './jump';
 import { solveLeg, type LegChain } from './leg-solver';
 import { createSurface } from './surface';
 
@@ -18,6 +20,14 @@ const FLOOR_UP = 0.95;
 const CLEARANCE = 0.65;
 /** how far above and below the wanted position the ground is searched at the start */
 const SPAWN_SEARCH = 2;
+/** with no surface this close to the body there is nothing to hold, in stance heights */
+const DETACH = 3;
+/** speed away from the surface when letting go */
+const PUSH_OFF = 1.5;
+/** how fast a falling creature turns its feet down, per second */
+const RIGHTING_RATE = 6;
+/** how far the legs are drawn in during a flight, as a share of the rest position */
+const TUCK = 0.7;
 
 export interface LegPose {
   bodyNode: number;
@@ -49,7 +59,16 @@ export interface Creature {
   /** interpolated between ticks, for drawing */
   readonly pose: CreaturePose;
   update(dt: number, input?: MoveInput): void;
+  readonly mode: CreatureMode;
+  /** whether a jump onto this surface point is possible from here */
+  canJump(point: Vector3, normal: Vector3): boolean;
+  /** jumps onto a surface point; false if it cannot be reached or the creature is in the air */
+  jump(point: Vector3, normal: Vector3): boolean;
+  /** lets go of the surface and falls */
+  letGo(): void;
 }
+
+export type CreatureMode = 'attached' | 'airborne';
 
 export interface CreatureOptions {
   rapier: typeof RAPIER;
@@ -265,8 +284,142 @@ export function createCreature(options: CreatureOptions): Creature {
     surface.keepOutside(before, position, definition.stanceHeight * CLEARANCE);
   };
 
+  let mode: CreatureMode = 'attached';
+  let flight: Flight | null = null;
+  let airTime = 0;
+  const takeOff = new Quaternion();
+  const touchDown = new Quaternion();
+  const landingUp = new Vector3();
+  const landingForward = new Vector3();
+  const worldUp = new Vector3(0, 1, 0);
+
+  const planJump = (point: Vector3, normal: Vector3): Flight | null => {
+    if (mode !== 'attached') return null;
+    const target = point.clone().addScaledVector(normal, definition.stanceHeight);
+    return planFlight(surface, position, target, movement.jumpSpeed, definition.stanceHeight * CLEARANCE);
+  };
+
+  /** Turns the control frame so that "toward `heading`" keeps meaning the same after a change of surface. */
+  const carryControl = (heading: Vector3): void => {
+    if (up.y > FLOOR_UP) {
+      control.identity();
+      return;
+    }
+    const flat = new Vector3(heading.x, 0, heading.z);
+    if (flat.lengthSq() < 1e-6) return;
+    flat.normalize();
+    const world = new Matrix4().makeBasis(new Vector3().crossVectors(worldUp, flat), worldUp, flat);
+    const body = new Matrix4().makeBasis(new Vector3().crossVectors(up, forward), up, forward);
+    control.setFromRotationMatrix(body.multiply(world.transpose()));
+  };
+
+  const takeToAir = (): void => {
+    mode = 'airborne';
+    airTime = 0;
+    turnSpeed = 0;
+    for (const leg of legs) {
+      leg.state.isSwinging = true;
+      leg.isOnGround = false;
+    }
+  };
+
+  const jump = (point: Vector3, normal: Vector3): boolean => {
+    const planned = planJump(point, normal);
+    if (!planned) return false;
+    flight = planned;
+    takeOff.copy(orientation);
+    landingUp.copy(normal).normalize();
+    // face the direction of travel along the landing surface
+    landingForward.copy(planned.velocity).addScaledVector(landingUp, -planned.velocity.dot(landingUp));
+    if (landingForward.lengthSq() < 1e-6) landingForward.copy(forward).addScaledVector(landingUp, -forward.dot(landingUp));
+    if (landingForward.lengthSq() < 1e-6) landingForward.set(0, 0, 1).addScaledVector(landingUp, -landingUp.z);
+    landingForward.normalize();
+    side.crossVectors(landingUp, landingForward);
+    touchDown.setFromRotationMatrix(basis.makeBasis(side, landingUp, landingForward));
+    takeToAir();
+    return true;
+  };
+
+  const letGo = (): void => {
+    if (mode !== 'attached') return;
+    flight = null;
+    velocity.addScaledVector(up, PUSH_OFF);
+    takeToAir();
+  };
+
+  /** puts the creature onto a surface and plants every foot */
+  const land = (normal: Vector3): void => {
+    mode = 'attached';
+    up.copy(normal).normalize();
+    orient();
+    velocity.set(0, 0, 0);
+    for (const leg of legs) {
+      probe(leg, 0, rest, 0);
+      leg.state.foot.copy(leg.foothold);
+      leg.plantedNormal.copy(leg.normal);
+      leg.isOnGround = leg.hasGround;
+      leg.state.isSwinging = false;
+    }
+  };
+
   const rest = new Vector3();
   const offset = new Vector3();
+
+  const hit = new Vector3();
+  const hitNormal = new Vector3();
+  const reachTo = new Vector3();
+  const down = new Vector3();
+  const tucked = new Vector3();
+  const fly = (): void => {
+    airTime += TICK;
+    let progress = 0;
+    if (flight) {
+      progress = Math.min(1, airTime / flight.duration);
+      flightPoint(flight, progress * flight.duration, position);
+      orientation.slerpQuaternions(takeOff, touchDown, MathUtils.smoothstep(progress, 0, 1));
+      up.set(0, 1, 0).applyQuaternion(orientation);
+      forward.set(0, 0, 1).applyQuaternion(orientation);
+    } else {
+      velocity.y -= GRAVITY * TICK;
+      before.copy(position);
+      position.addScaledVector(velocity, TICK);
+      // whatever lies ahead within a stance height is grabbed
+      reachTo.copy(velocity).setLength(definition.stanceHeight).add(position);
+      down.copy(position).y -= definition.stanceHeight;
+      const found =
+        surface.cast(before, reachTo, hit, hitNormal) ||
+        (velocity.y < 0 && surface.cast(position, down, hit, hitNormal));
+      // not the surface just left
+      if (found && velocity.dot(hitNormal) < 0) {
+        position.copy(hit).addScaledVector(hitNormal, definition.stanceHeight);
+        surface.keepOutside(hit, position, definition.stanceHeight * CLEARANCE);
+        land(hitNormal);
+        carryControl(forward);
+        return;
+      }
+      surface.keepOutside(before, position, definition.stanceHeight * CLEARANCE);
+      tilt.setFromUnitVectors(up, worldUp);
+      tilt.slerpQuaternions(identity, tilt.clone(), 1 - Math.exp(-RIGHTING_RATE * TICK));
+      up.applyQuaternion(tilt).normalize();
+      forward.applyQuaternion(tilt);
+      orient();
+    }
+
+    // legs drawn in during the flight and spread again shortly before landing
+    const spread = flight ? Math.max(1 - progress * 5, MathUtils.smoothstep(progress, 0.6, 1)) : 1;
+    for (const leg of legs) {
+      tucked.copy(leg.rest).multiplyScalar(TUCK);
+      leg.state.foot.lerpVectors(tucked, leg.rest, spread).applyQuaternion(orientation).add(position);
+    }
+
+    if (flight && progress === 1) {
+      const direction = flight.velocity;
+      flight = null;
+      forward.copy(landingForward);
+      land(landingUp);
+      carryControl(direction);
+    }
+  };
   const step = (): void => {
     const footSpeed = velocity.length() + Math.abs(turnSpeed) * footRadius;
     // new swings only while moving or while a planted foot is out of place; running swings always finish
@@ -357,14 +510,32 @@ export function createCreature(options: CreatureOptions): Creature {
     pending += Math.min(dt, MAX_FRAME);
     while (pending >= TICK) {
       copyPose(previous, current);
-      drive(input);
-      step();
-      align();
+      if (mode === 'airborne') {
+        fly();
+      } else {
+        drive(input);
+        step();
+        align();
+        if (surface.distanceTo(position) > definition.stanceHeight * DETACH) {
+          flight = null;
+          takeToAir();
+        }
+      }
       solve();
       pending -= TICK;
     }
     blendPose(pose, previous, current, pending / TICK);
   };
 
-  return { definition, pose, update };
+  return {
+    definition,
+    pose,
+    update,
+    get mode() {
+      return mode;
+    },
+    canJump: (point, normal) => planJump(point, normal) !== null,
+    jump,
+    letGo,
+  };
 }

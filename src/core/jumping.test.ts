@@ -1,0 +1,95 @@
+import RAPIER from '@dimforge/rapier3d-simd-compat';
+import { Vector3 } from 'three';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { WOLF_SPIDER } from '../shared/presets';
+import { createObstacleCourse, LANES } from '../world/obstacle-course';
+import { createTestFloor } from '../world/test-floor';
+import { createCreature, TICK, type Creature } from './creature';
+
+const { stanceHeight } = WOLF_SPIDER;
+const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
+
+describe('jumping and falling', () => {
+  let world: RAPIER.World;
+  beforeAll(async () => {
+    await RAPIER.init();
+    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    createTestFloor(RAPIER, world);
+    createObstacleCourse(RAPIER, world);
+    world.step();
+  });
+
+  const create = (x: number, z: number, y = 0) =>
+    createCreature({ rapier: RAPIER, world, definition: WOLF_SPIDER, position: v(x, y, z) });
+  const body = (creature: Creature) => creature.pose.bodyNodes[0]!;
+  const upOf = (creature: Creature) => v(0, 1, 0).applyQuaternion(creature.pose.orientation);
+
+  /** updates until the creature is attached again and returns the closest it got to any surface */
+  const fly = (creature: Creature) => {
+    let clearance = Infinity;
+    for (let time = 0; time < 5; time += TICK) {
+      creature.update(TICK);
+      const nearest = world.projectPoint(body(creature), true)!;
+      const point = v(nearest.point.x, nearest.point.y, nearest.point.z);
+      clearance = Math.min(clearance, nearest.isInside ? -1 : body(creature).distanceTo(point));
+      if (creature.mode === 'attached') break;
+    }
+    creature.update(0.3);
+    return clearance;
+  };
+
+  it.each([
+    ['far across the floor', [3, -10], v(3, 0, 0), v(0, 1, 0)],
+    ['onto a platform', [LANES.gap, 0], v(LANES.gap, 1, 6), v(0, 1, 0)],
+    ['onto a wall', [LANES.ceiling, 0], v(LANES.ceiling, 2, 9), v(0, 0, -1)],
+    ['onto a ceiling', [LANES.ceiling, 0], v(LANES.ceiling, 4, 6), v(0, -1, 0)],
+  ] as const)('jumps %s and lands on its feet', (_name, [x, z], point, normal) => {
+    const creature = create(x, z);
+    expect(creature.jump(point, normal)).toBe(true);
+    expect(creature.mode).toBe('airborne');
+    expect(fly(creature)).toBeGreaterThan(0.1);
+    expect(creature.mode).toBe('attached');
+    expect(body(creature).distanceTo(point.clone().addScaledVector(normal, stanceHeight))).toBeLessThan(0.1);
+    expect(upOf(creature).dot(normal)).toBeGreaterThan(0.95);
+    for (const leg of creature.pose.legs) expect(leg.points.at(-1)!.distanceTo(leg.foot)).toBeLessThan(0.05);
+  });
+
+  it('keeps running the way it jumped after landing on a wall', () => {
+    const creature = create(LANES.ceiling, 0);
+    creature.jump(v(LANES.ceiling, 2, 9), v(0, 0, -1));
+    fly(creature);
+    const height = body(creature).y;
+    for (let i = 0; i < 20; i++) creature.update(TICK, { x: 0, z: 1 });
+    expect(body(creature).y).toBeGreaterThan(height + 0.5);
+  });
+
+  it('refuses a target out of range and a path through a wall', () => {
+    expect(create(30, 0).jump(v(30, 0, 60), v(0, 1, 0))).toBe(false);
+    expect(create(LANES.ceiling, 0).canJump(v(LANES.ceiling, 0, 12), v(0, 1, 0))).toBe(false);
+  });
+
+  it('cannot jump again while in the air', () => {
+    const creature = create(30, 0);
+    creature.jump(v(30, 0, 5), v(0, 1, 0));
+    expect(creature.jump(v(30, 0, -5), v(0, 1, 0))).toBe(false);
+  });
+
+  it('lets go of a ceiling, falls and lands upright on the floor', () => {
+    const creature = create(LANES.ceiling, 0);
+    creature.jump(v(LANES.ceiling, 4, 6), v(0, -1, 0));
+    fly(creature);
+    creature.letGo();
+    expect(fly(creature)).toBeGreaterThan(0.1);
+    expect(creature.mode).toBe('attached');
+    expect(body(creature).y).toBeCloseTo(stanceHeight, 1);
+    expect(upOf(creature).y).toBeGreaterThan(0.95);
+  });
+
+  it('falls when there is nothing to hold and never goes through the floor', () => {
+    const creature = create(30, 0, 40);
+    creature.update(TICK);
+    expect(creature.mode).toBe('airborne');
+    expect(fly(creature)).toBeGreaterThan(0.1);
+    expect(body(creature).y).toBeCloseTo(stanceHeight, 1);
+  });
+});
