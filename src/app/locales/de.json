@@ -4,6 +4,7 @@
   "controls.hint": "WASD / Pfeile: laufen · Shift: sprinten · ziehen: drehen · Leertaste halten: aufladen, loslassen: zum Zeiger springen · X: loslassen · V: Debug-Ansicht",
   "preset.wolfSpider": "Wolfsspinne",
   "preset.zebraSpider": "Mauer-Zebraspringspinne",
+  "preset.harvestman": "Weberknecht",
   "preset.houseCentipede": "Spinnenläufer",
   "preset.bandedCentipede": "Riesenläufer",
   "error.start": "Start fehlgeschlagen",

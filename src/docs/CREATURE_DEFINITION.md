@@ -31,5 +31,6 @@ creature
 |---|---|---|
 | Wolf spider | Lycosidae | all-round runner |
 | Zebra jumping spider | Salticus scenicus | compact, big jumps |
+| Harvestman | Opiliones | small round body, very long thin legs |
 | House centipede | Scutigera coleoptrata | very long legs, extremely fast |
 | Banded centipede | Scolopendra cingulata | long flexible body, short strong legs |

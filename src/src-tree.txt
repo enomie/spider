@@ -17,6 +17,7 @@ src/
 │   ├── creature.ts
 │   ├── footfall.test.ts
 │   ├── gait.ts
+│   ├── harvestman.test.ts
 │   ├── index.ts
 │   ├── jump-pose.ts
 │   ├── jump.ts

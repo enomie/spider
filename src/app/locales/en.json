@@ -4,6 +4,7 @@
   "controls.hint": "WASD / arrows: run · Shift: sprint · drag: orbit · hold Space: charge, release: jump to pointer · X: let go · V: debug view",
   "preset.wolfSpider": "Wolf spider",
   "preset.zebraSpider": "Zebra jumping spider",
+  "preset.harvestman": "Harvestman",
   "preset.houseCentipede": "House centipede",
   "preset.bandedCentipede": "Banded centipede",
   "error.start": "Start failed",

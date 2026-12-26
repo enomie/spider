@@ -69,4 +69,43 @@ export const ZEBRA_SPIDER: CreatureDefinition = {
   movement: { speed: 3, sprintSpeed: 7, acceleration: 60, turnRate: 720, jumpSpeed: 14, sprintJumpSpeed: 17, chargeTime: 0.5 },
 };
 
-export const PRESETS: readonly CreatureDefinition[] = [WOLF_SPIDER, ZEBRA_SPIDER, HOUSE_CENTIPEDE, BANDED_CENTIPEDE];
+/** harvestman legs: very long and thin, the knee far above the body; `scale` sizes the length of a pair */
+const harvestmanSegments = (scale: number): readonly SegmentDefinition[] => [
+  { length: 0.1 * scale, thickness: 0.035, joint: { axis: 'yaw', min: -40, max: 40, rest: 0 } },
+  { length: 0.9 * scale, thickness: 0.022, joint: { axis: 'pitch', min: -10, max: 85, rest: 55 } },
+  { length: 0.6 * scale, thickness: 0.018, joint: { axis: 'pitch', min: -120, max: -15, rest: -65 } },
+  { length: 1.1 * scale, thickness: 0.012, joint: { axis: 'pitch', min: -100, max: -5, rest: -55 } },
+  { length: 0.3 * scale, thickness: 0.008, joint: { axis: 'pitch', min: -40, max: 60, rest: 5 } },
+];
+
+const harvestmanLeg = (
+  mountZ: number,
+  heading: number,
+  phase: readonly [number, number],
+  scale: number,
+): LegPairDefinition => ({
+  bodyNode: 0,
+  mount: [0.12, -0.04, mountZ],
+  heading,
+  reach: 1.7 * scale,
+  phase,
+  segments: harvestmanSegments(scale),
+});
+
+export const HARVESTMAN: CreatureDefinition = {
+  id: 'harvestman',
+  stanceHeight: 0.55,
+  // one rounded body without a waist
+  body: [{ size: [0.36, 0.3, 0.46], spacing: 0 }],
+  // the second pair is the longest
+  legs: [
+    harvestmanLeg(0.11, 32, [0, 0.5], 0.95),
+    harvestmanLeg(0.04, 70, [0.5, 0], 1.25),
+    harvestmanLeg(-0.04, 112, [0, 0.5], 0.9),
+    harvestmanLeg(-0.11, 148, [0.5, 0], 1.05),
+  ],
+  gait: { swingFraction: 0.4, maxStride: 0.8, stepHeight: 0.35, sprintStride: 1, sprintStepHeight: 0.45, minCadence: 1.8 },
+  movement: { speed: 3, sprintSpeed: 6, acceleration: 30, turnRate: 360, jumpSpeed: 7, sprintJumpSpeed: 9, chargeTime: 0.8 },
+};
+
+export const PRESETS: readonly CreatureDefinition[] = [WOLF_SPIDER, ZEBRA_SPIDER, HARVESTMAN, HOUSE_CENTIPEDE, BANDED_CENTIPEDE];

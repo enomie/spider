@@ -2,7 +2,7 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { HOUSE_CENTIPEDE } from '../shared/centipedes';
-import { WOLF_SPIDER, ZEBRA_SPIDER } from '../shared/presets';
+import { HARVESTMAN, WOLF_SPIDER, ZEBRA_SPIDER } from '../shared/presets';
 import { createObstacleCourse, LANES } from '../world/obstacle-course';
 import { createTestFloor } from '../world/test-floor';
 import { createCreature, TICK } from './creature';
@@ -20,7 +20,7 @@ describe('resting', () => {
     world.step();
   });
 
-  it.each([WOLF_SPIDER, ZEBRA_SPIDER, HOUSE_CENTIPEDE])('$id comes to rest on obstacles', (definition) => {
+  it.each([WOLF_SPIDER, ZEBRA_SPIDER, HARVESTMAN, HOUSE_CENTIPEDE])('$id comes to rest on obstacles', (definition) => {
     for (const z of PLACES) {
       const creature = createCreature({ rapier: RAPIER, world, definition, position: new Vector3(LANES.logs, 0, z), heading: 0.3 });
       for (let time = 0; time < 2; time += TICK) creature.update(TICK);
