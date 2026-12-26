@@ -31,7 +31,7 @@ export const WOLF_SPIDER: CreatureDefinition = {
     wolfLeg(-0.2, 145, [0.5, 0], 1),
   ],
   gait: { swingFraction: 0.45, maxStride: 0.45, stepHeight: 0.18, minCadence: 3 },
-  movement: { speed: 8, acceleration: 60, turnRate: 540, jumpSpeed: 12 },
+  movement: { speed: 8, acceleration: 60, turnRate: 540, jumpSpeed: 12, chargeTime: 0.8 },
 };
 
 export const PRESETS: readonly CreatureDefinition[] = [WOLF_SPIDER];

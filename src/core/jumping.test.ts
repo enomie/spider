@@ -34,7 +34,8 @@ describe('jumping and falling', () => {
       clearance = Math.min(clearance, nearest.isInside ? -1 : body(creature).distanceTo(point));
       if (creature.mode === 'attached') break;
     }
-    creature.update(0.3);
+    // let the landing be absorbed
+    for (let i = 0; i < 4; i++) creature.update(0.1);
     return clearance;
   };
 
@@ -66,6 +67,56 @@ describe('jumping and falling', () => {
   it('refuses a target out of range and a path through a wall', () => {
     expect(create(30, 0).jump(v(30, 0, 60), v(0, 1, 0))).toBe(false);
     expect(create(LANES.ceiling, 0).canJump(v(LANES.ceiling, 0, 12), v(0, 1, 0))).toBe(false);
+  });
+
+  /** holds the charge for `seconds` of simulated time */
+  const charge = (creature: Creature, seconds: number) => {
+    creature.charge();
+    for (let time = 0; time < seconds; time += TICK) creature.update(TICK);
+  };
+
+  it('builds power the longer it charges, crouching with its feet planted', () => {
+    const creature = create(30, 0);
+    const feet = creature.pose.legs.map((leg) => leg.foot.clone());
+    charge(creature, 0.2);
+    const early = { power: creature.power, height: body(creature).y };
+    charge(creature, 1.5);
+    expect(creature.power).toBe(1);
+    expect(early.power).toBeGreaterThan(0);
+    expect(early.power).toBeLessThan(1);
+    expect(body(creature).y).toBeLessThan(early.height);
+    expect(early.height).toBeLessThan(stanceHeight);
+    creature.pose.legs.forEach((leg, i) => {
+      expect(leg.foot.distanceTo(feet[i]!)).toBeLessThan(1e-6);
+      expect(leg.points.at(-1)!.distanceTo(leg.foot)).toBeLessThan(0.05);
+    });
+  });
+
+  it('leaps farther with more power and only on release', () => {
+    const leap = (seconds: number) => {
+      const creature = create(30, 0);
+      charge(creature, seconds);
+      expect(creature.mode).toBe('attached');
+      creature.release();
+      expect(creature.mode).toBe('airborne');
+      fly(creature);
+      expect(upOf(creature).y).toBeGreaterThan(0.95);
+      return body(creature).z;
+    };
+    expect(leap(1)).toBeGreaterThan(leap(0.05) + 2);
+  });
+
+  it('reaches a far target only with enough power', () => {
+    const target = { point: v(30, 0, 10), normal: v(0, 1, 0) };
+    const jumpAfter = (seconds: number) => {
+      const creature = create(30, 0);
+      charge(creature, seconds);
+      creature.release(target);
+      fly(creature);
+      return body(creature).z;
+    };
+    expect(jumpAfter(1)).toBeCloseTo(10, 0);
+    expect(jumpAfter(0.05)).toBeLessThan(8);
   });
 
   it('cannot jump again while in the air', () => {

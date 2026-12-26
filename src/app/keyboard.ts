@@ -13,16 +13,25 @@ const DIRECTIONS: Record<string, readonly [forward: number, right: number]> = {
 };
 
 /**
- * Held movement keys, turned into a move input relative to where the camera looks; `actions` run once per key press,
- * by key code.
+ * Held movement keys, turned into a move input relative to where the camera looks; `actions` run once per key press and
+ * `releases` when that key comes up again, both by key code. `cancel` runs when the window loses focus.
  */
-export function createKeyboard(actions: Partial<Record<string, () => void>> = {}) {
+export function createKeyboard(
+  actions: Partial<Record<string, () => void>> = {},
+  releases: Partial<Record<string, () => void>> = {},
+  cancel: () => void = () => undefined,
+) {
+  /** action keys currently down */
+  const pressed = new Set<string>();
   const held = new Set<string>();
   addEventListener('keydown', (event) => {
     if (event.metaKey || event.ctrlKey) return;
     const action = actions[event.code];
     if (action) {
-      if (!event.repeat) action();
+      if (!event.repeat) {
+        pressed.add(event.code);
+        action();
+      }
     } else if (event.code in DIRECTIONS) {
       held.add(event.code);
     } else {
@@ -31,8 +40,15 @@ export function createKeyboard(actions: Partial<Record<string, () => void>> = {}
     // arrows would otherwise change the focused dropdown
     event.preventDefault();
   });
-  addEventListener('keyup', (event) => held.delete(event.code));
-  addEventListener('blur', () => held.clear());
+  addEventListener('keyup', (event) => {
+    held.delete(event.code);
+    if (pressed.delete(event.code)) releases[event.code]?.();
+  });
+  addEventListener('blur', () => {
+    held.clear();
+    pressed.clear();
+    cancel();
+  });
 
   const look = new Vector3();
   return {

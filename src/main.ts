@@ -41,15 +41,31 @@ async function boot(): Promise<void> {
   const aim = createAim(RAPIER, world, stage.renderer.domElement);
   const marker = createAimMarker();
   stage.scene.add(marker.mesh);
-  const keyboard = createKeyboard({
-    Space: () => {
-      const target = aim.read(stage.camera);
-      if (target) creature.jump(target.point, target.normal);
+  let isSpaceHeld = false;
+  const keyboard = createKeyboard(
+    {
+      Space: () => (isSpaceHeld = true),
+      KeyX: () => {
+        isSpaceHeld = false;
+        creature.cancelCharge();
+        creature.letGo();
+      },
     },
-    KeyX: () => creature.letGo(),
-  });
+    {
+      Space: () => {
+        if (!isSpaceHeld) return;
+        isSpaceHeld = false;
+        creature.release(aim.read(stage.camera));
+      },
+    },
+    () => {
+      isSpaceHeld = false;
+      creature.cancelCharge();
+    },
+  );
   let last = performance.now();
   void stage.renderer.setAnimationLoop((now: number) => {
+    if (isSpaceHeld) creature.charge(aim.read(stage.camera)?.point);
     creature.update(Math.max(0, now - last) / 1000, keyboard.read(stage.camera));
     last = now;
     visual!.update();

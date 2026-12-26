@@ -1,7 +1,7 @@
 {
   "app.title": "Spinne",
   "creature.label": "Tier",
-  "controls.hint": "WASD / Pfeile: laufen · ziehen: drehen · Leertaste: zum Zeiger springen · X: loslassen",
+  "controls.hint": "WASD / Pfeile: laufen · ziehen: drehen · Leertaste halten: aufladen, loslassen: zum Zeiger springen · X: loslassen",
   "preset.wolfSpider": "Wolfsspinne",
   "error.start": "Start fehlgeschlagen"
 }

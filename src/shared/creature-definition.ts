@@ -55,6 +55,8 @@ export interface MovementDefinition {
   turnRate: number;
   /** fastest take-off of a jump, meters per second */
   jumpSpeed: number;
+  /** seconds of charging until a jump has full power */
+  chargeTime: number;
 }
 
 export interface CreatureDefinition {

@@ -41,7 +41,9 @@ One name per concept. Add a term here before using it in code.
 | clearance | closest the body node may get to a surface | Abstand | margin, radius |
 | aim | the surface point the pointer is on | Ziel | crosshair, destination |
 | flight | the planned path of a jump | Sprungbahn | trajectory, arc |
+| charge | holding the jump key to build power, shown as a crouch | Aufladen | wind-up, tension |
+| power | share 0..1 of the full jump strength | Kraft | force, strength |
 | let go | leave the surface and fall | loslassen | drop, release |
 | control frame | rotation that carries the move input onto walls and ceilings | Steuerrahmen | camera frame |
 
-Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `attach`, `detach`.
+Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `attach`, `detach`.

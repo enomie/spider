@@ -30,6 +30,9 @@ keeps going the same way. Surface queries are in `core/surface.ts`.
 | `attached` | holds the surface, gravity does not apply | jump, let go, or no surface near the body |
 | `airborne` | ballistic flight, legs posed, body turns toward the landing surface | a foothold is reached |
 
+Holding the jump key charges power: the body crouches while the feet stay planted, and release takes off. Legs in the
+air follow the keyframes in `core/jump-pose.ts`; a landing is absorbed by a short dip.
+
 A jump solves the ballistic arc to the aimed point before take-off and checks it against the world (`core/jump.ts`).
 A fall without a jump keeps the velocity, turns the feet down and grabs the first surface it meets.
 
