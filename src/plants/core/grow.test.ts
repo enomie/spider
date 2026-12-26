@@ -128,3 +128,15 @@ describe('plant kinds', () => {
   });
 });
 
+
+describe('rosettes', () => {
+  it.each(['fern', 'tussock'] as const)('%s has leaves of very different length, lean and twist', (name) => {
+    const definition = PLANT_PRESETS[name];
+    const leaves = placeLeaves(growPlant(definition, 1), definition, 1);
+    const spread = (values: number[]) => Math.max(...values) - Math.min(...values);
+    const sizes = leaves.map((leaf) => leaf.size);
+    expect(Math.min(...sizes)).toBeLessThan(0.6 * Math.max(...sizes));
+    expect(spread(leaves.map((leaf) => leaf.direction.angleTo(leaf.along)))).toBeGreaterThan(0.9);
+    expect(spread(leaves.map((leaf) => leaf.roll ?? 0))).toBeGreaterThan(0.6);
+  });
+});

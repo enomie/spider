@@ -176,6 +176,7 @@ function fillLeaves(mesh: InstancedMesh, leaves: readonly PlantLeaf[]): void {
     const up = UP.clone().addScaledVector(forward, -forward.y);
     if (up.lengthSq() < 1e-6) up.copy(leaf.along).addScaledVector(forward, -forward.dot(leaf.along));
     up.normalize();
+    if (leaf.roll) up.applyAxisAngle(forward, leaf.roll);
     basis.makeBasis(up.clone().cross(forward), up, forward);
     basis.scale(new Vector3(leaf.size, leaf.size, leaf.size)).setPosition(leaf.position);
     mesh.setMatrixAt(index, basis);

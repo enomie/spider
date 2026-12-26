@@ -8,8 +8,8 @@ export const groundOrigin = uniform(new Vector2());
 /** absolute ground position of the fragment, meters */
 export const groundPosition = positionWorld.xz.add(groundOrigin);
 
-const FLAT = vec3(0.32, 0.44, 0.23);
-const STEEP = vec3(0.19, 0.28, 0.17);
+const FLAT = vec3(0.24, 0.46, 0.13);
+const STEEP = vec3(0.14, 0.29, 0.1);
 const ROAD = vec3(0.34, 0.32, 0.29);
 /** slope (1 - normal.y) from which the ground has its darkest color */
 const STEEP_SLOPE = 0.18;

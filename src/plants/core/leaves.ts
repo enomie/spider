@@ -16,6 +16,8 @@ export interface PlantLeaf {
   size: number;
   /** 0..1, for small differences between leaves */
   tint: number;
+  /** twist around its own direction, radians */
+  roll?: number;
 }
 
 /** angle between the stem and the start of a leaf, in degrees; grass hugs its stem */
@@ -23,6 +25,8 @@ const STEM_ANGLE: Record<LeafShape, number> = { lanceolate: 45, ovate: 55, heart
 const GOLDEN_ANGLE = 2.4;
 /** how much smaller the leaves of the youngest node of an axis are */
 const YOUNG_SHRINK = 0.35;
+/** how unevenly a rosette grows: swing around the stem and twist in radians, lean in degrees, length as factors */
+const ROSETTE = { swing: 1.4, twist: 1.6, lean: { from: 8, to: 85 }, length: { from: 0.4, to: 1.2 } };
 /** keeps the leaves of low nodes out of the ground */
 const GROUND_REACH = 1.2;
 
@@ -50,18 +54,24 @@ export function placeLeaves(nodes: readonly PlantNode[], { settings, shape }: Pl
       const variation = draw();
       const tint = draw();
       if (chance >= settings.leafDensity) return;
+      // numbers of its own, so other plants stay as they are
+      const wild = shape.isRosette ? createRandom(seed + Math.floor(tint * 1e9)) : null;
 
       // a segment held above the ground runs differently than it grew, so square up again
       const outward = leafDirection.clone().addScaledVector(along, -leafDirection.dot(along)).normalize()
-        .applyAxisAngle(along, turn);
-      const angle = MathUtils.degToRad(STEM_ANGLE[settings.leafShape] * (0.85 + 0.3 * tint));
+        .applyAxisAngle(along, turn + (wild ? (wild() - 0.5) * ROSETTE.swing : 0));
+      const angle = MathUtils.degToRad(wild
+        ? MathUtils.lerp(ROSETTE.lean.from, ROSETTE.lean.to, wild())
+        : STEM_ANGLE[settings.leafShape] * (0.85 + 0.3 * tint));
+      const length = wild ? MathUtils.lerp(ROSETTE.length.from, ROSETTE.length.to, wild()) : 0.85 + 0.3 * variation;
       leaves.push({
         position: node.position.clone().lerp(start, back).addScaledVector(outward, node.radius),
         outward,
         along,
         direction: along.clone().multiplyScalar(Math.cos(angle)).addScaledVector(outward, Math.sin(angle)),
-        size: Math.min(shape.leafLength * node.scale * settings.leafSize * age * (0.85 + 0.3 * variation), shape.isRosette ? Infinity : height * GROUND_REACH),
+        size: Math.min(shape.leafLength * node.scale * settings.leafSize * age * length, shape.isRosette ? Infinity : height * GROUND_REACH),
         tint,
+        roll: wild ? (wild() - 0.5) * ROSETTE.twist : 0,
       });
     };
 

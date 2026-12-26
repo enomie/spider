@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Color, Vector3 } from 'three';
-import type { LeafShape } from '../core';
+import { createRandom, type LeafShape } from '../core';
 
 interface Outline {
   /** share of the length taken by the stalk */
@@ -143,12 +143,15 @@ function createFrond(droop: number): BufferGeometry {
     positions.push(x, sag(z), z);
     color.toArray(colors, colors.length);
   };
+  const random = createRandom(7);
   for (let pair = 0; pair < PINNA_PAIRS; pair++) {
     const z = 0.12 + (0.86 * pair) / PINNA_PAIRS;
     const length = PINNA_LENGTH * Math.sin(Math.PI * (0.2 + 0.75 * (pair / PINNA_PAIRS)));
     for (const side of [-1, 1]) {
+      // each leaflet its own length and slant
+      const own = length * (0.65 + 0.55 * random());
       add(0, z - PINNA_WIDTH, BLADE);
-      add(side * length, z + length * 0.55, MIDRIB);
+      add(side * own, z + own * (0.3 + 0.5 * random()), MIDRIB);
       add(0, z + PINNA_WIDTH, BLADE);
     }
   }
