@@ -35,6 +35,7 @@ One name per concept. Add a term here before using it in code.
 | test floor | flat ground for development | Testboden | ground plane |
 | move input | wanted direction and strength of movement on the ground | Bewegungseingabe | control, command |
 | phase | position of a leg in the gait cycle | Phase | timing, offset |
+| swing end | where a swinging foot is heading; follows the foothold without leaping after it | Schwungziel | aim, target |
 | swing fraction | share of the cycle a foot is in the air | Schwunganteil | duty factor |
 | stride | distance the body covers during one stance | Schrittweite | step length |
 | step height | how high a swinging foot lifts | Schritthöhe | lift |
@@ -52,6 +53,7 @@ One name per concept. Add a term here before using it in code.
 | prepare | the last part of a flight: the legs reach for their footholds | Vorbereiten | brace |
 | touch down | the moment the creature holds the surface again | Aufsetzen | impact as an event |
 | absorb | the body dipping after touch down | Abfedern | cushion |
+| lowering | bending body nodes coming down one after another after a touch down | Absenken | settle, drop |
 | debug view | drawing of rays, hits and footholds | Debug-Ansicht | overlay, gizmos |
 | clearance | closest the body node may get to a surface | Abstand | margin, radius |
 | aim | the surface point the pointer is on | Ziel | crosshair, destination |

@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { BANDED_CENTIPEDE, HOUSE_CENTIPEDE } from '../shared/centipedes';
 import { WOLF_SPIDER } from '../shared/presets';
 import { createObstacleCourse, LANES } from '../world/obstacle-course';
 import { createTestFloor } from '../world/test-floor';
@@ -115,5 +116,117 @@ describe('landing', () => {
     watch(creature);
     expect(creature.pose.bodyNodes[0]!.z).toBeLessThan(-5);
     expect(creature.pose.bodyNodes[0]!.y).toBeGreaterThan(stanceHeight / 2);
+  });
+});
+
+describe('landing on slopes and uneven ground', () => {
+  let world: RAPIER.World;
+  /** a ramp of 30 degrees rising towards +z */
+  const TILT = Math.PI / 6;
+  const RAMP = v(60, 1.5, 6);
+  beforeAll(async () => {
+    await RAPIER.init();
+    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    createTestFloor(RAPIER, world);
+    createObstacleCourse(RAPIER, world);
+    const turn = { x: Math.sin(-TILT / 2), y: 0, z: 0, w: Math.cos(TILT / 2) };
+    world.createCollider(RAPIER.ColliderDesc.cuboid(2.5, 0.2, 4).setTranslation(RAMP.x, RAMP.y, RAMP.z).setRotation(turn));
+    world.step();
+  });
+
+  /** the surface straight below a place, as an aimed jump would report it */
+  const surfaceAt = (x: number, z: number) => {
+    const hit = world.castRayAndGetNormal(new RAPIER.Ray({ x, y: 8, z }, { x: 0, y: -1, z: 0 }), 10, true)!;
+    return { point: v(x, 8 - hit.timeOfImpact, z), normal: v(hit.normal.x, hit.normal.y, hit.normal.z) };
+  };
+
+  const places = [
+    ['up a ramp', 60, 0, 60, 6],
+    ['down a ramp', 60, 11, 60, 4],
+    ['across a ramp', 55, 6, 60, 6],
+    ['onto a log', LANES.logs, 1, LANES.logs, 6],
+    ['onto rocks', LANES.logs, 12, 0.2, 16.3],
+    ['onto a rock flank', LANES.logs, 12, -1.5, 14.2],
+    ['onto a step', LANES.stairs, 1, LANES.stairs, 5],
+  ] as const;
+
+  it.each(places)('jumps %s, lands without a snap and stands still', (_name, x, z, toX, toZ) => {
+    const start = surfaceAt(x, z).point;
+    const creature = createCreature({ rapier: RAPIER, world, definition: WOLF_SPIDER, position: v(x, start.y, z) });
+    const { point, normal } = surfaceAt(toX, toZ);
+    expect(creature.jump(point, normal)).toBe(true);
+    const feet = creature.pose.legs.map((leg) => leg.foot.clone());
+    const orientation = creature.pose.orientation.clone();
+    let foot = 0;
+    let turn = 0;
+    const step = () => {
+      creature.update(TICK);
+      creature.pose.legs.forEach((leg, i) => {
+        foot = Math.max(foot, feet[i]!.distanceTo(leg.foot));
+        feet[i]!.copy(leg.foot);
+      });
+      turn = Math.max(turn, orientation.angleTo(creature.pose.orientation));
+      orientation.copy(creature.pose.orientation);
+    };
+    for (let tick = 0; tick < 360; tick++) step();
+    expect(creature.mode).toBe('attached');
+    expect(foot).toBeLessThan(0.45);
+    expect(turn).toBeLessThan(0.2);
+
+    const body = creature.pose.bodyNodes[0]!.clone();
+    const before = creature.pose.orientation.clone();
+    for (let tick = 0; tick < 120; tick++) step();
+    expect(creature.pose.bodyNodes[0]!.distanceTo(body)).toBeLessThan(0.02);
+    expect(creature.pose.orientation.angleTo(before)).toBeLessThan(0.02);
+    expect(creature.perception.feet.filter((f) => f.isTouching).length).toBeGreaterThanOrEqual(6);
+    expect(body.distanceTo(point)).toBeLessThan(WOLF_SPIDER.stanceHeight * 2);
+    // on round things and rubble a foothold can lie too close under the mount for the joints, also when not landing
+    if (!_name.includes('ramp') && !_name.includes('step')) return;
+    for (const leg of creature.pose.legs) expect(leg.points.at(-1)!.distanceTo(leg.foot)).toBeLessThan(0.1);
+  });
+});
+
+describe.each([HOUSE_CENTIPEDE, BANDED_CENTIPEDE])('landing of $id', (definition) => {
+  let world: RAPIER.World;
+  beforeAll(async () => {
+    await RAPIER.init();
+    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    createTestFloor(RAPIER, world);
+    world.step();
+  });
+
+  it('lowers its body segments one after another', () => {
+    const creature = createCreature({ rapier: RAPIER, world, definition, position: v(0, 0, 0) });
+    expect(creature.jump(v(0, 0, 2), UP)).toBe(true);
+    const nodes = creature.pose.bodyNodes;
+    const last = nodes.map((node) => node.clone());
+    const touched: number[] = nodes.map(() => Infinity);
+    /** nodes still up in the air when the head touches down */
+    let raised: number[] | null = null;
+    let most = 0;
+    let feet = 0;
+    const lastFeet = creature.pose.legs.map((leg) => leg.foot.clone());
+    for (let tick = 0; tick < 360; tick++) {
+      creature.update(TICK);
+      if (creature.mode === 'attached') {
+        raised ??= nodes.flatMap((node, i) => (node.y > definition.stanceHeight + 0.1 ? [i] : []));
+      }
+      nodes.forEach((node, i) => {
+        most = Math.max(most, last[i]!.distanceTo(node));
+        last[i]!.copy(node);
+        if (creature.mode === 'attached' && node.y < definition.stanceHeight + 0.03) touched[i] = Math.min(touched[i]!, tick);
+      });
+      creature.pose.legs.forEach((leg, i) => {
+        feet = Math.max(feet, lastFeet[i]!.distanceTo(leg.foot));
+        lastFeet[i]!.copy(leg.foot);
+      });
+    }
+    expect(most).toBeLessThan(0.15);
+    expect(feet).toBeLessThan(0.4);
+    const arrivals = raised!.map((i) => touched[i]!);
+    expect(arrivals.length).toBeGreaterThan(3);
+    expect((Math.max(...arrivals) - Math.min(...arrivals)) * TICK).toBeGreaterThan(0.08);
+    for (const node of nodes) expect(node.y).toBeCloseTo(definition.stanceHeight, 1);
+    for (const leg of creature.pose.legs) expect(leg.points.at(-1)!.distanceTo(leg.foot)).toBeLessThan(0.08);
   });
 });

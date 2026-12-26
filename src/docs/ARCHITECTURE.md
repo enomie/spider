@@ -25,7 +25,8 @@ While attached; before them the standing feet are checked for contact.
 5. **Legs:** each leg chain is solved from hip to foot inside its joint ranges.
 
 A standing creature settles with a few steps and then rests: no more steps and no change of pose until it moves or a foot
-loses its ground. Late in a swing a foot keeps the surface it is heading for.
+loses its ground. Late in a swing a foot keeps the surface it is heading for. A foothold that moves is followed at a limited speed; a
+foot that has not arrived when its swing is over finishes it first.
 
 On walls and ceilings the move input is carried along by a control frame that turns with the surface, so a held key
 keeps going the same way. Surface queries are in `core/surface.ts`.
@@ -55,7 +56,8 @@ target where too few legs would find a foothold is refused. A fall keeps the vel
 Landing is the same for both. Shortly before touch down every leg picks its own foothold around the spot to come and
 reaches for it, the leading legs first, while the body turns to the surface. After touch down the body dips according
 to the impact, and the speed along the surface carries on while the move input is held. Geometry that appears in the
-path of a jump turns it into a fall.
+path of a jump turns it into a fall. Bending body nodes do not touch down with the head: they are lowered one after
+another, their legs riding on them until they are down.
 
 ## Folders
 | Folder | May import | Contents |

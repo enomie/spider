@@ -35,6 +35,8 @@ const FALL_HORIZON = 1.5;
 const PUSH_OFF = 1.5;
 /** how fast a falling creature turns its feet down, per second */
 const RIGHTING_RATE = 6;
+/** how fast the legs of a node coming down leave their flight pose, per second */
+const RAISED_RATE = 20;
 /** jump speed with no charge, as a share of the full one */
 const MIN_POWER = 0.35;
 /** how deep the body crouches at full charge, in stance heights */
@@ -51,6 +53,10 @@ const LEADING_REACH = 0.75;
 const MIN_TURN_TIME = 0.1;
 /** share of a swing after which the foot keeps its foothold */
 const COMMITTED = 0.5;
+/** how fast a swinging foot turns toward a foothold that moved, per second */
+const RETARGET_RATE = 30;
+/** fastest a swing target moves, on top of twice the body speed */
+const RETARGET_SPEED = 16;
 /** surfaces whose normals agree less than this (cosine) are different ones */
 const OTHER_SURFACE = 0.7;
 /** share of the legs that must find a foothold, or a jump target is refused */
@@ -157,8 +163,14 @@ interface Leg {
   /** where the probe currently finds ground for this leg */
   foothold: Vector3;
   normal: Vector3;
+  /** where the swing is heading: follows the foothold, but never leaps after it */
+  swingEnd: Vector3;
+  /** the swing time is over but the foot has not arrived */
+  isLate: boolean;
   hasGround: boolean;
   isOnGround: boolean;
+  /** its body node is still coming down from a landing */
+  isRaised: boolean;
   /** surface direction under the planted foot */
   plantedNormal: Vector3;
   /** how often it may still step while the creature stands */
@@ -238,8 +250,11 @@ export function createCreature(options: CreatureOptions): Creature {
         span: pair.segments.reduce((sum, segment) => sum + segment.length, 0),
         foothold: new Vector3(),
         normal: new Vector3(0, 1, 0),
+        swingEnd: new Vector3(),
+        isLate: false,
         hasGround: false,
         isOnGround: false,
+        isRaised: false,
         plantedNormal: new Vector3(0, 1, 0),
         settleSteps: SETTLE_STEPS,
         chain: { mount: new Vector3(x * side, y, z), side, heading: pair.heading, segments: pair.segments },
@@ -502,6 +517,7 @@ export function createCreature(options: CreatureOptions): Creature {
   };
 
   const takeToAir = (): void => {
+    for (const leg of legs) leg.isRaised = leg.isLate = false;
     mode = 'airborne';
     airTime = 0;
     turnSpeed = 0;
@@ -566,10 +582,16 @@ export function createCreature(options: CreatureOptions): Creature {
     if (isSteered) velocity.clampLength(0, isSprinting ? movement.sprintSpeed : movement.speed);
     else velocity.set(0, 0, 0);
     unrest();
-    chain.reset();
+    chain.lower();
     legs.forEach((leg, i) => {
       const planned = landingFeet[i]!;
-      if (hasLandingFeet && planned.hasGround) {
+      // a leg of a node that is still coming down stays with it and steps down when it arrives
+      const isRaised = chain.isLowering(leg.frame);
+      if (isRaised) {
+        const node = chain.nodes[leg.frame]!;
+        leg.liftoff.subVectors(leg.state.foot, node.position).applyQuaternion(turned.copy(node.orientation).invert()).sub(leg.rest);
+      }
+      if (!isRaised && hasLandingFeet && planned.hasGround) {
         leg.foothold.copy(planned.point);
         leg.normal.copy(planned.normal);
         leg.hasGround = true;
@@ -577,8 +599,9 @@ export function createCreature(options: CreatureOptions): Creature {
         leg.plantedNormal.copy(planned.normal);
       }
       // a leg without foothold is not on the ground: it follows the body until it steps
-      leg.isOnGround = hasLandingFeet && planned.hasGround;
+      leg.isOnGround = !isRaised && hasLandingFeet && planned.hasGround;
       leg.state.isSwinging = false;
+      leg.isRaised = isRaised;
     });
   };
 
@@ -604,7 +627,7 @@ export function createCreature(options: CreatureOptions): Creature {
       airbornePose(leg.rest, airTime, progress, tucked).applyQuaternion(node.orientation).add(node.position);
       leg.state.foot.lerpVectors(takeOffFeet[i]!, tucked, lifted);
       const planned = landingFeet[i]!;
-      if (hasLandingFeet && planned.hasGround) {
+      if (leg.frame === 0 && hasLandingFeet && planned.hasGround) {
         leg.state.foot.lerp(planned.point, MathUtils.smoothstep(prepared, 0, leg.isLeading ? LEADING_REACH : 1));
       }
     });
@@ -754,7 +777,24 @@ export function createCreature(options: CreatureOptions): Creature {
     for (const leg of legs) {
       const { state } = leg;
       const node = chain.nodes[leg.frame]!;
-      const progress = swingProgress(gait, cycle, leg.phase);
+      const phase = swingProgress(gait, cycle, leg.phase);
+      // a late foot finishes its swing before the cycle counts for it again
+      const progress = leg.isLate ? null : phase;
+      if (leg.isRaised) {
+        if (chain.isLowering(leg.frame)) {
+          // from the flight pose to the standing one, riding on the descending node
+          leg.liftoff.multiplyScalar(Math.exp(-RAISED_RATE * TICK));
+          state.foot.copy(leg.rest).add(leg.liftoff).applyQuaternion(node.orientation).add(node.position);
+          continue;
+        }
+        leg.isRaised = false;
+        // down: take the ground under the foot
+        probe(leg, 0, rest, 0);
+        state.foot.copy(leg.foothold);
+        leg.plantedNormal.copy(leg.normal);
+        leg.isOnGround = leg.hasGround;
+        continue;
+      }
       // a swing only starts at its beginning, so no foot jumps into the middle of an arc
       const starts =
         !state.isSwinging && isStepping && (isMoving || leg.settleSteps > 0) && progress !== null && progress <= (cadence * TICK) / gait.swingFraction;
@@ -769,7 +809,8 @@ export function createCreature(options: CreatureOptions): Creature {
         anchor.copy(leg.anchor).applyQuaternion(node.orientation).add(node.position);
         if (!leg.isOnGround || anchor.distanceTo(state.foot) > leg.span) {
           leg.isOnGround = false;
-          state.foot.copy(leg.rest).applyQuaternion(node.orientation).add(node.position);
+          rest.copy(leg.rest).applyQuaternion(node.orientation).add(node.position);
+          state.foot.add(change.subVectors(rest, state.foot).clampLength(0, (RETARGET_SPEED + 2 * velocity.length()) * TICK));
         }
         continue;
       }
@@ -794,17 +835,24 @@ export function createCreature(options: CreatureOptions): Creature {
         leg.normal.copy(heldNormal);
         leg.hasGround = true;
       }
+      if (starts) leg.swingEnd.copy(leg.foothold);
+      else {
+        const share = Math.max(1 - Math.exp(-RETARGET_RATE * TICK), TICK / (remaining + TICK));
+        const most = (RETARGET_SPEED + 2 * velocity.length()) * TICK;
+        leg.swingEnd.add(change.subVectors(leg.foothold, leg.swingEnd).multiplyScalar(share).clampLength(0, most));
+      }
       // the arc is blended relative to the body, so a swinging foot never trails behind a fast creature
       const blend = MathUtils.smoothstep(t, 0, 1);
       offset
-        .subVectors(leg.foothold, rest)
+        .subVectors(leg.swingEnd, rest)
         .applyQuaternion(turned.invert())
         .lerp(leg.liftoff, 1 - blend)
         .applyQuaternion(node.orientation);
       state.foot.copy(leg.rest).applyQuaternion(node.orientation).add(node.position).add(offset);
       state.foot.addScaledVector(node.up, Math.sin(Math.PI * t) * stepHeight);
-      if (progress === null) {
-        state.foot.copy(leg.foothold);
+      leg.isLate = progress === null && leg.swingEnd.distanceTo(leg.foothold) > SETTLE_DISTANCE;
+      if (progress === null && !leg.isLate) {
+        state.foot.copy(leg.swingEnd);
         leg.plantedNormal.copy(leg.normal);
         leg.isOnGround = leg.hasGround;
         state.isSwinging = false;
@@ -901,7 +949,7 @@ export function createCreature(options: CreatureOptions): Creature {
       ...p.legs.flatMap((leg) => [leg.foot, ...leg.points]),
     ]);
     // `current.legs` shares its vectors with the leg states, so each vector is moved once
-    const points = new Set([position, ...posed, ...legs.map((leg) => leg.foothold), ...takeOffFeet, plannedFor, ...landingFeet.map((foot) => foot.point)]);
+    const points = new Set([position, ...posed, ...legs.flatMap((leg) => [leg.foothold, leg.swingEnd]), ...takeOffFeet, plannedFor, ...landingFeet.map((foot) => foot.point)]);
     if (flight) points.add(flight.from);
     if (perception.ahead) points.add(perception.ahead.point);
     if (perception.impact) points.add(perception.impact.point);

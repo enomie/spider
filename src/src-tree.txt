@@ -15,6 +15,7 @@ src/
 │   ├── climbing.test.ts
 │   ├── creature.test.ts
 │   ├── creature.ts
+│   ├── footfall.test.ts
 │   ├── gait.ts
 │   ├── index.ts
 │   ├── jump-pose.ts

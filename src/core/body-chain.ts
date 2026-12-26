@@ -6,6 +6,10 @@ import type { Surface } from './surface';
 const SAMPLE_SPACING = 0.04;
 /** how fast a bending body node swings into the trail, per second */
 const FOLLOW_RATE = 30;
+/** seconds by which the last body node comes down after the head on landing */
+const SETTLE_SPREAD = 0.2;
+/** seconds a body node takes to come down */
+const SETTLE_TIME = 0.14;
 
 /** A moving coordinate system that legs are attached to. */
 export interface Frame {
@@ -24,6 +28,10 @@ export interface BodyChain {
   /** lays the trail straight out behind the head, on whatever surface is there */
   reset(): void;
   follow(dt: number): void;
+  /** like `reset`, but the bending nodes move there from where they are, one after another */
+  lower(): void;
+  /** true while a lowered node has not arrived */
+  isLowering(node: number): boolean;
   /** moves trail and nodes; the head frame is moved by its owner */
   shift(x: number, z: number): void;
 }
@@ -112,10 +120,29 @@ export function createBodyChain(
     }
   };
 
+  /** where each node was when lowering started */
+  const raised = body.map(() => ({ position: new Vector3(), orientation: new Quaternion(), up: new Vector3() }));
+  let lowered = Infinity;
+  const arrival = (i: number): number => (offsets[i]! / Math.max(length, 1e-6)) * SETTLE_SPREAD + SETTLE_TIME;
+  const isLowering = (i: number): boolean => !isRigid[i] && lowered < arrival(i);
+  /** holds the nodes that have not arrived between where they were and where they belong */
+  const hold = (): void => {
+    for (let i = 1; i < nodes.length; i++) {
+      if (!isLowering(i)) continue;
+      const node = nodes[i]!;
+      const start = raised[i]!;
+      const share = MathUtils.smoothstep(lowered, arrival(i) - SETTLE_TIME, arrival(i));
+      node.position.lerpVectors(start.position, node.position, share);
+      node.orientation.slerpQuaternions(start.orientation, node.orientation, share);
+      node.up.lerpVectors(start.up, node.up, share).normalize();
+    }
+  };
+
   const hit = new Vector3();
   const from = new Vector3();
   const to = new Vector3();
   const reset = (): void => {
+    lowered = Infinity;
     trail.length = 0;
     const back = new Vector3(0, 0, -1).applyQuaternion(head.orientation);
     for (let distance = SAMPLE_SPACING; distance <= length + SAMPLE_SPACING; distance += SAMPLE_SPACING) {
@@ -137,14 +164,27 @@ export function createBodyChain(
       trail.length = Math.min(trail.length, Math.ceil((2 * length) / SAMPLE_SPACING) + 2);
     }
     place(1 - Math.exp(-FOLLOW_RATE * dt));
+    lowered += dt;
+    hold();
+  };
+
+  const lower = (): void => {
+    nodes.forEach(({ position, orientation, up }, i) => {
+      raised[i]!.position.copy(position);
+      raised[i]!.orientation.copy(orientation);
+      raised[i]!.up.copy(up);
+    });
+    reset();
+    lowered = 0;
+    hold();
   };
 
   const shift = (x: number, z: number): void => {
-    for (const { position } of [...trail, ...nodes.slice(1)]) {
+    for (const { position } of [...trail, ...nodes.slice(1), ...raised]) {
       position.x -= x;
       position.z -= z;
     }
   };
 
-  return { nodes, isRigid, offsets, reset, follow, shift };
+  return { nodes, isRigid, offsets, reset, follow, lower, isLowering, shift };
 }
