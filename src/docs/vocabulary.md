@@ -133,5 +133,28 @@ One name per concept. Add a term here before using it in code.
 | turret | body shape of the harvestman: folds across the back and a mound that carries the eyes | Augenhügel | ocularium in code |
 | granules | marking of a grainy surface, felt by the light only | Körnung | noise, grain as a term |
 | lens | eye made of dark coated glass | Linse | camera, sensor |
+| plant | anything grown by the plant system in `src/plants/` | Pflanze | tree as a generic term, flora |
+| plant node | a ball of a plant, where segments meet and buds sit | Knoten | joint (that rotates) |
+| plant segment | tapered piece of stem between two plant nodes | Segment | internode in code, bone |
+| axis | one shoot: a chain of plant segments; the stem has order zero, its branches one | Trieb | limb |
+| branch | an axis growing from a bud | Abzweigung | |
+| bud | place at a plant node where a branch may grow | Knospe | sprout |
+| leaf arrangement | how buds follow each other around a stem: alternate, opposite, spiral | Blattstellung | phyllotaxis in code |
+| gnarl | how sharply a stem kinks and how thick its nodes are | Knorrigkeit | twist, noise |
+| growth direction | where branches pull: upward, outward or downward | Wuchsrichtung | tropism in code |
+| seed | number that picks one individual plant | Zufallszahl | |
+| leaf | flat green part at a plant node: stalk and blade | Blatt | foliage |
+| leaf shape | outline of a blade: lanceolate, ovate, heart, grass | Blattform | leaf type |
+| leaf stalk | thin piece between node and blade | Blattstiel | petiole in code |
+| midrib | light middle line of a blade | Mittelrippe | vein |
+| leaf density | share of the leaf places that carry a leaf | Blattdichte | |
+| droop | how far a leaf bends down toward its end | Durchhängen | sag |
+| plant field | many plants drawn together in shared instances | Pflanzenfeld | forest, patch (the lawn patch) |
+| lignification | stem turning to wood, thick old parts first | Verholzung | |
+| bark | rough brown surface of a woody part, drawn by a shader | Rinde | |
+| crown start | share of the stem without branches | Kronenansatz | |
+| crown shape | how long the limbs are by height: free, cone, round, umbrella | Kronenform | silhouette |
+| leaf cluster | leaves at one leaf place of a twig | Laubbüschel | tuft |
+| twig | a thin outer part that carries leaves | Zweig | |
 
-Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`.
+Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`, `grow`.

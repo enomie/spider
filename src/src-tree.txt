@@ -52,6 +52,33 @@ src/
 │   ├── RENDERING.md
 │   ├── REQUIREMENTS.md
 │   └── vocabulary.md
+├── plants/
+│   ├── core/
+│   │   ├── grow.test.ts
+│   │   ├── grow.ts
+│   │   ├── index.ts
+│   │   ├── leaves.test.ts
+│   │   ├── leaves.ts
+│   │   ├── plant-definition.ts
+│   │   ├── presets.ts
+│   │   ├── random.ts
+│   │   ├── trees.test.ts
+│   │   └── wood.test.ts
+│   ├── demo/
+│   │   ├── locales/
+│   │   │   ├── de.json
+│   │   │   └── en.json
+│   │   ├── i18n.ts
+│   │   ├── main.ts
+│   │   ├── panel.ts
+│   │   └── style.css
+│   ├── render/
+│   │   ├── bark.ts
+│   │   ├── leaf-geometry.ts
+│   │   ├── plant-field.test.ts
+│   │   └── plant-field.ts
+│   ├── independence.test.ts
+│   └── PLAN.md
 ├── render/
 │   ├── aim-marker.ts
 │   ├── body-shapes.test.ts

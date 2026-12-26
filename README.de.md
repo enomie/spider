@@ -23,5 +23,9 @@ Segmenten mit Gelenkbereichen. Das System setzt die Füße auf die vorhandene Ob
 Rumpfs ab. Die Bewegung ist Animation mit Kollisionsabfragen, keine motorgetriebenen Gelenke. Die Geschwindigkeit
 hängt damit nicht an simulierten Motoren.
 
+## Pflanzen
+Unter [src/plants/](src/plants/PLAN.md) liegt ein eigenes, nodebasiertes Pflanzensystem, das nur three.js braucht. Seine
+Demo ist die Seite `plants.html`.
+
 ## Dokumentation (Englisch)
 Siehe die Übersicht in [README.md](README.md).

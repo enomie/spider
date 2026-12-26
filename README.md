@@ -22,6 +22,10 @@ A creature is data: a chain of body nodes, legs attached to them, each leg a cha
 The kit places the feet on whatever surface is there and derives the body pose from them. Movement is animation
 with collision queries, not motor-driven joints, so speed is not limited by simulated motors.
 
+## Plants
+A separate node-based plant system lives in [src/plants/](src/plants/PLAN.md) and depends only on three.js. Its demo is
+the page `plants.html`.
+
 ## Documentation
 | File | Contents |
 |---|---|
