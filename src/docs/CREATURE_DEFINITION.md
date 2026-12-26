@@ -6,7 +6,7 @@ A creature is plain data. Types and values will live in `src/shared/`; this file
 creature
 ├─ body: body nodes from head to tail
 │   ├─ size, spacing to the previous node
-│   └─ bend range to the previous node (yaw, pitch, roll)
+│   └─ largest bend against the previous node; none means rigid
 ├─ legs: leg pairs, each bound to a body node (mirrored left and right)
 │   ├─ mount point on the node
 │   ├─ rest point of the foot

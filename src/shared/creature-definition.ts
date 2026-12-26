@@ -34,6 +34,8 @@ export interface BodyNodeDefinition {
   size: readonly [number, number, number];
   /** distance behind the previous body node, 0 for the lead */
   spacing: number;
+  /** degrees this node may bend against the one before; left out or 0 = rigid */
+  bend?: number;
 }
 
 export interface GaitDefinition {

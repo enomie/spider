@@ -3,5 +3,7 @@
   "creature.label": "Tier",
   "controls.hint": "WASD / Pfeile: laufen · ziehen: drehen · Leertaste halten: aufladen, loslassen: zum Zeiger springen · X: loslassen",
   "preset.wolfSpider": "Wolfsspinne",
+  "preset.houseCentipede": "Spinnenläufer",
+  "preset.bandedCentipede": "Riesenläufer",
   "error.start": "Start fehlgeschlagen"
 }

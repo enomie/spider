@@ -4,7 +4,7 @@ Node-basiertes Animationssystem für Spinnen und Tausendfüßer mit three.js und
 über Terrain und Hindernisse krabbeln, an Wänden und Decken gehen. Gemacht, um in andere Spiele kopiert zu werden,
 so wie `suspension`.
 
-**Stand:** Meilenstein 4 (ein aus Daten gebautes Tier läuft über Hindernisse, Wände und Decken, springt und fällt).
+**Stand:** Meilenstein 5 (aus Daten gebaute Spinnen und Tausendfüßer laufen über Hindernisse, Wände und Decken, springen und fallen).
 
 ## Starten
 ```bash

@@ -24,6 +24,9 @@ Rapier provides the world (colliders), ray casts for footholds and shape casts t
 On walls and ceilings the move input is carried along by a control frame that turns with the surface, so a held key
 keeps going the same way. Surface queries are in `core/surface.ts`.
 
+Body nodes are rigid, or bending: a bending node follows the trail of the lead node within its bend limit
+(`core/body-chain.ts`). The first leg pairs steer orientation and height.
+
 ## Modes
 | Mode | Meaning | Leaves when |
 |---|---|---|

@@ -9,7 +9,7 @@ Each one ends runnable and tested.
 | 2 ✓ | Fast running with gait, footholds and leg solver | M1, M2 |
 | 3 ✓ | Obstacles, walls, ceilings, edges | M3–M6, M9 |
 | 4 ✓ | Jumping and falling | M7, M8 |
-| 5 | Multi-part body and centipede presets | C4, C5 |
+| 5 ✓ | Multi-part body and centipede presets | C4, C5 |
 | 6 | Editor panel | C6 |
 | 7 | Terrain from `suspension` and full obstacle course | W1–W3 |
 
@@ -31,6 +31,9 @@ Milestone 3 carries the most risk (edge transitions); it comes before anything t
 - A leg that finds no surface follows the body. The creature falls only when the body is far from every surface or
   lets go.
 - A jump cannot be steered once started, and a flight ignores geometry that appears after take-off.
+
+- Centipedes orient by their first leg pairs only; rear legs and body nodes can clip corners.
+- The zebra jumping spider preset is not built yet.
 
 ## Open questions
 - Should several creatures run at once (swarm)? This affects the budget for ray casts.

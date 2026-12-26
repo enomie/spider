@@ -2,6 +2,7 @@ import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { validateDefinition, type CreatureDefinition } from '../shared/creature-definition';
 import { GRAVITY } from '../shared/constants';
+import { createBodyChain, type Frame } from './body-chain';
 import { cadenceFor, swingProgress } from './gait';
 import { flightPoint, planFlight, type Flight } from './jump';
 import { airbornePose, liftBlend } from './jump-pose';
@@ -37,6 +38,8 @@ const CROUCH_LEAN = 0.22;
 const ABSORB_TIME = 0.22;
 /** impact speed that gives the deepest dip on landing */
 const HARD_LANDING = 10;
+/** leg pairs that decide where up is and how high the lead body node sits */
+const HEAD_PAIRS = 4;
 
 export interface LegPose {
   bodyNode: number;
@@ -51,6 +54,7 @@ export interface CreaturePose {
   /** body space to world: +z forward, +y away from the surface */
   orientation: Quaternion;
   bodyNodes: Vector3[];
+  bodyOrientations: Quaternion[];
   legs: LegPose[];
 }
 
@@ -97,8 +101,14 @@ export interface CreatureOptions {
 
 interface Leg {
   chain: LegChain;
-  /** rest point relative to the body origin, in body space */
+  /** body node whose motion the leg follows: the head for rigid nodes */
+  frame: number;
+  /** rest point and mount relative to that frame */
   rest: Vector3;
+  anchor: Vector3;
+  isHeadLeg: boolean;
+  /** ahead of the middle of the head legs */
+  isLeading: boolean;
   /** longest distance from mount to foot */
   span: number;
   phase: number;
@@ -118,6 +128,7 @@ interface Leg {
 const createPose = (bodyCount: number, legs: readonly LegPose[]): CreaturePose => ({
   orientation: new Quaternion(),
   bodyNodes: Array.from({ length: bodyCount }, () => new Vector3()),
+  bodyOrientations: Array.from({ length: bodyCount }, () => new Quaternion()),
   legs: legs.map((leg) => ({
     ...leg,
     foot: leg.foot.clone(),
@@ -129,6 +140,7 @@ const createPose = (bodyCount: number, legs: readonly LegPose[]): CreaturePose =
 function blendPose(out: CreaturePose, from: CreaturePose, to: CreaturePose, t: number): void {
   out.orientation.slerpQuaternions(from.orientation, to.orientation, t);
   out.bodyNodes.forEach((node, i) => node.lerpVectors(from.bodyNodes[i]!, to.bodyNodes[i]!, t));
+  out.bodyOrientations.forEach((q, i) => q.slerpQuaternions(from.bodyOrientations[i]!, to.bodyOrientations[i]!, t));
   out.legs.forEach((leg, i) => {
     const a = from.legs[i]!;
     const b = to.legs[i]!;
@@ -162,16 +174,24 @@ export function createCreature(options: CreatureOptions): Creature {
   let turnSpeed = 0;
   let cycle = 0;
   let pending = 0;
+  const head: Frame = { position, orientation, up };
+  const chain = createBodyChain(definition.body, head, surface, definition.stanceHeight);
 
-  const legs: Leg[] = definition.legs.flatMap((pair) =>
+  const legs: Leg[] = definition.legs.flatMap((pair, pairIndex) =>
     ([1, -1] as const).map((side, i) => {
       const [x, y, z] = pair.mount;
       const theta = side * MathUtils.degToRad(pair.heading);
+      const isRigid = chain.isRigid[pair.bodyNode]!;
+      const behind = isRigid ? chain.offsets[pair.bodyNode]! : 0;
       return {
+        frame: isRigid ? 0 : pair.bodyNode,
+        anchor: new Vector3(x * side, y, z - behind),
+        isHeadLeg: pairIndex < HEAD_PAIRS,
+        isLeading: false,
         rest: new Vector3(
           x * side + Math.sin(theta) * pair.reach,
           -definition.stanceHeight,
-          z + Math.cos(theta) * pair.reach,
+          z - behind + Math.cos(theta) * pair.reach,
         ),
         span: pair.segments.reduce((sum, segment) => sum + segment.length, 0),
         foothold: new Vector3(),
@@ -192,9 +212,9 @@ export function createCreature(options: CreatureOptions): Creature {
       };
     }),
   );
-  let behind = 0;
-  const offsets = definition.body.map(({ spacing }) => -(behind += spacing));
-  for (const leg of legs) leg.rest.z += offsets[leg.state.bodyNode]!;
+  const headLegs = legs.filter((leg) => leg.isHeadLeg);
+  const middle = headLegs.reduce((sum, leg) => sum + leg.rest.z - chain.offsets[leg.frame]!, 0) / headLegs.length;
+  for (const leg of legs) leg.isLeading = leg.isHeadLeg && leg.rest.z - chain.offsets[leg.frame]! > middle;
   /** distance of the outermost foot from the body, for the foot speed while turning */
   const footRadius = Math.max(0, ...legs.map((leg) => Math.hypot(leg.rest.x, leg.rest.z)));
 
@@ -214,24 +234,31 @@ export function createCreature(options: CreatureOptions): Creature {
   const reach = new Vector3();
   const mount = new Vector3();
   const anchor = new Vector3();
+  const travel = new Vector3();
   /**
    * Looks for ground around the rest point of a leg, `ahead` seconds from now at the current movement. Writes the rest
    * point into `rest` and the ground into `leg.foothold`; without ground the foothold is the rest point.
    */
   const probe = (leg: Leg, ahead: number, rest: Vector3, shift: number): void => {
-    turned.setFromAxisAngle(up, turnSpeed * ahead).multiply(orientation);
-    mount.copy(position).addScaledVector(velocity, ahead);
+    const node = chain.nodes[leg.frame]!;
+    if (leg.frame === 0) {
+      turned.setFromAxisAngle(up, turnSpeed * ahead).multiply(orientation);
+      travel.copy(velocity);
+    } else {
+      // a bending node moves along its own forward, as fast as the head
+      turned.copy(node.orientation);
+      travel.set(0, 0, 1).applyQuaternion(turned).multiplyScalar(velocity.length());
+    }
+    mount.copy(node.position).addScaledVector(travel, ahead);
     rest.copy(leg.rest).applyQuaternion(turned).add(mount);
-    reach.copy(rest).addScaledVector(velocity, shift).sub(mount);
-    anchor.copy(leg.chain.mount);
-    anchor.z += offsets[leg.state.bodyNode]!;
-    anchor.applyQuaternion(turned).add(mount);
+    reach.copy(rest).addScaledVector(travel, shift).sub(mount);
+    anchor.copy(leg.anchor).applyQuaternion(turned).add(mount);
     leg.hasGround = surface.findFoothold(
-      mount, up, reach, definition.stanceHeight, anchor, leg.span, leg.foothold, leg.normal,
+      mount, node.up, reach, definition.stanceHeight, anchor, leg.span, leg.foothold, leg.normal,
     );
     if (!leg.hasGround) {
       leg.foothold.copy(mount).add(reach);
-      leg.normal.copy(up);
+      leg.normal.copy(node.up);
     }
   };
 
@@ -286,13 +313,13 @@ export function createCreature(options: CreatureOptions): Creature {
     surfaceUp.set(0, 0, 0);
     center.set(0, 0, 0);
     let planted = 0;
-    for (const leg of legs) {
+    for (const leg of headLegs) {
       if (leg.state.isSwinging) continue;
       if (leg.isOnGround) {
         surfaceUp.add(leg.plantedNormal);
         center.add(leg.state.foot);
         planted++;
-      } else if (leg.rest.z > 0 && !leg.hasGround) {
+      } else if (leg.isLeading && !leg.hasGround) {
         // nothing under a leading leg: an outer edge, so tip over it
         surfaceUp.add(forward);
       }
@@ -420,6 +447,7 @@ export function createCreature(options: CreatureOptions): Creature {
     up.copy(normal).normalize();
     orient();
     velocity.set(0, 0, 0);
+    chain.reset();
     for (const leg of legs) {
       probe(leg, 0, rest, 0);
       leg.state.foot.copy(leg.foothold);
@@ -471,10 +499,12 @@ export function createCreature(options: CreatureOptions): Creature {
       forward.applyQuaternion(tilt);
       orient();
     }
+    chain.follow(TICK);
 
     const lifted = liftBlend(airTime);
     legs.forEach((leg, i) => {
-      airbornePose(leg.rest, airTime, progress, tucked).applyQuaternion(orientation).add(position);
+      const node = chain.nodes[leg.frame]!;
+      airbornePose(leg.rest, airTime, progress, tucked).applyQuaternion(node.orientation).add(node.position);
       leg.state.foot.lerpVectors(takeOffFeet[i]!, tucked, lifted);
     });
 
@@ -504,22 +534,21 @@ export function createCreature(options: CreatureOptions): Creature {
 
     for (const leg of legs) {
       const { state } = leg;
+      const node = chain.nodes[leg.frame]!;
       const progress = swingProgress(gait, cycle, leg.phase);
       // a swing only starts at its beginning, so no foot jumps into the middle of an arc
       const starts = !state.isSwinging && isStepping && progress !== null && progress <= (cadence * TICK) / gait.swingFraction;
       if (starts) {
         state.isSwinging = true;
-        rest.copy(leg.rest).applyQuaternion(orientation).add(position);
-        leg.liftoff.subVectors(state.foot, rest).applyQuaternion(turned.copy(orientation).invert());
+        rest.copy(leg.rest).applyQuaternion(node.orientation).add(node.position);
+        leg.liftoff.subVectors(state.foot, rest).applyQuaternion(turned.copy(node.orientation).invert());
       }
       if (!state.isSwinging) {
         // a foot without ground, or left out of reach by the body, lets go and travels with the body until it steps
-        anchor.copy(leg.chain.mount);
-        anchor.z += offsets[state.bodyNode]!;
-        anchor.applyQuaternion(orientation).add(position);
+        anchor.copy(leg.anchor).applyQuaternion(node.orientation).add(node.position);
         if (!leg.isOnGround || anchor.distanceTo(state.foot) > leg.span) {
           leg.isOnGround = false;
-          state.foot.copy(leg.rest).applyQuaternion(orientation).add(position);
+          state.foot.copy(leg.rest).applyQuaternion(node.orientation).add(node.position);
         }
         continue;
       }
@@ -535,9 +564,9 @@ export function createCreature(options: CreatureOptions): Creature {
         .subVectors(leg.foothold, rest)
         .applyQuaternion(turned.invert())
         .lerp(leg.liftoff, 1 - blend)
-        .applyQuaternion(orientation);
-      state.foot.copy(leg.rest).applyQuaternion(orientation).add(position).add(offset);
-      state.foot.addScaledVector(up, Math.sin(Math.PI * t) * gait.stepHeight);
+        .applyQuaternion(node.orientation);
+      state.foot.copy(leg.rest).applyQuaternion(node.orientation).add(node.position).add(offset);
+      state.foot.addScaledVector(node.up, Math.sin(Math.PI * t) * gait.stepHeight);
       if (progress === null) {
         state.foot.copy(leg.foothold);
         leg.plantedNormal.copy(leg.normal);
@@ -556,22 +585,29 @@ export function createCreature(options: CreatureOptions): Creature {
     const crouch = isCharging ? 1 - (1 - power) ** 2 : 0;
     const landing = absorb > 0 ? Math.sin(Math.PI * (1 - absorb / ABSORB_TIME)) * impact : 0;
     const dip = definition.stanceHeight * CROUCH_DEPTH * Math.max(crouch, landing);
-    const shown = current.orientation
-      .copy(orientation)
-      .multiply(lean.setFromAxisAngle(leftAxis, -CROUCH_LEAN * crouch));
-    current.bodyNodes.forEach((node, i) =>
-      node.set(0, 0, offsets[i]!).applyQuaternion(shown).add(position).addScaledVector(up, -dip),
-    );
-    inverse.copy(shown).invert();
+    lean.setFromAxisAngle(leftAxis, -CROUCH_LEAN * crouch);
+    current.orientation.copy(orientation).multiply(lean);
+    chain.nodes.forEach((node, i) => {
+      const shown = current.bodyOrientations[i]!.copy(node.orientation);
+      if (chain.isRigid[i]) {
+        shown.multiply(lean);
+        current.bodyNodes[i]!.set(0, 0, -chain.offsets[i]!).applyQuaternion(shown).add(position);
+      } else {
+        current.bodyNodes[i]!.copy(node.position);
+      }
+      current.bodyNodes[i]!.addScaledVector(node.up, -dip);
+    });
     for (const leg of legs) {
       const node = current.bodyNodes[leg.state.bodyNode]!;
-      target.subVectors(leg.state.foot, node).applyQuaternion(inverse);
+      const shown = current.bodyOrientations[leg.state.bodyNode]!;
+      target.subVectors(leg.state.foot, node).applyQuaternion(inverse.copy(shown).invert());
       solveLeg(leg.chain, target, leg.angles, leg.state.points);
       for (const point of leg.state.points) point.applyQuaternion(shown).add(node);
     }
   };
 
   orient();
+  chain.reset();
   for (const leg of legs) {
     probe(leg, 0, rest, 0);
     leg.state.foot.copy(leg.foothold);
@@ -595,6 +631,7 @@ export function createCreature(options: CreatureOptions): Creature {
       } else {
         if (isCharging) power = Math.min(1, power + TICK / movement.chargeTime);
         drive(isCharging ? aimInput() : input);
+        chain.follow(TICK);
         step();
         align();
         if (surface.distanceTo(position) > definition.stanceHeight * DETACH) {

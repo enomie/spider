@@ -43,6 +43,9 @@ One name per concept. Add a term here before using it in code.
 | flight | the planned path of a jump | Sprungbahn | trajectory, arc |
 | charge | holding the jump key to build power, shown as a crouch | Aufladen | wind-up, tension |
 | power | share 0..1 of the full jump strength | Kraft | force, strength |
+| bend | largest angle between a body node and the one before it; none means rigid | Biegung | flex, twist |
+| trail | path the lead body node has taken, followed by bending nodes | Spur | history, path |
+| head legs | the first leg pairs, which steer the orientation | Kopfbeine | front legs as a group |
 | let go | leave the surface and fall | loslassen | drop, release |
 | control frame | rotation that carries the move input onto walls and ceilings | Steuerrahmen | camera frame |
 

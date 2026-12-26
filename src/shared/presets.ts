@@ -1,3 +1,4 @@
+import { BANDED_CENTIPEDE, HOUSE_CENTIPEDE } from './centipedes';
 import type { CreatureDefinition, LegPairDefinition, SegmentDefinition } from './creature-definition';
 
 const wolfSegments: readonly SegmentDefinition[] = [
@@ -34,4 +35,4 @@ export const WOLF_SPIDER: CreatureDefinition = {
   movement: { speed: 8, acceleration: 60, turnRate: 540, jumpSpeed: 12, chargeTime: 0.8 },
 };
 
-export const PRESETS: readonly CreatureDefinition[] = [WOLF_SPIDER];
+export const PRESETS: readonly CreatureDefinition[] = [WOLF_SPIDER, HOUSE_CENTIPEDE, BANDED_CENTIPEDE];

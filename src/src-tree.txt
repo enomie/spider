@@ -9,6 +9,8 @@ src/
 │   ├── i18n.ts
 │   └── keyboard.ts
 ├── core/
+│   ├── body-chain.ts
+│   ├── centipede.test.ts
 │   ├── climbing.test.ts
 │   ├── creature.test.ts
 │   ├── creature.ts
@@ -32,6 +34,7 @@ src/
 │   ├── creature-visual.ts
 │   └── stage.ts
 ├── shared/
+│   ├── centipedes.ts
 │   ├── constants.ts
 │   ├── creature-definition.ts
 │   └── presets.ts
