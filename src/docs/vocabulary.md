@@ -36,5 +36,9 @@ One name per concept. Add a term here before using it in code.
 | stride | distance the body covers during one stance | Schrittweite | step length |
 | step height | how high a swinging foot lifts | Schritthöhe | lift |
 | tick | one fixed simulation step | Takt | frame |
+| up | direction away from the surface the creature holds | Oben | normal as a creature property |
+| probe | ray casts that look for a foothold | Abtastung | scan, sensor |
+| clearance | closest the body node may get to a surface | Abstand | margin, radius |
+| control frame | rotation that carries the move input onto walls and ceilings | Steuerrahmen | camera frame |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `attach`, `detach`.

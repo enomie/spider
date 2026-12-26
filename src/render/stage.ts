@@ -2,7 +2,7 @@ import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vec
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const MAX_PIXEL_RATIO = 2;
-const SHADOW_HALF_SIZE = 5;
+const SHADOW_HALF_SIZE = 12;
 
 /** Renderer, camera, lights and orbit controls, filling `host`. */
 export async function createStage(host: HTMLElement) {
@@ -16,9 +16,9 @@ export async function createStage(host: HTMLElement) {
   scene.background = new Color(0x9fb4c7);
 
   const camera = new PerspectiveCamera(45, 1, 0.05, 200);
-  camera.position.set(2.6, 1.8, 2.8);
+  camera.position.set(1.5, 2.6, -4.5); // behind the creature, so forward leads to the course
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.target.set(0, 0.25, -0.2);
+  controls.target.set(0, 0.32, 0);
   controls.update();
 
   const sun = new DirectionalLight(0xffffff, 2.5);
@@ -46,7 +46,7 @@ export async function createStage(host: HTMLElement) {
   scene.add(sun.target);
   /** Keeps camera and shadows with a moving point, leaving the orbit angle as the user set it. */
   const follow = (point: Vector3): void => {
-    shift.set(point.x, 0, point.z).sub(controls.target).setY(0);
+    shift.subVectors(point, controls.target);
     camera.position.add(shift);
     controls.target.add(shift);
     sun.target.position.copy(controls.target);

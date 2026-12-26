@@ -8,5 +8,5 @@ export default defineConfig({
   server: { port: PORT, strictPort: true },
   preview: { port: PORT, strictPort: true },
   optimizeDeps: { exclude: ['@dimforge/rapier3d-simd-compat'] },
-  test: { environment: 'node' },
+  test: { environment: 'node', include: ['src/**/*.test.ts'] },
 });

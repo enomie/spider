@@ -47,7 +47,7 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
   const update = (): void => {
     bodies.forEach((mesh, i) => {
       mesh.position.copy(pose.bodyNodes[i]!);
-      mesh.rotation.y = pose.heading;
+      mesh.quaternion.copy(pose.orientation);
     });
     legs.forEach((segments, i) => {
       const { points } = pose.legs[i]!;

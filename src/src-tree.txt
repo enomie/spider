@@ -8,13 +8,15 @@ src/
 │   ├── i18n.ts
 │   └── keyboard.ts
 ├── core/
+│   ├── climbing.test.ts
 │   ├── creature.test.ts
 │   ├── creature.ts
 │   ├── gait.ts
 │   ├── index.ts
 │   ├── leg-solver.test.ts
 │   ├── leg-solver.ts
-│   └── running.test.ts
+│   ├── running.test.ts
+│   └── surface.ts
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── CREATURE_DEFINITION.md
@@ -28,6 +30,7 @@ src/
 │   ├── creature-definition.ts
 │   └── presets.ts
 ├── world/
+│   ├── obstacle-course.ts
 │   └── test-floor.ts
 ├── main.ts
 └── style.css

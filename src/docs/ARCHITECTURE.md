@@ -21,6 +21,9 @@ Rapier provides the world (colliders), ray casts for footholds and shape casts t
    This is what makes walls and ceilings work: "up" is the surface normal, not the world axis.
 5. **Legs:** each leg chain is solved from hip to foot inside its joint ranges.
 
+On walls and ceilings the move input is carried along by a control frame that turns with the surface, so a held key
+keeps going the same way. Surface queries are in `core/surface.ts`.
+
 ## Modes
 | Mode | Meaning | Leaves when |
 |---|---|---|

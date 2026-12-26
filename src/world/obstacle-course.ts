@@ -1,0 +1,74 @@
+import type RAPIER from '@dimforge/rapier3d-simd-compat';
+import { BoxGeometry, CylinderGeometry, Euler, Group, Mesh, MeshStandardMaterial, Quaternion } from 'three';
+
+interface Block {
+  /** box: width, height, length. cylinder: radius, length */
+  size: [number, number, number] | [number, number];
+  position: [number, number, number];
+  rotation?: [number, number, number];
+  /** drawn see-through, so a creature behind or under it stays visible */
+  isRoof?: boolean;
+}
+
+/** Lanes side by side, all reached by running forward (+z) from their start. */
+export const LANES = { logs: 0, ceiling: -8, gap: 8, pillar: -16, tunnel: 16 } as const;
+
+const log = (z: number, radius: number): Block => ({
+  size: [radius, 5],
+  position: [LANES.logs, radius * 0.8, z],
+  rotation: [0, 0, Math.PI / 2],
+});
+
+const rock = (x: number, z: number, size: number, turn: number): Block => ({
+  size: [size, size * 0.7, size * 1.2],
+  position: [x, size * 0.15, z],
+  rotation: [0.3, turn, 0.2],
+});
+
+export const BLOCKS: readonly Block[] = [
+  log(4, 0.2),
+  log(6, 0.35),
+  // step up, then an outer edge back down
+  { size: [5, 0.6, 3], position: [LANES.logs, 0.3, 10] },
+  rock(-1.2, 14, 1.2, 0.4),
+  rock(0.8, 15, 0.9, 1.3),
+  rock(0, 16.5, 1.5, 2.2),
+  // wall with a ceiling reaching back towards the start
+  { size: [5, 4.5, 0.6], position: [LANES.ceiling, 2.25, 9.3] },
+  { size: [5, 0.5, 5], position: [LANES.ceiling, 4.25, 6.5], isRoof: true },
+  // two platforms with a gap between them
+  { size: [4, 1, 4], position: [LANES.gap, 0.5, 6] },
+  { size: [4, 1, 4], position: [LANES.gap, 0.5, 11] },
+  { size: [1.2, 5], position: [LANES.pillar, 2.5, 8] },
+  // tunnel
+  { size: [0.4, 1.6, 7], position: [LANES.tunnel - 1.7, 0.8, 8] },
+  { size: [0.4, 1.6, 7], position: [LANES.tunnel + 1.7, 0.8, 8] },
+  { size: [3.8, 0.3, 7], position: [LANES.tunnel, 1.75, 8], isRoof: true },
+];
+
+/** Colliders and matching meshes for every block. */
+export function createObstacleCourse(rapier: typeof RAPIER, world: RAPIER.World): Group {
+  const group = new Group();
+  const solid = new MeshStandardMaterial({ color: 0x7d6b58, roughness: 0.9 });
+  const roof = new MeshStandardMaterial({ color: 0x8b8f99, transparent: true, opacity: 0.22, depthWrite: false });
+  const rotation = new Quaternion();
+  const euler = new Euler();
+
+  for (const block of BLOCKS) {
+    const [x, y, z] = block.position;
+    rotation.setFromEuler(euler.set(...(block.rotation ?? [0, 0, 0])));
+    const [a, b, c] = block.size;
+    const collider =
+      c === undefined ? rapier.ColliderDesc.cylinder(b / 2, a) : rapier.ColliderDesc.cuboid(a / 2, b / 2, c / 2);
+    world.createCollider(collider.setTranslation(x, y, z).setRotation(rotation));
+
+    const geometry = c === undefined ? new CylinderGeometry(a, a, b, 24) : new BoxGeometry(a, b, c);
+    const mesh = new Mesh(geometry, block.isRoof ? roof : solid);
+    mesh.position.set(x, y, z);
+    mesh.quaternion.copy(rotation);
+    mesh.castShadow = !block.isRoof;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  return group;
+}

@@ -6,6 +6,7 @@ import { createKeyboard } from './app/keyboard';
 import { createCreature, PRESETS, type Creature, type CreatureDefinition } from './core';
 import { createCreatureVisual, type CreatureVisual } from './render/creature-visual';
 import { createStage } from './render/stage';
+import { createObstacleCourse } from './world/obstacle-course';
 import { createTestFloor } from './world/test-floor';
 
 async function boot(): Promise<void> {
@@ -16,6 +17,7 @@ async function boot(): Promise<void> {
   const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   const stage = await createStage(document.querySelector<HTMLElement>('#app')!);
   stage.scene.add(createTestFloor(RAPIER, world));
+  stage.scene.add(createObstacleCourse(RAPIER, world));
   world.step(); // makes the colliders visible to ray casts
 
   let creature: Creature;
