@@ -1,9 +1,10 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Group, Vector3 } from 'three';
-import { breakPlant, hitPlant, placeLeaves, placeOrgans, woodCapsules, type GrownPlant, type PlantNode } from '../plants/core';
+import { breakPlant, damagePlant, hitPlant, placeLeaves, placeOrgans, woodCapsules, type GrownPlant, type PlantNode } from '../plants/core';
 import { createPlantField, type FieldPlant } from '../plants/render/plant-field';
 import { GRAVITY } from '../shared/constants';
 import { createPlantColliders } from './plant-colliders';
+import { createSplinters } from './splinters';
 import { growTree, MIN_WOOD_RADIUS, TREES, type Tree } from './tree';
 
 /** how much wider than grown the wood can be hit */
@@ -12,6 +13,8 @@ const MARGIN = 0.05;
 const TOPPLE = { start: 0.25, pull: 2.5 };
 /** turn a piece makes at least, radians */
 const LEAST_TURN = 0.2;
+/** chips that fly from a hit, and from the hit that breaks */
+const CHIPS = { hit: 6, break: 24 };
 
 type Look = Pick<FieldPlant, 'bark'> & { shape: NonNullable<FieldPlant['foliage']>['shape']; droop: number };
 
@@ -33,7 +36,8 @@ export interface TreeHit {
   point: Vector3;
   /** of the wood that was hit */
   radius: number;
-  break(): void;
+  /** one shot into the wood; true if that broke it */
+  strike(): boolean;
 }
 
 /**
@@ -42,6 +46,8 @@ export interface TreeHit {
  */
 export function createBreakableTrees(rapier: typeof RAPIER, world: RAPIER.World, groundAt: (x: number, z: number) => number) {
   const root = new Group();
+  const splinters = createSplinters(groundAt);
+  root.add(splinters.root);
 
   const draw = ({ nodes, leaves, organs = [] }: GrownPlant, { bark, shape, droop }: Look) =>
     createPlantField([{ nodes, bark, organs, foliage: { leaves, shape, droop } }]);
@@ -57,16 +63,20 @@ export function createBreakableTrees(rapier: typeof RAPIER, world: RAPIER.World,
       })),
     );
 
-  const stand = (plant: GrownPlant, look: Look): Standing => {
+  /** `ends` are the jagged ends earlier breaks have left on this tree */
+  const stand = (plant: GrownPlant, look: Look, ends: Group[] = []): Standing & { ends: Group[] } => {
     const mesh = draw(plant, look);
     root.add(mesh.object);
+    for (const end of ends) root.add(end);
     const colliders = solidify(plant.nodes);
     return {
       plant,
       look,
+      ends,
       dispose: () => {
         mesh.dispose();
         colliders.dispose();
+        for (const end of ends) end.removeFromParent();
       },
     };
   };
@@ -79,6 +89,8 @@ export function createBreakableTrees(rapier: typeof RAPIER, world: RAPIER.World,
     pivot.position.copy(start);
     mesh.object.position.copy(start).negate();
     pivot.add(mesh.object);
+    // the jagged end of the piece turns with it
+    pivot.add(splinters.end(new Vector3(), start.clone().sub(nodes[1]!.position), nodes[0]!.radius));
     root.add(pivot);
 
     // falls to the side its weight is on; a straight stem falls away from the shot
@@ -141,7 +153,7 @@ export function createBreakableTrees(rapier: typeof RAPIER, world: RAPIER.World,
     };
   };
 
-  const plantAll = (): Standing[] =>
+  const plantAll = () =>
     Object.values(TREES as Record<string, Tree>).map((tree) => {
       const nodes = growTree(tree, groundAt);
       const { leafShape: shape, leafDroop: droop } = tree.definition.settings;
@@ -168,14 +180,25 @@ export function createBreakableTrees(rapier: typeof RAPIER, world: RAPIER.World,
           distance: hit.distance,
           point: hit.point.clone().add(root.position),
           radius: tree.plant.nodes[hit.node]!.baseRadius,
-          break: () => {
-            const parts = breakPlant(tree.plant, hit.node);
-            if (!parts || standing[index] !== tree) return;
+          strike: () => {
+            if (standing[index] !== tree) return false;
+            const at = hit.point;
+            const { plant, isBroken } = damagePlant(tree.plant, hit.node);
+            tree.plant = plant;
+            const { baseRadius, parent, position } = plant.nodes[hit.node]!;
+            splinters.burst(at, direction, baseRadius, isBroken ? CHIPS.break : CHIPS.hit);
+            const parts = isBroken ? breakPlant(plant, hit.node) : null;
+            if (!parts) return false;
+            const from = plant.nodes[parent]!.position;
+            const end = splinters.end(from, position.clone().sub(from), baseRadius);
+            // the ends on wood that stays stay with it
+            const ends = tree.ends.filter((other) => parts.stump.nodes.some((node) => node.position.distanceTo(other.position) < 1e-3));
             tree.dispose();
-            standing[index] = stand(parts.stump, tree.look);
+            standing[index] = stand(parts.stump, tree.look, [...ends, end]);
             fallen.push(fell(parts.piece, tree.look, direction));
             // makes the changed colliders visible to ray casts
             world.step();
+            return true;
           },
         };
       });
@@ -185,11 +208,13 @@ export function createBreakableTrees(rapier: typeof RAPIER, world: RAPIER.World,
       let hasLanded = false;
       for (const piece of fallen) hasLanded = piece.update(dt) || hasLanded;
       if (hasLanded) world.step();
+      splinters.update(dt, root.position);
     },
     heal(): void {
       for (const tree of standing) tree.dispose();
       for (const piece of fallen) piece.dispose();
       fallen = [];
+      splinters.clear();
       standing = plantAll();
       world.step();
     },

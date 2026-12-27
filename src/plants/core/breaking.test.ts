@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { breakPlant, growPlant, hitPlant, movePlant, placeLeaves, placeOrgans, PLANT_PRESETS, thinPlant, type GrownPlant, type PlantNode } from '.';
+import { breakPlant, damagePlant, durabilityOf, growPlant, hitPlant, movePlant, placeLeaves, placeOrgans, PLANT_PRESETS, thinPlant, type GrownPlant, type PlantNode } from '.';
 
 const definition = {
   ...PLANT_PRESETS.shrub,
@@ -56,6 +56,35 @@ describe('hitPlant', () => {
 
   it('misses beside the plant', () => {
     expect(hitPlant(plant.nodes, new Vector3(50, 1, 50), new Vector3(0, 0, 1))).toBeNull();
+  });
+});
+
+describe('durability', () => {
+  it('grows with the thickness, and a twig takes one hit', () => {
+    expect(durabilityOf(0.05)).toBe(1);
+    expect(durabilityOf(0.6)).toBeGreaterThan(durabilityOf(0.3));
+    expect(durabilityOf(1.2)).toBeGreaterThan(durabilityOf(0.6));
+  });
+
+  it('breaks a segment with its last hit, without changing the plant given', () => {
+    let plant: GrownPlant = grow();
+    const needed = durabilityOf(plant.nodes[1]!.baseRadius * 10);
+    const thick = { ...plant, nodes: plant.nodes.map((node) => ({ ...node, baseRadius: node.baseRadius * 10 })) };
+    plant = thick;
+    expect(needed).toBeGreaterThan(2);
+    for (let shot = 1; shot <= needed; shot++) {
+      const result = damagePlant(plant, 1);
+      expect(result.isBroken).toBe(shot === needed);
+      plant = result.plant;
+    }
+    expect(thick.nodes[1]!.hits).toBeUndefined();
+  });
+
+  it('keeps the hits of the wood that stays after a break', () => {
+    const plant = grow();
+    const thick = { ...plant, nodes: plant.nodes.map((node) => ({ ...node, baseRadius: 1 })) };
+    const damaged = damagePlant(thick, 1).plant;
+    expect(breakPlant(damaged, forkOf(damaged))!.stump.nodes[1]!.hits).toBe(1);
   });
 });
 

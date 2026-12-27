@@ -10,6 +10,25 @@ export interface PlantHit {
   point: Vector3;
 }
 
+/** radius that breaks with about one hit, and how fast the durability grows beyond it */
+const DURABILITY = { radius: 0.2, growth: 1.5 };
+
+/** Hits a plant segment of this radius takes before it breaks. */
+export function durabilityOf(radius: number): number {
+  return Math.max(1, Math.round((radius / DURABILITY.radius) ** DURABILITY.growth));
+}
+
+/** One hit on the segment below `at`. Returns the plant with that hit counted, and whether it was one too many. */
+export function damagePlant(plant: GrownPlant, at: number): { plant: GrownPlant; isBroken: boolean } {
+  const hit = plant.nodes[at];
+  if (!hit || hit.parent < 0) return { plant, isBroken: false };
+  const hits = (hit.hits ?? 0) + 1;
+  return {
+    plant: { ...plant, nodes: plant.nodes.map((node) => (node === hit ? { ...node, hits } : node)) },
+    isBroken: hits >= durabilityOf(hit.baseRadius),
+  };
+}
+
 /** The first plant segment a shot meets, or null. `margin` widens the wood, so thin parts can still be hit. */
 export function hitPlant(nodes: readonly PlantNode[], origin: Vector3, direction: Vector3, margin = 0): PlantHit | null {
   const ray = new Ray(origin, direction.clone().normalize());

@@ -203,6 +203,7 @@ src/
 │   ├── plant-climbing.test.ts
 │   ├── plant-colliders.ts
 │   ├── soil-map.ts
+│   ├── splinters.ts
 │   ├── terrain.test.ts
 │   ├── terrain.ts
 │   ├── test-floor.ts

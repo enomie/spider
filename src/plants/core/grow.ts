@@ -19,6 +19,8 @@ export interface PlantNode {
   order: number;
   /** where the leaves of this node will point */
   leafDirections: Vector3[];
+  /** shots the segment below has taken */
+  hits?: number;
 }
 
 /** where the host puts the plant */

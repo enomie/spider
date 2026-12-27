@@ -27,6 +27,11 @@ describe('breakable trees', () => {
     };
     return { world, trees, shoot, isSolid, settle };
   };
+  /** shoots the trunk until it breaks; returns the shots it took */
+  const fell = (shoot: () => ReturnType<ReturnType<typeof createBreakableTrees>['hit']>): number => {
+    for (let shots = 1; shots < 100; shots++) if (shoot()!.strike()) return shots;
+    throw new Error('does not break');
+  };
   const top = stem.filter((node) => node.order === 0).at(-1)!.position;
 
   it('finds a tree in the way of a shot, and nothing beside them', () => {
@@ -35,18 +40,27 @@ describe('breakable trees', () => {
     expect(trees.hit(new Vector3(100, 2, 100), ASIDE)).toBeNull();
   });
 
+  it('needs several shots for a thick trunk, and keeps it standing until the last', () => {
+    const { trees, shoot, isSolid } = create();
+    expect(shoot()!.strike()).toBe(false);
+    expect(trees.pieces()).toHaveLength(0);
+    expect(isSolid(stem[8]!.position)).toBe(true);
+    expect(fell(shoot)).toBeGreaterThan(1);
+    expect(trees.pieces()).toHaveLength(1);
+  });
+
   it('takes the wood above the break off at once', () => {
     const { shoot, isSolid } = create();
     const above = stem[8]!.position;
     expect(isSolid(above)).toBe(true);
-    shoot()!.break();
+    fell(shoot);
     expect(isSolid(above)).toBe(false);
     expect(isSolid(stem[2]!.position)).toBe(true);
   });
 
   it('lets the broken piece topple and come to rest on the ground, solid again', () => {
     const { world, trees, shoot, settle } = create();
-    shoot()!.break();
+    fell(shoot);
     const [piece] = trees.pieces();
     expect(piece!.isResting).toBe(false);
     settle();
@@ -58,7 +72,7 @@ describe('breakable trees', () => {
 
   it('stands whole again once healed', () => {
     const { trees, shoot, isSolid, settle } = create();
-    shoot()!.break();
+    fell(shoot);
     settle();
     trees.heal();
     expect(trees.pieces()).toHaveLength(0);

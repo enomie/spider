@@ -89,7 +89,7 @@ export function createShooting(
     if (tree && (!hit || tree.distance < hit.distance)) {
       // the collider of the hit wood lies just in front of the point that was found
       if (reach < tree.distance - 2 * tree.radius - MARGIN) return;
-      tree.break();
+      tree.strike();
       burst(tree.point);
       return;
     }

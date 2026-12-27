@@ -1,6 +1,6 @@
 # Breaking plants
 
-Steps 1 and 2 are built, the rest is planned. In the demo, `src/world/breakable-trees.ts` is the host part. Shots break a plant; what is above the break comes off and falls. Meant for reuse in other games.
+Steps 1 to 3 are built, the rest is planned. In the demo, `src/world/breakable-trees.ts` is the host part. Shots break a plant; what is above the break comes off and falls. Meant for reuse in other games.
 
 ## Behaviour
 A plant is a tree of plant nodes. A break at a plant segment takes it and everything it carries: branches, leaves,
@@ -13,7 +13,8 @@ blossoms and fruits. The rest stays as a stump.
 | stem | takes many hits, then the crown topples |
 | small plant | is mown down |
 
-Durability follows from the thickness, so it needs no settings per kind.
+Durability follows from the thickness, so it needs no settings per kind (`core/breaking.ts`). The hits are kept on the
+plant node, in a copy of the plant.
 
 ## Who does what
 | Part | Task |
