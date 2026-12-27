@@ -54,6 +54,25 @@ describe('dragonfly', () => {
     expect(body(fly).z - at.z).toBeGreaterThan(0.2);
   });
 
+  it('keeps its abdomen in one piece while crouching, taking off and climbing', () => {
+    const fly = stand();
+    const AXIS = new Vector3(0, 0, 1);
+    const { body: nodes } = fly.definition;
+    /** how far apart the facing ends of two rings are */
+    const gap = (i: number): number => {
+      const end = (j: number, side: 1 | -1) =>
+        AXIS.clone().applyQuaternion(fly.pose.bodyOrientations[j]!).multiplyScalar((side * nodes[j]!.size[2]) / 2).add(fly.pose.bodyNodes[j]!);
+      return end(i, -1).distanceTo(end(i + 1, 1));
+    };
+    let widest = 0;
+    for (let t = 0; t < 2.5; t += DT) {
+      if (t < 1) fly.charge();
+      fly.update(DT, { x: 0, z: 0, y: t < 1.5 ? 1 : 0 });
+      for (let i = 2; i < nodes.length - 1; i++) widest = Math.max(widest, gap(i));
+    }
+    expect(widest).toBeLessThan(0.05);
+  });
+
   it('takes off almost at once', () => {
     const fly = stand();
     let seconds = 0;

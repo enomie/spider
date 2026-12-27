@@ -53,11 +53,15 @@ export function createBodyClearance(body: readonly BodyNodeDefinition[], surface
   const forward = new Vector3();
   const side = new Vector3();
   const turn = new Quaternion();
+  const swing = (part: Part): void => {
+    part.position.sub(pivot).applyQuaternion(turn).add(pivot);
+    part.orientation.premultiply(turn);
+  };
+  /** turns a node about the joint ahead of it; leaves that turn in `pivot` and `turn` */
   const tilt = (part: Part, angle: number, spacing: number): void => {
     pivot.set(0, 0, spacing / 2).applyQuaternion(part.orientation).add(part.position);
     turn.setFromAxisAngle(side.set(1, 0, 0).applyQuaternion(part.orientation), angle);
-    part.position.sub(pivot).applyQuaternion(turn).add(pivot);
-    part.orientation.premultiply(turn);
+    swing(part);
   };
 
   const start: Part = { position: new Vector3(), orientation: new Quaternion() };
@@ -87,7 +91,11 @@ export function createBodyClearance(body: readonly BodyNodeDefinition[], surface
         tilts[i] = Math.max(wanted, tilts[i]! - TILT_RELEASE * dt);
         part.position.copy(start.position);
         part.orientation.copy(start.orientation);
-        if (tilts[i]! > 0) tilt(part, tilts[i]!, spacing);
+        if (tilts[i]! > 0) {
+          tilt(part, tilts[i]!, spacing);
+          // what is stiffly joined behind comes along, or a long rear would fall apart
+          for (let j = i + 1; j < parts.length && isRigid[j]; j++) swing(parts[j]!);
+        }
       }
       needed = Math.max(needed, depthOf(part, size, up, drop));
     });
