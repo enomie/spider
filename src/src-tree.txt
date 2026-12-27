@@ -1,6 +1,8 @@
 src/
 ├── animals/
-│   └── PLAN.md
+│   ├── ball-joint.test.ts
+│   ├── PLAN.md
+│   └── REFERENCES.md
 ├── app/
 │   ├── locales/
 │   │   ├── de.json

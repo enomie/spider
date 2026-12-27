@@ -1,6 +1,6 @@
 # Plan: tiger
 
-Status: planned, nothing built yet.
+Status: milestone 0 done, nothing of the tiger is built yet. Cat references: [REFERENCES.md](REFERENCES.md).
 
 ## Goal
 A tiger on its own page (`animals.html`, code in `src/animals/`) that moves over the existing terrain with a visibly
@@ -29,6 +29,11 @@ first milestone on. Small bones may be merged for the ragdoll.
 | Hind legs | thigh, shank, metatarsus, toes | hip ball; hinges below |
 | Tail | chain of links | ball, loose |
 | Ears, tongue | animation only | none |
+
+### Ragdoll approach
+One Rapier joint per joint of the skeleton. Hinges use the public joint ranges. Ball joints get their ranges through
+Rapier's internal joint set, with a motor that acts while a range is exceeded, and the ragdoll runs in smaller time
+steps than the game. What this relies on is pinned down in `ball-joint.test.ts`.
 
 ## Motion layers
 1. Locomotion: standing, walk, trot, gallop, jump, landing, climbing. Places the paws.
@@ -79,5 +84,6 @@ After milestone 4 we decide whether the approach holds before going on.
 ## Risks and open points
 - Smooth skin that bends and can be severed is expensive. Start with simple volumes per bone; real skin is its own
   decision.
-- Rapier joint limits for ball joints in JavaScript are unverified (milestone 0).
+- Ball joint ranges rest on internal Rapier calls; an update of Rapier can break them.
+- In test falls single joints of a ragdoll still came to rest far outside their range (milestone 8).
 - Moving spiders to the new skeleton is decided only once the tiger walks well.

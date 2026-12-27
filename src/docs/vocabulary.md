@@ -228,3 +228,27 @@ Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `re
 | plant stump | what stays of a plant after a break | Pflanzenstumpf | rest |
 | durability | how many hits a plant segment takes before it breaks | Haltbarkeit | health, hit points |
 | splinter | chip or jagged end of light wood where a shot or a break opened it | Splitter | shard, debris |
+
+## Tiger
+
+Terms of `src/animals/`; a tiger is a creature.
+
+| Term | Meaning | German (UI) | Do not use |
+|---|---|---|---|
+| skeleton | the segments and joints of a creature as one tree, for animation and ragdoll | Skelett | rig, armature |
+| trunk | pelvis, lower back and chest | Rumpf | torso |
+| spine | the joints from pelvis to skull that shape the back curve | Wirbelsäule | backbone |
+| back curve | shape of the spine seen from the side | Rückenlinie | arch |
+| paw | the foot of a cat: toes and pads | Pfote | hand |
+| shoulder blade | segment that slides on the chest and carries a front leg | Schulterblatt | scapula in code |
+| ball joint | joint that turns about three axes | Kugelgelenk | spherical joint outside Rapier calls |
+| ragdoll | the skeleton driven by physics alone | Ragdoll | puppet |
+| motion layer | one of the stacked sources of movement | Bewegungsebene | track, channel |
+| locomotion | motion layer that places the paws | Fortbewegung | movement system |
+| posture | motion layer that shapes back, height, head and tail | Körperhaltung | pose (node positions), style |
+| walk | gait with at least two paws down | Schritt | |
+| trot | gait moving diagonal pairs | Trab | |
+| gallop | fastest gait | Galopp | run |
+| aerial phase | part of a gait with no paw down | Flugphase | flight, suspension |
+| lower jaw | segment on the skull that opens the mouth; its joint turns about one axis | Unterkiefer | mandible (that is the ant), jaw alone |
+| skull | segment of the head that carries the lower jaw | Schädel | |
