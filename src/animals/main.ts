@@ -110,7 +110,8 @@ async function boot(): Promise<void> {
       Space: () => {
         if (!isSpaceHeld) return;
         isSpaceHeld = false;
-        walker().release(aim.read(stage.camera)?.point);
+        const at = aim.read(stage.camera);
+        walker().release(at?.point, at?.normal);
       },
     },
     () => {
@@ -137,11 +138,13 @@ async function boot(): Promise<void> {
     forest.update(x, z);
     meadow.update(x, z);
     terrain.update(x, z);
+    // ray casts see new colliders only after a step: without it the trees are not there to climb
+    world.step();
     const input = keyboard.read(stage.camera);
     for (; pending >= TICK; pending -= TICK) walker().update(TICK, input);
     visual!.update(walker().pose(posed));
     const target = walker().isAirborne ? null : aim.read(stage.camera);
-    marker.update(target, target !== null && walker().canJump(target.point));
+    marker.update(target, target !== null && walker().canJump(target.point, target.normal));
     focus.copy(walker().position);
     focus.x += Math.sin(walker().heading) * MIDDLE;
     focus.z += Math.cos(walker().heading) * MIDDLE;

@@ -1,7 +1,8 @@
 # Plan: tiger
 
 Status: milestones 0 to 5 done (back motion: `core/back.ts`; gaits: `shared/tiger-gaits.ts`; jumps:
-`core/jumping.ts`): the tiger walks on `animals.html` (`core/locomotion.ts`, `core/leg-ik.ts`,
+`core/jumping.ts`), and of milestone 6 the way up and down a trunk (`core/climbing.ts`, `shared/tiger-climb.ts`);
+branches are still open: the tiger walks on `animals.html` (`core/locomotion.ts`, `core/leg-ik.ts`,
 `shared/tiger-walk.ts`) and can be posed by sliders while it stands. Cat references: [REFERENCES.md](REFERENCES.md).
 
 ## Goal
@@ -84,6 +85,8 @@ After milestone 4 we decide whether the approach holds before going on.
 - The gallop footfall is not checked against a source; the flight path is a smooth wave, not a ballistic arc.
 - Tight turns leave standing paws a few centimeters off their spot.
 - Walks through tree trunks.
+- On a trunk the body stays upright however the wood leans.
+- Forest branches thick enough to carry it are few and high up.
 
 ## Assumptions
 - Realistic style.

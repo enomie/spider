@@ -4,6 +4,8 @@ src/
 │   │   └── pose-panel.ts
 │   ├── core/
 │   │   ├── back.ts
+│   │   ├── climbing.test.ts
+│   │   ├── climbing.ts
 │   │   ├── jumping.test.ts
 │   │   ├── jumping.ts
 │   │   ├── leg-ik.ts
@@ -17,6 +19,7 @@ src/
 │   ├── shared/
 │   │   ├── skeleton-definition.ts
 │   │   ├── tiger-back.ts
+│   │   ├── tiger-climb.ts
 │   │   ├── tiger-gaits.ts
 │   │   ├── tiger-jump.ts
 │   │   ├── tiger-walk.ts
