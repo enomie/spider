@@ -1,6 +1,7 @@
 # Plan: tiger
 
-Status: milestone 0 done, nothing of the tiger is built yet. Cat references: [REFERENCES.md](REFERENCES.md).
+Status: milestones 0 and 1 done: the skeleton stands on `animals.html`, posed by sliders (`core/skeleton.ts`,
+`shared/tiger.ts`). Cat references: [REFERENCES.md](REFERENCES.md).
 
 ## Goal
 A tiger on its own page (`animals.html`, code in `src/animals/`) that moves over the existing terrain with a visibly

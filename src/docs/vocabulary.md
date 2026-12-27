@@ -252,3 +252,6 @@ Terms of `src/animals/`; a tiger is a creature.
 | aerial phase | part of a gait with no paw down | Flugphase | flight, suspension |
 | lower jaw | segment on the skull that opens the mouth; its joint turns about one axis | Unterkiefer | mandible (that is the ant), jaw alone |
 | skull | segment of the head that carries the lower jaw | Schädel | |
+| hinge | kind of joint that turns about one axis | Scharniergelenk | hinge as a word for any joint |
+| slide | a joint shifting along its segment, as at the shoulder blade | Verschieben | translation |
+| proportions | size, leg length and trunk length of a skeleton as factors | Proportionen | scale |

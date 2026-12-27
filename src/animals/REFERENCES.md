@@ -19,3 +19,10 @@ read, not the papers. Read a source before taking a value from it.
 ## Still missing
 - Cat or tiger gallop footfall and back curve over one stride.
 - Shoulder blade movement while walking.
+
+## Body size
+- Body length, tail, shoulder height, mass and skull length ranges: https://en.wikipedia.org/wiki/Tiger
+
+## What the sources do not give
+No measured limb segment lengths of a whole tiger were found in the pages read; [shared/tiger.ts](shared/tiger.ts) holds
+estimates for them.
