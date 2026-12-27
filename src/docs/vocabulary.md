@@ -214,6 +214,7 @@ Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `re
 | flying | mode: moving through the air on wings | fliegend | flight as a noun for the mode |
 | take-off | the change from holding a surface to flying | Abheben | launch, push off (that belongs to the jump) |
 | hover | flying on the spot | Schweben | float |
+| approach | the path from flying onto a spot, braking, then the landing | Anflug | jump path (that is of a jump) |
 | climb | the upward part of the wanted direction while flying | Steigen | slope, lift |
 | flight pose | legs of a flying creature, gathered below the body | Flughaltung | jump pose (that is of a jump) |
 | lean | a flying body pitching with its climb and rolling into turns | Schräglage im Flug | tilt (the clearance word) |

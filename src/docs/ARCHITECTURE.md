@@ -46,7 +46,7 @@ Appendages are not solved and do not probe: they hold the rest pose of their joi
 |---|---|---|
 | `attached` | holds the surface, gravity does not apply | jump, take-off, let go, or no surface near the body |
 | `airborne` | ballistic jump path or fall, legs posed, then reaching for the ground | the body is a stance height from the surface ahead |
-| `flying` | on wings, hovers without input, slides along surfaces | let go |
+| `flying` | on wings, hovers without input, slides along surfaces | landing, or let go |
 
 While sprinting, stride and step height grow with the speed, and take-off is stronger.
 
@@ -68,6 +68,10 @@ another, their legs riding on them until they are down.
 skeleton. A creature opens them in its flight preparation: charging past full power. Release after it takes off; an earlier one is a normal jump. `core/flying.ts` moves the
 flying body toward the wanted direction and knows nothing of the skeleton. The demo derives the climb from the camera
 (`app/keyboard.ts`).
+
+A landing from flight follows `core/approach.ts`, a path with a known time left that ends along the surface normal. The
+jump's footholds, reaching, touch down and absorbing are timed by it. A move key pressed on the way or geometry in the
+path breaks it off.
 `render/wing-visual.ts` draws the membrane and, at full beat, a blur fan instead of single strokes.
 
 ## Folders

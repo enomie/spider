@@ -157,7 +157,7 @@ async function boot(): Promise<void> {
     last = now;
     visual!.update(stage.camera.position);
     if (isDebug) senses.update(creature.perception);
-    const target = !menu.isOpen() && !shooting!.isActive() && creature.mode === 'attached' ? aim.read(stage.camera) : null;
+    const target = !menu.isOpen() && !shooting!.isActive() && creature.mode !== 'airborne' ? aim.read(stage.camera) : null;
     marker.update(target, target !== null && creature.canJump(target.point, target.normal));
     const isFlying = creature.mode === 'flying';
     const floor = isFlying ? groundAt(stage.camera.position.x, stage.camera.position.z) + CAMERA_HEIGHT : undefined;

@@ -3,6 +3,7 @@ import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { nodeThicknesses, validateDefinition, type CreatureDefinition } from '../shared/creature-definition';
 import { GRAVITY } from '../shared/constants';
 import { computeAppendagePoints, expandAppendages } from './appendage';
+import { planApproach, type Approach } from './approach';
 import { balanceOf, canHold } from './balance';
 import { createBodyChain, type Frame } from './body-chain';
 import { createBodyClearance } from './body-clearance';
@@ -44,6 +45,10 @@ const PUSH_OFF = 1.5;
 const RIGHTING_RATE = 6;
 /** speed of the push off into flight, as a share of the jump speed */
 const TAKE_OFF = 0.75;
+/** seconds before touch down from flight in which the body turns to the surface */
+const TURN_TIME = 0.5;
+/** how far down a landing without aim looks for ground, meters */
+const LANDING_DEPTH = 50;
 /** how fast the legs of a node coming down leave their jump pose, per second */
 const RAISED_RATE = 20;
 /** jump speed with no charge, as a share of the full one */
@@ -155,13 +160,13 @@ export interface Creature {
   /** whether a jump onto this surface point is possible from here */
   /** uses the charged power while charging, else full power */
   canJump(point: Vector3, normal: Vector3): boolean;
-  /** jumps onto a surface point; false if it cannot be reached or the creature is in the air */
+  /** jumps onto a surface point, or flies there and lands; false if it cannot be reached or the creature is falling */
   jump(point: Vector3, normal: Vector3, power?: number): boolean;
   /** lets go of the surface, or stops flying, and falls */
   letGo(): void;
   /** starts or continues charging a jump; a standing creature turns toward `toward`, a walking one walks on */
   charge(toward?: Vector3): void;
-  /** after a complete flight preparation it takes off and flies; else jumps with the charged power: onto the target if the power suffices, else as far as it carries toward it */
+  /** while flying: lands on the target, or on the ground below without one. After a complete flight preparation it takes off and flies; else jumps with the charged power: onto the target if the power suffices, else as far as it carries toward it */
   release(target?: { point: Vector3; normal: Vector3 } | null): void;
   cancelCharge(): void;
   /** turns a standing creature, or its eye stalks, toward a world point; null looks ahead */
@@ -655,6 +660,50 @@ export function createCreature(options: CreatureOptions): Creature {
     }).length;
   };
 
+  /** the approach under way, its time, and whether a move key may break it off */
+  let landing: { path: Approach; course: Vector3; time: number; isArmed: boolean } | null = null;
+  const landingSpot = new Vector3();
+  const course = new Vector3();
+  /** nose up, halfway onto a ceiling */
+  const rearing = new Quaternion();
+  let isCeiling = false;
+  /** the approach onto a surface point, if the legs find footholds there and the way is clear */
+  const planLanding = (point: Vector3, normal: Vector3): Approach | null => {
+    const flying = definition.flying;
+    const surfaceNormal = normal.clone().normalize();
+    if (!flying || !canHold(balance, surfaceNormal.y)) return null;
+    const target = point.clone().addScaledVector(surfaceNormal, definition.stanceHeight);
+    course.set(point.x - position.x, 0, point.z - position.z);
+    if (course.lengthSq() < definition.stanceHeight ** 2) course.copy(forward);
+    course.normalize();
+    // head up on a wall; onto a ceiling the front legs catch first and the body swings up, facing back
+    const ahead = surfaceNormal.y < -FLOOR_UP / 2 ? course.clone().negate() : Math.abs(surfaceNormal.y) < FLOOR_UP / 2 ? worldUp : course;
+    hasLandingFeet = false;
+    const side = sideFor(ahead, surfaceNormal);
+    if (findLandingFeet(point, surfaceNormal, landingOn(surfaceNormal, ahead, side, landingFrame)) < legs.length * SUPPORT) return null;
+    const clearance = definition.stanceHeight * CLEARANCE;
+    return planApproach(surface, position, target, surfaceNormal, velocity.length(), flying.speed, clearance);
+  };
+  const startLanding = (point: Vector3, normal: Vector3): boolean => {
+    const path = planLanding(point, normal);
+    if (!path) return false;
+    landingUp.copy(normal).normalize();
+    landingSpot.copy(point);
+    isCeiling = landingUp.y < -FLOOR_UP / 2;
+    leadWith(sideFor(isCeiling ? course.clone().negate() : course, landingUp));
+    touchDown.copy(landingFrame);
+    landingForward.set(0, 0, 1).applyQuaternion(touchDown);
+    frameOn(course.clone().negate(), worldUp, rearing);
+    takeOff.copy(orientation);
+    landing = { path, course: course.clone(), time: 0, isArmed: !isSteered };
+    return true;
+  };
+  const landBelow = (): void => {
+    const ground = new Vector3();
+    const normal = new Vector3();
+    if (surface.cast(position, ground.copy(position).setY(position.y - LANDING_DEPTH), ground, normal)) startLanding(ground, normal);
+  };
+
   const planJump = (point: Vector3, normal: Vector3, share: number): JumpPath | null => {
     if (mode !== 'attached' || balance.isDowned || !canHold(balance, normal.clone().normalize().y)) return null;
     const target = point.clone().addScaledVector(normal, definition.stanceHeight);
@@ -684,6 +733,7 @@ export function createCreature(options: CreatureOptions): Creature {
   };
 
   const takeToAir = (): void => {
+    landing = null;
     for (const leg of legs) leg.isRaised = leg.isLate = false;
     mode = 'airborne';
     airTime = 0;
@@ -700,6 +750,7 @@ export function createCreature(options: CreatureOptions): Creature {
   };
 
   const jump = (point: Vector3, normal: Vector3, share = 1): boolean => {
+    if (mode === 'flying') return startLanding(point, normal);
     const planned = planJump(point, normal, share);
     if (!planned) return false;
     jumpPath = planned;
@@ -720,6 +771,11 @@ export function createCreature(options: CreatureOptions): Creature {
   };
 
   const release = (target?: { point: Vector3; normal: Vector3 } | null): void => {
+    if (mode === 'flying') {
+      if (target) startLanding(target.point, target.normal);
+      else landBelow();
+      return;
+    }
     if (!isCharging) return;
     const share = power;
     cancelCharge();
@@ -927,12 +983,65 @@ export function createCreature(options: CreatureOptions): Creature {
   const wantedWay = new Vector3();
   const leaning = new Quaternion();
   const aloft = new Quaternion();
+  const upright = new Quaternion();
+  /** one step of the approach: onto the path, turning to the surface, the legs reaching out */
+  const approach = (state: NonNullable<typeof landing>): void => {
+    state.time += TICK;
+    const { path, time } = state;
+    const left = Math.max(0, path.duration - time);
+    const ahead = senses.predictImpact((later, out) => path.at(time + later, out), left);
+    if (ahead && ahead.time < left - MIN_TURN_TIME && ahead.point.distanceTo(landingSpot) > definition.stanceHeight * 2) {
+      // something got into the way: stop and hover
+      landing = null;
+      velocity.set(0, 0, 0);
+      return;
+    }
+    before.copy(position);
+    path.at(time, position);
+    velocity.subVectors(position, before).divideScalar(TICK);
+    if (left > TURN_TIME) {
+      frameOn(worldUp, state.course, upright);
+      orientation.slerp(upright, 1 - Math.exp(-RIGHTING_RATE * TICK));
+    } else if (isCeiling && left > TURN_TIME / 2) {
+      orientation.slerp(rearing, Math.min(1, TICK / (left - TURN_TIME / 2 + TICK)));
+    } else {
+      orientation.slerp(touchDown, Math.min(1, TICK / (left + TICK)));
+    }
+    up.set(0, 1, 0).applyQuaternion(orientation);
+    forward.set(0, 0, 1).applyQuaternion(orientation);
+    chain.follow(TICK);
+    if (left <= PREPARE_TIME) prepare(landingSpot, landingUp, touchDown);
+    poseLegs(0, left);
+    if (left > 0) return;
+    landing = null;
+    up.copy(landingUp);
+    forward.copy(landingForward);
+    orient();
+    land(path.touchSpeed, offset.set(0, 0, 0));
+    carryControl(state.course);
+  };
+
   const hover = (input: MoveInput): void => {
     airTime += TICK;
+    const isKeyed = input.x !== 0 || input.z !== 0;
+    if (landing) {
+      // a key already held when the landing began does not break it off
+      if (!isKeyed) landing.isArmed = true;
+      if (!isKeyed || !landing.isArmed) {
+        approach(landing);
+        perception.body.distance = surface.distanceTo(position);
+        return;
+      }
+      landing = null;
+    }
     const climb = MathUtils.clamp(input.y ?? 0, -1, 1);
     // climbing takes from the level part, so the whole way stays at most 1
     const along = Math.sqrt(1 - climb * climb);
     wantedWay.set(input.x * along, climb, input.z * along);
+    // the heading of the body may still point up or down after an approach that was broken off
+    forward.y = 0;
+    if (forward.lengthSq() < 1e-4) forward.set(0, 0, 1).applyQuaternion(orientation).setY(0);
+    forward.normalize();
     const { pitch, roll } = flyStep!({ position, velocity, forward }, wantedWay, input.isSprinting ?? false, TICK);
     frameOn(worldUp, forward, aloft);
     // a negative turn about the left axis lifts the nose, a negative one about forward lowers the left side
@@ -1253,6 +1362,8 @@ export function createCreature(options: CreatureOptions): Creature {
     // `current.legs` shares its vectors with the leg states, so each vector is moved once
     const points = new Set([position, ...posed, ...legs.flatMap((leg) => [leg.foothold, leg.swingEnd]), ...takeOffFeet, plannedFor, ...landingFeet.map((foot) => foot.point)]);
     if (jumpPath) points.add(jumpPath.from);
+    for (const point of landing?.path.points ?? []) points.add(point);
+    points.add(landingSpot);
     if (perception.ahead) points.add(perception.ahead.point);
     if (perception.impact) points.add(perception.impact.point);
     for (const ray of perception.rays) points.add(ray.from).add(ray.to);
@@ -1316,7 +1427,8 @@ export function createCreature(options: CreatureOptions): Creature {
     look: (toward) => {
       lookAt = toward ? lookTarget.copy(toward) : null;
     },
-    canJump: (point, normal) => planJump(point, normal, isCharging ? power : 1) !== null,
+    canJump: (point, normal) =>
+      mode === 'flying' ? planLanding(point, normal) !== null : planJump(point, normal, isCharging ? power : 1) !== null,
     jump,
     letGo,
   };

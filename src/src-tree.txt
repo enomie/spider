@@ -18,6 +18,7 @@ src/
 ├── core/
 │   ├── ants.test.ts
 │   ├── appendage.ts
+│   ├── approach.ts
 │   ├── balance.test.ts
 │   ├── balance.ts
 │   ├── body-chain.ts
@@ -43,6 +44,7 @@ src/
 │   ├── jump-pose.ts
 │   ├── jump.ts
 │   ├── jumping.test.ts
+│   ├── landing-from-flight.test.ts
 │   ├── landing.test.ts
 │   ├── leg-solver.test.ts
 │   ├── leg-solver.ts
