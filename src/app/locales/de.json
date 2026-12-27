@@ -91,5 +91,7 @@
   "tiger.reset": "Zurücksetzen",
   "tiger.walking": "Gang",
   "tiger.backMotion": "Rückenbewegung",
-  "tiger.runSpeed": "Tempo mit Shift"
+  "tiger.runSpeed": "Tempo mit Shift",
+  "tiger.proportion.neck": "Halslänge",
+  "tiger.proportion.neckSegments": "Halssegmente"
 }

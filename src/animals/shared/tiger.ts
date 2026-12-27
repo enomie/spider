@@ -5,6 +5,8 @@
 import type { SegmentDefinition, SkeletonDefinition } from './skeleton-definition';
 
 export const TAIL_SEGMENTS = 8;
+export const NECK_SEGMENTS = 3;
+const NECK = { length: 0.28, thickness: [0.13, 0.11], mass: 14, direction: 35, arch: 20 } as const;
 
 const tail: SegmentDefinition[] = Array.from({ length: TAIL_SEGMENTS }, (_, i) => {
   const thickness = (index: number) => 0.055 - (0.03 * index) / TAIL_SEGMENTS;
@@ -24,7 +26,30 @@ const tail: SegmentDefinition[] = Array.from({ length: TAIL_SEGMENTS }, (_, i) =
   };
 });
 
-export const TIGER: SkeletonDefinition = {
+/** the neck as a chain: the same length, mass and reach, however many segments share them */
+function createNeck(count: number): SegmentDefinition[] {
+  const { length, thickness, mass, direction, arch } = NECK;
+  const thicknessAt = (i: number) => thickness[0] + ((thickness[1] - thickness[0]) * i) / count;
+  return Array.from({ length: count }, (_, i) => {
+    const range = (total: number) => [-total / count, total / count] as const;
+    return {
+      name: `neck${i + 1}`,
+      parent: i ? `neck${i}` : 'chest',
+      part: 'neck',
+      at: 1,
+      offset: [0, i ? 0 : 0.03, 0],
+      // a slight S: steeper in the middle than at both ends
+      direction: direction + arch * (Math.sin((Math.PI * (i + 0.5)) / count) - 2 / Math.PI),
+      length: length / count,
+      thickness: [thicknessAt(i), thicknessAt(i + 1)],
+      mass: mass / count,
+      joint: { kind: 'ball', bend: range(60), twist: range(40), side: range(60) },
+      isSeverable: true,
+    };
+  });
+}
+
+export const createTiger = (neckSegments: number = NECK_SEGMENTS): SkeletonDefinition => ({
   rootHeight: 0.81,
   segments: [
     {
@@ -41,13 +66,9 @@ export const TIGER: SkeletonDefinition = {
       length: 0.45, thickness: [0.21, 0.18], mass: 60, isSeverable: false,
       joint: { kind: 'ball', bend: [-20, 30], twist: [-15, 15], side: [-20, 20] },
     },
+    ...createNeck(neckSegments),
     {
-      name: 'neck', parent: 'chest', part: 'head', at: 1, offset: [0, 0.03, 0], direction: 35,
-      length: 0.28, thickness: [0.13, 0.11], mass: 14, isSeverable: true,
-      joint: { kind: 'ball', bend: [-45, 45], twist: [-30, 30], side: [-45, 45] },
-    },
-    {
-      name: 'skull', parent: 'neck', part: 'head', at: 1, offset: [0, 0.02, 0], direction: -12,
+      name: 'skull', parent: `neck${neckSegments}`, part: 'head', at: 1, offset: [0, 0.02, 0], direction: -12,
       length: 0.33, thickness: [0.125, 0.06], mass: 13, isSeverable: true,
       joint: { kind: 'ball', bend: [-45, 45], twist: [-40, 40], side: [-40, 40] },
     },
@@ -103,4 +124,6 @@ export const TIGER: SkeletonDefinition = {
     },
     ...tail,
   ],
-};
+});
+
+export const TIGER = createTiger();

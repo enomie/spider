@@ -21,7 +21,7 @@ export interface SegmentDefinition {
   /** name of the segment it hangs on; none for the root */
   parent?: string;
   /** part of the body it belongs to, scaled together by the proportions */
-  part: 'trunk' | 'head' | 'leg' | 'tail';
+  part: 'trunk' | 'neck' | 'head' | 'leg' | 'tail';
   /** mounted on both sides: `offset` then points to the left */
   isMirrored?: boolean;
   /** share of the parent's length where it is mounted */
@@ -38,6 +38,9 @@ export interface SegmentDefinition {
   joint?: JointDefinition;
   isSeverable: boolean;
 }
+
+/** segments of a chain are numbered; sliders and ranges speak of the chain by its name without the number */
+export const groupOf = (name: string): string => name.replace(/\d+$/, '');
 
 export interface SkeletonDefinition {
   /** in an order where every parent comes before its children */

@@ -30,6 +30,10 @@ export interface Proportions {
   size: number;
   legs: number;
   trunk: number;
+  /** length of the neck */
+  neck?: number;
+  /** number of segments it is made of; taken by `createTiger`, not by `resize` */
+  neckSegments?: number;
 }
 
 export function buildSkeleton(definition: SkeletonDefinition): Segment[] {
@@ -50,8 +54,8 @@ export function buildSkeleton(definition: SkeletonDefinition): Segment[] {
 }
 
 /** the definition resized: `size` as a whole, `legs` and `trunk` in length only */
-export function resize(definition: SkeletonDefinition, { size, legs, trunk }: Proportions): SkeletonDefinition {
-  const stretch = { trunk, leg: legs, head: 1, tail: 1 };
+export function resize(definition: SkeletonDefinition, { size, legs, trunk, neck = 1 }: Proportions): SkeletonDefinition {
+  const stretch = { trunk, neck, leg: legs, head: 1, tail: 1 };
   return {
     rootHeight: definition.rootHeight * size * legs,
     segments: definition.segments.map((segment) => ({

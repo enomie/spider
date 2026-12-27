@@ -91,5 +91,7 @@
   "tiger.reset": "Reset",
   "tiger.walking": "Walking",
   "tiger.backMotion": "Back motion",
-  "tiger.runSpeed": "Speed with Shift"
+  "tiger.runSpeed": "Speed with Shift",
+  "tiger.proportion.neck": "Neck length",
+  "tiger.proportion.neckSegments": "Neck segments"
 }

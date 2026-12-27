@@ -16,7 +16,7 @@ import { createPosePanel } from './app/pose-panel';
 import { createLocomotion } from './core/locomotion';
 import { buildSkeleton, resize, type JointAngles, type Proportions } from './core/skeleton';
 import { createSkeletonVisual } from './render/skeleton-visual';
-import { TIGER } from './shared/tiger';
+import { createTiger, TIGER } from './shared/tiger';
 import { TIGER_RUN } from './shared/tiger-gaits';
 
 /** first view: from the side, a little ahead */
@@ -71,7 +71,7 @@ async function boot(): Promise<void> {
     // only new proportions need new shapes and a new walk
     if (shown === JSON.stringify(proportions)) return;
     shown = JSON.stringify(proportions);
-    const definition = resize(TIGER, proportions);
+    const definition = resize(createTiger(proportions.neckSegments), proportions);
     const segments = buildSkeleton(definition);
     const at = tiger ? tiger.position : new Vector3(0, 0, -0.5);
     visual?.dispose();

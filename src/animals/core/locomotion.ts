@@ -3,7 +3,7 @@ import { Euler, Quaternion, Vector3 } from 'three';
 import { cadenceFor } from '../../core/gait';
 import { TIGER_GAITS, TIGER_RUN } from '../shared/tiger-gaits';
 import { TIGER_WALK } from '../shared/tiger-walk';
-import type { SkeletonDefinition } from '../shared/skeleton-definition';
+import { groupOf, type SkeletonDefinition } from '../shared/skeleton-definition';
 import { TIGER_BACK } from '../shared/tiger-back';
 import { computeBackMotion, computeCurve, computeRunMotion } from './back';
 import { findLegChain, solveLegAngles, type LegChain } from './leg-ik';
@@ -248,18 +248,23 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
     return since < 1 - swingFraction ? Math.sin((Math.PI * since) / (1 - swingFraction)) : 0;
   };
 
-  const neck = segments.findIndex((s) => s.id === 'neck');
+  const neck = segments.filter((s) => s.definition.part === 'neck').map((s) => s.definition);
   const skull = segments.findIndex((s) => s.id === 'skull');
   /** turns neck and skull against the trunk, so the head stays where and how it would be with a still back */
   const steadyHead = (moved: Record<string, NonNullable<JointAngles[string]>>, still: JointAngles, stillTurn: Quaternion, root: Vector3, turn: Quaternion) => {
     const wanted = computePose(segments, still, position, stillTurn)[skull]!;
-    const { length, direction } = segments[neck]!.definition;
-    const reach = length * Math.cos(direction * RADIANS);
+    const reach = neck.reduce((sum, { length, direction }) => sum + length * Math.cos(direction * RADIANS), 0);
     for (let pass = 0; pass < AIM_PASSES; pass++) {
       const got = computePose(segments, moved, root, turn)[skull]!;
       const off = got.start.clone().sub(wanted.start);
       const left = off.x * Math.cos(heading) - off.z * Math.sin(heading);
-      moved.neck = add(moved.neck, { bend: Math.atan(off.y / reach) / RADIANS, side: Math.atan(left / reach) / RADIANS });
+      // every segment of the neck takes its share
+      for (const { name } of neck) {
+        moved[name] = add(moved[name], {
+          bend: Math.atan(off.y / reach) / RADIANS / neck.length,
+          side: Math.atan(left / reach) / RADIANS / neck.length,
+        });
+      }
     }
     // and the skull keeps looking the same way
     const got = computePose(segments, moved, root, turn)[skull]!;
@@ -271,7 +276,13 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
   /** joint angles that hold the paws where they are */
   const pose = (posed: JointAngles = {}): SegmentPose[] => {
     const isLeg = new Set(segments.filter((s) => s.definition.part === 'leg').map((s) => s.definition.name));
-    const body = Object.fromEntries(Object.entries(posed).filter(([name]) => !isLeg.has(name)));
+    // what is set for a chain holds for each of its segments
+    const body = Object.fromEntries(
+      segments.flatMap(({ definition: { name } }) => {
+        const own = posed[name] ?? posed[groupOf(name)];
+        return own && !isLeg.has(name) ? [[name, own]] : [];
+      }),
+    );
     const walkShare = Math.max(0, 1 - blend);
     const motion = computeBackMotion(cycle, (walkShare * stir * backMotion) / (1 + Math.abs(turning) / TIGER_BACK.turnCalm));
     const curve = computeCurve(turning * backMotion);
@@ -288,9 +299,14 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
     // the head is held steady about where the curved spine puts it
     const still: Record<string, NonNullable<JointAngles[string]>> = {};
     for (const [name, own] of Object.entries(body)) still[name] = { ...own };
-    for (const [name, own] of Object.entries(curve.angles)) {
-      still[name] = add(still[name], own);
-      moved[name] = add(moved[name], own);
+    for (const [chain, own] of Object.entries(curve.angles)) {
+      // the neck shares its bend among its segments
+      const names = chain === 'neck' ? neck.map((s) => s.name) : [chain];
+      for (const name of names) {
+        const part = { side: own.side / names.length };
+        still[name] = add(still[name], part);
+        moved[name] = add(moved[name], part);
+      }
     }
     const curved = orientation.clone().multiply(new Quaternion().setFromAxisAngle(UP, curve.yaw * -RADIANS));
     steadyHead(moved, still, curved, root, swayed);

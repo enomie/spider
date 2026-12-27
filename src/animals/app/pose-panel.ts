@@ -1,18 +1,24 @@
 /** Sliders for the proportions and for every joint of a skeleton. */
 import { t } from '../../app/i18n';
 import type { JointAngles, Proportions } from '../core/skeleton';
-import type { SkeletonDefinition } from '../shared/skeleton-definition';
+import { groupOf, type SkeletonDefinition } from '../shared/skeleton-definition';
+import { NECK_SEGMENTS } from '../shared/tiger';
 import { TIGER_RUN } from '../shared/tiger-gaits';
 
 const AXES = ['bend', 'twist', 'side', 'slide'] as const;
-const PROPORTION_RANGE = [0.6, 1.4] as const;
+const PROPORTIONS = {
+  size: [0.6, 1.4],
+  legs: [0.6, 1.4],
+  trunk: [0.6, 1.4],
+  neck: [0.6, 4],
+  neckSegments: [1, 7],
+} as const;
+const DEFAULT_PROPORTIONS: Required<Proportions> = { size: 1, legs: 1, trunk: 1, neck: 1, neckSegments: NECK_SEGMENTS };
 /** from a stiff back to an exaggerated one */
 const BACK_RANGE = [0, 2] as const;
 /** meters per second with Shift: from walking to the fastest gallop */
 const RUN_RANGE = [1.1, 6] as const;
 
-/** tail segments share one group of sliders */
-const groupOf = (name: string) => name.replace(/\d+$/, '');
 
 export function createPosePanel(
   host: HTMLElement,
@@ -23,15 +29,21 @@ export function createPosePanel(
   root.className = 'pose-panel';
   host.append(root);
   let angles: Record<string, Record<string, number> | undefined> = {};
-  let proportions: Proportions = { size: 1, legs: 1, trunk: 1 };
+  let proportions = { ...DEFAULT_PROPORTIONS };
   let backMotion = 1;
   let runSpeed: number = TIGER_RUN.speed;
   const open = new Set<string>();
 
-  const slider = (label: string, [min, max]: readonly [number, number], value: number, set: (next: number) => void) => {
+  const slider = (
+    label: string,
+    [min, max]: readonly [number, number],
+    value: number,
+    set: (next: number) => void,
+    step = 'any',
+  ) => {
     const row = document.createElement('label');
     const input = document.createElement('input');
-    Object.assign(input, { type: 'range', min: String(min), max: String(max), step: 'any' });
+    Object.assign(input, { type: 'range', min: String(min), max: String(max), step });
     input.value = String(value);
     input.addEventListener('input', () => {
       set(Number(input.value));
@@ -51,9 +63,15 @@ export function createPosePanel(
   /** builds the panel in the current language with the current values */
   const relabel = (): void => {
     const sizes = (Object.keys(proportions) as (keyof Proportions)[]).map((key) =>
-      slider(t(`tiger.proportion.${key}`), PROPORTION_RANGE, proportions[key], (next) => {
-        proportions = { ...proportions, [key]: next };
-      }),
+      slider(
+        t(`tiger.proportion.${key}`),
+        PROPORTIONS[key],
+        proportions[key],
+        (next) => {
+          proportions = { ...proportions, [key]: next };
+        },
+        key === 'neckSegments' ? '1' : 'any',
+      ),
     );
     const joints = new Map<string, HTMLElement[]>();
     for (const name of new Set(definition.segments.map((s) => groupOf(s.name)))) {
@@ -63,8 +81,8 @@ export function createPosePanel(
       const rows = AXES.flatMap((axis) => {
         const range = joint[axis];
         if (!range) return [];
-        return slider(t(`tiger.axis.${axis}`), range, angles[members[0]!.name]?.[axis] ?? 0, (next) => {
-          for (const member of members) angles[member.name] = { ...angles[member.name], [axis]: next };
+        return slider(t(`tiger.axis.${axis}`), range, angles[name]?.[axis] ?? 0, (next) => {
+          angles[name] = { ...angles[name], [axis]: next };
         });
       });
       joints.set(name, rows);
@@ -74,7 +92,7 @@ export function createPosePanel(
     reset.textContent = t('tiger.reset');
     reset.addEventListener('click', () => {
       angles = {};
-      proportions = { size: 1, legs: 1, trunk: 1 };
+      proportions = { ...DEFAULT_PROPORTIONS };
       backMotion = 1;
       runSpeed = TIGER_RUN.speed;
       relabel();

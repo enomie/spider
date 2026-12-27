@@ -26,7 +26,7 @@ first milestone on. Small bones may be merged for the ragdoll.
 | Area | Bones | Joints |
 |---|---|---|
 | Trunk | pelvis, lower back, chest | ball, tight limits |
-| Neck and head | neck, skull, lower jaw | ball; jaw hinge |
+| Neck and head | neck (a chain, number adjustable), skull, lower jaw | ball; jaw hinge |
 | Front legs | shoulder blade, upper arm, forearm, metacarpus, toes | blade slides; shoulder ball; hinges below |
 | Hind legs | thigh, shank, metatarsus, toes | hip ball; hinges below |
 | Tail | chain of links | ball, loose |

@@ -1,8 +1,8 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { TIGER } from '../shared/tiger';
+import { createTiger, TIGER } from '../shared/tiger';
 import { createLocomotion, type GroundProbe } from './locomotion';
-import { buildSkeleton } from './skeleton';
+import { buildSkeleton, resize } from './skeleton';
 
 const DT = 1 / 60;
 const AHEAD = { x: 0, z: 1 };
@@ -138,6 +138,22 @@ describe('tiger walking', () => {
     expect(head * side).toBeGreaterThan(0.15);
     expect(rump * side).toBeGreaterThan(0.03);
     expect(tail * side).toBeGreaterThan(0.15);
+  });
+
+  it.each([1, 3, 7])('walks with a long neck of %i segments, its head steady', (neckSegments) => {
+    const definition = resize(createTiger(neckSegments), { size: 1, legs: 1, trunk: 1, neck: 3 });
+    const list = buildSkeleton(definition);
+    expect(list.filter((s) => s.definition.part === 'neck')).toHaveLength(neckSegments);
+    const tiger = createLocomotion(definition, list, level);
+    const height = [Infinity, -Infinity];
+    for (let tick = 0; tick < 6 / DT; tick++) {
+      tiger.update(DT, AHEAD);
+      const { y } = tiger.pose()[list.findIndex((s) => s.id === 'skull')]!.start;
+      if (tick < 3 / DT) continue;
+      height[0] = Math.min(height[0]!, y);
+      height[1] = Math.max(height[1]!, y);
+    }
+    expect(height[1]! - height[0]!).toBeLessThan(0.03);
   });
 
   it('rests its back when it stands', () => {
