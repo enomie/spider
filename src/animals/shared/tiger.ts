@@ -69,7 +69,7 @@ export const TIGER: SkeletonDefinition = {
     {
       name: 'forearm', parent: 'upperArm', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0],
       direction: -85, length: 0.3, thickness: [0.07, 0.045], mass: 3.5, isSeverable: true,
-      joint: { kind: 'hinge', bend: [-90, 40] },
+      joint: { kind: 'hinge', bend: [-90, 60] },
     },
     {
       name: 'metacarpus', parent: 'forearm', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0],

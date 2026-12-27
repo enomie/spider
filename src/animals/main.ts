@@ -1,23 +1,33 @@
 import '../style.css';
 import './style.css';
 import RAPIER from '@dimforge/rapier3d-simd-compat';
-import { Quaternion, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { language, t } from '../app/i18n';
+import { blockBrowserControls } from '../app/browser-controls';
+import { createKeyboard } from '../app/keyboard';
 import { createToolbar } from '../app/toolbar';
+import { createSurface } from '../core/surface';
 import { createStage } from '../render/stage';
 import { GRAVITY } from '../shared/constants';
 import { createForest } from '../world/forest';
 import { createMeadow } from '../world/meadow';
 import { createTerrain, useTerrain } from '../world/terrain';
 import { createPosePanel } from './app/pose-panel';
-import { buildSkeleton, computePose, levelPitch, measureGroundOffset, resize, type JointAngles, type Proportions } from './core/skeleton';
+import { createLocomotion } from './core/locomotion';
+import { buildSkeleton, resize, type JointAngles, type Proportions } from './core/skeleton';
 import { createSkeletonVisual } from './render/skeleton-visual';
 import { TIGER } from './shared/tiger';
 
 /** first view: from the side, a little ahead */
 const CAMERA = new Vector3(4.2, 1.5, 1.6);
 const TARGET = new Vector3(0, 0.65, 0.25);
-const LATERAL = new Vector3(1, 0, 0);
+/** the view follows the middle of the body, this far ahead of its root at the hips, meters */
+const MIDDLE = 0.5;
+/** how far below its start the ground is looked for */
+const PROBE_DEPTH = 4;
+/** seconds per simulation step, and the most that are caught up after a pause */
+const TICK = 1 / 60;
+const MAX_TICKS = 5;
 
 function setDocumentTexts(): void {
   document.documentElement.lang = language;
@@ -38,32 +48,42 @@ async function boot(): Promise<void> {
   stage.controls.target.copy(TARGET);
   stage.start(groundAt(0, 0));
 
+  const surface = createSurface(RAPIER, world);
+  const hit = new Vector3();
+  /** first surface below, else the terrain itself: beyond the colliders there is only that */
+  const probe = (x: number, z: number, from: number): number =>
+    surface.cast(new Vector3(x, from, z), new Vector3(x, from - PROBE_DEPTH, z), hit) ? hit.y : groundAt(x, z);
+  world.step(); // makes the colliders visible to ray casts
+
   let visual: ReturnType<typeof createSkeletonVisual> | null = null;
+  let tiger: ReturnType<typeof createLocomotion>;
   let shown = '';
-  let segments = buildSkeleton(TIGER);
+  let posed: JointAngles = {};
   const show = (angles: JointAngles, proportions: Proportions): void => {
-    // only new proportions need new shapes
-    if (shown !== JSON.stringify(proportions)) {
-      shown = JSON.stringify(proportions);
-      segments = buildSkeleton(resize(TIGER, proportions));
-      visual?.dispose();
-      visual = createSkeletonVisual(segments);
-      stage.scene.add(visual.root);
-    }
-    // the paws stand on the ground as the rest pose would; bent legs lower the body until the lowest paw touches
-    const heading = new Quaternion().setFromAxisAngle(LATERAL, levelPitch(segments, angles));
-    const poses = computePose(segments, angles, new Vector3(0, groundAt(0, 0) + TIGER.rootHeight, -0.5), heading);
-    const lift = measureGroundOffset(segments, poses, groundAt);
-    for (const pose of poses) {
-      pose.start.y += lift;
-      pose.end.y += lift;
-    }
-    visual!.update(poses);
+    posed = angles;
+    // only new proportions need new shapes and a new walk
+    if (shown === JSON.stringify(proportions)) return;
+    shown = JSON.stringify(proportions);
+    const definition = resize(TIGER, proportions);
+    const segments = buildSkeleton(definition);
+    const at = visual ? tiger.position : new Vector3(0, 0, -0.5);
+    visual?.dispose();
+    visual = createSkeletonVisual(segments);
+    stage.scene.add(visual.root);
+    tiger = createLocomotion(definition, segments, probe, new Vector3(at.x, groundAt(at.x, at.z), at.z));
   };
   show({}, { size: 1, legs: 1, trunk: 1 });
+  terrain.onShift((dx, dz) => {
+    tiger.shift(dx, dz);
+    stage.move(dx, dz);
+  });
 
   const hud = document.querySelector<HTMLElement>('#hud')!;
   const panel = createPosePanel(document.body, TIGER, show);
+  // a slider that kept the focus would swallow the arrow keys
+  document.addEventListener('change', (event) => (event.target as HTMLElement).blur());
+  blockBrowserControls(() => true);
+  const keyboard = createKeyboard();
   createToolbar(
     hud,
     () => {
@@ -73,11 +93,24 @@ async function boot(): Promise<void> {
     panel.toggle,
   );
 
-  void stage.renderer.setAnimationLoop(() => {
-    forest.update(0, 0);
-    meadow.update(0, 0);
-    terrain.update(0, 0);
-    stage.follow(stage.controls.target);
+  let last = performance.now();
+  let pending = 0;
+  const focus = new Vector3();
+  void stage.renderer.setAnimationLoop((now: number) => {
+    pending = Math.min(pending + Math.max(0, now - last) / 1000, MAX_TICKS * TICK);
+    last = now;
+    const { x, z } = tiger.position;
+    forest.update(x, z);
+    meadow.update(x, z);
+    terrain.update(x, z);
+    const input = keyboard.read(stage.camera);
+    for (; pending >= TICK; pending -= TICK) tiger.update(TICK, input);
+    visual!.update(tiger.pose(posed));
+    focus.copy(tiger.position);
+    focus.x += Math.sin(tiger.heading) * MIDDLE;
+    focus.z += Math.cos(tiger.heading) * MIDDLE;
+    focus.y += TARGET.y - TIGER.rootHeight;
+    stage.follow(focus);
     terrain.render(stage.renderer, stage.camera);
     stage.render();
   });

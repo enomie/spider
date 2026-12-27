@@ -1,7 +1,7 @@
 # Plan: tiger
 
-Status: milestones 0 and 1 done: the skeleton stands on `animals.html`, posed by sliders (`core/skeleton.ts`,
-`shared/tiger.ts`). Cat references: [REFERENCES.md](REFERENCES.md).
+Status: milestones 0 to 2 done: the tiger walks on `animals.html` (`core/locomotion.ts`, `core/leg-ik.ts`,
+`shared/tiger-walk.ts`) and can be posed by sliders while it stands. Cat references: [REFERENCES.md](REFERENCES.md).
 
 ## Goal
 A tiger on its own page (`animals.html`, code in `src/animals/`) that moves over the existing terrain with a visibly
@@ -76,6 +76,10 @@ Climbing ability is part of the animal definition (none, limited, good, grasping
 | 10 | Skin, stripes, fur | it looks like a tiger |
 
 After milestone 4 we decide whether the approach holds before going on.
+
+## Known limits
+- Tight turns leave standing paws a few centimeters off their spot.
+- Walks through tree trunks.
 
 ## Assumptions
 - Realistic style.

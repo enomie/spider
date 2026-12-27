@@ -15,7 +15,7 @@ export interface Segment {
   definition: SegmentDefinition;
 }
 
-/** joint angles in degrees and slide in meters, by definition name; both sides of a mirrored pair share them */
+/** joint angles in degrees and slide in meters, by segment id, else by definition name for both sides of a pair */
 export type JointAngles = Readonly<
   Record<string, Partial<Record<'bend' | 'twist' | 'side' | 'slide', number>> | undefined>
 >;
@@ -76,11 +76,18 @@ export function computePose(
   angles: JointAngles,
   origin: Vector3,
   heading = new Quaternion(),
+  /** with `only`, every other segment keeps its place from `base` */
+  base: readonly SegmentPose[] = [],
+  only?: ReadonlySet<number | undefined>,
 ): SegmentPose[] {
   const poses: SegmentPose[] = [];
-  for (const { parent, sign, definition } of segments) {
+  for (const [index, { id, parent, sign, definition }] of segments.entries()) {
+    if (only && !only.has(index)) {
+      poses.push(base[index]!);
+      continue;
+    }
     const joint = definition.joint;
-    const set = angles[definition.name];
+    const set = angles[id] ?? angles[definition.name];
     const turn = new Quaternion().setFromEuler(
       new Euler(
         clamp(set?.bend ?? 0, joint?.bend) * DEGREES,

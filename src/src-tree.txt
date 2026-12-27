@@ -3,12 +3,16 @@ src/
 │   ├── app/
 │   │   └── pose-panel.ts
 │   ├── core/
+│   │   ├── leg-ik.ts
+│   │   ├── locomotion.test.ts
+│   │   ├── locomotion.ts
 │   │   ├── skeleton.test.ts
 │   │   └── skeleton.ts
 │   ├── render/
 │   │   └── skeleton-visual.ts
 │   ├── shared/
 │   │   ├── skeleton-definition.ts
+│   │   ├── tiger-walk.ts
 │   │   └── tiger.ts
 │   ├── ball-joint.test.ts
 │   ├── main.ts
