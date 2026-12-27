@@ -34,7 +34,7 @@ export interface SkyOptions {
  */
 export function createSky(options: SkyOptions) {
   const {
-    sunDirection, exposure = 0.2, sunSize = 2.5, rayStrength = 0.4, cloudCoverage = 0.45, cloudDensity = 0.45, cloudSpeed = 0.00012,
+    sunDirection, exposure = 0.2, sunSize = 2.5, rayStrength = 0.4, cloudCoverage = 0.45, cloudDensity = 0.45, cloudSpeed = 0.00003,
     hazeColor = 0xb9cbe0, sunHazeColor = 0xf0dcc0,
   } = options;
   const object = new SkyMesh();

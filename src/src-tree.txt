@@ -102,6 +102,7 @@ src/
 │   │   ├── plant-field.ts
 │   │   └── tufts.ts
 │   ├── independence.test.ts
+│   ├── INTEGRATION.md
 │   └── PLAN.md
 ├── render/
 │   ├── aim-marker.ts
@@ -142,6 +143,7 @@ src/
 │   ├── god-rays.ts
 │   ├── independence.test.ts
 │   ├── index.ts
+│   ├── INTEGRATION.md
 │   ├── sun-direction.test.ts
 │   ├── sun-direction.ts
 │   ├── sun-on-screen.test.ts

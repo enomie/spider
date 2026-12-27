@@ -104,7 +104,7 @@ One furry creature on a desktop machine with WebGPU, frames rendered back to bac
 
 ## Sky
 A module of its own (`src/sky/`, entry `index.ts`) that needs only three.js and `WebGPURenderer`; a test keeps it so.
-Copy the folder to use it in another game.
+How to use it in another game: `src/sky/INTEGRATION.md`.
 
 - `createSky`: sun disc and drifting clouds from the three.js `SkyMesh`, flickering sun rays (`sun-rays.ts`) and the haze
   color for the fog. Tone mapping applies to the sky alone.
