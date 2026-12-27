@@ -2,6 +2,7 @@ import { LIVING_SCALE, scaleCreature } from './creature-scale';
 import { ANT_SOLDIER, ANT_WORKER } from './ants';
 import { SHORE_CRAB } from './crabs';
 import { METAL_SPIDER } from './metal-spider';
+import { SCIFI_MANTIS, SCIFI_TANKER, SCIFI_WARRIOR, toSciFiHarvestman, toSciFiScorpion } from './scifi-bugs';
 import { BANDED_CENTIPEDE, HOUSE_CENTIPEDE } from './centipedes';
 import { withMarking, withSkin, type AppendageDefinition, type CreatureDefinition, type EyeDefinition, type LegPairDefinition, type SegmentDefinition } from './creature-definition';
 
@@ -302,4 +303,7 @@ export const SCORPION: CreatureDefinition = scaleCreature(withSkin(
   'gloss',
 ), LIVING_SCALE);
 
-export const PRESETS: readonly CreatureDefinition[] = [WOLF_SPIDER, ZEBRA_SPIDER, HARVESTMAN, SCORPION, HOUSE_CENTIPEDE, BANDED_CENTIPEDE, ANT_WORKER, ANT_SOLDIER, SHORE_CRAB, METAL_SPIDER];
+export const SCIFI_SCORPION = toSciFiScorpion(SCORPION);
+export const SCIFI_HARVESTMAN = toSciFiHarvestman(HARVESTMAN);
+
+export const PRESETS: readonly CreatureDefinition[] = [WOLF_SPIDER, ZEBRA_SPIDER, HARVESTMAN, SCORPION, HOUSE_CENTIPEDE, BANDED_CENTIPEDE, ANT_WORKER, ANT_SOLDIER, SHORE_CRAB, METAL_SPIDER, SCIFI_WARRIOR, SCIFI_SCORPION, SCIFI_HARVESTMAN, SCIFI_TANKER, SCIFI_MANTIS];

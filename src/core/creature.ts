@@ -1065,7 +1065,10 @@ export function createCreature(options: CreatureOptions): Creature {
       const shown = current.bodyOrientations[i]!.copy(node.orientation);
       if (chain.isRigid[i]) {
         shown.multiply(lean);
-        current.bodyNodes[i]!.set(0, 0, -chain.offsets[i]!).applyQuaternion(shown).add(position);
+        const { rise = 0, slope = 0 } = definition.body[i]!;
+        current.bodyNodes[i]!.set(0, rise, -chain.offsets[i]!).applyQuaternion(shown).add(position);
+        // a negative turn about the left axis lifts the front
+        if (slope) shown.multiply(rolled.setFromAxisAngle(leftAxis, -MathUtils.degToRad(slope)));
       } else {
         current.bodyNodes[i]!.copy(node.position);
       }

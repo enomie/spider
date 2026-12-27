@@ -46,6 +46,10 @@ src/
 │   ├── perception.ts
 │   ├── resting.test.ts
 │   ├── running.test.ts
+│   ├── scifi-mantis.test.ts
+│   ├── scifi-tanker.test.ts
+│   ├── scifi-variants.test.ts
+│   ├── scifi-warrior.test.ts
 │   ├── scorpion.test.ts
 │   ├── severing.test.ts
 │   ├── severing.ts
@@ -138,6 +142,7 @@ src/
 │   ├── creature-scale.ts
 │   ├── metal-spider.ts
 │   ├── presets.ts
+│   ├── scifi-bugs.ts
 │   └── thickness.test.ts
 ├── sky/
 │   ├── god-rays.ts

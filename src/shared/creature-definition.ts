@@ -10,7 +10,7 @@ export const MARKINGS = ['bands', 'stripe', 'stripes', 'chevrons', 'cap', 'tergi
 export type Marking = (typeof MARKINGS)[number];
 
 /** looks of a body node other than an ellipsoid */
-export const BODY_SHAPES = ['head', 'thorax', 'scale', 'gaster', 'dome', 'pod', 'plate', 'shield', 'turret', 'carapace'] as const;
+export const BODY_SHAPES = ['head', 'thorax', 'scale', 'gaster', 'dome', 'pod', 'plate', 'shield', 'turret', 'carapace', 'crest'] as const;
 export type BodyShape = (typeof BODY_SHAPES)[number];
 
 export interface JointDefinition {
@@ -69,7 +69,7 @@ export interface FingerDefinition {
 /** A chain that does not touch the ground, such as a pincer or a tail. */
 export interface AppendageDefinition {
   /** decides how the end is drawn */
-  tip: 'pincer' | 'stinger' | 'palp' | 'fang' | 'antenna' | 'forcipule' | 'mandible' | 'eye';
+  tip: 'pincer' | 'stinger' | 'palp' | 'fang' | 'antenna' | 'forcipule' | 'mandible' | 'blade' | 'eye';
   /** index into `body` */
   bodyNode: number;
   /** relative to its body node; of a mirrored appendage, the left one */
@@ -125,6 +125,10 @@ export interface BodyNodeDefinition {
   spacing: number;
   /** degrees this node may bend against the one before; left out or 0 = rigid */
   bend?: number;
+  /** meters a rigid node is carried above the line of the body; legs mounted on it reach from there */
+  rise?: number;
+  /** degrees the front of a rigid node is pitched up */
+  slope?: number;
   /** left out = an ellipsoid */
   shape?: BodyShape;
   /** 0xrrggbb; left out = the body color of the creature */
@@ -186,7 +190,7 @@ export interface TranslucencyDefinition {
   light?: number;
 }
 
-/** colors as 0xrrggbb that the own color is mottled with */
+/** colors as 0xrrggbb that the own color is mottled with, on every skin */
 export interface MottlingDefinition {
   dark: number;
   light: number;
@@ -208,6 +212,8 @@ export interface CreatureDefinition {
   jointSkin?: Skin;
   /** radius of the joint balls in thicknesses; left out = 1, as thick as the leg */
   jointSize?: number;
+  /** 0xrrggbb of the gem in faceted glass eyes; left out = dark wet eyes */
+  eyeGlass?: number;
   /** eyes are lenses of dark coated glass */
   hasLenses?: boolean;
   /** light shining through every part, as a factor; left out = only thin parts, at 1 */
@@ -260,6 +266,9 @@ export function validateDefinition(definition: CreatureDefinition): string[] {
   const { swingFraction, maxStride, minCadence } = definition.gait;
   if (swingFraction <= 0 || swingFraction > 0.5) problems.push('gait: swing fraction must be within 0..0.5');
   if (maxStride <= 0 || minCadence <= 0) problems.push('gait: stride and cadence must be positive');
+  definition.body.forEach(({ rise, slope, bend }, i) => {
+    if (bend && (rise || slope)) problems.push(`body node ${i}: rise and slope need a rigid node`);
+  });
   const { travelAngle = 0 } = definition.movement;
   if (travelAngle < 0 || travelAngle > 90) problems.push('movement: travel angle must be within 0..90');
   if (travelAngle !== 0 && definition.body.some(({ bend }) => bend)) problems.push('movement: a travel angle needs a rigid body');

@@ -5,7 +5,8 @@ import { PRESETS, WOLF_SPIDER } from './presets';
 
 describe('creature size', () => {
   it('shrinks every living creature by the same factor', () => {
-    for (const preset of PRESETS) if (preset !== METAL_SPIDER) expect(preset.scale).toBeCloseTo(LIVING_SCALE, 10);
+    // the metal spider and the tanker are meant to tower over the others
+    for (const preset of PRESETS) if (preset !== METAL_SPIDER && preset.id !== 'scifiTanker') expect(preset.scale).toBeCloseTo(LIVING_SCALE, 10);
   });
 
   it('brings the top of the metal spider to two meters', () => {

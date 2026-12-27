@@ -45,6 +45,16 @@ large as the spiders, not to scale; one creature at a time (a colony depends on 
 Decisions: an own design, no copy of an existing figure; glossy lacquer rather than cel shading; no wheels; no rings,
 pistons or other machine parts that a spider does not have. The gripping fingers stay.
 
+## SciFi bugs
+Invented bugs in desert war colors, next to the existing presets, in `src/shared/scifi-bugs.ts`.
+
+| # | Milestone | Covers |
+|---|---|---|
+| 12 ✓ | Warrior | crest body shape, blade arms, mottled hard armor |
+| 13 ✓ | Scorpion and harvestman variants | mostly colors; armor instead of translucency |
+| 14 ✓ | Tanker | much larger, six legs, rough domed armor, faceted glass eyes |
+| 15 ✓ | Mantis | about as large as the warrior; raised thorax (change in the core), folded catching arms |
+
 ## Assumptions (change if wrong)
 | Topic | Assumption |
 |---|---|

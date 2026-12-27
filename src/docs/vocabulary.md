@@ -179,6 +179,14 @@ One name per concept. Add a term here before using it in code.
 | sun rays | short flickering rays drawn around the sun disc | Flimmerstrahlen | corona, lens flare |
 | god rays | streaks of light from the sun through gaps between things that cover the sky | God Rays | light shafts, volumetric light |
 | cloud | drifting white and gray shape in the sky | Wolke | fog (that is the haze) |
+| blade | flat curved point at the end of an appendage | Klinge | sword, scythe |
+| crest | body shape of a head shield that sweeps back into a raised point | Kamm | horn, frill |
+| warrior | the SciFi preset with four walking legs and two raised blade arms | SciFi-Krieger | arachnid, bug |
+| glass eye | eye cut into facets: a colored gem under a clear glass shell | Glasauge | eye glow, lens (dark coated glass) |
+| tanker | the huge SciFi preset with six legs and a domed armor | SciFi-Tanker | boss, tank |
+| rise | how far a rigid body node is carried above the line of the body | Anhebung | lift (the clearance word) |
+| slope | angle a rigid body node is pitched up at its front | Aufrichtung | tilt (the clearance word) |
+| mantis | the SciFi preset with a raised thorax and folded catching arms | SciFi-Mantis | praying mantis in code |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`, `grow`.
 | sever | cutting a leg off from a segment outward | Abtrennen | amputate, destroy |

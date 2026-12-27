@@ -91,6 +91,13 @@ export function shapePoint(shape: BodyShape, point: Vector3): Vector3 {
     const front = ramp(z, 0.6, 0.95) * margin;
     return point.set(x * wide * (1 + tooth * margin), y > 0 ? y * (0.8 + mounds) : y * 0.6, z + lobes * front);
   }
+  if (shape === 'crest') {
+    // a head shield narrowing to the mouth, its midline swept back and up into a point
+    const ridge = bump(x, 0, 0.34);
+    const sweep = ramp(-z, -0.2, 0.9) * ridge * ramp(y, -0.2, 0.6);
+    const wide = 1.1 - 0.55 * ramp(z, -0.1, 1);
+    return point.set(x * wide, (y > 0 ? y * (0.85 + 0.25 * ridge) : y * 0.75) + 0.9 * sweep, z - 0.7 * sweep);
+  }
   if (shape === 'turret') {
     const onBack = ramp(y, 0, 0.5);
     const folds = FOLDS.at.reduce((sum, at) => sum + bump(z, at, FOLDS.width), 0) * FOLDS.height;

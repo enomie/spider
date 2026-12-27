@@ -20,7 +20,7 @@ export function scaleCreature(definition: CreatureDefinition, factor: number): C
     ...definition,
     scale: (definition.scale ?? 1) * factor,
     stanceHeight: definition.stanceHeight * factor,
-    body: body.map((node) => ({ ...node, size: triple(node.size), spacing: node.spacing * factor })),
+    body: body.map((node) => ({ ...node, size: triple(node.size), spacing: node.spacing * factor, ...(node.rise !== undefined && { rise: node.rise * factor }) })),
     legs: legs.map((leg) => ({ ...chain(leg), reach: leg.reach * factor })),
     ...(appendages && { appendages: appendages.map(chain) }),
     ...(eyes && { eyes: eyes.map((eye) => ({ ...eye, radius: eye.radius * factor })) }),

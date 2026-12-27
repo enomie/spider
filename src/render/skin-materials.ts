@@ -110,6 +110,36 @@ export function createLensMaterial(environment: Texture): MeshPhysicalNodeMateri
   });
 }
 
+/** A cut gem inside a glass eye: mirroring facets whose color shifts with the view. */
+export function createGemMaterial(color: number, environment: Texture): MeshPhysicalNodeMaterial {
+  return new MeshPhysicalNodeMaterial({
+    color,
+    roughness: 0.08,
+    metalness: 0.9,
+    iridescence: 1,
+    iridescenceIOR: 1.9,
+    envMap: environment,
+    envMapIntensity: 2.2,
+    flatShading: true,
+  });
+}
+
+/** The clear shell of a glass eye: see-through, with hard reflections on every facet. */
+export function createGlassShellMaterial(color: number, environment: Texture): MeshPhysicalNodeMaterial {
+  return new MeshPhysicalNodeMaterial({
+    color,
+    roughness: 0,
+    clearcoat: 1,
+    clearcoatRoughness: 0,
+    envMap: environment,
+    envMapIntensity: 2.5,
+    transparent: true,
+    opacity: 0.35,
+    depthWrite: false,
+    flatShading: true,
+  });
+}
+
 /** Soft skin with a light sheen at grazing angles; also what lies under fur and stands for it far away. */
 function velvetMaterial(color: number): MeshPhysicalNodeMaterial {
   return new MeshPhysicalNodeMaterial({ color, roughness: 0.95, sheen: 1, sheenRoughness: 0.5, sheenColor: 0x8a7560 });

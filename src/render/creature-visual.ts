@@ -1,10 +1,10 @@
-import { Color, ConeGeometry, CylinderGeometry, Group, Matrix4, Mesh, SphereGeometry, Vector3 } from 'three';
+import { BufferGeometry, Color, IcosahedronGeometry, ConeGeometry, CylinderGeometry, Group, Matrix4, Mesh, SphereGeometry, Vector3 } from 'three';
 import { nodeThicknesses, type BodyShape, type Marking, type SegmentDefinition, type Skin } from '../shared/creature-definition';
 import { createBodyGeometry, shapePoint } from './body-shapes';
 import { decorationKey, type Decoration } from './decoration';
 import { createFurCoat } from './fur';
 import { createEnvironmentMap, createEyeEnvironmentMap } from './sky';
-import { createLensMaterial, createSkinMaterial, createWetMaterial, type SkinMaterial } from './skin-materials';
+import { createGemMaterial, createGlassShellMaterial, createLensMaterial, createSkinMaterial, createWetMaterial, type SkinMaterial } from './skin-materials';
 import { SUN_DIRECTION } from './sun';
 import type { Creature, SeveredPiece } from '../core';
 import { expandAppendages } from '../core/appendage';
@@ -18,9 +18,11 @@ const COUPLING_RADIUS = 0.52;
 /** radial faces of a segment, as many as the joint sphere has, so both meet without a step */
 const RADIAL_SEGMENTS = 20;
 /** length of a finger or stinger point, in thicknesses of the last segment */
-const TIP_LENGTH = { pincer: 4.2, stinger: 3.4, fang: 2, forcipule: 3, mandible: 2.4 } as const;
+const TIP_LENGTH = { pincer: 4.2, stinger: 3.4, fang: 2, forcipule: 3, mandible: 2.4, blade: 9 } as const;
 /** how far the point of a stinger hooks over, in its widths */
 const STINGER_HOOK = 2.4;
+/** a blade: how far it curves, and its thickness and height in thicknesses of the end of the arm */
+const BLADE = { hook: 1.2, width: 0.55, height: 1.7 };
 /** teeth along a finger and how far they stand out, in widths */
 const TOOTH_COUNT = 4;
 const TOOTH_HEIGHT = 0.45;
@@ -37,6 +39,8 @@ const LEG_SWELL = 0.22;
 const JOINT_SIZE = 1.14;
 /** machines keep straight tubes */
 const HARD_SKINS: readonly Skin[] = ['enamel', 'metal'];
+/** size of the gem inside a glass eye, as a share of its shell */
+const GEM_SHARE = 0.72;
 /** where a fang points, in the space of its body node */
 const FANG_DIRECTION = new Vector3(0, -1, -0.25).normalize();
 const FUR_COLORS = { body: 0x6b5240, legs: 0x6b5240 };
@@ -112,6 +116,8 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
   };
   const hook = curvedCone(STINGER_HOOK);
   const finger = curvedCone(FINGER.hook);
+  const blade = curvedCone(BLADE.hook);
+  const toothedBlade = curvedCone(BLADE.hook, TOOTH_HEIGHT);
   const toothedFinger = curvedCone(FINGER.hook, TOOTH_HEIGHT);
   const environment = createEnvironmentMap();
   const materials = new Map<string, SkinMaterial>();
@@ -127,9 +133,16 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
 
   const eyeEnvironment = createEyeEnvironmentMap(SUN_DIRECTION);
   const eyeSkin = creature.definition.hasLenses ? createLensMaterial(eyeEnvironment) : createWetMaterial(0x050505, eyeEnvironment);
+  const { eyeGlass } = creature.definition;
+  // facets catch the sky one after another: a gem, and over it a clear shell
+  const facets = new IcosahedronGeometry(1, 2);
+  const glass =
+    eyeGlass === undefined
+      ? null
+      : { gem: createGemMaterial(eyeGlass, eyeEnvironment), shell: createGlassShellMaterial(eyeGlass, eyeEnvironment) };
   const fangSkin = createWetMaterial(0x1a0d08, environment);
 
-  const add = (geometry: SphereGeometry | CylinderGeometry | ConeGeometry, material: SkinMaterial): Mesh => {
+  const add = (geometry: BufferGeometry, material: SkinMaterial): Mesh => {
     const mesh = new Mesh(geometry, material);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -179,9 +192,11 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
     const onSkin = new Vector3(x, y, z);
     if (shape) shapePoint(shape, onSkin);
     const local = onSkin.multiply(new Vector3(width / 2, height / 2, length / 2));
-    const eye = add(sphere, eyeSkin);
+    const eye = add(glass ? facets : sphere, glass?.shell ?? eyeSkin);
     eye.scale.set(...stretch).multiplyScalar(radius);
-    return { local, eye };
+    const gem = glass && add(facets, glass.gem);
+    gem?.scale.copy(eye.scale).multiplyScalar(GEM_SHARE);
+    return { local, eye, gem };
   });
 
   type Look = {
@@ -237,7 +252,7 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
   const appendages = expandAppendages(definition).map(({ definition: appendage, segments, mount }) => {
     const { tip, bodyNode, skin, color } = appendage;
     // the points of fangs and claws are wet, the others wear the skin of their appendage
-    const isWeapon = tip === 'pincer' || tip === 'stinger';
+    const isWeapon = tip === 'pincer' || tip === 'stinger' || tip === 'blade';
     const { fingers } = appendage;
     const pointSkin = fingers
       ? materialOf('legs', { shape: 'segment', tipColor: fingers.tipColor }, skin, color)
@@ -253,10 +268,10 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
     // the finger on the outer side of a pincer is the movable one
     side: Math.sign(mount.x) || 1,
     // closes the end of a hand
-    knuckle: tip === 'pincer' ? add(sphere, materialOf('legs', { shape: 'segment' }, skin, color)) : null,
+    knuckle: tip === 'pincer' || tip === 'blade' ? add(sphere, materialOf('legs', { shape: 'segment' }, skin, color)) : null,
     segments: chain({ ...appendage, segments }, tip === 'palp' || tip === 'antenna'),
     // a pincer has two fingers, palps and antennae none, the others one point
-    points: (tip === 'pincer' ? [1, -1] : tip === 'palp' || tip === 'antenna' || tip === 'eye' ? [] : [0]).map((turn) => ({ turn, mesh: add(tip === 'stinger' ? hook : tip === 'pincer' ? (fingers?.hasTeeth ? toothedFinger : finger) : cone, pointSkin) })),
+    points: (tip === 'pincer' ? [1, -1] : tip === 'palp' || tip === 'antenna' || tip === 'eye' ? [] : [0]).map((turn) => ({ turn, mesh: add(tip === 'stinger' ? hook : tip === 'blade' ? (fingers?.hasTeeth ? toothedBlade : blade) : tip === 'pincer' ? (fingers?.hasTeeth ? toothedFinger : finger) : cone, pointSkin) })),
     };
   });
 
@@ -309,9 +324,11 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
     }
     fur.update(pose.bodyNodes[0]!, viewpoint);
     bodyUp.copy(UP).applyQuaternion(pose.bodyOrientations[0]!);
-    eyes.forEach(({ local, eye }) => {
+    eyes.forEach(({ local, eye, gem }) => {
       eye.quaternion.copy(pose.bodyOrientations[0]!);
       eye.position.copy(local).applyQuaternion(pose.bodyOrientations[0]!).add(pose.bodyNodes[0]!);
+      gem?.position.copy(eye.position);
+      gem?.quaternion.copy(eye.quaternion);
     });
     legs.forEach((segments, i) => {
       const { points, segmentCount } = pose.legs[i]!;
@@ -372,7 +389,8 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
         // each finger of a pincer is narrower than the hand, a single point continues the segment
         const width = tip === 'pincer' ? tipThickness * (fingers?.width ?? FINGER.width) : tipThickness;
         mesh.scale.set(width, length, width);
-        if (tip === 'stinger') {
+        if (tip === 'blade') mesh.scale.set(width * BLADE.width, length, width * BLADE.height);
+        if (tip === 'stinger' || tip === 'blade') {
           // the hook goes on the way the tail curls: toward where the last segment turned
           curl.subVectors(points.at(-2)!, points.at(-3) ?? points.at(-2)!).negate().projectOnPlane(direction).normalize();
           side.crossVectors(direction, curl);
@@ -416,7 +434,9 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
     dispose() {
       root.removeFromParent();
       fur.dispose();
-      for (const resource of [sphere, ...shapes.values(), ...tapers.values(), cone, hook, finger, toothedFinger, ...materials.values(), eyeSkin, fangSkin, environment, eyeEnvironment]) resource.dispose();
+      for (const resource of [sphere, ...shapes.values(), ...tapers.values(), cone, hook, finger, toothedFinger, blade, toothedBlade, ...materials.values(), eyeSkin, fangSkin, environment, eyeEnvironment, facets]) resource.dispose();
+      glass?.gem.dispose();
+      glass?.shell.dispose();
       accentSkin?.dispose();
     },
   };
