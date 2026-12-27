@@ -1,13 +1,8 @@
+// icons from Tabler Icons (MIT, see ../icons/tabler-license.txt)
+import fullscreenEnterIcon from '../icons/fullscreen-enter.svg?raw';
+import fullscreenExitIcon from '../icons/fullscreen-exit.svg?raw';
+import menuIcon from '../icons/menu.svg?raw';
 import { LOCALES, language, setLanguage, t, type Language } from './i18n';
-
-/** icons from Tabler Icons (MIT, see tabler-license.txt), as used in ragdoll-fun */
-const FULLSCREEN_ON =
-  '<path d="M4 8v-2a2 2 0 0 1 2 -2h2"/><path d="M4 16v2a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M16 20h2a2 2 0 0 0 2 -2v-2"/>';
-const FULLSCREEN_OFF =
-  '<path d="M15 19v-2a2 2 0 0 1 2 -2h2"/><path d="M15 5v2a2 2 0 0 0 2 2h2"/><path d="M5 15h2a2 2 0 0 1 2 2v2"/><path d="M5 9h2a2 2 0 0 0 2 -2v-2"/>';
-const MENU = '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>';
-
-const icon = (paths: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
 
 /** a button that gives the keys back to the creature after a click */
 function button(onClick: () => void): HTMLButtonElement {
@@ -18,6 +13,12 @@ function button(onClick: () => void): HTMLButtonElement {
     onClick();
   });
   return node;
+}
+
+/** puts an icon file into the button, hidden from screen readers: the button carries the name */
+function showIcon(node: HTMLElement, svg: string): void {
+  node.innerHTML = svg;
+  node.firstElementChild?.setAttribute('aria-hidden', 'true');
 }
 
 function name(node: HTMLElement, key: string): void {
@@ -53,13 +54,13 @@ export function createToolbar(host: HTMLElement, onLanguage: () => void, onMenu:
 
   const menu = button(onMenu);
   menu.className = 'tile';
-  menu.innerHTML = icon(MENU);
+  showIcon(menu, menuIcon);
 
   const relabel = (): void => {
     const isFull = document.fullscreenElement !== null;
     name(languages, 'toolbar.language');
     for (const [id, choice] of choices) choice.setAttribute('aria-pressed', String(id === language));
-    fullscreen.innerHTML = icon(isFull ? FULLSCREEN_OFF : FULLSCREEN_ON);
+    showIcon(fullscreen, isFull ? fullscreenExitIcon : fullscreenEnterIcon);
     name(fullscreen, isFull ? 'toolbar.fullscreenOff' : 'toolbar.fullscreenOn');
     name(menu, 'toolbar.menu');
   };
