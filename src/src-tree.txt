@@ -28,6 +28,7 @@ src/
 │   ├── creature.test.ts
 │   ├── creature.ts
 │   ├── face.test.ts
+│   ├── flight-preparation.test.ts
 │   ├── footfall.test.ts
 │   ├── gait.test.ts
 │   ├── gait.ts
@@ -58,7 +59,9 @@ src/
 │   ├── sideways.test.ts
 │   ├── sprint.test.ts
 │   ├── surface.ts
-│   └── threat.test.ts
+│   ├── threat.test.ts
+│   ├── wings.test.ts
+│   └── wings.ts
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── CREATURE_DEFINITION.md
@@ -134,7 +137,8 @@ src/
 │   ├── soil.ts
 │   ├── stage.ts
 │   ├── sun.ts
-│   └── translucent.ts
+│   ├── translucent.ts
+│   └── wing-visual.ts
 ├── shared/
 │   ├── ants.ts
 │   ├── centipedes.ts

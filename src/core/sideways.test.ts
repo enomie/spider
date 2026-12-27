@@ -74,7 +74,7 @@ describe('sideways walking', () => {
     expect(seen).toEqual({ wall: true, ceiling: true, top: true });
   });
 
-  it('lands a jump facing sideways to its flight', () => {
+  it('lands a jump facing sideways to its jump path', () => {
     const creature = create();
     run(creature, { x: 0, z: 0 }, 0.2);
     expect(creature.jump(new Vector3(-20, 0, 6), new Vector3(0, 1, 0))).toBe(true);

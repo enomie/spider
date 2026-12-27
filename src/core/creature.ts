@@ -8,12 +8,13 @@ import { createBodyChain, type Frame } from './body-chain';
 import { createBodyClearance } from './body-clearance';
 import { adaptGait, cadenceFor, swingProgress } from './gait';
 import { createGaze, REACTION } from './gaze';
-import { flightPoint, planFlight, type Flight } from './jump';
+import { jumpPathPoint, planJumpPath, type JumpPath } from './jump';
 import { airbornePose, liftBlend } from './jump-pose';
 import { createPerception, type BodySense, type Impact, type Obstruction } from './perception';
 import { hitLegs, type LegHit, type SeveredPiece } from './severing';
 import { solveLeg, type LegChain } from './leg-solver';
 import { createSurface, type Ray } from './surface';
+import { createWings } from './wings';
 
 export const TICK = 1 / 120;
 /** longest frame that is simulated; anything longer is dropped instead of catching up */
@@ -40,7 +41,7 @@ const FALL_HORIZON = 1.5;
 const PUSH_OFF = 1.5;
 /** how fast a falling creature turns its feet down, per second */
 const RIGHTING_RATE = 6;
-/** how fast the legs of a node coming down leave their flight pose, per second */
+/** how fast the legs of a node coming down leave their jump pose, per second */
 const RAISED_RATE = 20;
 /** jump speed with no charge, as a share of the full one */
 const MIN_POWER = 0.35;
@@ -109,6 +110,8 @@ export interface CreaturePose {
   legs: LegPose[];
   /** world positions from mount to tip */
   appendages: { points: Vector3[] }[];
+  /** as in `wings.ts`, in world positions */
+  wings: { points: Vector3[]; samples: Vector3[][]; blur: number }[];
 }
 
 /**
@@ -162,6 +165,8 @@ export interface Creature {
   readonly isDowned: boolean;
   /** 0..1 while charging, otherwise 0 */
   readonly power: number;
+  /** 0..1 flight preparation of a winged creature that is charged past full power, otherwise falling back to 0 */
+  readonly preparation: number;
   /** the first leg segment a shot meets; `margin` widens the legs */
   hit(origin: Vector3, direction: Vector3, margin?: number): LegHit | null;
   /** cuts a leg off from this segment outward; null if nothing is left there */
@@ -218,7 +223,17 @@ interface Leg {
   state: LegPose;
 }
 
-const createPose = (bodyCount: number, legs: readonly LegPose[], segmentCounts: readonly number[]): CreaturePose => ({
+const createPose = (
+  bodyCount: number,
+  legs: readonly LegPose[],
+  segmentCounts: readonly number[],
+  wings: readonly { points: readonly Vector3[]; samples: readonly (readonly Vector3[])[] }[],
+): CreaturePose => ({
+  wings: wings.map(({ points, samples }) => ({
+    points: points.map((point) => point.clone()),
+    samples: samples.map((sample) => sample.map((point) => point.clone())),
+    blur: 0,
+  })),
   appendages: segmentCounts.map((count) => ({ points: Array.from({ length: count + 1 }, () => new Vector3()) })),
   orientation: new Quaternion(),
   bodyNodes: Array.from({ length: bodyCount }, () => new Vector3()),
@@ -238,6 +253,13 @@ function blendPose(out: CreaturePose, from: CreaturePose, to: CreaturePose, t: n
   out.appendages.forEach(({ points }, i) =>
     points.forEach((point, j) => point.lerpVectors(from.appendages[i]!.points[j]!, to.appendages[i]!.points[j]!, t)),
   );
+  out.wings.forEach((wing, i) => {
+    const a = from.wings[i]!;
+    const b = to.wings[i]!;
+    wing.blur = MathUtils.lerp(a.blur, b.blur, t);
+    wing.points.forEach((point, j) => point.lerpVectors(a.points[j]!, b.points[j]!, t));
+    wing.samples.forEach((sample, k) => sample.forEach((point, j) => point.lerpVectors(a.samples[k]![j]!, b.samples[k]![j]!, t)));
+  });
   out.legs.forEach((leg, i) => {
     const a = from.legs[i]!;
     const b = to.legs[i]!;
@@ -357,8 +379,11 @@ export function createCreature(options: CreatureOptions): Creature {
   /** seconds simulated, drives the sway */
   let age = 0;
 
+  const wings = definition.wings?.length ? createWings(definition.wings, definition.wingbeat!) : null;
+  const wingList = wings?.wings ?? [];
+
   const states = legs.map((leg) => leg.state);
-  const current = createPose(definition.body.length, states, segmentCounts);
+  const current = createPose(definition.body.length, states, segmentCounts, wingList);
   current.legs = states;
 
   const perception: CreaturePerception = {
@@ -565,7 +590,7 @@ export function createCreature(options: CreatureOptions): Creature {
   };
 
   let mode: CreatureMode = 'attached';
-  let flight: Flight | null = null;
+  let jumpPath: JumpPath | null = null;
   let airTime = 0;
   const takeOff = new Quaternion();
   const touchDown = new Quaternion();
@@ -621,12 +646,12 @@ export function createCreature(options: CreatureOptions): Creature {
     }).length;
   };
 
-  const planJump = (point: Vector3, normal: Vector3, share: number): Flight | null => {
+  const planJump = (point: Vector3, normal: Vector3, share: number): JumpPath | null => {
     if (mode !== 'attached' || balance.isDowned || !canHold(balance, normal.clone().normalize().y)) return null;
     const target = point.clone().addScaledVector(normal, definition.stanceHeight);
     // the speed already made toward the target adds to the push of the legs
     const runUp = Math.max(0, velocity.dot(heading.subVectors(target, position).normalize()));
-    const planned = planFlight(surface, position, target, jumpSpeed(share) + runUp, definition.stanceHeight * CLEARANCE);
+    const planned = planJumpPath(surface, position, target, jumpSpeed(share) + runUp, definition.stanceHeight * CLEARANCE);
     if (!planned) return null;
     const up = normal.clone().normalize();
     hasLandingFeet = false;
@@ -668,7 +693,7 @@ export function createCreature(options: CreatureOptions): Creature {
   const jump = (point: Vector3, normal: Vector3, share = 1): boolean => {
     const planned = planJump(point, normal, share);
     if (!planned) return false;
-    flight = planned;
+    jumpPath = planned;
     takeOff.copy(orientation);
     landingUp.copy(normal).normalize();
     // lead with the same side along the direction of travel on the landing surface
@@ -695,13 +720,13 @@ export function createCreature(options: CreatureOptions): Creature {
     toward.addScaledVector(up, -toward.dot(up));
     if (toward.lengthSq() < 1e-6) toward.copy(travelDirection());
     velocity.add(toward.normalize().add(up).setLength(jumpSpeed(share) * 0.75));
-    flight = null;
+    jumpPath = null;
     takeToAir();
   };
 
   const letGo = (): void => {
     if (mode !== 'attached') return;
-    flight = null;
+    jumpPath = null;
     velocity.addScaledVector(up, PUSH_OFF * pace);
     takeToAir();
   };
@@ -753,7 +778,7 @@ export function createCreature(options: CreatureOptions): Creature {
     out.y -= (GRAVITY * time * time) / 2;
     return out;
   };
-  /** legs stretch from the flight pose to their footholds; `left` seconds remain until touch down */
+  /** legs stretch from the jump pose to their footholds; `left` seconds remain until touch down */
   const poseLegs = (progress: number, left: number): void => {
     const lifted = liftBlend(airTime);
     const prepared = MathUtils.clamp(1 - left / PREPARE_TIME, 0, 1);
@@ -781,10 +806,10 @@ export function createCreature(options: CreatureOptions): Creature {
   };
 
   /** follows the planned arc; false once something else is in the way */
-  const flyPlanned = (planned: Flight): boolean => {
+  const followJumpPath = (planned: JumpPath): boolean => {
     const left = planned.duration - airTime;
-    const target = flightPoint(planned, planned.duration, touchPoint);
-    const ahead = senses.predictImpact((time, out) => flightPoint(planned, airTime + time, out), Math.max(0, left));
+    const target = jumpPathPoint(planned, planned.duration, touchPoint);
+    const ahead = senses.predictImpact((time, out) => jumpPathPoint(planned, airTime + time, out), Math.max(0, left));
     if (ahead && ahead.time < left - MIN_TURN_TIME && ahead.point.distanceTo(target) > definition.stanceHeight * 2) {
       velocity.copy(planned.velocity);
       velocity.y -= GRAVITY * airTime;
@@ -792,7 +817,7 @@ export function createCreature(options: CreatureOptions): Creature {
       return false;
     }
     const progress = Math.min(1, airTime / planned.duration);
-    flightPoint(planned, progress * planned.duration, position);
+    jumpPathPoint(planned, progress * planned.duration, position);
     orientation.slerpQuaternions(takeOff, touchDown, MathUtils.smoothstep(progress, 0, 1));
     up.set(0, 1, 0).applyQuaternion(orientation);
     forward.set(0, 0, 1).applyQuaternion(orientation);
@@ -800,7 +825,7 @@ export function createCreature(options: CreatureOptions): Creature {
     if (left <= PREPARE_TIME) prepare(target.addScaledVector(landingUp, -definition.stanceHeight), landingUp, touchDown);
     poseLegs(progress, Math.max(0, left));
     if (progress === 1) {
-      flight = null;
+      jumpPath = null;
       const arrival = planned.velocity.clone();
       arrival.y -= GRAVITY * planned.duration;
       forward.copy(landingForward);
@@ -874,27 +899,27 @@ export function createCreature(options: CreatureOptions): Creature {
 
   const fly = (): void => {
     airTime += TICK;
-    if (flight && flyPlanned(flight)) return;
-    flight = null;
+    if (jumpPath && followJumpPath(jumpPath)) return;
+    jumpPath = null;
     fall();
   };
 
-  /** where the current flight or fall ends */
+  /** where the current jump or fall ends */
   const foresee = (): void => {
     for (const foot of perception.feet) foot.isTouching = false;
     perception.ahead = null;
     perception.body.distance = surface.distanceTo(position);
-    const planned = flight;
+    const planned = jumpPath;
     perception.impact = planned
       ? senses.predictImpact(
-          (time, out) => flightPoint(planned, airTime + time, out),
+          (time, out) => jumpPathPoint(planned, airTime + time, out),
           planned.duration - airTime,
-          flightPoint(planned, planned.duration, new Vector3()).addScaledVector(landingUp, -definition.stanceHeight * 1.5),
+          jumpPathPoint(planned, planned.duration, new Vector3()).addScaledVector(landingUp, -definition.stanceHeight * 1.5),
         )
       : senses.predictImpact(parabola, FALL_HORIZON);
   };
 
-  /** asked again after a flight step, which may have landed */
+  /** asked again after a step through the air, which may have landed */
   const isAirborne = (): boolean => mode === 'airborne';
 
   const held = new Vector3();
@@ -928,7 +953,7 @@ export function createCreature(options: CreatureOptions): Creature {
       const progress = leg.isLate ? null : phase;
       if (leg.isRaised) {
         if (chain.isLowering(leg.frame)) {
-          // from the flight pose to the standing one, riding on the descending node
+          // from the jump pose to the standing one, riding on the descending node
           leg.liftoff.multiplyScalar(Math.exp(-RAISED_RATE * TICK));
           state.foot.copy(leg.rest).add(leg.liftoff).applyQuaternion(node.orientation).add(node.position);
           continue;
@@ -1088,6 +1113,17 @@ export function createCreature(options: CreatureOptions): Creature {
       if (leg.state.segmentCount < leg.chain.segments.length) twitch(leg);
       for (const point of leg.state.points) point.applyQuaternion(shown).add(node);
     }
+    wings?.update(TICK, mode === 'attached' && isCharging && power >= 1);
+    wingList.forEach((wing, i) => {
+      const { bodyNode } = wing.definition;
+      const place = (point: Vector3, j: number, from: readonly Vector3[]): void => {
+        point.copy(from[j]!).applyQuaternion(current.bodyOrientations[bodyNode]!).add(current.bodyNodes[bodyNode]!);
+      };
+      const posed = current.wings[i]!;
+      posed.blur = wing.blur;
+      posed.points.forEach((point, j) => place(point, j, wing.points));
+      posed.samples.forEach((sample, k) => sample.forEach((point, j) => place(point, j, wing.samples[k]!)));
+    });
     appendages.forEach((appendage, i) => {
       const index = appendage.definition.bodyNode;
       const { points } = current.appendages[i]!;
@@ -1112,8 +1148,8 @@ export function createCreature(options: CreatureOptions): Creature {
   }
   solve();
 
-  const previous = createPose(definition.body.length, states, segmentCounts);
-  const pose = createPose(definition.body.length, states, segmentCounts);
+  const previous = createPose(definition.body.length, states, segmentCounts, wingList);
+  const pose = createPose(definition.body.length, states, segmentCounts, wingList);
   copyPose(previous, current);
   copyPose(pose, current);
 
@@ -1146,7 +1182,7 @@ export function createCreature(options: CreatureOptions): Creature {
         watch();
         perception.body.distance = surface.distanceTo(position);
         if (perception.body.distance > definition.stanceHeight * DETACH) {
-          flight = null;
+          jumpPath = null;
           takeToAir();
         } else if (!canHold(balance, up.y)) letGo();
       }
@@ -1163,10 +1199,11 @@ export function createCreature(options: CreatureOptions): Creature {
       ...p.bodyNodes,
       ...p.legs.flatMap((leg) => [leg.foot, ...leg.points]),
       ...p.appendages.flatMap(({ points }) => points),
+      ...p.wings.flatMap(({ points, samples }) => [...points, ...samples.flat()]),
     ]);
     // `current.legs` shares its vectors with the leg states, so each vector is moved once
     const points = new Set([position, ...posed, ...legs.flatMap((leg) => [leg.foothold, leg.swingEnd]), ...takeOffFeet, plannedFor, ...landingFeet.map((foot) => foot.point)]);
-    if (flight) points.add(flight.from);
+    if (jumpPath) points.add(jumpPath.from);
     if (perception.ahead) points.add(perception.ahead.point);
     if (perception.impact) points.add(perception.impact.point);
     for (const ray of perception.rays) points.add(ray.from).add(ray.to);
@@ -1215,6 +1252,9 @@ export function createCreature(options: CreatureOptions): Creature {
     },
     get power() {
       return power;
+    },
+    get preparation() {
+      return wings?.preparation ?? 0;
     },
     charge: (toward) => {
       if (mode !== 'attached' || balance.isDowned) return;

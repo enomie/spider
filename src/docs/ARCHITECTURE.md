@@ -45,12 +45,12 @@ Appendages are not solved and do not probe: they hold the rest pose of their joi
 | Mode | Meaning | Leaves when |
 |---|---|---|
 | `attached` | holds the surface, gravity does not apply | jump, let go, or no surface near the body |
-| `airborne` | ballistic flight, legs posed, then reaching for the ground | the body is a stance height from the surface ahead |
+| `airborne` | ballistic jump path or fall, legs posed, then reaching for the ground | the body is a stance height from the surface ahead |
 
 While sprinting, stride and step height grow with the speed, and take-off is stronger.
 
 Holding the jump key charges power and crouches the body. A standing creature keeps its feet planted and turns toward
-the aim; a walking one walks on, faces where it walks and turns during the flight. Release takes off, and the run-up adds
+the aim; a walking one walks on, faces where it walks and turns during the jump. Release takes off, and the run-up adds
 to the jump. Legs in the air follow the keyframes in `core/jump-pose.ts`.
 
 A jump solves the ballistic arc to the aimed point before take-off and checks it against the world (`core/jump.ts`); a
@@ -62,11 +62,16 @@ to the impact, and the speed along the surface carries on while the move input i
 path of a jump turns it into a fall. Bending body nodes do not touch down with the head: they are lowered one after
 another, their legs riding on them until they are down.
 
+## Wings
+`core/wings.ts` opens, beats and folds wings in the space of the part that carries them, so it does not depend on the
+skeleton. A creature opens them in its flight preparation: charging past full power. Release is still a normal jump.
+`render/wing-visual.ts` draws the membrane and, at full beat, a blur fan instead of single strokes.
+
 ## Folders
 | Folder | May import | Contents |
 |---|---|---|
 | `src/shared/` | only `shared/` | creature data types, presets, constants |
-| `src/core/` | `shared/`, three.js math, Rapier | skeleton, gait, footholds, perception, leg solver, jump |
+| `src/core/` | `shared/`, three.js math, Rapier | skeleton, gait, footholds, perception, leg solver, jump, wings |
 | `src/render/` | `shared/`, three.js | meshes from creature data, aim marker, debug view, camera, sun and shadows |
 | `src/app/` | everything | input, panels, i18n |
 | `src/sky/` | three.js | sky, clouds, sun rays, god rays |

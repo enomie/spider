@@ -198,6 +198,50 @@ export interface MottlingDefinition {
   rings?: number;
 }
 
+/** angles of a wing, degrees */
+export interface WingPose {
+  /** how far the wing points backward from straight out */
+  sweep: number;
+  /** how far it points above level */
+  raise: number;
+  /** turn about the leading edge, positive lifts the rear edge */
+  twist: number;
+  /** of the joints after the mount, backward in the plane of the wing; left out = straight */
+  bends?: readonly number[];
+}
+
+/** a point of the membrane: on leading edge segment, share 0..1 along it, meters behind it */
+export type WingPoint = readonly [segment: number, share: number, back: number];
+
+/** A wing and its mirror image. */
+export interface WingDefinition {
+  /** index into `body` */
+  bodyNode: number;
+  /** of the left wing, relative to its body node */
+  mount: readonly [number, number, number];
+  /** leading edge from the mount outward */
+  segments: readonly { length: number; thickness: number }[];
+  /** rear part of the outline, from the tip back toward the mount */
+  outline: readonly WingPoint[];
+  /** lines in the membrane, each from point to point; joints of the leading edge count first, then the outline */
+  veins: readonly (readonly number[])[];
+  poses: { folded: WingPose; spread: WingPose; up: WingPose; down: WingPose };
+  /** place in the wingbeat, 0..1 */
+  phase?: number;
+  /** follows the wing defined before it as one surface */
+  isCoupled?: boolean;
+  /** 0xrrggbb of membrane and veins */
+  color?: number;
+}
+
+export interface WingbeatDefinition {
+  /** beats per second */
+  rate: number;
+  /** seconds to open the wings, and to run the wingbeat up to full rate: together the flight preparation */
+  unfoldTime: number;
+  spinUpTime: number;
+}
+
 export interface CreatureDefinition {
   /** i18n key suffix */
   id: string;
@@ -207,6 +251,9 @@ export interface CreatureDefinition {
   body: readonly BodyNodeDefinition[];
   legs: readonly LegPairDefinition[];
   appendages?: readonly AppendageDefinition[];
+  wings?: readonly WingDefinition[];
+  /** needed with wings */
+  wingbeat?: WingbeatDefinition;
   eyes?: readonly EyeDefinition[];
   /** of every joint; left out = the skin of its leg or appendage */
   jointSkin?: Skin;
@@ -302,6 +349,19 @@ export function validateDefinition(definition: CreatureDefinition): string[] {
         problems.push(`appendage ${i}, segment ${j}: rest angle outside joint range`);
       }
     });
+  });
+  const { wings = [], wingbeat } = definition;
+  if (wings.length > 0 && !wingbeat) problems.push('wings need a wingbeat');
+  if (wingbeat && (wingbeat.rate <= 0 || wingbeat.unfoldTime <= 0 || wingbeat.spinUpTime <= 0)) {
+    problems.push('wingbeat: rate and times must be positive');
+  }
+  wings.forEach(({ bodyNode, segments, outline, veins, isCoupled }, i) => {
+    if (!definition.body[bodyNode]) problems.push(`wing ${i}: body node ${bodyNode} does not exist`);
+    if (segments.length === 0 || segments.some(({ length }) => length <= 0)) problems.push(`wing ${i}: segments must have a length`);
+    if (outline.some(([segment]) => !segments[segment])) problems.push(`wing ${i}: outline names a missing segment`);
+    const count = segments.length + 1 + outline.length;
+    if (veins.some((vein) => vein.some((point) => point < 0 || point >= count))) problems.push(`wing ${i}: vein names a missing point`);
+    if (i === 0 && isCoupled) problems.push(`wing ${i}: no wing to couple to`);
   });
   return problems;
 }

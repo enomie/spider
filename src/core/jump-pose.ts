@@ -10,9 +10,9 @@ const gathered = new Vector3();
 
 /**
  * Where a foot is during a jump, relative to the body origin in body space. Front legs reach ahead, rear legs stretch
- * back, all are gathered in mid flight and spread again for the landing.
+ * back, all are gathered in mid air and spread again for the landing.
  *
- * `rest` is the standing position of the foot, `airTime` seconds since take-off, `progress` 0..1 of a planned flight
+ * `rest` is the standing position of the foot, `airTime` seconds since take-off, `progress` 0..1 of a planned jump path
  * (stays 0 in a fall, which keeps the legs gathered). `scale` is the size of the creature.
  */
 export function airbornePose(rest: Vector3, airTime: number, progress: number, out: Vector3, scale = 1): Vector3 {
@@ -25,5 +25,5 @@ export function airbornePose(rest: Vector3, airTime: number, progress: number, o
   return out.lerp(rest, landing);
 }
 
-/** share of the way from the take-off spot to the flight pose */
+/** share of the way from the take-off spot to the jump pose */
 export const liftBlend = (airTime: number): number => MathUtils.smoothstep(airTime, PUSH_TIME, LIFT_TIME);

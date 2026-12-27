@@ -4,6 +4,7 @@ import { createBodyGeometry, shapePoint } from './body-shapes';
 import { decorationKey, type Decoration } from './decoration';
 import { createFurCoat } from './fur';
 import { createEnvironmentMap, createEyeEnvironmentMap } from './sky';
+import { createWingVisual } from './wing-visual';
 import { createGemMaterial, createGlassShellMaterial, createLensMaterial, createSkinMaterial, createWetMaterial, type SkinMaterial } from './skin-materials';
 import { SUN_DIRECTION } from './sun';
 import type { Creature, SeveredPiece } from '../core';
@@ -76,6 +77,8 @@ export interface CreatureVisual {
 /** Simple geometry built from the definition: ellipsoids for body nodes, cylinders and joint spheres for legs and appendages. */
 export function createCreatureVisual(creature: Creature): CreatureVisual {
   const root = new Group();
+  const wingVisual = createWingVisual(creature);
+  root.add(wingVisual.root);
   const sphere = new SphereGeometry(1, RADIAL_SEGMENTS, 14);
   // segments of the same taper share their geometry
   const tapers = new Map<string, CylinderGeometry>();
@@ -323,6 +326,7 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
       mesh.quaternion.setFromUnitVectors(UP, direction.divideScalar(length));
     }
     fur.update(pose.bodyNodes[0]!, viewpoint);
+    wingVisual.update();
     bodyUp.copy(UP).applyQuaternion(pose.bodyOrientations[0]!);
     eyes.forEach(({ local, eye, gem }) => {
       eye.quaternion.copy(pose.bodyOrientations[0]!);
@@ -434,6 +438,7 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
     dispose() {
       root.removeFromParent();
       fur.dispose();
+      wingVisual.dispose();
       for (const resource of [sphere, ...shapes.values(), ...tapers.values(), cone, hook, finger, toothedFinger, blade, toothedBlade, ...materials.values(), eyeSkin, fangSkin, environment, eyeEnvironment, facets]) resource.dispose();
       glass?.gem.dispose();
       glass?.shell.dispose();

@@ -16,6 +16,8 @@ interface AntShape {
   antenna: readonly [number, number];
   mandible: readonly [number, number];
   colors: ColorDefinition;
+  wings?: CreatureDefinition['wings'];
+  wingbeat?: CreatureDefinition['wingbeat'];
   gait: CreatureDefinition['gait'];
   movement: CreatureDefinition['movement'];
 }
@@ -62,7 +64,7 @@ const mandibles = ([length, thickness]: readonly [number, number], mount: readon
 
 /** Head, thorax, waist and gaster; the legs all sit on the thorax and run in two tripods. */
 function ant(shape: AntShape): CreatureDefinition {
-  const { id, head, thorax, gaster, stanceHeight, legThickness, colors, gait, movement } = shape;
+  const { id, head, thorax, gaster, stanceHeight, legThickness, colors, wings, wingbeat, gait, movement } = shape;
   const [headWidth, , headLength] = head;
   const leg = (i: 0 | 1 | 2): LegPairDefinition => {
     const length = shape.legLength[i];
@@ -104,6 +106,7 @@ function ant(shape: AntShape): CreatureDefinition {
       { at: [-0.86, 0.2], radius: 0.036, stretch: EYE_STRETCH },
     ],
     colors,
+    ...(wings && { wings, wingbeat }),
     gait,
     movement,
   };
@@ -139,4 +142,57 @@ export const ANT_SOLDIER: CreatureDefinition = scaleCreature(ant({
   colors: WOOD_ANT_COLORS,
   gait: { swingFraction: 0.45, maxStride: 0.36, stepHeight: 0.12, sprintStride: 0.5, sprintStepHeight: 0.16, minCadence: 3 },
   movement: { speed: 3, sprintSpeed: 6, acceleration: 40, turnRate: 420, jumpSpeed: 5, sprintJumpSpeed: 7, chargeTime: 0.8 },
+}), LIVING_SCALE);
+
+const WING_COLOR = 0xc8ae88;
+
+/** fore and hind wing of an ant, lying flat over the gaster when folded */
+const antWings: NonNullable<CreatureDefinition['wings']> = [
+  {
+    bodyNode: 1,
+    mount: [0.07, 0.11, 0.08],
+    segments: [{ length: 0.56, thickness: 0.009 }, { length: 0.48, thickness: 0.006 }],
+    outline: [[1, 0.93, 0.07], [1, 0.55, 0.2], [1, 0, 0.25], [0, 0.55, 0.18], [0, 0.15, 0.07]],
+    veins: [[0, 6, 5, 4], [1, 5], [1, 4, 3], [0, 7]],
+    poses: {
+      folded: { sweep: 93, raise: 9, twist: 0 },
+      spread: { sweep: 8, raise: 25, twist: 0 },
+      up: { sweep: -5, raise: 62, twist: -25 },
+      down: { sweep: 5, raise: -38, twist: 30 },
+    },
+    color: WING_COLOR,
+  },
+  {
+    bodyNode: 1,
+    mount: [0.07, 0.09, -0.04],
+    segments: [{ length: 0.38, thickness: 0.007 }, { length: 0.3, thickness: 0.004 }],
+    outline: [[1, 0.9, 0.06], [1, 0.4, 0.15], [0, 0.85, 0.17], [0, 0.25, 0.09]],
+    veins: [[0, 5, 4], [1, 4], [0, 6]],
+    poses: {
+      folded: { sweep: 92, raise: 7, twist: 0 },
+      spread: { sweep: 32, raise: 18, twist: 0 },
+      up: { sweep: 22, raise: 62, twist: -25 },
+      down: { sweep: 30, raise: -38, twist: 30 },
+    },
+    isCoupled: true,
+    color: WING_COLOR,
+  },
+];
+
+/** a winged worker: a thicker thorax for the flight muscles, two coupled pairs of wings */
+export const ANT_WINGED: CreatureDefinition = scaleCreature(ant({
+  id: 'antWinged',
+  head: [0.28, 0.21, 0.3],
+  thorax: [0.26, 0.26, 0.46],
+  gaster: [0.34, 0.3, 0.46],
+  stanceHeight: 0.24,
+  legLength: [0.72, 0.8, 0.98],
+  legThickness: 0.032,
+  antenna: [0.66, 0.018],
+  mandible: [0.15, 0.032],
+  colors: WOOD_ANT_COLORS,
+  wings: antWings,
+  wingbeat: { rate: 40, unfoldTime: 0.25, spinUpTime: 0.45 },
+  gait: { swingFraction: 0.45, maxStride: 0.32, stepHeight: 0.11, sprintStride: 0.46, sprintStepHeight: 0.15, minCadence: 3.5 },
+  movement: { speed: 3.6, sprintSpeed: 7, acceleration: 50, turnRate: 560, jumpSpeed: 6, sprintJumpSpeed: 8, chargeTime: 0.6 },
 }), LIVING_SCALE);

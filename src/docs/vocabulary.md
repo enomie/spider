@@ -52,7 +52,7 @@ One name per concept. Add a term here before using it in code.
 | sprint | faster running and stronger jumps while held | Sprint | boost, turbo |
 | run-up | speed a creature already has that adds to its jump | Anlauf | momentum |
 | push off | the legs stretching at take-off | Absprung | launch |
-| prepare | the last part of a flight: the legs reach for their footholds | Vorbereiten | brace |
+| prepare | the last part of a jump: the legs reach for their footholds | Vorbereiten | brace |
 | touch down | the moment the creature holds the surface again | Aufsetzen | impact as an event |
 | absorb | the body dipping after touch down | Abfedern | cushion |
 | lowering | bending body nodes coming down one after another after a touch down | Absenken | settle, drop |
@@ -77,7 +77,7 @@ One name per concept. Add a term here before using it in code.
 | tail | appendage reaching back from the rear of the body | Schwanz | metasoma in code |
 | stinger | pointed end of a tail | Stachel | sting, needle |
 | sway | small swinging of the joints of an appendage | Mitschwingen | wobble |
-| flight | the planned path of a jump | Sprungbahn | trajectory, arc |
+| jump path | the planned path of a jump | Sprungbahn | flight (that is flying), trajectory, arc |
 | charge | holding the jump key to build power, shown as a crouch; possible while walking | Aufladen | wind-up, tension |
 | power | share 0..1 of the full jump strength | Kraft | force, strength |
 | bend | largest angle between a body node and the one before it; none means rigid | Biegung | flex, twist |
@@ -202,10 +202,16 @@ Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `re
 | hold on | keeping grip on a steep surface or a ceiling; it takes more whole legs than standing | Halten | cling |
 | wing | chain with a membrane on a body node, used to fly | Flügel | ala, fin |
 | wing case | hard cover over a folded hind wing | Deckflügel | elytron in code, shell (that is fur) |
+| leading edge | front edge of a wing: a chain of joints from its mount to its tip | Vorderkante | costa |
+| vein | stiff line in a membrane | Ader | midrib (of a leaf) |
+| wing pose | angles of a wing: folded, spread, or at one end of a wingbeat | Flügelhaltung | state |
+| sweep | how far a wing points backward | Pfeilung | heading |
+| raise | how far a wing points above level | Hebung | lift (the clearance word) |
+| twist | turn of a wing about its leading edge | Anstellung | tilt (the clearance word) |
 | membrane | thin see-through area of a wing | Flügelhaut | skin (that is a look) |
 | wingbeat | one down and up stroke of a wing | Flügelschlag | flap, stroke as a kit term |
 | blur fan | the see-through fan drawn instead of single wingbeats | Unschärfefächer | motion blur, ghost |
-| flying | mode: moving through the air on wings | fliegend | flight (that is the path of a jump) |
+| flying | mode: moving through the air on wings | fliegend | flight as a noun for the mode |
 | take-off | the change from holding a surface to flying | Abheben | launch, push off (that belongs to the jump) |
 | hover | flying on the spot | Schweben | float |
 | flight preparation | what a winged creature does while charging past full power, before it can take off | Flugvorbereitung | prepare (that is the end of a jump), warm-up |

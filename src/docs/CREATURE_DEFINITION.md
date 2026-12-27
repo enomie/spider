@@ -20,6 +20,10 @@ creature
 │   ├─ tip, which decides how the end is drawn; mirrored or single
 │   ├─ mount, heading, sway, twitch, lift and spread while charging and while threatening; form of pincer fingers
 │   └─ segments as for legs; any segment may be flattened from side to side
+├─ wings: pairs on a body node, with one wingbeat (rate, time to unfold and to run up)
+│   ├─ mount, leading edge as segments, outline and veins of the membrane
+│   ├─ poses: folded, spread, top and bottom of the stroke
+│   └─ phase, or coupled to the wing before
 ├─ eyes: on the front of the lead node; place and radius
 ├─ gait: swing fraction, stride and step height (walking, sprinting), slowest cadence
 └─ movement: speed and jump strength (walking, sprinting), acceleration, turn rate, charge time, travel angle

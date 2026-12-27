@@ -1,6 +1,6 @@
 # Flight
 
-Design for wings and flying. **Planned, nothing of it is built yet.** Milestones: [PLAN.md](PLAN.md); requirements:
+Design for wings and flying. **Built: wings, the winged ant and the flight preparation; flying itself is planned.** Milestones: [PLAN.md](PLAN.md); requirements:
 [REQUIREMENTS.md](REQUIREMENTS.md). What gets built moves to [ARCHITECTURE.md](ARCHITECTURE.md) and
 [CREATURE_DEFINITION.md](CREATURE_DEFINITION.md).
 
