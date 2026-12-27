@@ -189,3 +189,5 @@ Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `re
 | heal | giving a creature all its segments back | Heilen | reset, repair |
 | neighbor | the next leg with all segments ahead or behind on the same side, or across in the same pair | Nachbarbein | adjacent |
 | limp | the slower, lurching walk after losing legs | Hinken | hobble |
+| sag | the body leaning and sinking toward the legs it has lost | Schräglage | slump, droop |
+| downed | a creature with too few legs to carry it: it lies and cannot walk or jump | liegend | dead, disabled |

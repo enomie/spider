@@ -3,6 +3,7 @@ import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { nodeThicknesses, validateDefinition, type CreatureDefinition } from '../shared/creature-definition';
 import { GRAVITY } from '../shared/constants';
 import { computeAppendagePoints, expandAppendages } from './appendage';
+import { balanceOf } from './balance';
 import { createBodyChain, type Frame } from './body-chain';
 import { createBodyClearance } from './body-clearance';
 import { adaptGait, cadenceFor, swingProgress } from './gait';
@@ -71,6 +72,8 @@ const HARD_LANDING = 10;
 const SIDE_MARGIN = 0.1;
 /** a limping creature: full limp from this share of lost legs, and the speed it loses steadily and in each lurch */
 const LIMP = { full: 1 / 3, steady: 0.2, lurch: 0.3 };
+/** how fast the body sags or straightens up, per second */
+const SAG_RATE = 4;
 /** leg pairs that decide where up is and how high the lead body node sits */
 const HEAD_PAIRS = 4;
 /** radians a point has to be off the heading before a standing creature turns to it, and where it stops */
@@ -155,6 +158,8 @@ export interface Creature {
   cancelCharge(): void;
   /** turns a standing creature, or its eye stalks, toward a world point; null looks ahead */
   look(toward: Vector3 | null): void;
+  /** too few legs to stand on: it lies and can neither walk nor jump */
+  readonly isDowned: boolean;
   /** 0..1 while charging, otherwise 0 */
   readonly power: number;
   /** the first leg segment a shot meets; `margin` widens the legs */
@@ -320,12 +325,17 @@ export function createCreature(options: CreatureOptions): Creature {
   let walking = gait;
   /** 0..1, how badly the creature limps */
   let limp = 0;
+  let balance = balanceOf(legs.map(() => true));
+  /** the sag as shown, on its way to the balance */
+  const sag = { roll: 0, pitch: 0, drop: 0 };
   const definedPhases = legs.map((leg) => leg.phase);
   const adapt = (): void => {
     const isIntact = legs.map((leg) => leg.state.segmentCount === leg.chain.segments.length);
     const { phases, swingFraction } = adaptGait(gait, definedPhases, isIntact);
     legs.forEach((leg, i) => (leg.phase = phases[i]!));
     walking = { ...gait, swingFraction };
+    balance = balanceOf(isIntact);
+    if (balance.isDowned) cancelCharge();
     limp = Math.min(1, isIntact.filter((whole) => !whole).length / legs.length / LIMP.full);
   };
   const travelAngle = MathUtils.degToRad(movement.travelAngle ?? 0);
@@ -612,7 +622,7 @@ export function createCreature(options: CreatureOptions): Creature {
   };
 
   const planJump = (point: Vector3, normal: Vector3, share: number): Flight | null => {
-    if (mode !== 'attached') return null;
+    if (mode !== 'attached' || balance.isDowned) return null;
     const target = point.clone().addScaledVector(normal, definition.stanceHeight);
     // the speed already made toward the target adds to the push of the legs
     const runUp = Math.max(0, velocity.dot(heading.subVectors(target, position).normalize()));
@@ -885,11 +895,11 @@ export function createCreature(options: CreatureOptions): Creature {
     // new swings only while moving or while a planted foot is out of place; running swings always finish
     const isStepping =
       isMoving ||
-      legs.some((leg) => {
+      (!balance.isDowned && legs.some((leg) => {
         if (leg.state.isSwinging || leg.settleSteps === 0) return false;
         probe(leg, 0, rest, 0);
         return leg.foothold.distanceTo(leg.state.foot) > SETTLE_DISTANCE * scale;
-      });
+      }));
     // stride and step height grow with the speed above walking pace, not with the key, so they never jump
     const sprinting = MathUtils.clamp(
       (velocity.length() - movement.speed) / Math.max(1e-6, movement.sprintSpeed - movement.speed), 0, 1,
@@ -989,6 +999,8 @@ export function createCreature(options: CreatureOptions): Creature {
   const target = new Vector3();
   const inverse = new Quaternion();
   const lean = new Quaternion();
+  const rolled = new Quaternion();
+  const forwardAxis = new Vector3(0, 0, 1);
   const leftAxis = new Vector3(1, 0, 0);
   const stalkGaze = createGaze();
   const turn = new Quaternion();
@@ -1029,7 +1041,14 @@ export function createCreature(options: CreatureOptions): Creature {
     const crouch = isCharging ? 1 - (1 - power) ** 2 : 0;
     const landing = absorb > 0 ? Math.sin(Math.PI * (1 - absorb / absorbTime)) * impact : 0;
     const dip = definition.stanceHeight * CROUCH_DEPTH * Math.max(crouch, landing);
-    lean.setFromAxisAngle(leftAxis, -CROUCH_LEAN * crouch);
+    const share = 1 - Math.exp(-SAG_RATE * TICK);
+    const isHeld = mode === 'attached';
+    // lying, the belly of the lead node rests on the ground
+    const lying = Math.max(0, 1 - definition.body[0]!.size[1] / 2 / definition.stanceHeight);
+    sag.roll += ((isHeld ? balance.roll : 0) - sag.roll) * share;
+    sag.pitch += ((isHeld ? balance.pitch : 0) - sag.pitch) * share;
+    sag.drop += ((isHeld ? (balance.isDowned ? Math.max(lying, balance.drop) : balance.drop) : 0) - sag.drop) * share;
+    lean.setFromAxisAngle(leftAxis, sag.pitch - CROUCH_LEAN * crouch).multiply(rolled.setFromAxisAngle(forwardAxis, sag.roll));
     current.orientation.copy(orientation).multiply(lean);
     chain.nodes.forEach((node, i) => {
       const shown = current.bodyOrientations[i]!.copy(node.orientation);
@@ -1039,7 +1058,7 @@ export function createCreature(options: CreatureOptions): Creature {
       } else {
         current.bodyNodes[i]!.copy(node.position);
       }
-      current.bodyNodes[i]!.addScaledVector(node.up, -dip);
+      current.bodyNodes[i]!.addScaledVector(node.up, -dip - sag.drop * definition.stanceHeight);
     });
     gazeToward();
     clearance.solve(
@@ -1101,8 +1120,8 @@ export function createCreature(options: CreatureOptions): Creature {
       } else {
         perception.impact = null;
         if (isCharging) power = Math.min(1, power + TICK / movement.chargeTime);
-        drive(isCharging && !isSteered ? aimInput() : input);
-        if (!isCharging && !isSteered) turnToLook();
+        drive(balance.isDowned ? still : isCharging && !isSteered ? aimInput() : input);
+        if (!balance.isDowned && !isCharging && !isSteered) turnToLook();
         else isTurningToLook = false;
         chain.follow(TICK);
         feel();
@@ -1177,11 +1196,14 @@ export function createCreature(options: CreatureOptions): Creature {
     get mode() {
       return mode;
     },
+    get isDowned() {
+      return balance.isDowned;
+    },
     get power() {
       return power;
     },
     charge: (toward) => {
-      if (mode !== 'attached') return;
+      if (mode !== 'attached' || balance.isDowned) return;
       isCharging = true;
       if (toward) chargeToward.copy(toward);
       else chargeToward.set(0, 0, 0);

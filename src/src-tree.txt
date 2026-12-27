@@ -15,6 +15,8 @@ src/
 ├── core/
 │   ├── ants.test.ts
 │   ├── appendage.ts
+│   ├── balance.test.ts
+│   ├── balance.ts
 │   ├── body-chain.ts
 │   ├── body-clearance.test.ts
 │   ├── body-clearance.ts
