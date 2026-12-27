@@ -7,45 +7,196 @@ body,
   overflow: hidden;
 }
 
+:root {
+  --surface: rgb(18 22 28 / 72%);
+  --surface-hover: rgb(46 54 66 / 85%);
+  --line: rgb(255 255 255 / 12%);
+  --text: #f2f4f7;
+  --accent: #9fe870;
+  --accent-text: #10151b;
+  --tile: 44px;
+  --corner: 14px;
+}
+
+#hud,
+.backdrop {
+  color: var(--text);
+  font: 14px system-ui, sans-serif;
+  color-scheme: dark;
+}
+
 #hud {
   position: fixed;
-  top: 12px;
-  right: 12px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: rgb(0 0 0 / 60%);
-  color: #fff;
-  font: 14px system-ui, sans-serif;
+  z-index: 2;
+  top: calc(12px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
 }
 
-#hud {
-  max-width: min(440px, calc(100vw - 48px));
-  max-height: calc(100vh - 48px);
+#hud select,
+.tile,
+.segmented,
+.menu details {
+  border: 1px solid var(--line);
+  border-radius: var(--corner);
+  background: var(--surface);
+  backdrop-filter: blur(14px);
+}
+
+button,
+select,
+input {
+  color: inherit;
+  font: inherit;
+}
+
+button,
+select,
+summary {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#hud select {
+  height: var(--tile);
+  padding: 0 14px;
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tile);
+  height: var(--tile);
+  padding: 0;
+}
+
+.tile[hidden],
+.backdrop[hidden] {
+  display: none;
+}
+
+.tile:hover,
+#hud select:hover,
+.segmented button:hover {
+  background: var(--surface-hover);
+}
+
+.tile svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.segmented {
+  display: flex;
+  box-sizing: border-box;
+  height: var(--tile);
+  padding: 3px;
+  gap: 2px;
+}
+
+.segmented button {
+  min-width: 38px;
+  border: 0;
+  border-radius: calc(var(--corner) - 4px);
+  background: none;
+  font-weight: 700;
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.backdrop {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  background: rgb(0 0 0 / 30%);
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  width: min(480px, 100vw);
+  padding: 76px 16px 16px;
   overflow: auto;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+  backdrop-filter: blur(20px);
 }
 
-#hud fieldset {
-  margin: 8px 0;
-  border: 1px solid rgb(255 255 255 / 25%);
-  border-radius: 6px;
+.menu h1 {
+  margin: 0;
+  font-size: 22px;
 }
 
-#hud fieldset label {
+.menu ul {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.6;
+}
+
+.menu details {
+  padding: 10px 12px;
+}
+
+.menu fieldset {
+  margin: 10px 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.menu fieldset label {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  margin: 3px 0;
+  margin: 4px 0;
 }
 
-#hud input {
+.menu input,
+.menu details select,
+.menu details button {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 8%);
+}
+
+.menu option {
+  background: #12161c;
+}
+
+.menu input {
   width: 64px;
 }
 
-#hud table input {
-  width: 52px;
+.menu table input {
+  width: 46px;
 }
 
-#hud summary {
-  cursor: pointer;
-  margin-top: 6px;
+.menu .primary {
+  flex: none;
+  height: var(--tile);
+  border: 0;
+  border-radius: var(--corner);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
 }

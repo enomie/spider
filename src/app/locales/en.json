@@ -1,7 +1,7 @@
 {
   "app.title": "Spider",
   "creature.label": "Creature",
-  "controls.hint": "WASD / arrows: run · Shift: sprint · drag: orbit · hold Space: charge, release: jump to pointer · X: let go · V: debug view",
+  "controls.hint": "WASD / arrows: run · Shift: sprint · drag: orbit · hold Space: charge, release: jump to pointer · X: let go · V: debug view · Esc: pause menu",
   "preset.wolfSpider": "Wolf spider",
   "preset.zebraSpider": "Zebra jumping spider",
   "preset.harvestman": "Harvestman",
@@ -49,5 +49,11 @@
   "panel.jumpSpeed": "Jump strength",
   "panel.sprintJumpSpeed": "Sprint jump strength",
   "panel.chargeTime": "Charge time (s)",
-  "panel.reset": "Reset to preset"
+  "panel.reset": "Reset to preset",
+  "toolbar.language": "Language",
+  "toolbar.fullscreenOn": "Fullscreen",
+  "toolbar.fullscreenOff": "Leave fullscreen",
+  "toolbar.menu": "Pause menu",
+  "menu.title": "Paused",
+  "menu.resume": "Resume"
 }

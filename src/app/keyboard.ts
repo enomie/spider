@@ -22,6 +22,7 @@ export function createKeyboard(
   actions: Partial<Record<string, () => void>> = {},
   releases: Partial<Record<string, () => void>> = {},
   cancel: () => void = () => undefined,
+  isBlocked: () => boolean = () => false,
 ) {
   /** action keys currently down */
   const pressed = new Set<string>();
@@ -29,7 +30,7 @@ export function createKeyboard(
   const sprintKeys = new Set<string>();
   window.addEventListener('keydown', (event) => {
     // typing in a field of the editor must not move the creature
-    if (event.metaKey || event.ctrlKey || event.target instanceof HTMLInputElement) return;
+    if (isBlocked() || event.metaKey || event.ctrlKey || event.target instanceof HTMLInputElement) return;
     const action = actions[event.code];
     if (action) {
       if (!event.repeat) {
@@ -52,15 +53,18 @@ export function createKeyboard(
     sprintKeys.delete(event.code);
     if (pressed.delete(event.code)) releases[event.code]?.();
   });
-  window.addEventListener('blur', () => {
+  /** forgets all held keys */
+  const reset = (): void => {
     held.clear();
     sprintKeys.clear();
     pressed.clear();
     cancel();
-  });
+  };
+  window.addEventListener('blur', reset);
 
   const look = new Vector3();
   return {
+    reset,
     read(camera: Camera): MoveInput {
       let forward = 0;
       let right = 0;

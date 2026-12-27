@@ -48,7 +48,8 @@ export function createCreaturePanel(host: HTMLElement, onChange: (definition: Cr
   let node = 0;
 
   const content = element('div');
-  const details = element('details', element('summary', t('panel.title')), content);
+  const summary = element('summary', t('panel.title'));
+  const details = element('details', summary, content);
   host.append(details);
 
   const apply = (next: CreatureDefinition): void => {
@@ -130,6 +131,11 @@ export function createCreaturePanel(host: HTMLElement, onChange: (definition: Cr
   };
 
   return {
+    /** writes the texts in the current language, keeping the edits */
+    relabel(): void {
+      summary.textContent = t('panel.title');
+      render();
+    },
     /** fills the panel with a preset, dropping earlier edits */
     load(next: CreatureDefinition): void {
       preset = definition = next;

@@ -5,6 +5,8 @@ import { createAim } from './app/aim';
 import { createCreaturePanel } from './app/creature-panel';
 import { createCreaturePicker } from './app/creature-picker';
 import { language, t } from './app/i18n';
+import { createPauseMenu } from './app/pause-menu';
+import { createToolbar } from './app/toolbar';
 import { createKeyboard } from './app/keyboard';
 import { createCreature, PRESETS, type Creature, type CreatureDefinition } from './core';
 import { createAimMarker } from './render/aim-marker';
@@ -18,9 +20,13 @@ import { createMeadow } from './world/meadow';
 import { createTerrain, useTerrain } from './world/terrain';
 import { createTrees } from './world/tree';
 
-async function boot(): Promise<void> {
+function setDocumentTexts(): void {
   document.documentElement.lang = language;
   document.title = t('app.title');
+}
+
+async function boot(): Promise<void> {
+  setDocumentTexts();
 
   await RAPIER.init();
   const world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 });
@@ -60,17 +66,12 @@ async function boot(): Promise<void> {
   const hud = document.querySelector<HTMLElement>('#hud')!;
   const panelHost = document.createElement('div');
   const panel = createCreaturePanel(panelHost, (definition) => show(definition, true));
-  createCreaturePicker(hud, (definition) => {
+  const picker = createCreaturePicker(hud, (definition) => {
     panel.load(definition);
     show(definition);
   });
-  hud.append(panelHost);
   panel.load(PRESETS[0]!);
   show(PRESETS[0]!);
-
-  const hint = document.createElement('div');
-  hint.textContent = t('controls.hint');
-  document.querySelector('#hud')!.append(hint);
 
   const aim = createAim(RAPIER, world, stage.renderer.domElement);
   const marker = createAimMarker();
@@ -86,6 +87,20 @@ async function boot(): Promise<void> {
     trees.position.x -= dx;
     trees.position.z -= dz;
   });
+
+  const menu = createPauseMenu(document.body, panelHost, (isOpen) => {
+    if (isOpen) keyboard.reset();
+  });
+  createToolbar(
+    hud,
+    () => {
+      setDocumentTexts();
+      picker.relabel();
+      panel.relabel();
+      menu.relabel();
+    },
+    menu.toggle,
+  );
 
   const keyboard = createKeyboard(
     {
@@ -112,6 +127,7 @@ async function boot(): Promise<void> {
       isSpaceHeld = false;
       creature.cancelCharge();
     },
+    menu.isOpen,
   );
   let last = performance.now();
   void stage.renderer.setAnimationLoop((now: number) => {
@@ -119,14 +135,17 @@ async function boot(): Promise<void> {
     forest.update(at.x, at.z);
     meadow.update(at.x, at.z);
     terrain.update(at.x, at.z);
-    if (isSpaceHeld) creature.charge(aim.read(stage.camera)?.point);
-    // at the pointer, without one at the viewer
-    creature.look(aim.read(stage.camera)?.point ?? stage.camera.position);
-    creature.update(Math.max(0, now - last) / 1000, keyboard.read(stage.camera));
+    // paused: the world stands still, but is still drawn, so edits in the menu show
+    if (!menu.isOpen()) {
+      if (isSpaceHeld) creature.charge(aim.read(stage.camera)?.point);
+      // at the pointer, without one at the viewer
+      creature.look(aim.read(stage.camera)?.point ?? stage.camera.position);
+      creature.update(Math.max(0, now - last) / 1000, keyboard.read(stage.camera));
+    }
     last = now;
     visual!.update(stage.camera.position);
     if (isDebug) senses.update(creature.perception);
-    const target = creature.mode === 'attached' ? aim.read(stage.camera) : null;
+    const target = !menu.isOpen() && creature.mode === 'attached' ? aim.read(stage.camera) : null;
     marker.update(target, target !== null && creature.canJump(target.point, target.normal));
     stage.follow(creature.pose.bodyNodes[0]!);
     terrain.render(stage.renderer, stage.camera);
