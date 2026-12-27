@@ -4,7 +4,7 @@
  */
 import type { SegmentDefinition, SkeletonDefinition } from './skeleton-definition';
 
-const TAIL_SEGMENTS = 8;
+export const TAIL_SEGMENTS = 8;
 
 const tail: SegmentDefinition[] = Array.from({ length: TAIL_SEGMENTS }, (_, i) => {
   const thickness = (index: number) => 0.055 - (0.03 * index) / TAIL_SEGMENTS;

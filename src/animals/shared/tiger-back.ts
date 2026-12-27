@@ -1,0 +1,19 @@
+/** How the back of the walking tiger moves. Degrees and meters, estimates to be tuned by eye. */
+export const TIGER_BACK = {
+  /** the hips: rise over the standing hind leg, roll to the side of the swinging one, turn with the step */
+  hips: { rise: 0.022, roll: 5, turn: 4 },
+  /** the same at the shoulders, a quarter of a step later */
+  shoulders: { bend: 2.5, roll: 4, turn: 3 },
+  /** how far a shoulder blade comes up over the back while its leg carries, meters */
+  bladeLift: 0.035,
+  /** arching of the lower back with the hind legs */
+  arch: 2.5,
+  /** bend of each half of the back per degree per second of turning */
+  curve: 0.06,
+  /** sway of each tail segment, and how far each lags behind the one before, radians */
+  tail: { sway: 3.5, lag: 0.55 },
+  /** turning this fast, degrees per second, halves the swing of the back: the legs need their reach then */
+  turnCalm: 10,
+  /** how fast the back comes to rest and starts moving, per second */
+  ease: 4,
+} as const;

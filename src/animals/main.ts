@@ -56,25 +56,30 @@ async function boot(): Promise<void> {
   world.step(); // makes the colliders visible to ray casts
 
   let visual: ReturnType<typeof createSkeletonVisual> | null = null;
-  let tiger: ReturnType<typeof createLocomotion>;
+  let tiger: ReturnType<typeof createLocomotion> | undefined;
   let shown = '';
   let posed: JointAngles = {};
-  const show = (angles: JointAngles, proportions: Proportions): void => {
+  let back = 1;
+  const show = (angles: JointAngles, proportions: Proportions, backMotion = 1): void => {
     posed = angles;
+    back = backMotion;
+    tiger?.setBackMotion(back);
     // only new proportions need new shapes and a new walk
     if (shown === JSON.stringify(proportions)) return;
     shown = JSON.stringify(proportions);
     const definition = resize(TIGER, proportions);
     const segments = buildSkeleton(definition);
-    const at = visual ? tiger.position : new Vector3(0, 0, -0.5);
+    const at = tiger ? tiger.position : new Vector3(0, 0, -0.5);
     visual?.dispose();
     visual = createSkeletonVisual(segments);
     stage.scene.add(visual.root);
     tiger = createLocomotion(definition, segments, probe, new Vector3(at.x, groundAt(at.x, at.z), at.z));
+    tiger.setBackMotion(back);
   };
   show({}, { size: 1, legs: 1, trunk: 1 });
+  const walker = () => tiger!;
   terrain.onShift((dx, dz) => {
-    tiger.shift(dx, dz);
+    walker().shift(dx, dz);
     stage.move(dx, dz);
   });
 
@@ -99,16 +104,16 @@ async function boot(): Promise<void> {
   void stage.renderer.setAnimationLoop((now: number) => {
     pending = Math.min(pending + Math.max(0, now - last) / 1000, MAX_TICKS * TICK);
     last = now;
-    const { x, z } = tiger.position;
+    const { x, z } = walker().position;
     forest.update(x, z);
     meadow.update(x, z);
     terrain.update(x, z);
     const input = keyboard.read(stage.camera);
-    for (; pending >= TICK; pending -= TICK) tiger.update(TICK, input);
-    visual!.update(tiger.pose(posed));
-    focus.copy(tiger.position);
-    focus.x += Math.sin(tiger.heading) * MIDDLE;
-    focus.z += Math.cos(tiger.heading) * MIDDLE;
+    for (; pending >= TICK; pending -= TICK) walker().update(TICK, input);
+    visual!.update(walker().pose(posed));
+    focus.copy(walker().position);
+    focus.x += Math.sin(walker().heading) * MIDDLE;
+    focus.z += Math.cos(walker().heading) * MIDDLE;
     focus.y += TARGET.y - TIGER.rootHeight;
     stage.follow(focus);
     terrain.render(stage.renderer, stage.camera);

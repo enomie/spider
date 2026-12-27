@@ -3,6 +3,7 @@ src/
 │   ├── app/
 │   │   └── pose-panel.ts
 │   ├── core/
+│   │   ├── back.ts
 │   │   ├── leg-ik.ts
 │   │   ├── locomotion.test.ts
 │   │   ├── locomotion.ts
@@ -12,6 +13,7 @@ src/
 │   │   └── skeleton-visual.ts
 │   ├── shared/
 │   │   ├── skeleton-definition.ts
+│   │   ├── tiger-back.ts
 │   │   ├── tiger-walk.ts
 │   │   └── tiger.ts
 │   ├── ball-joint.test.ts

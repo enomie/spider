@@ -1,0 +1,51 @@
+/** The back of a walking cat, as joint angles over the gait cycle. */
+import { TIGER_WALK } from '../shared/tiger-walk';
+import { TIGER_BACK } from '../shared/tiger-back';
+import { TAIL_SEGMENTS } from '../shared/tiger';
+import type { JointAngles } from './skeleton';
+
+const TURN = Math.PI * 2;
+
+export interface BackMotion {
+  /** of the root, which has no joint: meters up, degrees about its own axis and sideways */
+  rise: number;
+  roll: number;
+  yaw: number;
+  /** trunk and tail, by segment name */
+  angles: Record<string, NonNullable<JointAngles[string]>>;
+}
+
+/**
+ * `cycle` is the gait cycle, `amount` 0 (still) to 1 (walking) and beyond to exaggerate, `turning` in degrees per
+ * second, positive to the left.
+ */
+export function computeBackMotion(cycle: number, amount: number, turning: number): BackMotion {
+  const { hips, shoulders, arch, curve, tail } = TIGER_BACK;
+  const { phases, gait } = TIGER_WALK;
+  /** 1 when the leg of that phase is in the middle of its swing, -1 half a cycle later */
+  const swinging = (phase: number) => Math.cos(TURN * (cycle - phase - gait.swingFraction / 2));
+  const hind = swinging(phases.hindRight);
+  const front = swinging(phases.frontRight);
+  // twice per cycle: once over each leg that carries alone
+  const hindRise = Math.cos(2 * TURN * (cycle - phases.hindRight - gait.swingFraction / 2));
+  const frontRise = Math.cos(2 * TURN * (cycle - phases.frontRight - gait.swingFraction / 2));
+
+  const rise = hips.rise * hindRise * amount;
+  // twist positive rolls the right side down; side positive turns the front end to the right
+  const roll = hips.roll * hind * amount;
+  const yaw = -hips.turn * hind * amount;
+  const bend = -shoulders.bend * frontRise * amount;
+  const along = -turning * curve;
+  const angles: BackMotion['angles'] = {
+    lowerBack: { bend: bend + arch * hindRise * amount, twist: -roll, side: -yaw + along },
+    chest: {
+      bend: bend - (arch * hindRise * amount) / 2,
+      twist: shoulders.roll * front * amount,
+      side: -shoulders.turn * front * amount + along,
+    },
+  };
+  for (let i = 1; i <= TAIL_SEGMENTS; i++) {
+    angles[`tail${i}`] = { side: tail.sway * amount * Math.sin(TURN * cycle - i * tail.lag) };
+  }
+  return { rise, roll, yaw, angles };
+}

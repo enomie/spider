@@ -5,6 +5,8 @@ import type { SkeletonDefinition } from '../shared/skeleton-definition';
 
 const AXES = ['bend', 'twist', 'side', 'slide'] as const;
 const PROPORTION_RANGE = [0.6, 1.4] as const;
+/** from a stiff back to an exaggerated one */
+const BACK_RANGE = [0, 2] as const;
 
 /** tail segments share one group of sliders */
 const groupOf = (name: string) => name.replace(/\d+$/, '');
@@ -12,13 +14,14 @@ const groupOf = (name: string) => name.replace(/\d+$/, '');
 export function createPosePanel(
   host: HTMLElement,
   definition: SkeletonDefinition,
-  onChange: (angles: JointAngles, proportions: Proportions) => void,
+  onChange: (angles: JointAngles, proportions: Proportions, backMotion: number) => void,
 ) {
   const root = document.createElement('div');
   root.className = 'pose-panel';
   host.append(root);
   let angles: Record<string, Record<string, number> | undefined> = {};
   let proportions: Proportions = { size: 1, legs: 1, trunk: 1 };
+  let backMotion = 1;
   const open = new Set<string>();
 
   const slider = (label: string, [min, max]: readonly [number, number], value: number, set: (next: number) => void) => {
@@ -28,7 +31,7 @@ export function createPosePanel(
     input.value = String(value);
     input.addEventListener('input', () => {
       set(Number(input.value));
-      onChange(angles, proportions);
+      onChange(angles, proportions, backMotion);
     });
     row.append(Object.assign(document.createElement('span'), { textContent: label }), input);
     return row;
@@ -68,11 +71,15 @@ export function createPosePanel(
     reset.addEventListener('click', () => {
       angles = {};
       proportions = { size: 1, legs: 1, trunk: 1 };
+      backMotion = 1;
       relabel();
-      onChange(angles, proportions);
+      onChange(angles, proportions, backMotion);
     });
     root.replaceChildren(
       group('tiger.proportions', sizes),
+      group('tiger.walking', [
+        slider(t('tiger.backMotion'), BACK_RANGE, backMotion, (next) => (backMotion = next)),
+      ]),
       ...[...joints].map(([name, rows]) => group(`tiger.segment.${name}`, rows)),
       reset,
     );

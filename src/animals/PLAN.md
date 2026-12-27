@@ -1,6 +1,6 @@
 # Plan: tiger
 
-Status: milestones 0 to 2 done: the tiger walks on `animals.html` (`core/locomotion.ts`, `core/leg-ik.ts`,
+Status: milestones 0 to 3 done (back motion: `core/back.ts`, `shared/tiger-back.ts`): the tiger walks on `animals.html` (`core/locomotion.ts`, `core/leg-ik.ts`,
 `shared/tiger-walk.ts`) and can be posed by sliders while it stands. Cat references: [REFERENCES.md](REFERENCES.md).
 
 ## Goal
@@ -78,6 +78,7 @@ Climbing ability is part of the animal definition (none, limited, good, grasping
 After milestone 4 we decide whether the approach holds before going on.
 
 ## Known limits
+- The back moves less while turning, so the legs keep their reach.
 - Tight turns leave standing paws a few centimeters off their spot.
 - Walks through tree trunks.
 

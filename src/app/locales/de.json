@@ -88,5 +88,7 @@
   "tiger.segment.metatarsus": "Mittelfuß",
   "tiger.segment.hindToes": "Hinterzehen",
   "tiger.segment.tail": "Schwanz",
-  "tiger.reset": "Zurücksetzen"
+  "tiger.reset": "Zurücksetzen",
+  "tiger.walking": "Gang",
+  "tiger.backMotion": "Rückenbewegung"
 }

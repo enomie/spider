@@ -88,5 +88,7 @@
   "tiger.segment.metatarsus": "Metatarsus",
   "tiger.segment.hindToes": "Hind toes",
   "tiger.segment.tail": "Tail",
-  "tiger.reset": "Reset"
+  "tiger.reset": "Reset",
+  "tiger.walking": "Walking",
+  "tiger.backMotion": "Back motion"
 }

@@ -79,4 +79,51 @@ describe('tiger walking', () => {
     const after = tiger.pose();
     after.forEach((pose, i) => expect(pose.end.distanceTo(before[i]!.end.clone().add(new Vector3(-100, 0, 50)))).toBeCloseTo(0));
   });
+
+  /** how far a point of the trunk strays up and down and sideways while walking straight */
+  function sway(backMotion: number) {
+    const tiger = createLocomotion(TIGER, segments, level);
+    tiger.setBackMotion(backMotion);
+    const points = { head: 'skull', shoulders: 'chest', hips: 'lowerBack' } as const;
+    const ranges = Object.fromEntries(
+      Object.keys(points).map((key) => [key, { y: [Infinity, -Infinity], x: [Infinity, -Infinity] }]),
+    ) as Record<keyof typeof points, { y: [number, number]; x: [number, number] }>;
+    let slip = 0;
+    for (let tick = 0; tick < 8 / DT; tick++) {
+      tiger.update(DT, AHEAD);
+      const poses = tiger.pose();
+      for (const paw of tiger.paws) slip = Math.max(slip, poses[paw.chain.toes]!.start.distanceTo(paw.point));
+      if (tick < 3 / DT) continue;
+      for (const [key, id] of Object.entries(points)) {
+        const range = ranges[key as keyof typeof points];
+        const { x, y } = poses[segments.findIndex((s) => s.id === id)]!.start;
+        range.y = [Math.min(range.y[0], y), Math.max(range.y[1], y)];
+        range.x = [Math.min(range.x[0], x), Math.max(range.x[1], x)];
+      }
+    }
+    const size = ([min, max]: [number, number]) => max - min;
+    return {
+      slip,
+      head: size(ranges.head.y) + size(ranges.head.x),
+      shoulders: size(ranges.shoulders.y) + size(ranges.shoulders.x),
+      hips: size(ranges.hips.y) + size(ranges.hips.x),
+    };
+  }
+
+  it('moves hips and shoulders but keeps the head steady', () => {
+    const moving = sway(1);
+    const stiff = sway(0);
+    expect(moving.hips).toBeGreaterThan(stiff.hips + 0.02);
+    expect(moving.shoulders).toBeGreaterThan(stiff.shoulders + 0.02);
+    expect(moving.head).toBeLessThan(moving.shoulders / 3);
+    expect(moving.slip).toBeLessThan(0.02);
+  });
+
+  it('rests its back when it stands', () => {
+    const { tiger } = walk(level, 4);
+    for (let tick = 0; tick < 8 / DT; tick++) tiger.update(DT, STILL);
+    const before = tiger.pose();
+    tiger.update(DT, STILL);
+    tiger.pose().forEach((pose, i) => expect(pose.end.distanceTo(before[i]!.end)).toBeLessThan(1e-4));
+  });
 });
