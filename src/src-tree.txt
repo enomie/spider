@@ -190,6 +190,8 @@ src/
 │   │   │   ├── terrainHeight.ts
 │   │   │   └── tileGeometry.ts
 │   │   └── README.md
+│   ├── breakable-trees.test.ts
+│   ├── breakable-trees.ts
 │   ├── forest-far.ts
 │   ├── forest-layout.ts
 │   ├── forest.test.ts

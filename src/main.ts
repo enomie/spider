@@ -19,7 +19,7 @@ import { createObstacleCourse } from './world/obstacle-course';
 import { createForest } from './world/forest';
 import { createMeadow } from './world/meadow';
 import { createTerrain, useTerrain } from './world/terrain';
-import { createTrees } from './world/tree';
+import { createBreakableTrees } from './world/breakable-trees';
 
 function setDocumentTexts(): void {
   document.documentElement.lang = language;
@@ -36,8 +36,8 @@ async function boot(): Promise<void> {
   const terrain = createTerrain(RAPIER, world, stage.scene);
   const course = createObstacleCourse(RAPIER, world, groundAt);
   stage.scene.add(course);
-  const trees = createTrees(RAPIER, world, groundAt);
-  stage.scene.add(trees);
+  const trees = createBreakableTrees(RAPIER, world, groundAt);
+  stage.scene.add(trees.root);
   const forest = createForest(RAPIER, world, groundAt, stage.renderer);
   stage.scene.add(forest.root);
   const meadow = createMeadow(groundAt);
@@ -87,11 +87,11 @@ async function boot(): Promise<void> {
     stage.move(dx, dz);
     course.position.x -= dx;
     course.position.z -= dz;
-    trees.position.x -= dx;
-    trees.position.z -= dz;
+    trees.root.position.x -= dx;
+    trees.root.position.z -= dz;
   });
 
-  shooting = createShooting(RAPIER, world, stage.renderer.domElement, stage.camera, () => ({ creature, visual: visual! }), () => menu.isOpen());
+  shooting = createShooting(RAPIER, world, stage.renderer.domElement, stage.camera, () => ({ creature, visual: visual! }), trees, () => menu.isOpen());
   stage.scene.add(shooting.root);
   terrain.onShift((dx, dz) => shooting!.shift(dx, dz));
   const menu = createPauseMenu(document.body, panelHost, (isOpen) => {

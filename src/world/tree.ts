@@ -1,8 +1,5 @@
-import type RAPIER from '@dimforge/rapier3d-simd-compat';
-import { Vector3, type Group } from 'three';
-import { growPlant, placeLeaves, placeOrgans, PLANT_PRESETS, woodCapsules, type PlantDefinition } from '../plants/core';
-import { createPlantField } from '../plants/render/plant-field';
-import { createPlantColliders } from './plant-colliders';
+import { Vector3 } from 'three';
+import { growPlant, PLANT_PRESETS, type PlantDefinition } from '../plants/core';
 
 /** thinner wood has no collider: creatures pass through twigs */
 export const MIN_WOOD_RADIUS = 0.12;
@@ -34,15 +31,4 @@ export const TREES = {
 export function growTree({ x, z, seed, scale, definition }: Tree, groundAt: (x: number, z: number) => number) {
   const point = new Vector3(x, groundAt(x, z), z);
   return growPlant(definition, seed, { point, up: new Vector3(0, 1, 0), scale });
-}
-
-/** The trees of the spider world, drawn together, standing on the ground `groundAt` reports. */
-export function createTrees(rapier: typeof RAPIER, world: RAPIER.World, groundAt: (x: number, z: number) => number): Group {
-  const plants = Object.values(TREES).map((tree) => {
-    const nodes = growTree(tree, groundAt);
-    createPlantColliders(rapier, world, woodCapsules(nodes, MIN_WOOD_RADIUS));
-    const { leafShape: shape, leafDroop: droop } = tree.definition.settings;
-    return { nodes, organs: placeOrgans(nodes, tree.definition, tree.seed), foliage: { leaves: placeLeaves(nodes, tree.definition, tree.seed), shape, droop } };
-  });
-  return createPlantField(plants).object;
 }

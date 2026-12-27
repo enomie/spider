@@ -1,6 +1,6 @@
 # Breaking plants
 
-Step 1 is built, the rest is planned. Shots break a plant; what is above the break comes off and falls. Meant for reuse in other games.
+Steps 1 and 2 are built, the rest is planned. In the demo, `src/world/breakable-trees.ts` is the host part. Shots break a plant; what is above the break comes off and falls. Meant for reuse in other games.
 
 ## Behaviour
 A plant is a tree of plant nodes. A break at a plant segment takes it and everything it carries: branches, leaves,

@@ -3,6 +3,7 @@ import { Group, Mesh, MeshBasicMaterial, Quaternion, Raycaster, SphereGeometry, 
 import type { Creature, SeveredPiece } from '../core';
 import { GRAVITY } from '../shared/constants';
 import type { CreatureVisual } from '../render/creature-visual';
+import type { createBreakableTrees } from '../world/breakable-trees';
 
 /** pointer travel in pixels up to which a press is a shot and not an orbit drag */
 const CLICK_SLOP = 6;
@@ -30,13 +31,14 @@ interface Debris {
   radius: number;
 }
 
-/** Demo shooting range: in shooting mode a click severs the leg segment under the pointer. */
+/** Demo shooting range: in shooting mode a click severs the leg segment or breaks the tree under the pointer. */
 export function createShooting(
   rapier: typeof RAPIER,
   world: RAPIER.World,
   element: HTMLElement,
   camera: Camera,
   target: () => { creature: Creature; visual: CreatureVisual },
+  trees: ReturnType<typeof createBreakableTrees>,
   isBlocked: () => boolean,
 ) {
   const root = new Group();
@@ -74,17 +76,28 @@ export function createShooting(
     const { creature, visual } = target();
     const height = creature.definition.stanceHeight;
     const hit = creature.hit(origin, direction, height * MARGIN);
-    if (!hit) return;
+    const tree = trees.hit(origin, direction);
     // the ground or an obstacle in the way stops the shot
     const wall = world.castRay(new rapier.Ray(origin, direction), MAX_DISTANCE, true);
-    if (wall && wall.timeOfImpact < hit.distance) return;
+    const reach = wall?.timeOfImpact ?? Infinity;
+    const burst = (point: Vector3): void => {
+      flash.position.copy(point);
+      flash.scale.setScalar(height * FLASH.size);
+      flash.visible = true;
+      flashLeft = FLASH.time;
+    };
+    if (tree && (!hit || tree.distance < hit.distance)) {
+      // the collider of the hit wood lies just in front of the point that was found
+      if (reach < tree.distance - 2 * tree.radius - MARGIN) return;
+      tree.break();
+      burst(tree.point);
+      return;
+    }
+    if (!hit || reach < hit.distance) return;
     const piece = creature.sever(hit.leg, hit.segment);
     if (!piece) return;
     drop(creature, visual, piece, direction);
-    flash.position.copy(hit.point);
-    flash.scale.setScalar(height * FLASH.size);
-    flash.visible = true;
-    flashLeft = FLASH.time;
+    burst(hit.point);
   };
 
   element.addEventListener('pointerdown', (event) => down.set(event.clientX, event.clientY));
@@ -136,6 +149,7 @@ export function createShooting(
     },
     heal(): void {
       target().creature.heal();
+      trees.heal();
       clear();
     },
     update(dt: number): void {
@@ -143,6 +157,7 @@ export function createShooting(
       flashLeft -= step;
       if (flashLeft <= 0) flash.visible = false;
       for (const piece of debris) fly(piece, step);
+      trees.update(step);
     },
     shift(x: number, z: number): void {
       for (const object of [flash, ...debris.map((piece) => piece.group)]) {
