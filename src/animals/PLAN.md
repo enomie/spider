@@ -88,6 +88,10 @@ After milestone 4 we decide whether the approach holds before going on.
 - On a trunk the body stays upright however the wood leans.
 - Forest branches thick enough to carry it are few and high up.
 
+## Testing
+Obstacles to jump onto and climb stand ahead of the start (`world/test-obstacles.ts`). The tail works as a
+counterweight (`counter` in `shared/tiger-back.ts`).
+
 ## Assumptions
 - Realistic style.
 - Controls as for the spiders.

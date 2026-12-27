@@ -70,6 +70,13 @@ export function computeRunMotion(cycle: number, gait: number) {
   };
 }
 
+/** the tail against whatever throws the body about: degrees per segment, to its own left and upward */
+export function computeTail(swing: number, lift: number) {
+  const angles: Record<string, { side: number; bend: number }> = {};
+  for (let i = 1; i <= TAIL_SEGMENTS; i++) angles[`tail${i}`] = { side: swing, bend: lift };
+  return angles;
+}
+
 /**
  * The spine in a turn: hips swung out, everything ahead and behind curving toward the inside, the head leading.
  * `turning` is in degrees per second, positive to the left.

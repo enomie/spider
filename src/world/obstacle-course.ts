@@ -1,7 +1,7 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { BoxGeometry, CylinderGeometry, Euler, Group, Mesh, MeshStandardMaterial, Quaternion } from 'three';
 
-interface Block {
+export interface Block {
   /** box: width, height, length. cylinder: radius, length */
   size: [number, number, number] | [number, number];
   position: [number, number, number];
@@ -60,6 +60,7 @@ export function createObstacleCourse(
   rapier: typeof RAPIER,
   world: RAPIER.World,
   groundAt: (x: number, z: number) => number = () => 0,
+  blocks: readonly Block[] = BLOCKS,
 ): Group {
   const group = new Group();
   const solid = new MeshStandardMaterial({ color: 0x7d6b58, roughness: 0.9 });
@@ -67,7 +68,7 @@ export function createObstacleCourse(
   const rotation = new Quaternion();
   const euler = new Euler();
 
-  for (const block of BLOCKS) {
+  for (const block of blocks) {
     const [x, height, z] = block.position;
     const y = height + groundAt(x, z);
     rotation.setFromEuler(euler.set(...(block.rotation ?? [0, 0, 0])));

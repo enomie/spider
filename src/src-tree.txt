@@ -13,7 +13,8 @@ src/
 │   │   ├── locomotion.ts
 │   │   ├── running.test.ts
 │   │   ├── skeleton.test.ts
-│   │   └── skeleton.ts
+│   │   ├── skeleton.ts
+│   │   └── tail.test.ts
 │   ├── render/
 │   │   └── skeleton-visual.ts
 │   ├── shared/
@@ -24,6 +25,8 @@ src/
 │   │   ├── tiger-jump.ts
 │   │   ├── tiger-walk.ts
 │   │   └── tiger.ts
+│   ├── world/
+│   │   └── test-obstacles.ts
 │   ├── ball-joint.test.ts
 │   ├── main.ts
 │   ├── PLAN.md

@@ -5,7 +5,7 @@ import { TIGER_GAITS, TIGER_RUN } from '../shared/tiger-gaits';
 import { TIGER_WALK } from '../shared/tiger-walk';
 import { groupOf, type SkeletonDefinition } from '../shared/skeleton-definition';
 import { TIGER_BACK } from '../shared/tiger-back';
-import { computeBackMotion, computeCurve, computeRunMotion } from './back';
+import { computeBackMotion, computeCurve, computeRunMotion, computeTail } from './back';
 import { TIGER_JUMP } from '../shared/tiger-jump';
 import { planJump, updateJump, type Jump, type Jumper, type Sight } from './jumping';
 import { TIGER_CLIMB } from '../shared/tiger-climb';
@@ -110,6 +110,15 @@ export function createLocomotion(
   /** how much the back moves: 0 stiff, 1 as meant */
   let backMotion = 1;
   const orientation = new Quaternion();
+  /** the tail as counterweight, eased: degrees per segment */
+  let tail = { swing: 0, lift: 0 };
+  let lastSpeed = 0;
+  const balance = (dt: number, swing: number, lift: number) => {
+    const { most, ease } = TIGER_BACK.counter;
+    const share = 1 - Math.exp(-ease * dt);
+    const clamp = (value: number) => Math.min(most, Math.max(-most, value));
+    tail = { swing: tail.swing + (clamp(swing) - tail.swing) * share, lift: tail.lift + (clamp(lift) - tail.lift) * share };
+  };
 
   const toWorld = (x: number, z: number, at = position, turn = heading) =>
     new Vector3(x, 0, z).applyAxisAngle(UP, turn).add(new Vector3(at.x, 0, at.z));
@@ -388,6 +397,8 @@ export function createLocomotion(
       jumpOff();
       return;
     }
+    const reaching = paws.find((paw) => paw.isFront && paw.isSwinging);
+    balance(dt, reaching ? -Math.sign(reaching.rest.x) * TIGER_BACK.counter.climb : 0, TIGER_BACK.counter.hang);
     position.copy(clingPosition(climb!.trunk, climb!.height));
     orientation.copy(clingOrientation(climb!.trunk));
     const { axis, out, radius } = climb!.trunk;
@@ -408,6 +419,7 @@ export function createLocomotion(
     }
     // looks up the trunk past its own shoulders
     for (const { name } of neck) moved[name] = add(moved[name], { bend: -20 / neck.length });
+    for (const [name, own] of Object.entries(computeTail(tail.swing, tail.lift))) moved[name] = add(moved[name], own);
     const unposed = computePose(segments, moved, position, orientation);
     const angles: Record<string, NonNullable<JointAngles[string]>> = {};
     for (const paw of paws) {
@@ -424,6 +436,7 @@ export function createLocomotion(
   const fly = (dt: number, isHeld: boolean, isSprinting: boolean) => {
     const { heading: turned, pitch: nose, impact } = updateJump(jumper, jump!, dt);
     heading = turned;
+    balance(dt, 0, (nose / RADIANS) * TIGER_BACK.counter.pitch);
     orientation.setFromAxisAngle(UP, heading).multiply(new Quaternion().setFromAxisAngle(LATERAL, pitch + nose));
     stir = 0;
     turning = 0;
@@ -505,6 +518,7 @@ export function createLocomotion(
     const moved: Record<string, NonNullable<JointAngles[string]>> = {};
     for (const [name, own] of Object.entries(body)) moved[name] = { ...own };
     for (const [name, own] of Object.entries(motion.angles)) moved[name] = add(moved[name], own);
+    for (const [name, own] of Object.entries(computeTail(tail.swing, tail.lift))) moved[name] = add(moved[name], own);
     for (const [name, own] of Object.entries(run.angles)) moved[name] = add(moved[name], { bend: own.bend * backMotion });
     // the head is held steady about where the curved spine puts it
     const still: Record<string, NonNullable<JointAngles[string]>> = {};
@@ -651,6 +665,10 @@ export function createLocomotion(
         return;
       }
       const isMoving = move(dt, input);
+      const braking = dt > 0 ? (lastSpeed - speed) / dt : 0;
+      lastSpeed = speed;
+      const pull = turning * RADIANS * Math.max(0, speed - TIGER_WALK.speed);
+      balance(dt, pull * TIGER_BACK.counter.swing, braking * TIGER_BACK.counter.brake);
       isStanding = !step(dt, isMoving);
       stir += ((isStanding ? 0 : 1) - stir) * (1 - Math.exp(-TIGER_BACK.ease * dt));
       carry(dt);

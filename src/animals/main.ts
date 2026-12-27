@@ -13,6 +13,7 @@ import { createStage } from '../render/stage';
 import { GRAVITY } from '../shared/constants';
 import { createForest } from '../world/forest';
 import { createMeadow } from '../world/meadow';
+import { createObstacleCourse } from '../world/obstacle-course';
 import { createTerrain, useTerrain } from '../world/terrain';
 import { createPosePanel } from './app/pose-panel';
 import { createLocomotion } from './core/locomotion';
@@ -20,6 +21,7 @@ import { buildSkeleton, resize, type JointAngles, type Proportions } from './cor
 import { createSkeletonVisual } from './render/skeleton-visual';
 import { createTiger, TIGER } from './shared/tiger';
 import { TIGER_RUN } from './shared/tiger-gaits';
+import { TEST_OBSTACLES } from './world/test-obstacles';
 
 /** first view: from the side, a little ahead */
 const CAMERA = new Vector3(4.2, 1.5, 1.6);
@@ -46,7 +48,8 @@ async function boot(): Promise<void> {
   const terrain = createTerrain(RAPIER, world, stage.scene);
   const forest = createForest(RAPIER, world, groundAt, stage.renderer);
   const meadow = createMeadow(groundAt);
-  stage.scene.add(forest.root, meadow.root);
+  const obstacles = createObstacleCourse(RAPIER, world, groundAt, TEST_OBSTACLES);
+  stage.scene.add(forest.root, meadow.root, obstacles);
   stage.camera.position.copy(CAMERA);
   stage.controls.target.copy(TARGET);
   stage.start(groundAt(0, 0));
@@ -87,6 +90,9 @@ async function boot(): Promise<void> {
   const walker = () => tiger!;
   terrain.onShift((dx, dz) => {
     walker().shift(dx, dz);
+    // the terrain moves their colliders
+    obstacles.position.x -= dx;
+    obstacles.position.z -= dz;
     stage.move(dx, dz);
   });
 

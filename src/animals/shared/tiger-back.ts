@@ -15,6 +15,12 @@ export const TIGER_BACK = {
   curve: { back: 0.3, neck: 0.8, skull: 0.6, tail: 0.35 },
   /** sway of each tail segment, and how far each lags behind the one before, radians */
   tail: { sway: 3.5, lag: 0.55 },
+  /**
+   * the tail as counterweight, degrees per segment: swung outward per unit of sideways pull (radians of turn times
+   * meters per second above walking), raised per meter per second squared of braking, per degree the body pitches in a
+   * jump, and swayed against the reaching paw on a trunk
+   */
+  counter: { swing: 9, brake: 1.6, pitch: 0.12, climb: 6, hang: 3, most: 11, ease: 6 },
   /** turning this fast, degrees per second, halves the swing of the back: the legs need their reach then */
   turnCalm: 10,
   /** how fast the back comes to rest and starts moving, per second */
