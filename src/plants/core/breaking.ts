@@ -20,8 +20,8 @@ export function durabilityOf(radius: number): number {
 
 /** One hit on the segment below `at`. Returns the plant with that hit counted, and whether it was one too many. */
 export function damagePlant(plant: GrownPlant, at: number): { plant: GrownPlant; isBroken: boolean } {
-  const hit = plant.nodes[at];
-  if (!hit || hit.parent < 0) return { plant, isBroken: false };
+  const hit = plant.nodes.at(at);
+  if (!hit || at < 0 || hit.parent < 0) return { plant, isBroken: false };
   const hits = (hit.hits ?? 0) + 1;
   return {
     plant: { ...plant, nodes: plant.nodes.map((node) => (node === hit ? { ...node, hits } : node)) },
@@ -52,8 +52,8 @@ export function hitPlant(nodes: readonly PlantNode[], origin: Vector3, direction
  * node of its own at the break. Both parts are plants; the given one stays unchanged. Null if there is no segment.
  */
 export function breakPlant({ nodes, leaves, organs = [] }: GrownPlant, at: number): { stump: GrownPlant; piece: GrownPlant } | null {
-  const broken = nodes[at];
-  if (!broken || broken.parent < 0) return null;
+  const broken = nodes.at(at);
+  if (!broken || at < 0 || broken.parent < 0) return null;
   const width = broken.baseRadius;
   const foot: PlantNode = { ...nodes[broken.parent]!, parent: -1, radius: width, baseRadius: width, ballRadius: width, leafDirections: [] };
 

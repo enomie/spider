@@ -66,7 +66,7 @@ export function createMeadow(groundAt: (x: number, z: number) => number) {
       const x = localX + ORIGIN.x;
       const z = localZ + ORIGIN.z;
       // the first one must be there at once
-      if (Number.isNaN(center.x)) for (const _ of lay(x, z));
+      if (Number.isNaN(center.x)) Array.from(lay(x, z));
       else if (!laying && Math.hypot(x - center.x, z - center.z) > MAX_OFFSET) laying = lay(x, z);
       if (laying?.next().done) laying = null;
       root.position.set(center.x - ORIGIN.x, 0, center.z - ORIGIN.z);
