@@ -42,7 +42,7 @@ describe('breakable trees', () => {
 
   it('needs several shots for a thick trunk, and keeps it standing until the last', () => {
     const { trees, shoot, isSolid } = create();
-    expect(shoot()!.strike()).toBe(false);
+    expect(shoot()!.strike()).toBeNull();
     expect(trees.pieces()).toHaveLength(0);
     expect(isSolid(stem[8]!.position)).toBe(true);
     expect(fell(shoot)).toBeGreaterThan(1);

@@ -4,6 +4,7 @@ import type { Creature, SeveredPiece } from '../core';
 import { GRAVITY } from '../shared/constants';
 import type { CreatureVisual } from '../render/creature-visual';
 import type { createBreakableTrees } from '../world/breakable-trees';
+import { isHeldBy } from '../world/losing-hold';
 
 /** pointer travel in pixels up to which a press is a shot and not an orbit drag */
 const CLICK_SLOP = 6;
@@ -89,7 +90,8 @@ export function createShooting(
     if (tree && (!hit || tree.distance < hit.distance)) {
       // the collider of the hit wood lies just in front of the point that was found
       if (reach < tree.distance - 2 * tree.radius - MARGIN) return;
-      tree.strike();
+      const broken = tree.strike();
+      if (broken && isHeldBy(creature, broken)) creature.letGo();
       burst(tree.point);
       return;
     }

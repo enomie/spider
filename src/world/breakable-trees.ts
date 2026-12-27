@@ -1,6 +1,6 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Group, Vector3 } from 'three';
-import { breakPlant, damagePlant, hitPlant, placeLeaves, placeOrgans, woodCapsules, type GrownPlant, type PlantNode } from '../plants/core';
+import { breakPlant, damagePlant, hitPlant, placeLeaves, placeOrgans, woodCapsules, type Capsule, type GrownPlant, type PlantNode } from '../plants/core';
 import { createPlantField, type FieldPlant } from '../plants/render/plant-field';
 import { GRAVITY } from '../shared/constants';
 import { createPlantColliders } from './plant-colliders';
@@ -36,8 +36,8 @@ export interface TreeHit {
   point: Vector3;
   /** of the wood that was hit */
   radius: number;
-  /** one shot into the wood; true if that broke it */
-  strike(): boolean;
+  /** one shot into the wood; if that broke it, the wood that came off, in world space */
+  strike(): Capsule[] | null;
 }
 
 /**
@@ -181,14 +181,14 @@ export function createBreakableTrees(rapier: typeof RAPIER, world: RAPIER.World,
           point: hit.point.clone().add(root.position),
           radius: tree.plant.nodes[hit.node]!.baseRadius,
           strike: () => {
-            if (standing[index] !== tree) return false;
+            if (standing[index] !== tree) return null;
             const at = hit.point;
             const { plant, isBroken } = damagePlant(tree.plant, hit.node);
             tree.plant = plant;
             const { baseRadius, parent, position } = plant.nodes[hit.node]!;
             splinters.burst(at, direction, baseRadius, isBroken ? CHIPS.break : CHIPS.hit);
             const parts = isBroken ? breakPlant(plant, hit.node) : null;
-            if (!parts) return false;
+            if (!parts) return null;
             const from = plant.nodes[parent]!.position;
             const end = splinters.end(from, position.clone().sub(from), baseRadius);
             // the ends on wood that stays stay with it
@@ -198,7 +198,11 @@ export function createBreakableTrees(rapier: typeof RAPIER, world: RAPIER.World,
             fallen.push(fell(parts.piece, tree.look, direction));
             // makes the changed colliders visible to ray casts
             world.step();
-            return true;
+            return woodCapsules(parts.piece.nodes, 0).map(({ from, to, radius }) => ({
+              from: from.clone().add(root.position),
+              to: to.clone().add(root.position),
+              radius,
+            }));
           },
         };
       });
