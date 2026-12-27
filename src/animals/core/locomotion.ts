@@ -28,6 +28,8 @@ function add(a: JointAngles[string], b: NonNullable<JointAngles[string]>): NonNu
 }
 /** part of the allowed lag over which the body slows down */
 const EASE = 0.3;
+/** share of the back's rounding the hips take up, so the shoulders do not sink with it */
+const HIP_SHARE = 0.9;
 
 /** height of the ground below a point, looking down from `from`; null where there is none */
 export type GroundProbe = (x: number, z: number, from: number) => number | null;
@@ -335,10 +337,12 @@ export function createLocomotion(
     const run = computeRunMotion(cycle, blend);
     const dip = measureDip();
     const root = position.clone().setY(position.y + motion.rise + run.rise * stir - dip.crouch - dip.landing);
+    // rounded while it gathers itself and as it takes the landing
+    const gathered = (power ?? 0) * TIGER_JUMP.bend.crouch + dip.landing * TIGER_JUMP.bend.dip;
     const swayed = orientation.clone()
       .multiply(new Quaternion().setFromAxisAngle(UP, (motion.yaw + curve.yaw) * -RADIANS))
       .multiply(new Quaternion().setFromAxisAngle(FORWARD, motion.roll * RADIANS))
-      .multiply(new Quaternion().setFromAxisAngle(LATERAL, run.pitch * backMotion * RADIANS));
+      .multiply(new Quaternion().setFromAxisAngle(LATERAL, (run.pitch * backMotion - gathered * HIP_SHARE) * RADIANS));
     const moved: Record<string, NonNullable<JointAngles[string]>> = {};
     for (const [name, own] of Object.entries(body)) moved[name] = { ...own };
     for (const [name, own] of Object.entries(motion.angles)) moved[name] = add(moved[name], own);
@@ -356,8 +360,6 @@ export function createLocomotion(
       }
     }
     const curved = orientation.clone().multiply(new Quaternion().setFromAxisAngle(UP, curve.yaw * -RADIANS));
-    // rounded while it gathers itself and as it takes the landing
-    const gathered = (power ?? 0) * TIGER_JUMP.bend.crouch + dip.landing * TIGER_JUMP.bend.dip;
     for (const [name, share] of [['lowerBack', 1], ['chest', 0.5], ['tail1', -1]] as const) {
       moved[name] = add(moved[name], { bend: gathered * share });
     }

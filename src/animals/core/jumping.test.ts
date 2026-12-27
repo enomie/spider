@@ -54,6 +54,24 @@ describe('tiger jumping', () => {
     expect(leap).toBeLessThan(0.3);
   });
 
+  it('crouches with all four paws still', () => {
+    const tiger = createLocomotion(TIGER, segments, level);
+    for (let tick = 0; tick < 1 / DT; tick++) tiger.update(DT, STILL);
+    tiger.charge();
+    let miss = 0;
+    let leap = 0;
+    let last = tiger.pose();
+    for (let tick = 0; tick < 1.5 / DT; tick++) {
+      tiger.update(DT, STILL);
+      const poses = tiger.pose();
+      for (const paw of tiger.paws) miss = Math.max(miss, poses[paw.chain.toes]!.start.distanceTo(paw.point));
+      poses.forEach((pose, i) => (leap = Math.max(leap, pose.end.distanceTo(last[i]!.end))));
+      last = poses;
+    }
+    expect(miss).toBeLessThan(0.02);
+    expect(leap).toBeLessThan(0.03);
+  });
+
   it('turns toward an aim at its side', () => {
     const { isJumping, tiger } = jumpTo(new Vector3(3, 0, 1));
     expect(isJumping).toBe(true);
