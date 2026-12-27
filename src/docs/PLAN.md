@@ -55,6 +55,31 @@ Invented bugs in desert war colors, next to the existing presets, in `src/shared
 | 14 ✓ | Tanker | much larger, six legs, rough domed armor, faceted glass eyes |
 | 15 ✓ | Mantis | about as large as the warrior; raised thorax (change in the core), folded catching arms |
 
+## Flight
+Wings and flying, planned. Design: [FLIGHT.md](FLIGHT.md).
+
+| # | Milestone | Covers |
+|---|---|---|
+| 16 | Wings and winged ant | wing definition, folded and spread, wingbeat and blur fan; standing and walking stay as they are |
+| 17 | Flying | mode `flying`: take-off out of the charged jump, hover, cruise, steering by move keys and camera, keeping out of geometry |
+| 18 | Landing from flight | approach path, braking, aimed with the jump key onto ground, walls and ceilings, abort; wings fold ([FLIGHT.md](FLIGHT.md#landing)) |
+| 19 | Dragonfly | independent wing pairs, gliding, flying backwards, perching |
+| 20 | Cockchafer | wing cases, unfolding hind wings, pumping before take-off |
+
+Milestone 17 carries the most risk (camera, steering, obstacles in three dimensions).
+
+Decided: take-off grows out of the charged jump and the height follows the camera ([FLIGHT.md](FLIGHT.md#controls)).
+
+Assumptions: the player flies the creature directly; wings are
+not physical and do not collide with the world beyond keeping out of surfaces; no sound.
+
+Open:
+- "flight" is the word for the path of a jump (vocabulary and `core/jump.ts`). Proposal: rename it to "jump path" in
+  milestone 16, so it cannot be mistaken for flying.
+- Can wings be shot off, as legs can?
+- Do winged ants shed their wings?
+- Are the landing cases right as proposed ([FLIGHT.md](FLIGHT.md#landing))?
+
 ## Assumptions (change if wrong)
 | Topic | Assumption |
 |---|---|

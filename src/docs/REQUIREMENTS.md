@@ -33,6 +33,17 @@ Creatures that are genuinely fast and agile, unlike typical walking robots. Refe
 | C5 | Default creatures | Selectable in a dropdown, editable, see [CREATURE_DEFINITION.md](CREATURE_DEFINITION.md) |
 | C6 | Live editing | A changed setting rebuilds the creature without reload |
 
+## Flight
+Planned, see [FLIGHT.md](FLIGHT.md).
+
+| ID | Requirement | Done when |
+|---|---|---|
+| F1 | Wings from data | Wing pairs are settings; folded, spreading and beating are drawn without flicker |
+| F2 | Take-off | Charging the jump past full power prepares it; starts from ground, wall or ceiling |
+| F3 | Flying | Hovers and flies in any direction, height following the camera, without passing through geometry |
+| F4 | Landing from flight | Lands on its feet on ground, walls and ceilings, without snapping |
+| F5 | Character | Each winged preset flies recognisably differently |
+
 ## World
 | ID | Requirement |
 |---|---|
@@ -55,6 +66,7 @@ creature. Bindings: see the keyboard module.
 
 ## Non-goals (first version)
 - No motor-driven physical joints or balance simulation
+- No aerodynamic simulation
 - No creatures pushing or being pushed by dynamic bodies
 - No autonomous AI or pathfinding
 - No skinned or modeled meshes, only simple geometry built from the data

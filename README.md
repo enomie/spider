@@ -32,6 +32,7 @@ the page `plants.html`.
 | [src/docs/REQUIREMENTS.md](src/docs/REQUIREMENTS.md) | What the kit must do, what it does not do |
 | [src/docs/ARCHITECTURE.md](src/docs/ARCHITECTURE.md) | Approach, layers, frame flow, folders |
 | [src/docs/CREATURE_DEFINITION.md](src/docs/CREATURE_DEFINITION.md) | The data that describes a creature, default creatures |
+| [src/docs/FLIGHT.md](src/docs/FLIGHT.md) | Design for wings and flying (planned) |
 | [src/docs/PLAN.md](src/docs/PLAN.md) | Milestones, decisions, known limits, open questions |
 | [src/docs/IMPROVEMENTS.md](src/docs/IMPROVEMENTS.md) | Improvements after the milestones and what is left of them |
 | [src/docs/vocabulary.md](src/docs/vocabulary.md) | One name per concept |

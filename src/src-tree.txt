@@ -1,4 +1,6 @@
 src/
+├── animals/
+│   └── PLAN.md
 ├── app/
 │   ├── locales/
 │   │   ├── de.json
@@ -60,6 +62,7 @@ src/
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── CREATURE_DEFINITION.md
+│   ├── FLIGHT.md
 │   ├── IMPROVEMENTS.md
 │   ├── PLAN.md
 │   ├── RENDERING.md

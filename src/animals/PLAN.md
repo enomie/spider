@@ -1,0 +1,83 @@
+# Plan: tiger
+
+Status: planned, nothing built yet.
+
+## Goal
+A tiger on its own page (`animals.html`, code in `src/animals/`) that moves over the existing terrain with a visibly
+working back. It is the reference for later animals (horse, elephant, reptile, humanoid).
+
+The spider code stays as it is, apart from targeted extensions covered by its tests.
+
+## Reuse and new
+| Reuse | New |
+|---|---|
+| Terrain, forest, sky, stage | Skeleton definition |
+| Surface queries for feet and claws | Spine |
+| Gait phases and cadence | Animation layers |
+| Tree colliders, breaking wood, losing hold | Ragdoll |
+| Aiming, shooting, keyboard, i18n, menu | Skin and rendering |
+
+## Skeleton
+One skeleton for animation and ragdoll. Every bone gets shape, mass, joint limits and a place to be severed from the
+first milestone on. Small bones may be merged for the ragdoll.
+
+| Area | Bones | Joints |
+|---|---|---|
+| Trunk | pelvis, lower back, chest | ball, tight limits |
+| Neck and head | neck, skull, lower jaw | ball; jaw hinge |
+| Front legs | shoulder blade, upper arm, forearm, metacarpus, toes | blade slides; shoulder ball; hinges below |
+| Hind legs | thigh, shank, metatarsus, toes | hip ball; hinges below |
+| Tail | chain of links | ball, loose |
+| Ears, tongue | animation only | none |
+
+## Motion layers
+1. Locomotion: standing, walk, trot, gallop, jump, landing, climbing. Places the paws.
+2. Posture and style: upright, crouched, stalking, tired. Shapes back, height, head and tail.
+3. Idle: breathing, shifting weight, looking around, tail, ears. At irregular intervals.
+4. Actions: hiss, paw strike, bite, stretch, lie down. Take over only the parts they need.
+5. Damage: changes all other layers.
+
+Animations are goals (paw target, back curve, head direction) solved by IK, not fixed joint angles. They start as
+code and sliders; the data format must allow a pose editor later.
+
+## Climbing
+| | Spider | Tiger |
+|---|---|---|
+| Grip | sticks anywhere | claws, needs momentum and a hold |
+| Where | walls, ceilings, thin branches | thick, leaning or short upright trunks, strong branches |
+| Body | parallel to the surface | hugs the trunk |
+| Weight | hardly matters | pulls all the time |
+| Down | runs head first | slides backwards or jumps |
+
+Sequence: run up, jump at the trunk, hook in with the front paws, push with both hind legs, pull up onto the branch.
+On a branch it balances with the tail or lies down. Thin branches break; a fall turns it onto its paws.
+
+Climbing ability is part of the animal definition (none, limited, good, grasping).
+
+## Milestones
+| # | Milestone | Done when |
+|---|---|---|
+| 0 | Vocabulary, cat references for proportions and gaits, test of Rapier joint limits | the ragdoll approach is settled |
+| 1 | Skeleton as plain data, drawn as sticks and balls, sliders | the tiger stands on the terrain in proportion |
+| 2 | Standing and walk: IK for four legs, walking on toes, shoulder blades | it crosses hills without sliding paws |
+| 3 | Spine: back curve, pelvis and shoulders rise and fall, steady head | the walk reads as a cat |
+| 4 | Trot and gallop, smooth transitions, flight phase | the back flexes and stretches clearly |
+| 5 | Jump and landing | it cushions the landing visibly |
+| 6 | Climbing trees | it gets up a trunk onto a branch and down again |
+| 7 | Idle and actions | it looks alive without input |
+| 8 | Ragdoll from the running motion | it falls believably without jerking |
+| 9 | Damage: severed limbs, limping, three-legged gait | it reacts sensibly to every loss |
+| 10 | Skin, stripes, fur | it looks like a tiger |
+
+After milestone 4 we decide whether the approach holds before going on.
+
+## Assumptions
+- Realistic style.
+- Controls as for the spiders.
+- Climbs trees, not ceilings.
+
+## Risks and open points
+- Smooth skin that bends and can be severed is expensive. Start with simple volumes per bone; real skin is its own
+  decision.
+- Rapier joint limits for ball joints in JavaScript are unverified (milestone 0).
+- Moving spiders to the new skeleton is decided only once the tiger walks well.
