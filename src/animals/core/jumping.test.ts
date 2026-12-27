@@ -110,6 +110,26 @@ describe('tiger jumping', () => {
     expect(tiger.position.z).toBeGreaterThan(2);
   });
 
+  it('gallops on after landing while the way is held', () => {
+    const tiger = createLocomotion(TIGER, segments, level);
+    const run = { ...AHEAD, isSprinting: true };
+    for (let tick = 0; tick < 3 / DT; tick++) tiger.update(DT, run);
+    tiger.charge();
+    tiger.update(DT, run);
+    tiger.release(new Vector3(0, 0, tiger.position.z + 5));
+    while (tiger.isAirborne) tiger.update(DT, run);
+    expect(tiger.speed).toBeGreaterThan(3);
+    let miss = 0;
+    for (let tick = 0; tick < 2 / DT; tick++) {
+      tiger.update(DT, run);
+      const poses = tiger.pose();
+      if (tick > 0.5 / DT) {
+        for (const paw of tiger.paws) if (!paw.isSwinging) miss = Math.max(miss, poses[paw.chain.toes]!.start.distanceTo(paw.point));
+      }
+    }
+    expect(miss).toBeLessThan(0.12);
+  });
+
   it('keeps its paws under it when it gathers itself on the move', () => {
     const tiger = createLocomotion(TIGER, segments, level);
     for (let tick = 0; tick < 2 / DT; tick++) tiger.update(DT, AHEAD);

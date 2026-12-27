@@ -123,7 +123,7 @@ describe('tiger walking', () => {
   function curveIn(side: 1 | -1) {
     const tiger = createLocomotion(TIGER, segments, level);
     for (let tick = 0; tick < 3 / DT; tick++) tiger.update(DT, AHEAD);
-    for (let tick = 0; tick < 1 / DT; tick++) tiger.update(DT, { x: side, z: 0 });
+    for (let tick = 0; tick < 0.6 / DT; tick++) tiger.update(DT, { x: side, z: 0 });
     const poses = tiger.pose();
     const at = (id: string) => poses[segments.findIndex((s) => s.id === id)]!;
     const middle = at('chest').start;

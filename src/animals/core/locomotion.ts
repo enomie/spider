@@ -288,7 +288,7 @@ export function createLocomotion(
     return null;
   };
 
-  const fly = (dt: number, isHeld: boolean) => {
+  const fly = (dt: number, isHeld: boolean, isSprinting: boolean) => {
     const { heading: turned, pitch: nose, impact } = updateJump(jumper, jump!, dt);
     heading = turned;
     orientation.setFromAxisAngle(UP, heading).multiply(new Quaternion().setFromAxisAngle(LATERAL, pitch + nose));
@@ -299,8 +299,10 @@ export function createLocomotion(
     jump = null;
     landed = { time: 0, depth: Math.min(most, impact.falling * perSpeed) };
     // runs on only while the way is held; settles from where the flight left the body
-    speed = isHeld ? Math.min(impact.level, TIGER_WALK.speed) : 0;
-    blend = 0;
+    speed = isHeld ? Math.min(impact.level, isSprinting ? runSpeed : TIGER_WALK.speed) : 0;
+    blend = ramp(speed, TIGER_RUN.toTrot) + ramp(speed, TIGER_RUN.toGallop);
+    // straight into its stride
+    stir = isHeld ? 1 : 0;
     height = position.y;
     slope = 0;
     for (const paw of paws) paw.local = 0.5;
@@ -490,7 +492,7 @@ export function createLocomotion(
       if (power !== null) power = Math.min(1, power + dt / TIGER_JUMP.chargeTime);
       landed.time += dt;
       if (jump) {
-        fly(dt, Math.hypot(input.x, input.z) > 0.01);
+        fly(dt, Math.hypot(input.x, input.z) > 0.01, input.isSprinting === true);
         return;
       }
       const isMoving = move(dt, input);

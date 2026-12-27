@@ -16,7 +16,7 @@ export const TIGER_RUN = {
   /** meters per second when running, unless set otherwise */
   speed: 6,
   /** meters per second squared */
-  acceleration: 2.5,
+  acceleration: 5,
   /** speeds over which walk turns into trot and trot into gallop, meters per second */
   toTrot: [1.4, 2.4],
   toGallop: [3.4, 4.8],

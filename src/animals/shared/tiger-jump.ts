@@ -1,7 +1,7 @@
 /** How the tiger jumps and lands. Meters, seconds and degrees; estimates, to be tuned by eye. */
 export const TIGER_JUMP = {
   /** seconds of charging until a jump has full power */
-  chargeTime: 0.7,
+  chargeTime: 0.35,
   /** fastest take-off without and with full power, meters per second */
   speed: [4.5, 7.5],
   /** share of the running speed that adds to the take-off */
@@ -16,7 +16,7 @@ export const TIGER_JUMP = {
   /** how deep it crouches at full power */
   crouch: 0.2,
   /** the legs stretching before the body leaves the ground */
-  push: { time: 0.16, ahead: 0.25, up: 0.08 },
+  push: { time: 0.12, ahead: 0.25, up: 0.08 },
   /** paws in the air against their rest place: ahead and up */
   air: { front: [0.4, 0.3], hindTrail: [-0.35, 0.2], hindTuck: [0.25, 0.32] },
   /** shares of the flight at which the paws touch down */
