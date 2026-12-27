@@ -6,6 +6,8 @@ import { TIGER_WALK } from '../shared/tiger-walk';
 import { groupOf, type SkeletonDefinition } from '../shared/skeleton-definition';
 import { TIGER_BACK } from '../shared/tiger-back';
 import { computeBackMotion, computeCurve, computeRunMotion } from './back';
+import { TIGER_JUMP } from '../shared/tiger-jump';
+import { planJump, updateJump, type Jump, type Jumper, type Sight } from './jumping';
 import { findLegChain, solveLegAngles, type LegChain } from './leg-ik';
 import { computePose, levelPitch, measureGroundOffset, type JointAngles, type Segment, type SegmentPose } from './skeleton';
 
@@ -49,7 +51,16 @@ export interface Paw {
   local: number;
 }
 
-export function createLocomotion(definition: SkeletonDefinition, segments: readonly Segment[], probe: GroundProbe, start = new Vector3()) {
+/** open air: nothing in the way of a jump */
+const OPEN: Sight = { cast: () => false, distanceTo: () => Infinity };
+
+export function createLocomotion(
+  definition: SkeletonDefinition,
+  segments: readonly Segment[],
+  probe: GroundProbe,
+  start = new Vector3(),
+  sight: Sight = OPEN,
+) {
   const { gait } = TIGER_WALK;
   // the rest pose on level ground, root above the origin: all offsets are taken from it
   const pitch = levelPitch(segments);
@@ -234,6 +245,41 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
 
   let isStanding = true;
 
+  /** set while the jump key is held: 0..1 of the full power */
+  let power: number | null = null;
+  let jump: Jump | null = null;
+  /** of the last landing: seconds since, and how deep it goes */
+  let landed = { time: Infinity, depth: 0 };
+  const jumper: Jumper = {
+    paws, position, height: rootHeight, middle: (frontZ + hindZ) / 2, sight,
+    groundAt: (x, z, from) => probe(x, z, from + definition.rootHeight) ?? from,
+  };
+  /** how far the body is lowered, crouching or absorbing a landing */
+  const measureDip = () => {
+    const { time, depth } = landed;
+    const { absorb, crouch } = TIGER_JUMP;
+    const landing = time < absorb.time ? depth * Math.sin(Math.PI * Math.sqrt(time / absorb.time)) : 0;
+    return { crouch: (power ?? 0) * crouch, landing };
+  };
+
+  const fly = (dt: number, isHeld: boolean) => {
+    const { heading: turned, pitch: nose, impact } = updateJump(jumper, jump!, dt);
+    heading = turned;
+    orientation.setFromAxisAngle(UP, heading).multiply(new Quaternion().setFromAxisAngle(LATERAL, pitch + nose));
+    stir = 0;
+    turning = 0;
+    if (!impact) return;
+    const { perSpeed, most } = TIGER_JUMP.absorb;
+    jump = null;
+    landed = { time: 0, depth: Math.min(most, impact.falling * perSpeed) };
+    // runs on only while the way is held; settles from where the flight left the body
+    speed = isHeld ? Math.min(impact.level, TIGER_WALK.speed) : 0;
+    blend = 0;
+    height = position.y;
+    slope = 0;
+    for (const paw of paws) paw.local = 0.5;
+  };
+
   /** where the toe joint of one leg ends up with these angles */
   const computeChain = (unposed: readonly SegmentPose[], chain: LegChain, angles: JointAngles, root: Vector3, turn: Quaternion): Vector3 => {
     const own = new Set([chain.blade, chain.upper, chain.lower, chain.meta, chain.toes]);
@@ -287,7 +333,8 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
     const motion = computeBackMotion(cycle, (walkShare * stir * backMotion) / (1 + Math.abs(turning) / TIGER_BACK.turnCalm));
     const curve = computeCurve(turning * backMotion);
     const run = computeRunMotion(cycle, blend);
-    const root = position.clone().setY(position.y + motion.rise + run.rise * stir);
+    const dip = measureDip();
+    const root = position.clone().setY(position.y + motion.rise + run.rise * stir - dip.crouch - dip.landing);
     const swayed = orientation.clone()
       .multiply(new Quaternion().setFromAxisAngle(UP, (motion.yaw + curve.yaw) * -RADIANS))
       .multiply(new Quaternion().setFromAxisAngle(FORWARD, motion.roll * RADIANS))
@@ -309,6 +356,11 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
       }
     }
     const curved = orientation.clone().multiply(new Quaternion().setFromAxisAngle(UP, curve.yaw * -RADIANS));
+    // rounded while it gathers itself and as it takes the landing
+    const gathered = (power ?? 0) * TIGER_JUMP.bend.crouch + dip.landing * TIGER_JUMP.bend.dip;
+    for (const [name, share] of [['lowerBack', 1], ['chest', 0.5], ['tail1', -1]] as const) {
+      moved[name] = add(moved[name], { bend: gathered * share });
+    }
     steadyHead(moved, still, curved, root, swayed);
     const unposed = computePose(segments, moved, root, swayed);
     const angles: Record<string, NonNullable<JointAngles[string]>> = {};
@@ -383,7 +435,38 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
     setRunSpeed(value: number): void {
       runSpeed = value;
     },
+    get isAirborne() {
+      return jump !== null;
+    },
+    /** how far the body is lowered after a landing, meters */
+    get dip() {
+      return measureDip().landing;
+    },
+    /** holds the jump key: builds up power */
+    charge(): void {
+      if (!jump) power ??= 0;
+    },
+    cancelCharge(): void {
+      power = null;
+    },
+    canJump(target: Vector3): boolean {
+      return !jump && planJump(jumper, heading, target, power ?? 1, speed) !== null;
+    },
+    /** lets go of the jump key: jumps to `target` if it can get there */
+    release(target: Vector3 | null): boolean {
+      const held = power;
+      power = null;
+      if (jump || held === null || !target) return false;
+      jump = planJump(jumper, heading, target, held, speed);
+      return jump !== null;
+    },
     update(dt: number, input: { x: number; z: number; isSprinting?: boolean }): void {
+      if (power !== null) power = Math.min(1, power + dt / TIGER_JUMP.chargeTime);
+      landed.time += dt;
+      if (jump) {
+        fly(dt, Math.hypot(input.x, input.z) > 0.01);
+        return;
+      }
       const isMoving = move(dt, input);
       isStanding = !step(dt, isMoving);
       stir += ((isStanding ? 0 : 1) - stir) * (1 - Math.exp(-TIGER_BACK.ease * dt));
@@ -391,7 +474,8 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
     },
     /** the floating origin moved by (x, z) */
     shift(x: number, z: number): void {
-      for (const point of [position, ...paws.flatMap((p) => [p.point, p.from, p.to])]) {
+      const planned = jump ? [jump.from, jump.path.from, ...jump.lifted, ...jump.landing] : [];
+      for (const point of [position, ...planned, ...paws.flatMap((p) => [p.point, p.from, p.to])]) {
         point.x -= x;
         point.z -= z;
       }

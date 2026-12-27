@@ -1,7 +1,7 @@
 # Plan: tiger
 
-Status: milestones 0 to 4 done (back motion: `core/back.ts`; gaits: `shared/tiger-gaits.ts`); whether the approach holds
-is to be decided: the tiger walks on `animals.html` (`core/locomotion.ts`, `core/leg-ik.ts`,
+Status: milestones 0 to 5 done (back motion: `core/back.ts`; gaits: `shared/tiger-gaits.ts`; jumps:
+`core/jumping.ts`): the tiger walks on `animals.html` (`core/locomotion.ts`, `core/leg-ik.ts`,
 `shared/tiger-walk.ts`) and can be posed by sliders while it stands. Cat references: [REFERENCES.md](REFERENCES.md).
 
 ## Goal

@@ -4,9 +4,11 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { language, t } from '../app/i18n';
 import { blockBrowserControls } from '../app/browser-controls';
+import { createAim } from '../app/aim';
 import { createKeyboard } from '../app/keyboard';
 import { createToolbar } from '../app/toolbar';
 import { createSurface } from '../core/surface';
+import { createAimMarker } from '../render/aim-marker';
 import { createStage } from '../render/stage';
 import { GRAVITY } from '../shared/constants';
 import { createForest } from '../world/forest';
@@ -77,7 +79,7 @@ async function boot(): Promise<void> {
     visual?.dispose();
     visual = createSkeletonVisual(segments);
     stage.scene.add(visual.root);
-    tiger = createLocomotion(definition, segments, probe, new Vector3(at.x, groundAt(at.x, at.z), at.z));
+    tiger = createLocomotion(definition, segments, probe, new Vector3(at.x, groundAt(at.x, at.z), at.z), surface);
     tiger.setBackMotion(back);
     tiger.setRunSpeed(run);
   };
@@ -93,7 +95,29 @@ async function boot(): Promise<void> {
   // a slider that kept the focus would swallow the arrow keys
   document.addEventListener('change', (event) => (event.target as HTMLElement).blur());
   blockBrowserControls(() => true);
-  const keyboard = createKeyboard();
+  const aim = createAim(RAPIER, world, stage.renderer.domElement);
+  const marker = createAimMarker();
+  stage.scene.add(marker.mesh);
+  let isSpaceHeld = false;
+  const keyboard = createKeyboard(
+    {
+      Space: () => {
+        isSpaceHeld = true;
+        walker().charge();
+      },
+    },
+    {
+      Space: () => {
+        if (!isSpaceHeld) return;
+        isSpaceHeld = false;
+        walker().release(aim.read(stage.camera)?.point ?? null);
+      },
+    },
+    () => {
+      isSpaceHeld = false;
+      walker().cancelCharge();
+    },
+  );
   createToolbar(
     hud,
     () => {
@@ -116,6 +140,8 @@ async function boot(): Promise<void> {
     const input = keyboard.read(stage.camera);
     for (; pending >= TICK; pending -= TICK) walker().update(TICK, input);
     visual!.update(walker().pose(posed));
+    const target = walker().isAirborne ? null : aim.read(stage.camera);
+    marker.update(target, target !== null && walker().canJump(target.point));
     focus.copy(walker().position);
     focus.x += Math.sin(walker().heading) * MIDDLE;
     focus.z += Math.cos(walker().heading) * MIDDLE;
