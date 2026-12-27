@@ -94,8 +94,32 @@ describe('tiger jumping', () => {
     expect(Math.abs(middle.z - aim.z)).toBeLessThan(0.4);
   });
 
-  it('refuses what it cannot reach', () => {
-    expect(jumpTo(new Vector3(0, 0, 20)).isJumping).toBe(false);
-    expect(jumpTo(new Vector3(0, 4, 3), (_, z) => (z > 1.5 ? 4 : 0)).isJumping).toBe(false);
+  it('jumps as far as it can toward what it cannot reach', () => {
+    const far = jumpTo(new Vector3(0, 0, 20));
+    expect(far.isJumping).toBe(true);
+    expect(far.middle.z).toBeGreaterThan(5);
+    expect(far.tiger.canJump(new Vector3(0, 0, far.tiger.position.z + 20))).toBe(false);
+  });
+
+  it.each([null, new Vector3(0, 0, 5)])('jumps after a short tap, aimed at %o', (aim) => {
+    const tiger = createLocomotion(TIGER, segments, level);
+    tiger.charge();
+    tiger.update(DT, STILL);
+    expect(tiger.release(aim)).toBe(true);
+    for (let tick = 0; tick < 2 / DT; tick++) tiger.update(DT, STILL);
+    expect(tiger.position.z).toBeGreaterThan(2);
+  });
+
+  it('keeps its paws under it when it gathers itself on the move', () => {
+    const tiger = createLocomotion(TIGER, segments, level);
+    for (let tick = 0; tick < 2 / DT; tick++) tiger.update(DT, AHEAD);
+    tiger.charge();
+    let miss = 0;
+    for (let tick = 0; tick < 2 / DT; tick++) {
+      tiger.update(DT, AHEAD);
+      const poses = tiger.pose();
+      for (const paw of tiger.paws) miss = Math.max(miss, poses[paw.chain.toes]!.start.distanceTo(paw.point));
+    }
+    expect(miss).toBeLessThan(0.05);
   });
 });

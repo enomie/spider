@@ -257,11 +257,35 @@ export function createLocomotion(
     groundAt: (x, z, from) => probe(x, z, from + definition.rootHeight) ?? from,
   };
   /** how far the body is lowered, crouching or absorbing a landing */
+  /** how far it has gathered itself for a jump: only as far as it stands, walking legs cannot fold that deep */
+  const gathering = () => (power ?? 0) * (1 - stir);
   const measureDip = () => {
     const { time, depth } = landed;
     const { absorb, crouch } = TIGER_JUMP;
     const landing = time < absorb.time ? depth * Math.sin(Math.PI * Math.sqrt(time / absorb.time)) : 0;
-    return { crouch: (power ?? 0) * crouch, landing };
+    return { crouch: gathering() * crouch, landing };
+  };
+
+  /**
+   * The jump to the aim, else as far toward it as it can, else straight ahead: the key always makes it jump where there
+   * is room at all. However short the key was held, it takes the power the jump needs.
+   */
+  const planAnyJump = (target: Vector3 | null): Jump | null => {
+    const exact = target && planJump(jumper, heading, target, 1, speed);
+    if (exact) return exact;
+    const [near, far] = TIGER_JUMP.distance;
+    const x = position.x + Math.sin(heading) * jumper.middle;
+    const z = position.z + Math.cos(heading) * jumper.middle;
+    const toward = target ? Math.atan2(target.x - x, target.z - z) : heading;
+    const wanted = target ? Math.hypot(target.x - x, target.z - z) : TIGER_JUMP.unaimed;
+    const reach = Math.min(far, Math.max(near, wanted));
+    for (const share of [0.98, 0.75, 0.5, 0.3]) {
+      const distance = Math.max(near + 0.05, reach * share);
+      const [px, pz] = [x + Math.sin(toward) * distance, z + Math.cos(toward) * distance];
+      const jumpThere = planJump(jumper, heading, new Vector3(px, jumper.groundAt(px, pz, position.y - rootHeight), pz), 1, speed);
+      if (jumpThere) return jumpThere;
+    }
+    return null;
   };
 
   const fly = (dt: number, isHeld: boolean) => {
@@ -338,7 +362,7 @@ export function createLocomotion(
     const dip = measureDip();
     const root = position.clone().setY(position.y + motion.rise + run.rise * stir - dip.crouch - dip.landing);
     // rounded while it gathers itself and as it takes the landing
-    const gathered = (power ?? 0) * TIGER_JUMP.bend.crouch + dip.landing * TIGER_JUMP.bend.dip;
+    const gathered = gathering() * TIGER_JUMP.bend.crouch + dip.landing * TIGER_JUMP.bend.dip;
     const swayed = orientation.clone()
       .multiply(new Quaternion().setFromAxisAngle(UP, (motion.yaw + curve.yaw) * -RADIANS))
       .multiply(new Quaternion().setFromAxisAngle(FORWARD, motion.roll * RADIANS))
@@ -455,11 +479,11 @@ export function createLocomotion(
       return !jump && planJump(jumper, heading, target, power ?? 1, speed) !== null;
     },
     /** lets go of the jump key: jumps to `target` if it can get there */
-    release(target: Vector3 | null): boolean {
+    release(target: Vector3 | null = null): boolean {
       const held = power;
       power = null;
-      if (jump || held === null || !target) return false;
-      jump = planJump(jumper, heading, target, held, speed);
+      if (jump || held === null) return false;
+      jump = planAnyJump(target);
       return jump !== null;
     },
     update(dt: number, input: { x: number; z: number; isSprinting?: boolean }): void {

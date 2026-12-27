@@ -110,7 +110,7 @@ async function boot(): Promise<void> {
       Space: () => {
         if (!isSpaceHeld) return;
         isSpaceHeld = false;
-        walker().release(aim.read(stage.camera)?.point ?? null);
+        walker().release(aim.read(stage.camera)?.point);
       },
     },
     () => {

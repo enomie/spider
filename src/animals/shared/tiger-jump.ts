@@ -6,6 +6,8 @@ export const TIGER_JUMP = {
   speed: [4.5, 7.5],
   /** share of the running speed that adds to the take-off */
   runUp: 0.4,
+  /** how far it jumps with nothing aimed at */
+  unaimed: 3,
   /** shortest and longest jump over ground, and the highest step up */
   distance: [0.8, 7],
   climb: 1.8,
