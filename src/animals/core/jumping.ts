@@ -12,6 +12,7 @@ const LATERAL = new Vector3(1, 0, 0);
 export type Sight = Pick<Surface, 'cast' | 'distanceTo'>;
 
 export interface JumpingPaw {
+  name: 'frontLeft' | 'frontRight' | 'hindLeft' | 'hindRight';
   isFront: boolean;
   rest: { x: number; z: number; height: number };
   point: Vector3;

@@ -84,11 +84,14 @@ After milestone 4 we decide whether the approach holds before going on.
 - While speeding up and slowing down, paws can be off their spot for a moment, most in the gallop.
 - The gallop footfall is not checked against a source; the flight path is a smooth wave, not a ballistic arc.
 - Tight turns leave standing paws a few centimeters off their spot.
-- Walks through tree trunks.
+- Only what is straight ahead bars the way: its sides can pass through obstacles.
 - On a trunk the body stays upright however the wood leans.
 - Forest branches thick enough to carry it are few and high up.
 
 ## Testing
+Walking into something tall, it climbs it one paw after the other and steps over the edge (`core/climbing.ts`,
+`shared/tiger-climb.ts`); only the jump key leaps.
+
 Obstacles to jump onto and climb stand ahead of the start (`world/test-obstacles.ts`). The tail works as a
 counterweight (`counter` in `shared/tiger-back.ts`).
 

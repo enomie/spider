@@ -34,6 +34,15 @@ export function findTrunk(sight: Sight, point: Vector3, normal: Vector3): Trunk 
   const before = point.clone().addScaledVector(out, 0.8);
   if (!sight.cast(before, point.clone().addScaledVector(out, -0.8), front, facing)) return null;
   if (Math.abs(facing.y) > lean) return null;
+  const { wall } = TIGER_CLIMB;
+  const aside = new Vector3().crossVectors(out, UP).multiplyScalar(wall.probe);
+  const isFlat = [1, -1].some((sign) => {
+    const hit = new Vector3();
+    const from = before.clone().addScaledVector(aside, sign);
+    const to = point.clone().addScaledVector(out, -0.8).addScaledVector(aside, sign);
+    return sight.cast(from, to, hit) && Math.abs(hit.sub(front).dot(out)) < wall.leeway;
+  });
+  if (isFlat) return { axis: front.clone().addScaledVector(out, -wall.radius), out, radius: wall.radius };
   // a ray from the far side finds how thick it is
   const behind = front.clone().addScaledVector(out, -2 * most - 0.2);
   if (!sight.cast(behind, front, back)) return null;
@@ -62,7 +71,10 @@ export function clingPosition({ axis, out, radius }: Trunk, height: number): Vec
 export function holdOf(trunk: Trunk, paw: JumpingPaw, height: number): Vector3 {
   const { along, hug } = TIGER_CLIMB;
   const pair = paw.isFront ? 'front' : 'hind';
-  const angle = Math.sign(paw.rest.x) * Math.min(hug.most, hug[pair] / trunk.radius);
+  // flat on a wall the paws stay about as wide as standing, round wood they reach to hold on
+  const isWall = trunk.radius === TIGER_CLIMB.wall.radius;
+  const reach = isWall ? Math.abs(paw.rest.x) * TIGER_CLIMB.wall.spread : hug[pair];
+  const angle = Math.sign(paw.rest.x) * Math.min(hug.most, reach / trunk.radius);
   // the tiger's left (+x) is on the side `out` x up points away from
   const side = new Vector3().crossVectors(trunk.out, UP);
   return trunk.axis
@@ -82,28 +94,23 @@ const smooth = (t: number) => {
  */
 export function updateClimb(climb: Climb, paws: readonly JumpingPaw[], sight: Sight, way: number, dt: number): boolean {
   const { up, down, slip, stride, swing } = TIGER_CLIMB;
-  const before = climb.height;
   if (way > 0) {
-    // surges as the hind legs push together
-    const cycle = climb.cycle + (up * dt) / stride;
-    const height = before + up * dt * (1 + 0.8 * Math.cos(2 * Math.PI * (climb.cycle - 0.5)));
+    const height = climb.height + up * dt;
     // no higher than the wood holds, a body length above
     if (followTrunk(sight, climb.trunk, height + TIGER_CLIMB.along.front + stride)) {
       climb.height = height;
-      climb.cycle = cycle % 1;
+      climb.cycle = (climb.cycle + (up * dt) / stride) % 1;
     }
   } else {
     climb.height -= (way < 0 ? down : slip) * dt;
-    // the next bound starts with the front paws, which have the longest way to go
-    climb.cycle = swing.frontFrom - 0.01;
+    climb.cycle = 0;
   }
   const trunk = followTrunk(sight, climb.trunk, climb.height + 0.5) ?? (way < 0 ? climb.trunk : null);
   if (!trunk) return false;
   climb.trunk = trunk;
 
   paws.forEach((paw, i) => {
-    const from = paw.isFront ? swing.frontFrom : swing.hindFrom;
-    const progress = (climb.cycle - from) / swing.share;
+    const progress = (climb.cycle - swing.from[paw.name]) / swing.share;
     if (way > 0 && progress >= 0 && progress < 1) {
       if (!paw.isSwinging) climb.lifted[i] = paw.point.clone();
       paw.isSwinging = true;

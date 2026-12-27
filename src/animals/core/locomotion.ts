@@ -209,6 +209,7 @@ export function createLocomotion(
     const change = (speed > TIGER_WALK.speed || input.isSprinting ? TIGER_RUN.acceleration : TIGER_WALK.acceleration) * dt;
     speed += Math.min(change, Math.max(-change, wanted * facing * top - speed));
     blend = ramp(speed, TIGER_RUN.toTrot) + ramp(speed, TIGER_RUN.toGallop);
+    if (speed > 0 && barrier()) speed = 0;
     position.x += Math.sin(heading) * speed * share * dt;
     position.z += Math.cos(heading) * speed * share * dt;
     turning += ((heading - before) / RADIANS / dt - turning) * (1 - Math.exp(-TIGER_BACK.ease * dt));
@@ -310,32 +311,54 @@ export function createLocomotion(
   const isLeg = new Set(segments.filter((s) => s.definition.part === 'leg').map((s) => s.definition.name));
   /** set while on a trunk */
   let climb: Climb | null = null;
-  /** a passage between ground and trunk: body and paws blended from where they are to where they will be */
-  let passage: {
+  /** a passage between ground, wall and top: body and paws blended from where they are to where they will be */
+  interface End {
+    position: Vector3;
+    turn: Quaternion;
+    paws: Vector3[];
+  }
+  interface How {
     time: number;
-    duration: number;
-    arc: number;
-    from: { position: Vector3; turn: Quaternion; paws: Vector3[] };
-    to: { position: Vector3; turn: Quaternion; paws: Vector3[] };
-    done: () => void;
-  } | null = null;
+    /** height of the leap; without one the paws move one after the other */
+    arc?: number;
+  }
+  let passage: (How & { elapsed: number; from: End; to: End; done: () => void }) | null = null;
 
-  const pass = (to: NonNullable<typeof passage>['to'], { time, arc }: { time: number; arc: number }, done: () => void) => {
+  const pass = (to: End, how: How, done: () => void) => {
     const from = { position: position.clone(), turn: orientation.clone(), paws: paws.map((p) => p.point.clone()) };
-    passage = { time: 0, duration: time, arc, from, to, done };
-    for (const paw of paws) Object.assign(paw, { isSwinging: true, progress: 0 });
+    passage = { ...how, elapsed: 0, from, to, done };
+    for (const paw of paws) Object.assign(paw, { isSwinging: how.arc !== undefined, progress: 0 });
+  };
+
+  const smoothed = (t: number) => {
+    const c = Math.min(1, Math.max(0, t));
+    return c * c * (3 - 2 * c);
   };
 
   const travel = (dt: number) => {
-    const { from, to, duration, arc, done } = passage!;
-    passage!.time += dt;
-    const share = Math.min(1, passage!.time / duration);
-    const eased = share * share * (3 - 2 * share);
-    const lift = arc * Math.sin(Math.PI * share);
-    position.lerpVectors(from.position, to.position, eased).y += lift;
-    orientation.slerpQuaternions(from.turn, to.turn, eased);
+    const { from, to, time, arc, done } = passage!;
+    passage!.elapsed += dt;
+    const share = Math.min(1, passage!.elapsed / time);
+    const lift = (arc ?? 0) * Math.sin(Math.PI * share);
+    position.lerpVectors(from.position, to.position, smoothed(share)).y += lift;
+    orientation.slerpQuaternions(from.turn, to.turn, smoothed(share));
+    const { order, clear } = TIGER_CLIMB.step;
     paws.forEach((paw, i) => {
-      paw.point.lerpVectors(from.paws[i]!, to.paws[i]!, eased).y += lift;
+      const [start, end] = [from.paws[i]!, to.paws[i]!];
+      if (arc !== undefined) {
+        paw.point.lerpVectors(start, end, smoothed(share)).y += lift;
+        return;
+      }
+      // each in its own turn, the others hold
+      const progress = share * order.length - order.indexOf(paw.name);
+      const isMoving = progress > 0 && progress < 1 && start.distanceTo(end) > 0.02;
+      paw.isSwinging = isMoving;
+      paw.progress = isMoving ? progress : 0;
+      const t = smoothed(progress);
+      paw.point.lerpVectors(start, end, t);
+      // up first and then over an edge, out first and then down
+      const rise = end.y > start.y ? 1 - (1 - t) ** 3 : t ** 3;
+      paw.point.y = start.y + (end.y - start.y) * rise + clear * Math.sin(Math.PI * t);
     });
     if (share < 1) return;
     passage = null;
@@ -355,12 +378,110 @@ export function createLocomotion(
     return there && { trunk: there, height };
   };
 
-  const mount = ({ trunk, height }: { trunk: Trunk; height: number }) => {
+  const mount = ({ trunk, height }: { trunk: Trunk; height: number }, how: How = TIGER_CLIMB.mount) => {
     speed = 0;
     const to = { position: clingPosition(trunk, height), turn: clingOrientation(trunk), paws: paws.map((p) => holdOf(trunk, p, height)) };
-    pass(to, TIGER_CLIMB.mount, () => {
-      climb = { trunk, height, cycle: TIGER_CLIMB.swing.frontFrom - 0.01, lifted: paws.map((p) => p.point.clone()) };
+    pass(to, how, () => {
+      climb = { trunk, height, cycle: 0, lifted: paws.map((p) => p.point.clone()) };
     });
+  };
+
+  /** where the paws rest for a body standing with its hips at `spot`, facing `turn`, on ground about as high as `level` */
+  const placesAt = (spot: Vector3, turn: number, level: number) =>
+    paws.map((paw) => {
+      const point = toWorld(paw.rest.x, paw.rest.z, spot, turn);
+      point.y = groundUnder(point, level) + paw.rest.height;
+      return point;
+    });
+
+  /** passes over to standing at `spot` */
+  const standAt = (spot: Vector3, turn: number, places: Vector3[], how: How) => {
+    climb = null;
+    speed = 0;
+    pass({ position: spot, turn: new Quaternion().setFromAxisAngle(UP, turn), paws: places }, how, () => {
+      heading = turn;
+      height = position.y;
+      slope = 0;
+      stir = 0;
+      turning = 0;
+      for (const paw of paws) paw.local = 0.5;
+      if ((how.arc ?? 0) > 0.2) landed = { time: 0, depth: TIGER_JUMP.absorb.most * 0.6 };
+    });
+  };
+
+  /**
+   * Over an edge onto ground at `level`, going `inward`, one paw after the other; false where there is not room for all
+   * four. Upward the front paws reach over first while the body rears against the face.
+   */
+  const goOver = (edge: Vector3, inward: Vector3, level: number): boolean => {
+    const { over, step } = TIGER_CLIMB;
+    const spot = edge.clone().addScaledVector(inward, over.distance).setY(level + rootHeight - TIGER_WALK.crouch);
+    const turn = Math.atan2(inward.x, inward.z);
+    const places = placesAt(spot, turn, level);
+    if (places.some((point, i) => Math.abs(point.y - paws[i]!.rest.height - level) > 0.25)) return false;
+    if (level + rootHeight < position.y + 0.1) {
+      standAt(spot, turn, places, { time: step.down });
+      return true;
+    }
+    climb = null;
+    speed = 0;
+    const reared = {
+      position: edge.clone().addScaledVector(inward, -0.45).setY(Math.max(position.y, level - 0.4)),
+      turn: new Quaternion().setFromAxisAngle(UP, turn).multiply(new Quaternion().setFromAxisAngle(LATERAL, -step.lean * RADIANS)),
+      paws: paws.map((paw, i) => (paw.isFront ? places[i]!.clone().addScaledVector(inward, -0.6) : paw.point.clone())),
+    };
+    pass(reared, { time: step.rear }, () => standAt(spot, turn, places, { time: step.over }));
+    return true;
+  };
+
+  /** height of the top behind a face, seen from `above`; null where the face goes on higher */
+  const topBehind = (point: Vector3, out: Vector3, above: number): number | null => {
+    const from = point.clone().addScaledVector(out, -0.25).setY(above);
+    const hit = new Vector3();
+    return sight.cast(from, from.clone().setY(above - 4), hit) ? hit.y : null;
+  };
+
+  /** what bars the way ahead, above what a step takes */
+  const barrier = (): { point: Vector3; normal: Vector3; ground: number } | null => {
+    const { heights, side, ahead } = TIGER_CLIMB.way;
+    const forward = new Vector3(Math.sin(heading), 0, Math.cos(heading));
+    const left = new Vector3(forward.z, 0, -forward.x);
+    const ground = position.y - rootHeight + TIGER_WALK.crouch;
+    for (const above of heights) {
+      const hits = [0, -side, side].flatMap((aside) => {
+        const from = position.clone().addScaledVector(left, aside).setY(ground + above);
+        const point = new Vector3();
+        const normal = new Vector3();
+        const isHit = sight.cast(from, from.clone().addScaledVector(forward, frontZ + ahead), point, normal);
+        return isHit && normal.dot(forward) < -0.5 ? [{ point, normal, ground }] : [];
+      });
+      // a single twig is no wall
+      if (hits.length > 1) return hits[0]!;
+    }
+    return null;
+  };
+
+  /** walking into something tall it goes up it, walking over a high edge it hops down; true if it did */
+  const meetTerrain = (input: MoveInput): boolean => {
+    const forward = new Vector3(Math.sin(heading), 0, Math.cos(heading));
+    if (input.x * forward.x + input.z * forward.z < 0.5) return false;
+    const { way } = TIGER_CLIMB;
+    const met = barrier();
+    if (met) {
+      const out = met.normal.clone().setY(0).normalize();
+      const { step, wallGrip } = TIGER_CLIMB;
+      const top = topBehind(met.point, out, met.ground + step.direct);
+      if (top !== null) return goOver(met.point, out.clone().negate(), top);
+      const height = met.ground + wallGrip;
+      const trunk = findTrunk(sight, met.point.clone().setY(height + 0.4), out);
+      if (trunk) mount({ trunk, height }, { time: step.mount });
+      return trunk !== null;
+    }
+    const ground = position.y - rootHeight + TIGER_WALK.crouch;
+    const edge = position.clone().addScaledVector(forward, frontZ + way.ahead);
+    const below = probe(edge.x, edge.z, position.y);
+    if (below === null || ground - below < way.drop) return false;
+    return goOver(position.clone().addScaledVector(forward, frontZ), forward, below);
   };
 
   /** down to stand on the ground, the hips `distance` from the bark, facing `turn` */
@@ -369,36 +490,29 @@ export function createLocomotion(
     const turn = isTurned ? Math.atan2(trunk.out.x, trunk.out.z) : Math.atan2(-trunk.out.x, -trunk.out.z);
     const ground = probe(spot.x, spot.z, climb!.height + definition.rootHeight) ?? trunk.axis.y;
     spot.y = ground + rootHeight - TIGER_WALK.crouch;
-    const places = paws.map((paw) => {
-      const point = toWorld(paw.rest.x, paw.rest.z, spot, turn);
-      point.y = groundUnder(point, ground) + paw.rest.height;
-      return point;
-    });
-    climb = null;
-    pass({ position: spot, turn: new Quaternion().setFromAxisAngle(UP, turn), paws: places }, how, () => {
-      heading = turn;
-      height = position.y;
-      slope = 0;
-      stir = 0;
-      turning = 0;
-      for (const paw of paws) paw.local = 0.5;
-      if (how.arc > 0.2) landed = { time: 0, depth: TIGER_JUMP.absorb.most * 0.6 };
-    });
+    standAt(spot, turn, placesAt(spot, turn, ground), how);
   };
 
   const jumpOff = () => leave(climb!.trunk, TIGER_CLIMB.leapOff.distance, true, TIGER_CLIMB.leapOff);
 
   const scale = (dt: number, input: MoveInput) => {
-    // forward and back as the camera sees it: up and down the trunk
-    const look = input.facing ?? { x: -climb!.trunk.out.x, z: -climb!.trunk.out.z };
+    // up: pushing into the wood, or forward as the camera sees it
+    const toward = climb!.trunk.out;
+    const into = -(input.x * toward.x + input.z * toward.z);
+    const look = input.facing ?? { x: -toward.x, z: -toward.z };
     const ahead = input.x * look.x + input.z * look.z;
-    const way = ahead > 0.3 ? 1 : ahead < -0.3 ? -1 : 0;
+    const way = into > 0.5 || ahead > 0.5 ? 1 : into < -0.5 || ahead < -0.5 ? -1 : 0;
     if (!updateClimb(climb!, paws, sight, way, dt)) {
       jumpOff();
       return;
     }
-    const reaching = paws.find((paw) => paw.isFront && paw.isSwinging);
-    balance(dt, reaching ? -Math.sign(reaching.rest.x) * TIGER_BACK.counter.climb : 0, TIGER_BACK.counter.hang);
+    // the top of the wall is within reach: over it
+    if (way > 0 && climb!.trunk.radius === TIGER_CLIMB.wall.radius) {
+      const { trunk } = climb!;
+      const face = trunk.axis.clone().addScaledVector(trunk.out, trunk.radius);
+      const top = topBehind(face, trunk.out, climb!.height + TIGER_CLIMB.step.within);
+      if (top !== null && goOver(face.setY(top), trunk.out.clone().negate(), top)) return;
+    }
     position.copy(clingPosition(climb!.trunk, climb!.height));
     orientation.copy(clingOrientation(climb!.trunk));
     const { axis, out, radius } = climb!.trunk;
@@ -664,6 +778,7 @@ export function createLocomotion(
         fly(dt, Math.hypot(input.x, input.z) > 0.01, input.isSprinting === true);
         return;
       }
+      if (power === null && meetTerrain(input)) return;
       const isMoving = move(dt, input);
       const braking = dt > 0 ? (lastSpeed - speed) / dt : 0;
       lastSpeed = speed;

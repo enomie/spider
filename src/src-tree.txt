@@ -11,6 +11,7 @@ src/
 │   │   ├── leg-ik.ts
 │   │   ├── locomotion.test.ts
 │   │   ├── locomotion.ts
+│   │   ├── obstacles.test.ts
 │   │   ├── running.test.ts
 │   │   ├── skeleton.test.ts
 │   │   ├── skeleton.ts
