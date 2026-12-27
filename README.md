@@ -1,10 +1,11 @@
 # spider
 
 Node-based spider and centipede animation kit for three.js and Rapier: fast running, jumping, scrambling over terrain
-and obstacles, walking on walls and ceilings. Built to be copied into other games, like `suspension`.
+and obstacles, walking on walls and ceilings, flying on insect wings. Built to be copied into other games, like `suspension`.
 
 **Status:** all planned milestones: spiders and centipedes built from data and editable live walk and sprint over terrain,
-obstacles, walls and ceilings, jump from a stand or a run, land and fall.
+obstacles, walls and ceilings, jump from a stand or a run, land and fall. A winged
+ant takes off, flies and lands on any surface; further winged presets are planned.
 Presets include animals and a mechanical metal spider. See [src/docs/PLAN.md](src/docs/PLAN.md).
 
 ## Run
@@ -32,7 +33,7 @@ the page `plants.html`.
 | [src/docs/REQUIREMENTS.md](src/docs/REQUIREMENTS.md) | What the kit must do, what it does not do |
 | [src/docs/ARCHITECTURE.md](src/docs/ARCHITECTURE.md) | Approach, layers, frame flow, folders |
 | [src/docs/CREATURE_DEFINITION.md](src/docs/CREATURE_DEFINITION.md) | The data that describes a creature, default creatures |
-| [src/docs/FLIGHT.md](src/docs/FLIGHT.md) | Design for wings and flying (planned) |
+| [src/docs/FLIGHT.md](src/docs/FLIGHT.md) | Wings, flying and landing; what is built and what is planned |
 | [src/docs/PLAN.md](src/docs/PLAN.md) | Milestones, decisions, known limits, open questions |
 | [src/docs/IMPROVEMENTS.md](src/docs/IMPROVEMENTS.md) | Improvements after the milestones and what is left of them |
 | [src/docs/vocabulary.md](src/docs/vocabulary.md) | One name per concept |

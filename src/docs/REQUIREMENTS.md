@@ -34,7 +34,7 @@ Creatures that are genuinely fast and agile, unlike typical walking robots. Refe
 | C6 | Live editing | A changed setting rebuilds the creature without reload |
 
 ## Flight
-Planned, see [FLIGHT.md](FLIGHT.md).
+See [FLIGHT.md](FLIGHT.md); what is still planned is named there.
 
 | ID | Requirement | Done when |
 |---|---|---|
@@ -60,9 +60,10 @@ Planned, see [FLIGHT.md](FLIGHT.md).
 | I4 | Latest three.js (WebGPU) and latest Rapier (SIMD build) |
 
 ## Controls (demo)
-Keyboard moves relative to the camera, holding a key charges a jump and releasing it jumps to the aimed point, further keys sprint, let go of the surface and show
+Keyboard moves relative to the camera, holding a key charges a jump and releasing it jumps to the aimed point; a winged
+creature that keeps holding takes off, then climbs and sinks by key and lands where it is flown to; further keys sprint, let go of the surface and show
 the debug view, mouse orbits and zooms, dropdown selects the
-creature. Bindings: see the keyboard module.
+creature. Browser shortcuts are blocked while playing, as far as a page may. Bindings: see the keyboard module.
 
 ## Non-goals (first version)
 - No motor-driven physical joints or balance simulation

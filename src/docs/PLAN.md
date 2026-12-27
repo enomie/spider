@@ -61,12 +61,10 @@ Wings and flying. Design: [FLIGHT.md](FLIGHT.md).
 | # | Milestone | Covers |
 |---|---|---|
 | 16 ✓ | Wings and winged ant | flight preparation, wing definition, folded and spread, wingbeat and blur fan; standing and walking stay as they are |
-| 17 ✓ | Flying | mode `flying`: take-off out of the charged jump, hover, cruise, steering by move, jump and sink keys, keeping out of geometry |
+| 17 ✓ | Flying | mode `flying`: take-off by holding the jump key, hover, cruise, steering by move, jump and sink keys, keeping out of geometry |
 | 18 ✓ | Landing from flight | approach path, braking, where it is flown to, onto ground, walls and ceilings, abort; wings fold ([FLIGHT.md](FLIGHT.md#landing)) |
 | 19 | Dragonfly | independent wing pairs, gliding, flying backwards, perching |
 | 20 | Cockchafer | wing cases, unfolding hind wings, pumping before take-off |
-
-Milestone 17 carries the most risk (camera, steering, obstacles in three dimensions).
 
 Decided: take-off grows out of the charged jump, height by keys, landing where flown to ([FLIGHT.md](FLIGHT.md#controls)).
 
@@ -94,6 +92,9 @@ Open:
 - A leg that finds no surface follows the body. The creature falls only when the body is far from every surface or
   lets go.
 - A jump cannot be steered once started.
+- In flight only the body node keeps clear; wings and legs can clip corners and ceilings.
+- The approach is one curve; it goes around nothing.
+- Some browser and system shortcuts cannot be blocked, mostly outside fullscreen.
 - Centipedes orient by their first leg pairs only; rear legs and body nodes can clip corners.
 - The look ahead is sensed but does not steer the movement; it checks one line, not the width of the body.
 - A foot feels touch only, no load.

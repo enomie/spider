@@ -1,7 +1,8 @@
 # Flight
 
-Design for wings and flying. **Built: wings, the winged ant, the flight preparation, flying and landing; dragonfly and cockchafer are planned.** Milestones: [PLAN.md](PLAN.md); requirements:
-[REQUIREMENTS.md](REQUIREMENTS.md). What gets built moves to [ARCHITECTURE.md](ARCHITECTURE.md) and
+Design for wings and flying. **Built:** wings, the winged ant, flight preparation, flying and landing. **Planned:**
+dragonfly and cockchafer, with their wing cases. Milestones: [PLAN.md](PLAN.md); requirements:
+[REQUIREMENTS.md](REQUIREMENTS.md). How the built part works: [ARCHITECTURE.md](ARCHITECTURE.md) and
 [CREATURE_DEFINITION.md](CREATURE_DEFINITION.md).
 
 ## Approach
@@ -22,9 +23,9 @@ Order: insect flight comes before the tiger.
 | Poses | joint angles when folded, spread and at both ends of a wingbeat |
 | Wingbeat | rate, stroke angle, phase against the other wing pair |
 | Coupling | a hind wing that follows the fore wing as one surface |
-| Wing case | hard cover on a body node that opens before the wing under it unfolds |
+| Wing case (planned) | hard cover on a body node that opens before the wing under it unfolds |
 
-Wings reuse the chain and joint types of appendages. They do not probe and are not walked on.
+Wings have poses of their own for the whole wing and its bends. They do not probe and are not walked on.
 
 ## Drawing
 - A wingbeat is faster than the frame rate and would flicker or seem to stand still. At full rate a blur fan covers the
@@ -44,8 +45,8 @@ Flying grows out of the jump; there is no flying key.
 | fly into a surface | land on it; along it, slide |
 | let go key while flying | stop flying and fall |
 
-Creatures without wings jump as before. The preparation sets the character: long for the cockchafer, short for the
-winged ant, almost none for the dragonfly.
+Creatures without wings jump as before. The preparation sets the character: short for the winged ant; planned long
+for the cockchafer and almost none for the dragonfly.
 
 ## Modes
 A third mode `flying` next to `attached` and `airborne`.
@@ -53,10 +54,10 @@ A third mode `flying` next to `attached` and `airborne`.
 | Step | From → to | What happens |
 |---|---|---|
 | take-off | attached → flying | flight preparation while charging, then the push off of the jump |
-| flying | | hover and cruise, legs held in the flight pose of the preset |
-| landing | flying → attached | the existing landing: reach for footholds, touch down, absorb; then wings fold |
+| flying | | hover and cruise, legs gathered in one flight pose for all (per preset: planned) |
+| landing | flying → attached | approach, then reach for footholds, touch down, absorb; wings fold |
 
-A creature that cannot fly on (let go, too few wings) becomes `airborne` and falls.
+A creature that stops flying (let go) becomes `airborne` and falls.
 
 ## Landing
 The jump's landing cannot be used as it is: it times everything by the fall (`core/creature.ts`), and a flying creature
@@ -67,7 +68,7 @@ does not fall. Reused are the search for footholds, the legs reaching out, touch
 |---|---|
 | choose | a surface is flown into; refused, with the creature hovering on, if too few legs find a foothold, it cannot hold that surface or no clear way leads there |
 | approach | fly toward a point in front of the surface, then straight onto it along its normal |
-| brake | slow down to a gentle touch down; a hard landing is the exception (cockchafer) |
+| brake | slow down to a gentle touch down; a hard landing as the exception (cockchafer) is planned |
 | turn | body turns belly to the surface; onto a ceiling the front legs catch first and the body swings up |
 | reach | feet leave the flight pose for their footholds, leading legs first |
 | touch down | holds the surface, absorbs, wingbeat runs down, wings fold |

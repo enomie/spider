@@ -1,11 +1,12 @@
 # spider
 
 Node-basiertes Animationssystem für Spinnen und Tausendfüßer mit three.js und Rapier: schnell laufen, springen,
-über Terrain und Hindernisse krabbeln, an Wänden und Decken gehen. Gemacht, um in andere Spiele kopiert zu werden,
+über Terrain und Hindernisse krabbeln, an Wänden und Decken gehen, mit Insektenflügeln fliegen. Gemacht, um in andere Spiele kopiert zu werden,
 so wie `suspension`.
 
 **Stand:** alle geplanten Meilensteine: aus Daten gebaute, live editierbare Spinnen und Tausendfüßer laufen und sprinten
 über Gelände, Hindernisse, Wände und Decken, springen aus dem Stand oder mit Anlauf, landen und fallen.
+Eine geflügelte Ameise hebt ab, fliegt und landet auf jeder Fläche; weitere geflügelte Vorlagen sind geplant.
 Unter den Vorlagen sind Tiere und eine mechanische Metallspinne.
 
 ## Starten

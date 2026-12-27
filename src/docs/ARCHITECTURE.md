@@ -80,7 +80,7 @@ path breaks it off.
 | `src/shared/` | only `shared/` | creature data types, presets, constants |
 | `src/core/` | `shared/`, three.js math, Rapier | skeleton, gait, footholds, perception, leg solver, jump, wings, flying |
 | `src/render/` | `shared/`, three.js | meshes from creature data, aim marker, debug view, camera, sun and shadows |
-| `src/app/` | everything | input, panels, i18n |
+| `src/app/` | everything | input, browser controls, panels, i18n |
 | `src/sky/` | three.js | sky, clouds, sun rays, god rays |
 | `src/world/` | `shared/`, three.js, Rapier | adopted terrain (`suspension/`), its wiring, obstacle course, test floor |
 
@@ -102,5 +102,6 @@ workers; the unit tests that need only level ground use `src/world/test-floor.ts
 ## Testing
 Headless, with a real Rapier world: leg solver keeps limits and reaches targets, planted feet do not move, gait never
 lifts too many feet, no tunneling at top speed, each obstacle of the course is crossed, jumps land on target without snapping, standing creatures come to rest,
-sprinting is faster and stays outside geometry, editing always yields a
+sprinting is faster and stays outside geometry, winged creatures take off, fly without tunneling and land on floor,
+walls and ceilings, editing always yields a
 buildable definition, creatures run over the terrain.
