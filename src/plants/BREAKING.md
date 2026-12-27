@@ -1,6 +1,6 @@
 # Breaking plants
 
-Plan, not built yet. Shots break a plant; what is above the break comes off and falls. Meant for reuse in other games.
+Step 1 is built, the rest is planned. Shots break a plant; what is above the break comes off and falls. Meant for reuse in other games.
 
 ## Behaviour
 A plant is a tree of plant nodes. A break at a plant segment takes it and everything it carries: branches, leaves,
@@ -27,7 +27,7 @@ The system stays free of physics and of imports beyond `three`, see [PLAN.md](PL
 ## Data
 - A break is a split of the node list: the node above the break with all its descendants, and the rest. Both are
   valid plants, so drawing and thinning work on them unchanged.
-- Leaves and organs do not yet know their plant node. `core/leaves.ts` and `core/organs.ts` have to record it.
+- Leaves and organs record their plant node. Thinning moves them to the wood they grew from.
 - The plant data is never changed in place: variants are shared between many plants.
 - Thickness stays as grown; a stump does not get thinner.
 

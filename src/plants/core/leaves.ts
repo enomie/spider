@@ -4,6 +4,8 @@ import type { LeafShape, PlantDefinition } from './plant-definition';
 import { createRandom } from './random';
 
 export interface PlantLeaf {
+  /** index of the plant node it sits on */
+  node: number;
   /** where the stalk leaves the stem */
   position: Vector3;
   /** away from the stem, square to it */
@@ -65,6 +67,7 @@ export function placeLeaves(nodes: readonly PlantNode[], { settings, shape }: Pl
         : STEM_ANGLE[settings.leafShape] * (0.85 + 0.3 * tint));
       const length = wild ? MathUtils.lerp(ROSETTE.length.from, ROSETTE.length.to, wild()) : 0.85 + 0.3 * variation;
       leaves.push({
+        node: index,
         position: node.position.clone().lerp(start, back).addScaledVector(outward, node.radius),
         outward,
         along,

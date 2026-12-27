@@ -5,6 +5,8 @@ import { createRandom } from './random';
 
 /** a blossom or a fruit */
 export interface PlantOrgan {
+  /** index of the plant node it sits on */
+  node: number;
   shape: BlossomShape | FruitShape;
   /** `#rrggbb` */
   color: string;
@@ -53,7 +55,7 @@ export function placeOrgans(nodes: readonly PlantNode[], { settings, shape }: Pl
       const position = node.position.clone().addScaledVector(isHanging ? direction : aside, node.radius);
       const size = kind.length * node.scale * (0.75 + 0.5 * variation);
       if (isHanging && position.y - size < ground) continue;
-      organs.push({ shape: kind.shape, color: kind.color, position, direction, size, tint, roll: around });
+      organs.push({ node: index, shape: kind.shape, color: kind.color, position, direction, size, tint, roll: around });
     }
   });
   return organs;

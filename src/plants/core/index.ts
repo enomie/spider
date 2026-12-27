@@ -7,3 +7,4 @@ export { createRandom } from './random';
 export { woodCapsules, type Capsule } from './colliders';
 export { movePlant, type GrownPlant } from './move';
 export { thinPlant } from './thin';
+export { breakPlant, hitPlant, type PlantHit } from './breaking';

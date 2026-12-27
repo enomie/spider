@@ -1,0 +1,101 @@
+import { Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import { breakPlant, growPlant, hitPlant, movePlant, placeLeaves, placeOrgans, PLANT_PRESETS, thinPlant, type GrownPlant, type PlantNode } from '.';
+
+const definition = {
+  ...PLANT_PRESETS.shrub,
+  settings: { ...PLANT_PRESETS.shrub.settings, blossomDensity: 0.8, fruitDensity: 0.5 },
+};
+const grow = (): GrownPlant => {
+  const nodes = growPlant(definition, 4);
+  return { nodes, leaves: placeLeaves(nodes, definition, 4), organs: placeOrgans(nodes, definition, 4) };
+};
+/** whether `index` is `from` or grows out of it */
+const isCarried = (nodes: readonly PlantNode[], index: number, from: number): boolean =>
+  index === from || (index > from && isCarried(nodes, nodes[index]!.parent, from));
+/** a branch with more on it than itself */
+const forkOf = ({ nodes }: GrownPlant) =>
+  nodes.findIndex((node, i) => node.order > 0 && nodes.filter((_, j) => isCarried(nodes, j, i)).length > 3);
+const isTree = (nodes: readonly PlantNode[]) => nodes.every((node, i) => (i === 0 ? node.parent === -1 : node.parent >= 0 && node.parent < i));
+
+describe('leaves and organs', () => {
+  it('know the plant node they sit on', () => {
+    const { nodes, leaves, organs = [] } = grow();
+    expect(leaves.length).toBeGreaterThan(0);
+    expect(organs.length).toBeGreaterThan(0);
+    for (const { node, position } of [...leaves, ...organs]) {
+      const segment = nodes[node]!.position.distanceTo(nodes[nodes[node]!.parent]!.position);
+      expect(position.distanceTo(nodes[node]!.position)).toBeLessThan(segment + nodes[node]!.radius);
+    }
+  });
+
+  it('keep a node that is still there after moving and thinning', () => {
+    const plant = grow();
+    expect(movePlant(plant, new Vector3(1, 0, 2), 1).leaves.map((leaf) => leaf.node)).toEqual(plant.leaves.map((leaf) => leaf.node));
+    const thin = thinPlant(plant, plant.nodes[0]!.radius / 3, 3);
+    expect(thin.nodes.length).toBeLessThan(plant.nodes.length);
+    for (const { node } of [...thin.leaves, ...thin.organs!]) expect(thin.nodes[node]).toBeDefined();
+  });
+});
+
+describe('hitPlant', () => {
+  const plant = grow();
+  /** toward the middle of the segment below `node`, from far to the side */
+  const shootAt = (node: number) => {
+    const { position, parent } = plant.nodes[node]!;
+    const middle = position.clone().lerp(plant.nodes[parent]!.position, 0.5);
+    const origin = middle.clone().add(new Vector3(20, 0, 0));
+    return { middle, hit: hitPlant(plant.nodes, origin, new Vector3(-1, 0, 0)) };
+  };
+
+  it('finds the segment the shot meets', () => {
+    const { middle, hit } = shootAt(1);
+    expect(hit!.point.distanceTo(middle)).toBeLessThan(plant.nodes[1]!.baseRadius * 2);
+    expect(hit!.distance).toBeCloseTo(20, 0);
+  });
+
+  it('misses beside the plant', () => {
+    expect(hitPlant(plant.nodes, new Vector3(50, 1, 50), new Vector3(0, 0, 1))).toBeNull();
+  });
+});
+
+describe('breakPlant', () => {
+  it('parts the plant into a stump and a broken piece without losing anything', () => {
+    const plant = grow();
+    const at = forkOf(plant);
+    const { stump, piece } = breakPlant(plant, at)!;
+    const carried = plant.nodes.filter((_, i) => isCarried(plant.nodes, i, at)).length;
+    // the piece gets a node of its own at the break
+    expect(piece.nodes).toHaveLength(carried + 1);
+    expect(stump.nodes).toHaveLength(plant.nodes.length - carried);
+    expect(isTree(stump.nodes)).toBe(true);
+    expect(isTree(piece.nodes)).toBe(true);
+    expect(piece.nodes[0]!.position).toEqual(plant.nodes[plant.nodes[at]!.parent]!.position);
+    expect(stump.leaves.length + piece.leaves.length).toBe(plant.leaves.length);
+    expect(stump.organs!.length + piece.organs!.length).toBe(plant.organs!.length);
+  });
+
+  it('keeps leaves and organs on their wood', () => {
+    const plant = grow();
+    const { stump, piece } = breakPlant(plant, forkOf(plant))!;
+    for (const part of [stump, piece]) {
+      for (const leaf of part.leaves) {
+        const original = plant.leaves.find((other) => other.position === leaf.position)!;
+        expect(part.nodes[leaf.node]!.position).toBe(plant.nodes[original.node]!.position);
+      }
+    }
+  });
+
+  it('leaves the plant it was given as it was', () => {
+    const plant = grow();
+    breakPlant(plant, 1);
+    expect(plant).toEqual(grow());
+  });
+
+  it('leaves only the foot of a stem cut at the bottom, and cannot break the root', () => {
+    const plant = grow();
+    expect(breakPlant(plant, 1)!.stump.nodes.length).toBeGreaterThanOrEqual(1);
+    expect(breakPlant(plant, 0)).toBeNull();
+    expect(breakPlant(plant, plant.nodes.length)).toBeNull();
+  });
+});
