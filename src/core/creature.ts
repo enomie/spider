@@ -3,7 +3,7 @@ import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { nodeThicknesses, validateDefinition, type CreatureDefinition } from '../shared/creature-definition';
 import { GRAVITY } from '../shared/constants';
 import { computeAppendagePoints, expandAppendages } from './appendage';
-import { balanceOf } from './balance';
+import { balanceOf, canHold } from './balance';
 import { createBodyChain, type Frame } from './body-chain';
 import { createBodyClearance } from './body-clearance';
 import { adaptGait, cadenceFor, swingProgress } from './gait';
@@ -583,7 +583,7 @@ export function createCreature(options: CreatureOptions): Creature {
   let isSteered = false;
   let isSprinting = false;
   const takeOffFeet = legs.map(() => new Vector3());
-  const jumpSpeed = (share: number): number => (isSprinting ? movement.sprintJumpSpeed : movement.jumpSpeed) * MathUtils.lerp(MIN_POWER, 1, share);
+  const jumpSpeed = (share: number): number => (isSprinting ? movement.sprintJumpSpeed : movement.jumpSpeed) * MathUtils.lerp(MIN_POWER, 1, share) * balance.jump;
 
   /** where each leg will stand once the body has touched down */
   const landingFeet = legs.map(() => ({ point: new Vector3(), normal: new Vector3(), hasGround: false }));
@@ -622,7 +622,7 @@ export function createCreature(options: CreatureOptions): Creature {
   };
 
   const planJump = (point: Vector3, normal: Vector3, share: number): Flight | null => {
-    if (mode !== 'attached' || balance.isDowned) return null;
+    if (mode !== 'attached' || balance.isDowned || !canHold(balance, normal.clone().normalize().y)) return null;
     const target = point.clone().addScaledVector(normal, definition.stanceHeight);
     // the speed already made toward the target adds to the push of the legs
     const runUp = Math.max(0, velocity.dot(heading.subVectors(target, position).normalize()));
@@ -819,17 +819,28 @@ export function createCreature(options: CreatureOptions): Creature {
     const height = definition.stanceHeight;
     const found = senses.predictImpact(parabola, FALL_HORIZON);
     let isNear = false;
-    if (found) {
+    // what it cannot hold, it slides past
+    const isPassed = found !== null && !canHold(balance, found.normal.y);
+    if (found && !isPassed) {
       touchPoint.copy(found.point);
       touchNormal.copy(found.normal);
       isNear = true;
     }
     // a side hit: the body passes close to something its own path does not run into
     const distance = surface.awayFrom(position, nearNormal);
-    if (distance !== null && distance <= height * CLEARANCE + velocity.length() * TICK) {
+    if (distance !== null && canHold(balance, nearNormal.y) && distance <= height * CLEARANCE + velocity.length() * TICK) {
       touchNormal.copy(nearNormal);
       touchPoint.copy(position).addScaledVector(nearNormal, -distance);
       isNear = true;
+    }
+    // with a wall in the way of the probes, the floor beside it is looked for straight down
+    if (!isNear && (isPassed || (distance !== null && !canHold(balance, nearNormal.y)))) {
+      const ground = surface.groundBelow(position, height);
+      if (ground !== null && position.y - ground <= height) {
+        touchNormal.copy(worldUp);
+        touchPoint.set(position.x, ground, position.z);
+        isNear = true;
+      }
     }
     let left = Infinity;
     // not the surface just left
@@ -1134,7 +1145,7 @@ export function createCreature(options: CreatureOptions): Creature {
         if (perception.body.distance > definition.stanceHeight * DETACH) {
           flight = null;
           takeToAir();
-        }
+        } else if (!canHold(balance, up.y)) letGo();
       }
       surface.record(null);
       solve();

@@ -31,6 +31,7 @@ src/
 │   ├── gait.ts
 │   ├── gaze.test.ts
 │   ├── gaze.ts
+│   ├── grip.test.ts
 │   ├── harvestman.test.ts
 │   ├── index.ts
 │   ├── jump-pose.ts
@@ -101,7 +102,6 @@ src/
 │   │   ├── plant-field.ts
 │   │   └── tufts.ts
 │   ├── independence.test.ts
-│   ├── INTEGRATION.md
 │   └── PLAN.md
 ├── render/
 │   ├── aim-marker.ts
