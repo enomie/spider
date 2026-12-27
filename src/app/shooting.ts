@@ -79,9 +79,10 @@ export function createShooting(
     const { creature, visual } = target();
     const height = creature.definition.stanceHeight;
     const hit = creature.hit(origin, direction, height * MARGIN);
-    const [tree] = [trees.hit(origin, direction), forest.hit(origin, direction)]
+    const tree = [trees.hit(origin, direction), forest.hit(origin, direction)]
       .filter((found) => found !== null)
-      .sort((a, b) => a.distance - b.distance);
+      .sort((a, b) => a.distance - b.distance)
+      .at(0);
     // the ground or an obstacle in the way stops the shot
     const wall = world.castRay(new rapier.Ray(origin, direction), MAX_DISTANCE, true);
     const reach = wall?.timeOfImpact ?? Infinity;

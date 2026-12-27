@@ -1411,9 +1411,9 @@ export function createCreature(options: CreatureOptions): Creature {
     for (const each of [current, previous, pose]) each.legs[i]!.segmentCount = count;
   };
   const sever = (i: number, segment: number): SeveredPiece | null => {
-    const leg = legs[i];
+    const leg = legs.at(i);
     const to = leg?.state.segmentCount ?? 0;
-    if (!leg || segment < 0 || segment >= to) return null;
+    if (!leg || i < 0 || segment < 0 || segment >= to) return null;
     const points = pose.legs[i]!.points.slice(segment, to + 1).map((point) => point.clone());
     setSegmentCount(i, segment);
     leg.cutAt = age;

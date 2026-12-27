@@ -43,7 +43,8 @@ export function hitLegs(definition: CreatureDefinition, pose: CreaturePose, orig
   const jointSize = Math.max(1, definition.jointSize ?? 1);
   const onRay = new Vector3();
   const onSegment = new Vector3();
-  let nearest: LegHit | null = null;
+  // assigned in a callback, which type narrowing does not follow
+  let nearest = null as LegHit | null;
   pose.legs.forEach(({ points, segmentCount }, leg) => {
     const thicknesses = nodeThicknesses(definition.legs[Math.floor(leg / 2)]!);
     const take = (segment: number): void => {
@@ -62,8 +63,8 @@ export function hitLegs(definition: CreatureDefinition, pose: CreaturePose, orig
       if (miss <= thicknesses[i]! + (thicknesses[i + 1]! - thicknesses[i]!) * share + margin) take(i);
     }
   });
-  if (!nearest) return null;
-  const hit: LegHit = nearest;
+  const hit = nearest;
+  if (!hit) return null;
   const isCovered = definition.body.some(
     ({ size }, i) => bodyDistance(ray, pose.bodyNodes[i]!, pose.bodyOrientations[i]!, size) < hit.distance,
   );

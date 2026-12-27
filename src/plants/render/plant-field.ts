@@ -200,8 +200,8 @@ export function* plantFieldSteps(
   return {
     object,
     hide: (index) => {
-      const plant = plants[index];
-      if (!plant) return;
+      const plant = plants.at(index);
+      if (!plant || index < 0) return;
       const before = plants.slice(0, index);
       const nodes = before.reduce((sum, { nodes }) => sum + nodes.length, 0);
       if (balls) vanish(balls, nodes, plant.nodes.length);

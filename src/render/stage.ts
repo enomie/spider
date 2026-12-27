@@ -81,5 +81,5 @@ export async function createStage(host: HTMLElement) {
     }
   };
 
-  return { renderer, scene, camera, controls, follow, start, move, render: godRays.render };
+  return { renderer, scene, camera, controls, follow, start, move, render: () => godRays.render() };
 }
