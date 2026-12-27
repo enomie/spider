@@ -31,11 +31,11 @@ export function createImpostor(renderer: WebGPURenderer, plant: FieldPlant): Imp
   const around = new Box3().setFromObject(field.object);
   const half = Math.max(-around.min.x, around.max.x, -around.min.z, around.max.z);
   // both views in one picture: beside the plant a second one, turned a quarter
-  const beside = movePlant({ nodes: plant.nodes, leaves: plant.foliage?.leaves ?? [] }, new Vector3(half * 2, 0, 0), -Math.PI / 2);
+  const beside = movePlant({ nodes: plant.nodes, leaves: plant.foliage?.leaves ?? [], organs: plant.organs }, new Vector3(half * 2, 0, 0), -Math.PI / 2);
   field.dispose();
   field = createPlantField([
     plant,
-    { nodes: beside.nodes, bark: plant.bark, foliage: plant.foliage && { ...plant.foliage, leaves: beside.leaves } },
+    { nodes: beside.nodes, organs: beside.organs, bark: plant.bark, foliage: plant.foliage && { ...plant.foliage, leaves: beside.leaves } },
   ]);
   const scene = new Scene();
   // lit and shadowed once, so the picture keeps the light and dark of a real crown

@@ -3,7 +3,7 @@ import {
   PerspectiveCamera, Scene, Vector3, WebGPURenderer,
 } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createRandom, growPlant, placeLeaves, type PlantDefinition } from '../core';
+import { createRandom, growPlant, placeLeaves, placeOrgans, type PlantDefinition } from '../core';
 import { createPlantField, type FieldPlant, type PlantMesh } from '../render/plant-field';
 import { language, t } from './i18n';
 import { createPanel } from './panel';
@@ -65,7 +65,7 @@ function growField(definition: PlantDefinition, seed: number, count: number): Fi
     const own = seed + index;
     const nodes = growPlant(definition, own, { point: new Vector3(x, 0, z), up: new Vector3(0, 1, 0) });
     const { leafShape: shape, leafDroop: droop } = definition.settings;
-    return { nodes, bark: definition.shape.bark, foliage: { leaves: placeLeaves(nodes, definition, own), shape, droop } };
+    return { nodes, bark: definition.shape.bark, organs: placeOrgans(nodes, definition, own), foliage: { leaves: placeLeaves(nodes, definition, own), shape, droop } };
   });
 }
 

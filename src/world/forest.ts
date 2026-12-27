@@ -1,7 +1,7 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Group, Vector3 } from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
-import { growPlant, movePlant, placeLeaves, PLANT_PRESETS, thinPlant, woodCapsules, type GrownPlant } from '../plants/core';
+import { growPlant, movePlant, placeLeaves, placeOrgans, PLANT_PRESETS, thinPlant, woodCapsules, type GrownPlant } from '../plants/core';
 import { plantFieldSteps, setFade, type FieldPlant, type PlantMesh } from '../plants/render/plant-field';
 import { KINDS, placementsOf, TILE_SIZE, type Placement } from './forest-layout';
 import { createFarForest } from './forest-far';
@@ -69,7 +69,7 @@ export function createForest(
       const seed = variant + 1;
       const mount = { point: new Vector3(), up: new Vector3(0, 1, 0), scale: KINDS[kind].scale };
       const nodes = growPlant(definition, seed, mount);
-      grown.set(key, (plant = { nodes, leaves: placeLeaves(nodes, definition, seed) }));
+      grown.set(key, (plant = { nodes, leaves: placeLeaves(nodes, definition, seed), organs: placeOrgans(nodes, definition, seed) }));
     }
     return plant;
   };
@@ -94,14 +94,14 @@ export function createForest(
     const plants: FieldPlant[] = [];
     for (const placement of drawn) {
       const source = isNear ? variantOf(placement) : thinOf(placement);
-      const { nodes, leaves } = placed(source, placement, x * TILE_SIZE, z * TILE_SIZE);
+      const { nodes, leaves, organs } = placed(source, placement, x * TILE_SIZE, z * TILE_SIZE);
       const { settings: { leafShape: shape, leafDroop: droop }, shape: { bark } } = PLANT_PRESETS[placement.kind];
-      plants.push({ nodes, bark, foliage: { leaves, shape, droop } });
+      plants.push({ nodes, bark, organs, foliage: { leaves, shape, droop } });
       yield;
     }
     const mesh = plants.length > 0 ? yield* plantFieldSteps(plants, isNear ? {} : { hasBalls: false, sides: 5 }) : null;
     if (mesh) {
-      for (const child of mesh.object.children) child.castShadow = isNear;
+      for (const child of mesh.object.children) child.castShadow = isNear && !child.userData.isShadowless;
       root.add(mesh.object);
     }
     return { x, z, level, mesh, old: null, fade: 0, isLeaving: false, plants: placements.map((placement) => ({ placement, colliders: null })) };

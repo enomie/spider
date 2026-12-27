@@ -1,6 +1,6 @@
 import { InstancedMesh, Matrix4, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { growPlant, placeLeaves, PLANT_PRESETS, type PresetName } from '../core';
+import { growPlant, placeLeaves, placeOrgans, PLANT_PRESETS, type PresetName } from '../core';
 import { createPlantField, type FieldPlant } from './plant-field';
 
 function plant(name: PresetName, seed: number): FieldPlant {
@@ -37,7 +37,26 @@ describe('createPlantField', () => {
     expect(lengths(false)).toBeGreaterThan(lengths(true));
   });
 
+  it('reserves so many instances that the count is not compiled into the shader', () => {
+    const meshes = meshesOf([plant('shrub', 1)]);
+    // three keeps smaller matrix sets in a uniform array of exactly that length: a new shader for every field
+    for (const mesh of meshes) expect(mesh.instanceMatrix.count * 64).toBeGreaterThan(65536);
+  });
+
   it('adds one mesh for each further leaf shape', () => {
     expect(meshesOf([plant('shrub', 1), plant('herb', 2), plant('shrub', 3)])).toHaveLength(4);
+  });
+});
+
+describe('blossoms and fruits', () => {
+  const bearing = (seed: number): FieldPlant => {
+    const definition = PLANT_PRESETS.shrub;
+    return { ...plant('shrub', seed), organs: placeOrgans(growPlant(definition, seed), definition, seed) };
+  };
+
+  it('adds one shadowless mesh for each shape, whatever the number of plants', () => {
+    const meshes = meshesOf([bearing(1), bearing(2)]);
+    expect(meshes).toHaveLength(5);
+    expect(meshes.filter((mesh) => !mesh.castShadow)).toHaveLength(2);
   });
 });

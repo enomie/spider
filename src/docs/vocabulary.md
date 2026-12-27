@@ -150,6 +150,11 @@ One name per concept. Add a term here before using it in code.
 | midrib | light middle line of a blade | Mittelrippe | vein |
 | leaf density | share of the leaf places that carry a leaf | Blattdichte | |
 | droop | how far a leaf bends down toward its end | Durchhängen | sag |
+| blossom | flower at a twig of a plant | Blüte | flower in code |
+| fruit | berries, fruit or cone at a twig of a plant | Frucht | |
+| organ | a blossom or a fruit, as data | Blütenstand oder Frucht | |
+| blossom shape | look of a blossom: star, daisy, umbel, catkin | Blütenform | flower type |
+| fruit shape | look of a fruit: berries, round, cone | Fruchtform | fruit type |
 | plant field | many plants drawn together in shared instances | Pflanzenfeld | forest, patch (the lawn patch) |
 | lignification | stem turning to wood, thick old parts first | Verholzung | |
 | bark | rough brown surface of a woody part, drawn by a shader | Rinde | |
@@ -167,5 +172,7 @@ One name per concept. Add a term here before using it in code.
 | rosette | a plant whose long leaves spring from the ground | Rosette | |
 | frond | a long leaf with leaflets on both sides of its midrib | Wedel | |
 | bark kind | colors and pattern of the woody parts | Rindenart | |
+| toolbar | the controls at the top right of the screen | Werkzeugleiste | hud as a term |
+| pause menu | overlay that stops the game and holds controls and editor | Pausemenü | settings, dialog |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`, `grow`.

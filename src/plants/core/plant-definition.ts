@@ -5,6 +5,12 @@ export type LeafArrangement = (typeof LEAF_ARRANGEMENTS)[number];
 export const LEAF_SHAPES = ['lanceolate', 'ovate', 'heart', 'grass', 'needles', 'frond'] as const;
 export type LeafShape = (typeof LEAF_SHAPES)[number];
 
+export const BLOSSOM_SHAPES = ['star', 'daisy', 'umbel', 'catkin'] as const;
+export type BlossomShape = (typeof BLOSSOM_SHAPES)[number];
+
+export const FRUIT_SHAPES = ['berries', 'round', 'cone'] as const;
+export type FruitShape = (typeof FRUIT_SHAPES)[number];
+
 /** how long the branches of the stem are by height; `free` leaves it to what the stem has left */
 export const CROWN_SHAPES = ['free', 'cone', 'round', 'umbrella'] as const;
 export type CrownShape = (typeof CROWN_SHAPES)[number];
@@ -34,6 +40,17 @@ export interface PlantSettings {
   /** zero means no leaves */
   leafDensity: number;
   leafDroop: number;
+  blossomShape: BlossomShape;
+  /** `#rrggbb` */
+  blossomColor: string;
+  /** zero means none */
+  blossomDensity: number;
+  /** as a factor of the preset's */
+  blossomSize: number;
+  fruitShape: FruitShape;
+  fruitColor: string;
+  fruitDensity: number;
+  fruitSize: number;
 }
 
 export type BarkKind = 'brown' | 'birch' | 'pine';
@@ -47,6 +64,9 @@ export interface PlantShape {
   branchLength: number;
   maxOrder: number;
   leafLength: number;
+  /** length of a blossom and of a fruit; none grow if left out */
+  blossomLength?: number;
+  fruitLength?: number;
   /** leaves only grow where the stem is at most this many tip radii thick */
   leafReach: number;
   /** from this order on, shoots follow the growth direction; lower ones rise */
@@ -69,7 +89,8 @@ export interface PlantDefinition {
   shape: PlantShape;
 }
 
-export type NumericSetting = Exclude<keyof PlantSettings, 'arrangement' | 'leafShape' | 'crownShape'>;
+export type NumericSetting = Exclude<keyof PlantSettings, 
+  'arrangement' | 'leafShape' | 'crownShape' | 'blossomShape' | 'blossomColor' | 'fruitShape' | 'fruitColor'>;
 
 export const SETTING_RANGES: Record<NumericSetting, { min: number; max: number; step: number }> = {
   height: { min: 0, max: 1, step: 0.01 },
@@ -85,4 +106,8 @@ export const SETTING_RANGES: Record<NumericSetting, { min: number; max: number; 
   leafSize: { min: 0.3, max: 2.5, step: 0.05 },
   leafDensity: { min: 0, max: 1, step: 0.01 },
   leafDroop: { min: 0, max: 1, step: 0.01 },
+  blossomDensity: { min: 0, max: 1, step: 0.01 },
+  blossomSize: { min: 0.3, max: 2.5, step: 0.05 },
+  fruitDensity: { min: 0, max: 1, step: 0.01 },
+  fruitSize: { min: 0.3, max: 2.5, step: 0.05 },
 };

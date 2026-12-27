@@ -1,6 +1,6 @@
 import { Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Vector3 } from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
-import { growPlant, placeLeaves, PLANT_PRESETS, type PresetName } from '../plants/core';
+import { growPlant, placeLeaves, placeOrgans, PLANT_PRESETS, type PresetName } from '../plants/core';
 import { createImpostor } from '../plants/render/impostor';
 import { KINDS, placementsOf, TILE_SIZE, VARIANTS, type Placement } from './forest-layout';
 import { ORIGIN } from './suspension/shared/origin';
@@ -23,7 +23,7 @@ export function createFarForest(renderer: WebGPURenderer, groundAt: (x: number, 
       const nodes = growPlant(definition, variant + 1, mount);
       const { leafShape: shape, leafDroop: droop } = definition.settings;
       const leaves = placeLeaves(nodes, definition, variant + 1);
-      const impostor = createImpostor(renderer, { nodes, bark: definition.shape.bark, foliage: { leaves, shape, droop } });
+      const impostor = createImpostor(renderer, { nodes, bark: definition.shape.bark, organs: placeOrgans(nodes, definition, variant + 1), foliage: { leaves, shape, droop } });
       const mesh = new InstancedMesh(impostor.geometry, impostor.material, CAPACITY);
       mesh.count = 0;
       impostor.geometry.setAttribute('fade', new InstancedBufferAttribute(new Float32Array(CAPACITY), 1));

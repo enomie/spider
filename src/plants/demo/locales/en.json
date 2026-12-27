@@ -43,5 +43,20 @@
   "preset.pine": "Pine",
   "preset.fern": "Fern",
   "preset.tussock": "Grass tussock",
-  "leafShape.frond": "Frond"
+  "leafShape.frond": "Frond",
+  "blossomDensity": "Blossom density",
+  "blossomSize": "Blossom size",
+  "blossomColor": "Blossom color",
+  "blossomShape": "Blossom shape",
+  "blossomShape.star": "Star",
+  "blossomShape.daisy": "Daisy",
+  "blossomShape.umbel": "Umbel",
+  "blossomShape.catkin": "Catkin",
+  "fruitDensity": "Fruit density",
+  "fruitSize": "Fruit size",
+  "fruitColor": "Fruit color",
+  "fruitShape": "Fruit shape",
+  "fruitShape.berries": "Berries",
+  "fruitShape.round": "Round",
+  "fruitShape.cone": "Cone"
 }

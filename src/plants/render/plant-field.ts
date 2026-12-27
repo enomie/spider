@@ -4,16 +4,22 @@ import {
   type BufferGeometry, type Material,
 } from 'three/webgpu';
 import { uniform } from 'three/tsl';
-import type { BarkKind, LeafShape, PlantLeaf, PlantNode } from '../core';
+import type { BarkKind, LeafShape, PlantLeaf, PlantNode, PlantOrgan } from '../core';
 import { BARKS, createPlantMaterial } from './bark';
 import { ditherMask } from './fade';
 import { createLeafGeometry } from './leaf-geometry';
+import { createOrganGeometry, ORGAN_AXIS } from './organ-geometry';
 
 const STEM_COLOR = new Color(0x3f7d2c);
 const YOUNG_COLOR = new Color(0x7fb841);
 /** how much darker a ball is than the segments */
 const BALL_SHADE = 0.85;
 const SIDES = 8;
+/**
+ * three writes the length of a matrix set that fits a uniform buffer into the shader, so every new field would compile
+ * new shaders and stall the frame. One instance more than that buffer holds keeps the matrices in a vertex buffer.
+ */
+const MIN_CAPACITY = 65536 / 64 + 1;
 const UP = new Vector3(0, 1, 0);
 /** bark ridges around a stem per unit of its radius, their fewest and most */
 const RIDGES_PER_RADIUS = 45;
@@ -32,6 +38,8 @@ export interface Foliage {
 export interface FieldPlant {
   nodes: readonly PlantNode[];
   foliage?: Foliage;
+  /** blossoms and fruits */
+  organs?: readonly PlantOrgan[];
   bark?: BarkKind;
 }
 
@@ -50,6 +58,7 @@ const createMaterials = () => {
     balls: createPlantMaterial({ isTapered: false }),
     segments: createPlantMaterial({ isTapered: true }),
     leaves: new MeshStandardNodeMaterial({ roughness: 0.6, vertexColors: true, side: DoubleSide }),
+    organs: new MeshStandardNodeMaterial({ roughness: 0.7, vertexColors: true, side: DoubleSide }),
   };
   // read per object, so fields can dissolve one by one although they share the materials
   const fade = uniform(1).onObjectUpdate(({ object }) => (object?.userData.fade as number | undefined) ?? 1);
@@ -61,8 +70,8 @@ let shared: ReturnType<typeof createMaterials> | null = null;
 const materials = () => (shared ??= createMaterials());
 
 /**
- * Any number of plants in shared instances: one draw call for all balls, one for all segments and one for the leaves
- * of each leaf shape and droop.
+ * Any number of plants in shared instances: one draw call for all balls, one for all segments, one for the leaves
+ * of each leaf shape and droop and one for each shape of blossom or fruit.
  */
 export function createPlantField(plants: readonly FieldPlant[], options: FieldOptions = {}): PlantMesh {
   const steps = plantFieldSteps(plants, options);
@@ -88,7 +97,8 @@ export function* plantFieldSteps(
   const object = new Group();
   const resources: { dispose: () => void }[] = [];
   const instances = (geometry: BufferGeometry, material: Material, count: number): InstancedMesh => {
-    const mesh = new InstancedMesh(geometry, material, count);
+    const mesh = new InstancedMesh(geometry, material, Math.max(count, MIN_CAPACITY));
+    mesh.count = count;
     mesh.castShadow = mesh.receiveShadow = true;
     object.add(mesh);
     resources.push(mesh, geometry);
@@ -162,6 +172,17 @@ export function* plantFieldSteps(
     }
   }
 
+  for (const [shape, organs] of groupOrgans(plants)) {
+    const mesh = instances(createOrganGeometry(shape), materials().organs, organs.length);
+    // too small for their shadows to be worth a second draw
+    mesh.castShadow = false;
+    mesh.userData.isShadowless = true;
+    for (let first = 0; first < organs.length; first += LEAVES_PER_STEP) {
+      yield;
+      fillOrgans(mesh, organs, first, Math.min(organs.length, first + LEAVES_PER_STEP));
+    }
+  }
+
   return {
     object,
     dispose: () => {
@@ -194,6 +215,32 @@ function groupFoliage(plants: readonly FieldPlant[]): Foliage[] {
     groups.set(key, group);
   }
   return [...groups.values()];
+}
+
+function groupOrgans(plants: readonly FieldPlant[]): Map<PlantOrgan['shape'], PlantOrgan[]> {
+  const groups = new Map<PlantOrgan['shape'], PlantOrgan[]>();
+  for (const { organs = [] } of plants) {
+    for (const organ of organs) {
+      const group = groups.get(organ.shape);
+      if (group) group.push(organ);
+      else groups.set(organ.shape, [organ]);
+    }
+  }
+  return groups;
+}
+
+function fillOrgans(mesh: InstancedMesh, organs: readonly PlantOrgan[], first: number, end: number): void {
+  const matrix = new Matrix4();
+  const turn = new Quaternion();
+  const roll = new Quaternion();
+  const size = new Vector3();
+  const color = new Color();
+  for (let index = first; index < end; index++) {
+    const organ = organs[index]!;
+    turn.setFromUnitVectors(ORGAN_AXIS, organ.direction).multiply(roll.setFromAxisAngle(ORGAN_AXIS, organ.roll));
+    mesh.setMatrixAt(index, matrix.compose(organ.position, turn, size.setScalar(organ.size)));
+    mesh.setColorAt(index, color.set(organ.color).multiplyScalar(0.85 + 0.3 * organ.tint));
+  }
 }
 
 function fillLeaves(mesh: InstancedMesh, leaves: readonly PlantLeaf[], first: number, end: number): void {

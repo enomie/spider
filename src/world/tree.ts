@@ -1,6 +1,6 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3, type Group } from 'three';
-import { growPlant, placeLeaves, PLANT_PRESETS, woodCapsules, type PlantDefinition } from '../plants/core';
+import { growPlant, placeLeaves, placeOrgans, PLANT_PRESETS, woodCapsules, type PlantDefinition } from '../plants/core';
 import { createPlantField } from '../plants/render/plant-field';
 import { createPlantColliders } from './plant-colliders';
 
@@ -42,7 +42,7 @@ export function createTrees(rapier: typeof RAPIER, world: RAPIER.World, groundAt
     const nodes = growTree(tree, groundAt);
     createPlantColliders(rapier, world, woodCapsules(nodes, MIN_WOOD_RADIUS));
     const { leafShape: shape, leafDroop: droop } = tree.definition.settings;
-    return { nodes, foliage: { leaves: placeLeaves(nodes, tree.definition, tree.seed), shape, droop } };
+    return { nodes, organs: placeOrgans(nodes, tree.definition, tree.seed), foliage: { leaves: placeLeaves(nodes, tree.definition, tree.seed), shape, droop } };
   });
   return createPlantField(plants).object;
 }

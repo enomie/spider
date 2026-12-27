@@ -1,6 +1,8 @@
 # Plant system
 
-Stage 1: stems, ball joints and branches. Stage 2: leaves. Open, stage 3: wind, visible growth and flowers.
+Using it elsewhere: [INTEGRATION.md](INTEGRATION.md).
+
+Stage 1: stems, ball joints and branches. Stage 2: leaves. Stage 3: blossoms and fruits. Open: wind and visible growth.
 
 ## Independence
 - Everything lives in `src/plants/`. Nothing in it imports from creatures, terrain or the app; a test enforces this.
@@ -31,6 +33,11 @@ need no new data model.
 ## Leaves
 A leaf sits at a leaf place of a node: stalk and blade with a midrib, bent down by the droop. The outlines are in
 `render/leaf-geometry.ts`.
+
+## Blossoms and fruits
+`core/organs.ts` puts them on the twigs, most at shoot tips; a preset sets shape, color, density and size. They are
+static: no seasons, no ripening. `render/organ-geometry.ts` holds the shapes. One draw call per shape in a field, color
+per instance, no shadows. The middle distance keeps a share of them; the impostors photograph them.
 
 ## Wood
 The core gives every node a share of wood, thick parts first, set by the lignification. `render/bark.ts` draws it as

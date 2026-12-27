@@ -1,6 +1,6 @@
 import {
-  CROWN_SHAPES, LEAF_ARRANGEMENTS, LEAF_SHAPES, PLANT_PRESETS, PRESET_NAMES, SETTING_RANGES,
-  type CrownShape, type LeafArrangement, type LeafShape, type NumericSetting, type PlantDefinition, type PresetName,
+  BLOSSOM_SHAPES, CROWN_SHAPES, FRUIT_SHAPES, LEAF_ARRANGEMENTS, LEAF_SHAPES, PLANT_PRESETS, PRESET_NAMES, SETTING_RANGES,
+  type BlossomShape, type CrownShape, type FruitShape, type LeafArrangement, type LeafShape, type NumericSetting, type PlantDefinition, type PresetName,
 } from '../core';
 import { t } from './i18n';
 
@@ -68,6 +68,40 @@ export function createPanel(host: HTMLElement, onChange: (state: PanelState, isR
     onChange(state, false);
   });
   refreshers.push(() => (crownShape.value = state.definition.settings.crownShape));
+
+  const blossomShape = addSelect('blossomShape', BLOSSOM_SHAPES, (value) => {
+    state.definition.settings.blossomShape = value as BlossomShape;
+    onChange(state, false);
+  });
+  refreshers.push(() => (blossomShape.value = state.definition.settings.blossomShape));
+
+  const fruitShape = addSelect('fruitShape', FRUIT_SHAPES, (value) => {
+    state.definition.settings.fruitShape = value as FruitShape;
+    onChange(state, false);
+  });
+  refreshers.push(() => (fruitShape.value = state.definition.settings.fruitShape));
+
+  for (const key of ['blossomColor', 'fruitColor'] as const) {
+    const input = document.createElement('input');
+    input.type = 'color';
+    input.addEventListener('input', () => {
+      state.definition.settings[key] = input.value;
+      onChange(state, false);
+    });
+    refreshers.push(() => (input.value = state.definition.settings[key]));
+    addRow(key, input);
+  }
+
+  // a preset without blossoms or fruits of its own still gets them when the sliders ask
+  const giveLengths = (): void => {
+    state.definition.shape.blossomLength ||= 0.14;
+    state.definition.shape.fruitLength ||= 0.15;
+  };
+  giveLengths();
+  preset.addEventListener('change', () => {
+    giveLengths();
+    onChange(state, false);
+  });
 
   const count = document.createElement('select');
   for (const value of PLANT_COUNTS) count.add(new Option(String(value)));
