@@ -5,7 +5,7 @@ import { GRAVITY } from '../shared/constants';
 import { computeAppendagePoints, expandAppendages } from './appendage';
 import { createBodyChain, type Frame } from './body-chain';
 import { createBodyClearance } from './body-clearance';
-import { cadenceFor, swingProgress } from './gait';
+import { adaptGait, cadenceFor, swingProgress } from './gait';
 import { createGaze, REACTION } from './gaze';
 import { flightPoint, planFlight, type Flight } from './jump';
 import { airbornePose, liftBlend } from './jump-pose';
@@ -69,6 +69,8 @@ const SUPPORT = 0.5;
 const HARD_LANDING = 10;
 /** how much closer the other side must be (cosine) before a sideways walker changes it */
 const SIDE_MARGIN = 0.1;
+/** a limping creature: full limp from this share of lost legs, and the speed it loses steadily and in each lurch */
+const LIMP = { full: 1 / 3, steady: 0.2, lurch: 0.3 };
 /** leg pairs that decide where up is and how high the lead body node sits */
 const HEAD_PAIRS = 4;
 /** radians a point has to be off the heading before a standing creature turns to it, and where it stops */
@@ -314,6 +316,18 @@ export function createCreature(options: CreatureOptions): Creature {
     }),
   );
   const headLegs = legs.filter((leg) => leg.isHeadLeg);
+  /** the gait as walked with the legs still whole */
+  let walking = gait;
+  /** 0..1, how badly the creature limps */
+  let limp = 0;
+  const definedPhases = legs.map((leg) => leg.phase);
+  const adapt = (): void => {
+    const isIntact = legs.map((leg) => leg.state.segmentCount === leg.chain.segments.length);
+    const { phases, swingFraction } = adaptGait(gait, definedPhases, isIntact);
+    legs.forEach((leg, i) => (leg.phase = phases[i]!));
+    walking = { ...gait, swingFraction };
+    limp = Math.min(1, isIntact.filter((whole) => !whole).length / legs.length / LIMP.full);
+  };
   const travelAngle = MathUtils.degToRad(movement.travelAngle ?? 0);
   /** which side goes first when walking at an angle: 1 left, -1 right */
   let travelSide = 1;
@@ -445,7 +459,8 @@ export function createCreature(options: CreatureOptions): Creature {
       orient();
     }
     velocity.addScaledVector(up, -velocity.dot(up));
-    change.copy(wanted).multiplyScalar(isSprinting ? movement.sprintSpeed : movement.speed).sub(velocity).clampLength(0, movement.acceleration * TICK);
+    const pace = 1 - limp * (LIMP.steady + LIMP.lurch * (0.5 + 0.5 * Math.sin(2 * Math.PI * cycle)));
+    change.copy(wanted).multiplyScalar(pace * (isSprinting ? movement.sprintSpeed : movement.speed)).sub(velocity).clampLength(0, movement.acceleration * TICK);
     velocity.add(change);
     before.copy(position);
     position.addScaledVector(velocity, TICK);
@@ -881,13 +896,13 @@ export function createCreature(options: CreatureOptions): Creature {
     );
     const maxStride = MathUtils.lerp(gait.maxStride, gait.sprintStride, sprinting);
     const stepHeight = MathUtils.lerp(gait.stepHeight, gait.sprintStepHeight, sprinting);
-    const cadence = cadenceFor({ ...gait, maxStride }, footSpeed);
+    const cadence = cadenceFor({ ...walking, maxStride }, footSpeed);
     if (isStepping || legs.some(({ state }) => state.isSwinging)) cycle += cadence * TICK;
 
     for (const leg of legs) {
       const { state } = leg;
       const node = chain.nodes[leg.frame]!;
-      const phase = swingProgress(gait, cycle, leg.phase);
+      const phase = swingProgress(walking, cycle, leg.phase);
       // a late foot finishes its swing before the cycle counts for it again
       const progress = leg.isLate ? null : phase;
       if (leg.isRaised) {
@@ -907,7 +922,7 @@ export function createCreature(options: CreatureOptions): Creature {
       }
       // a swing only starts at its beginning, so no foot jumps into the middle of an arc
       const starts =
-        !state.isSwinging && isStepping && (isMoving || leg.settleSteps > 0) && progress !== null && progress <= (cadence * TICK) / gait.swingFraction;
+        !state.isSwinging && isStepping && (isMoving || leg.settleSteps > 0) && progress !== null && progress <= (cadence * TICK) / walking.swingFraction;
       if (starts) {
         state.isSwinging = true;
         if (!isMoving) leg.settleSteps--;
@@ -926,8 +941,8 @@ export function createCreature(options: CreatureOptions): Creature {
       }
 
       const t = progress ?? 1;
-      const remaining = ((1 - t) * gait.swingFraction) / cadence;
-      const stance = (1 - gait.swingFraction) / cadence;
+      const remaining = ((1 - t) * walking.swingFraction) / cadence;
+      const stance = (1 - walking.swingFraction) / cadence;
       // land ahead of the rest point by half of what the body will travel during the stance
       held.copy(leg.foothold);
       heldNormal.copy(leg.normal);
@@ -1138,9 +1153,13 @@ export function createCreature(options: CreatureOptions): Creature {
     const points = pose.legs[i]!.points.slice(segment, to + 1).map((point) => point.clone());
     setSegmentCount(i, segment);
     leg.cutAt = age;
+    adapt();
     return { leg: i, from: segment, to, points };
   };
-  const heal = (): void => legs.forEach((leg, i) => setSegmentCount(i, leg.chain.segments.length));
+  const heal = (): void => {
+    legs.forEach((leg, i) => setSegmentCount(i, leg.chain.segments.length));
+    adapt();
+  };
 
   return {
     definition,

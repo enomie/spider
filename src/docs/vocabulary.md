@@ -182,3 +182,5 @@ Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `re
 | shot | a ray fired at a creature; a hit names leg and segment | Schuss | bullet |
 | shooting mode | demo mode in which a click fires a shot | Schiessmodus | combat mode |
 | heal | giving a creature all its segments back | Heilen | reset, repair |
+| neighbor | the next leg with all segments ahead or behind on the same side, or across in the same pair | Nachbarbein | adjacent |
+| limp | the slower, lurching walk after losing legs | Hinken | hobble |
