@@ -1,6 +1,6 @@
 # Plant system
 
-Using it elsewhere: [INTEGRATION.md](INTEGRATION.md).
+Using it elsewhere: [INTEGRATION.md](INTEGRATION.md). Planned: [breaking](BREAKING.md).
 
 Stage 1: stems, ball joints and branches. Stage 2: leaves. Stage 3: blossoms and fruits. Open: wind and visible growth.
 

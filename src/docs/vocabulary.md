@@ -200,3 +200,7 @@ Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `re
 | sag | the body leaning and sinking toward the legs it has lost | Schräglage | slump, droop |
 | downed | a creature with too few legs to carry it: it lies and cannot walk or jump | liegend | dead, disabled |
 | hold on | keeping grip on a steep surface or a ceiling; it takes more whole legs than standing | Halten | cling |
+| break | parting a plant at a plant segment | Abbrechen | sever (legs only), destroy |
+| broken piece | what came off a plant: a plant of its own | Bruchstück | severed piece (of a leg), debris |
+| plant stump | what stays of a plant after a break | Pflanzenstumpf | rest |
+| durability | how many hits a plant segment takes before it breaks | Haltbarkeit | health, hit points |
