@@ -79,7 +79,7 @@ Climbing ability is part of the animal definition (none, limited, good, grasping
 After milestone 4 we decide whether the approach holds before going on.
 
 ## Known limits
-- The back moves less while turning, so the legs keep their reach.
+- The step motion of the back calms down while turning, so the legs keep their reach.
 - While speeding up and slowing down, paws can be off their spot for a moment, most in the gallop.
 - The gallop footfall is not checked against a source; the flight path is a smooth wave, not a ballistic arc.
 - Tight turns leave standing paws a few centimeters off their spot.

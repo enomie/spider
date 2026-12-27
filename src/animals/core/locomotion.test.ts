@@ -119,6 +119,27 @@ describe('tiger walking', () => {
     expect(moving.slip).toBeLessThan(0.02);
   });
 
+  /** how far head and tail tip are off to the left of the line of the hips and chest, halfway into a turn */
+  function curveIn(side: 1 | -1) {
+    const tiger = createLocomotion(TIGER, segments, level);
+    for (let tick = 0; tick < 3 / DT; tick++) tiger.update(DT, AHEAD);
+    for (let tick = 0; tick < 1 / DT; tick++) tiger.update(DT, { x: side, z: 0 });
+    const poses = tiger.pose();
+    const at = (id: string) => poses[segments.findIndex((s) => s.id === id)]!;
+    const middle = at('chest').start;
+    const left = (point: Vector3) =>
+      (point.x - middle.x) * Math.cos(tiger.heading) - (point.z - middle.z) * Math.sin(tiger.heading);
+    return { head: left(at('skull').end), rump: left(at('pelvis').start), tail: left(at('tail8').end) };
+  }
+
+  it.each([1, -1] as const)('curves its spine into a turn to side %i', (side) => {
+    // +x is to the left of a tiger heading along z
+    const { head, rump, tail } = curveIn(side);
+    expect(head * side).toBeGreaterThan(0.15);
+    expect(rump * side).toBeGreaterThan(0.03);
+    expect(tail * side).toBeGreaterThan(0.15);
+  });
+
   it('rests its back when it stands', () => {
     const { tiger } = walk(level, 4);
     for (let tick = 0; tick < 8 / DT; tick++) tiger.update(DT, STILL);

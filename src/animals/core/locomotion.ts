@@ -5,7 +5,7 @@ import { TIGER_GAITS, TIGER_RUN } from '../shared/tiger-gaits';
 import { TIGER_WALK } from '../shared/tiger-walk';
 import type { SkeletonDefinition } from '../shared/skeleton-definition';
 import { TIGER_BACK } from '../shared/tiger-back';
-import { computeBackMotion, computeRunMotion } from './back';
+import { computeBackMotion, computeCurve, computeRunMotion } from './back';
 import { findLegChain, solveLegAngles, type LegChain } from './leg-ik';
 import { computePose, levelPitch, measureGroundOffset, type JointAngles, type Segment, type SegmentPose } from './skeleton';
 
@@ -90,6 +90,16 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
 
   const toWorld = (x: number, z: number, at = position, turn = heading) =>
     new Vector3(x, 0, z).applyAxisAngle(UP, turn).add(new Vector3(at.x, 0, at.z));
+  const middle = (frontZ + hindZ) / 2;
+  /** where a paw rests under a body curved by the turn: fore and hind quarters swung about the middle */
+  const restOf = (paw: Paw) => {
+    const angle = computeCurve(turning * backMotion).bend * RADIANS * (paw.isFront ? 1 : -1);
+    const ahead = paw.rest.z - middle;
+    return {
+      x: paw.rest.x * Math.cos(angle) + ahead * Math.sin(angle),
+      z: middle + ahead * Math.cos(angle) - paw.rest.x * Math.sin(angle),
+    };
+  };
   /** ground under a point, `fallback` where the probe finds none */
   const groundUnder = (point: Vector3, fallback: number) => probe(point.x, point.z, fallback + definition.rootHeight) ?? fallback;
   /** into body space, level */
@@ -108,7 +118,8 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
   };
   /** the foothold of a paw for a body standing at `at`, facing `turn` */
   const findFoothold = (paw: Paw, at: Vector3, turn: number): Vector3 => {
-    const point = toWorld(paw.rest.x, paw.rest.z, at, turn);
+    const rest = restOf(paw);
+    const point = toWorld(rest.x, rest.z, at, turn);
     point.y = groundUnder(point, paw.point.y - paw.rest.height) + paw.rest.height;
     return point;
   };
@@ -139,7 +150,8 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
   /** how far the standing paw left furthest behind is from its rest point, level */
   const lag = () =>
     Math.max(0, ...paws.filter((p) => !p.isSwinging).map((p) => {
-      const rest = toWorld(p.rest.x, p.rest.z);
+      const own = restOf(p);
+      const rest = toWorld(own.x, own.z);
       const [x, z] = [p.point.x - rest.x, p.point.z - rest.z];
       const ahead = x * Math.sin(heading) + z * Math.cos(heading);
       // a paw set down ahead is where it should be: only behind and beside count
@@ -202,9 +214,10 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
       const { progress } = paw;
       const eased = progress * progress * (3 - 2 * progress);
       // carried with the body: it lands half a stance ahead of its rest point
-      const land = paw.rest.z + (speed * stanceTime) / 2;
+      const rest = restOf(paw);
+      const land = rest.z + (speed * stanceTime) / 2;
       const point = toWorld(
-        paw.lifted.x + (paw.rest.x - paw.lifted.x) * eased,
+        paw.lifted.x + (rest.x - paw.lifted.x) * eased,
         paw.lifted.z + (land - paw.lifted.z) * eased,
       );
       const ground = groundUnder(point, paw.from.y - paw.rest.height) + paw.rest.height;
@@ -238,8 +251,8 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
   const neck = segments.findIndex((s) => s.id === 'neck');
   const skull = segments.findIndex((s) => s.id === 'skull');
   /** turns neck and skull against the trunk, so the head stays where and how it would be with a still back */
-  const steadyHead = (moved: Record<string, NonNullable<JointAngles[string]>>, still: JointAngles, root: Vector3, turn: Quaternion) => {
-    const wanted = computePose(segments, still, position, orientation)[skull]!;
+  const steadyHead = (moved: Record<string, NonNullable<JointAngles[string]>>, still: JointAngles, stillTurn: Quaternion, root: Vector3, turn: Quaternion) => {
+    const wanted = computePose(segments, still, position, stillTurn)[skull]!;
     const { length, direction } = segments[neck]!.definition;
     const reach = length * Math.cos(direction * RADIANS);
     for (let pass = 0; pass < AIM_PASSES; pass++) {
@@ -260,18 +273,27 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
     const isLeg = new Set(segments.filter((s) => s.definition.part === 'leg').map((s) => s.definition.name));
     const body = Object.fromEntries(Object.entries(posed).filter(([name]) => !isLeg.has(name)));
     const walkShare = Math.max(0, 1 - blend);
-    const motion = computeBackMotion(cycle, (walkShare * stir * backMotion) / (1 + Math.abs(turning) / TIGER_BACK.turnCalm), turning * backMotion);
+    const motion = computeBackMotion(cycle, (walkShare * stir * backMotion) / (1 + Math.abs(turning) / TIGER_BACK.turnCalm));
+    const curve = computeCurve(turning * backMotion);
     const run = computeRunMotion(cycle, blend);
     const root = position.clone().setY(position.y + motion.rise + run.rise * stir);
     const swayed = orientation.clone()
-      .multiply(new Quaternion().setFromAxisAngle(UP, motion.yaw * -RADIANS))
+      .multiply(new Quaternion().setFromAxisAngle(UP, (motion.yaw + curve.yaw) * -RADIANS))
       .multiply(new Quaternion().setFromAxisAngle(FORWARD, motion.roll * RADIANS))
       .multiply(new Quaternion().setFromAxisAngle(LATERAL, run.pitch * backMotion * RADIANS));
     const moved: Record<string, NonNullable<JointAngles[string]>> = {};
     for (const [name, own] of Object.entries(body)) moved[name] = { ...own };
     for (const [name, own] of Object.entries(motion.angles)) moved[name] = add(moved[name], own);
     for (const [name, own] of Object.entries(run.angles)) moved[name] = add(moved[name], { bend: own.bend * backMotion });
-    steadyHead(moved, body, root, swayed);
+    // the head is held steady about where the curved spine puts it
+    const still: Record<string, NonNullable<JointAngles[string]>> = {};
+    for (const [name, own] of Object.entries(body)) still[name] = { ...own };
+    for (const [name, own] of Object.entries(curve.angles)) {
+      still[name] = add(still[name], own);
+      moved[name] = add(moved[name], own);
+    }
+    const curved = orientation.clone().multiply(new Quaternion().setFromAxisAngle(UP, curve.yaw * -RADIANS));
+    steadyHead(moved, still, curved, root, swayed);
     const unposed = computePose(segments, moved, root, swayed);
     const angles: Record<string, NonNullable<JointAngles[string]>> = {};
     const lifts: Record<string, number> = {};
@@ -283,7 +305,8 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
     for (const paw of paws) {
       const curl = TIGER_WALK.swingCurl[paw.isFront ? 'front' : 'hind'];
       const fold = paw.isSwinging ? Math.sin(Math.PI * paw.progress) : 0;
-      const rest = toWorld(paw.rest.x, paw.rest.z);
+      const own = restOf(paw);
+      const rest = toWorld(own.x, own.z);
       const behind = back.dot(new Vector3(paw.point.x - rest.x, 0, paw.point.z - rest.z));
       // toes stay level whatever the trunk does
       const lean = -slope / RADIANS;

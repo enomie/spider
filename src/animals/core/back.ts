@@ -17,11 +17,10 @@ export interface BackMotion {
 }
 
 /**
- * `cycle` is the gait cycle, `amount` 0 (still) to 1 (walking) and beyond to exaggerate, `turning` in degrees per
- * second, positive to the left.
+ * `cycle` is the gait cycle, `amount` 0 (still) to 1 (walking) and beyond to exaggerate.
  */
-export function computeBackMotion(cycle: number, amount: number, turning: number): BackMotion {
-  const { hips, shoulders, arch, curve, tail } = TIGER_BACK;
+export function computeBackMotion(cycle: number, amount: number): BackMotion {
+  const { hips, shoulders, arch, tail } = TIGER_BACK;
   const { phases, gait } = TIGER_WALK;
   /** 1 when the leg of that phase is in the middle of its swing, -1 half a cycle later */
   const swinging = (phase: number) => Math.cos(TURN * (cycle - phase - gait.swingFraction / 2));
@@ -36,13 +35,12 @@ export function computeBackMotion(cycle: number, amount: number, turning: number
   const roll = hips.roll * hind * amount;
   const yaw = -hips.turn * hind * amount;
   const bend = -shoulders.bend * frontRise * amount;
-  const along = -turning * curve;
   const angles: BackMotion['angles'] = {
-    lowerBack: { bend: bend + arch * hindRise * amount, twist: -roll, side: -yaw + along },
+    lowerBack: { bend: bend + arch * hindRise * amount, twist: -roll, side: -yaw },
     chest: {
       bend: bend - (arch * hindRise * amount) / 2,
       twist: shoulders.roll * front * amount,
-      side: -shoulders.turn * front * amount + along,
+      side: -shoulders.turn * front * amount,
     },
   };
   for (let i = 1; i <= TAIL_SEGMENTS; i++) {
@@ -70,4 +68,22 @@ export function computeRunMotion(cycle: number, gait: number) {
     pitch: -flex.pelvis * gathered,
     angles: { lowerBack: { bend: flex.lowerBack * gathered }, chest: { bend: flex.chest * gathered } },
   };
+}
+
+/**
+ * The spine in a turn: hips swung out, everything ahead and behind curving toward the inside, the head leading.
+ * `turning` is in degrees per second, positive to the left.
+ */
+export function computeCurve(turning: number) {
+  const { back, neck, skull, tail } = TIGER_BACK.curve;
+  const bend = turning * back;
+  // side and yaw are positive to the right
+  const angles: Record<string, { side: number }> = {
+    lowerBack: { side: -bend },
+    chest: { side: -bend },
+    neck: { side: -bend * neck },
+    skull: { side: -bend * skull },
+  };
+  for (let i = 1; i <= TAIL_SEGMENTS; i++) angles[`tail${i}`] = { side: -bend * tail };
+  return { yaw: bend, bend, angles };
 }

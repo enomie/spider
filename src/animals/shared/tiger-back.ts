@@ -8,8 +8,11 @@ export const TIGER_BACK = {
   bladeLift: 0.035,
   /** arching of the lower back with the hind legs */
   arch: 2.5,
-  /** bend of each half of the back per degree per second of turning */
-  curve: 0.06,
+  /**
+   * in a turn the whole spine curves into it: degrees each half of the back bends per degree per second of turning,
+   * and the share of that for neck, skull and each tail segment
+   */
+  curve: { back: 0.3, neck: 0.8, skull: 0.6, tail: 0.35 },
   /** sway of each tail segment, and how far each lags behind the one before, radians */
   tail: { sway: 3.5, lag: 0.55 },
   /** turning this fast, degrees per second, halves the swing of the back: the legs need their reach then */
