@@ -75,6 +75,54 @@ Open:
 - Can wings be shot off, as legs can?
 - Do winged ants shed their wings?
 
+## Behavior and attacks
+Planned, not built. Concerns all creatures: insects, animals and NPCs. The motion belongs to this kit, the decision
+to the game (first one: Swarmfront).
+
+Attacking is optional; many creatures never attack.
+
+| Level | Meaning | Where |
+|---|---|---|
+| Can | Which attacks the body has, possibly none | Creature definition (kit) |
+| Wants | Temperament: peaceful, shy, defensive, aggressive | Game, may differ per level |
+| Does | What it is doing right now | Game |
+
+### Without attacking
+| Behavior | Insects, animals | NPCs, humanoids |
+|---|---|---|
+| Rest | stand, lie, sit on a wall | stand, sit, lean |
+| Idle | groom, move antennae, look around | shift weight, look around, check gear |
+| On the move | roam, search for food, eat, drink | patrol, fetch something |
+| Together | follow in a swarm or pack | follow, talk, gesture |
+| React | pause, threaten, flee | look, warn, take cover |
+
+Walking, running and flying exist, so roaming and fleeing only need control in the game. New are mostly the motions
+in place; proposal: build them before the attacks.
+
+### Attacks
+
+| Kit (here) | Game (Swarmfront) |
+|---|---|
+| Attack motion: wind-up, strike, recovery | Which creature attacks whom, and when |
+| Aiming at a given point, also a moving one | AI and cooldowns |
+| Reporting the phases and where the striking part is | Hit test, damage, knockback |
+
+Requirements from Swarmfront:
+- The target is passed in; it may be any soldier, not one fixed player.
+- Coop with a host: the host decides and tests the hit, the others replay the motion. An attack is described by
+  little data (kind, target, start time).
+- Attacks work from walls and ceilings too.
+- Cheap enough for many creatures at once.
+
+Order:
+1. Build the spider into the game without attacks.
+2. Plan the interface here (behaviors and attacks) and build one attack, a jumping bite; other attacks and animals follow.
+3. Add AI, hits and damage in the game.
+
+Open:
+- Reaction time the player gets, and whether an attack can be interrupted.
+- Damage and death (open in the game concept).
+
 ## Assumptions (change if wrong)
 | Topic | Assumption |
 |---|---|
