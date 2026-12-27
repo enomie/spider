@@ -84,7 +84,7 @@ export function createKeyboard(
       const x = look.x * forward - look.z * right;
       const z = look.z * forward + look.x * right;
       const length = Math.max(1, Math.hypot(x, z));
-      return { x: x / length, y: Number(pressed.has(UP_KEY)) - Number(downKeys.size > 0), z: z / length, isSprinting: sprintKeys.size > 0 };
+      return { x: x / length, y: Number(pressed.has(UP_KEY)) - Number(downKeys.size > 0), facing: { x: look.x, z: look.z }, z: z / length, isSprinting: sprintKeys.size > 0 };
     },
   };
 }

@@ -1,6 +1,6 @@
 # Creature definition
 
-A creature is plain data. Types: `src/shared/creature-definition.ts`, values: `src/shared/presets.ts`, `centipedes.ts`, `ants.ts`, `crabs.ts` and `metal-spider.ts`. This file only
+A creature is plain data. Types: `src/shared/creature-definition.ts`, values: `src/shared/presets.ts`, `centipedes.ts`, `ants.ts`, `dragonfly.ts`, `crabs.ts` and `metal-spider.ts`. This file only
 explains the structure.
 
 ```
@@ -24,7 +24,7 @@ creature
 │   ├─ mount, leading edge as segments, outline and veins of the membrane
 │   ├─ poses: folded, spread, top and bottom of the stroke
 │   └─ phase, or coupled to the wing before
-├─ flying: speed (cruise, sprint), acceleration, turn rate; needed with wings
+├─ flying: speed (cruise, sprint), acceleration, turn rate; holding the heading, gliding; needed with wings
 ├─ eyes: on the front of the lead node; place and radius
 ├─ gait: swing fraction, stride and step height (walking, sprinting), slowest cadence
 └─ movement: speed and jump strength (walking, sprinting), acceleration, turn rate, charge time, travel angle

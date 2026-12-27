@@ -135,6 +135,8 @@ export interface MoveInput {
   z: number;
   /** wanted climb while flying, -1..1; ignored on a surface */
   y?: number;
+  /** where the view looks: a flyer that holds its heading faces there */
+  facing?: { x: number; z: number };
   /** faster running and stronger jumps */
   isSprinting?: boolean;
 }
@@ -396,6 +398,7 @@ export function createCreature(options: CreatureOptions): Creature {
   const wings = definition.wings?.length ? createWings(definition.wings, definition.wingbeat!) : null;
   const flyStep = definition.flying && createFlying(surface, definition.flying, definition.stanceHeight);
   const level = new Vector3();
+  let isGliding = false;
   const wingList = wings?.wings ?? [];
 
   const states = legs.map((leg) => leg.state);
@@ -985,6 +988,7 @@ export function createCreature(options: CreatureOptions): Creature {
   };
 
   const wantedWay = new Vector3();
+  const facingWay = new Vector3();
   const leaning = new Quaternion();
   const aloft = new Quaternion();
   const upright = new Quaternion();
@@ -1044,7 +1048,10 @@ export function createCreature(options: CreatureOptions): Creature {
     forward.y = 0;
     if (forward.lengthSq() < 1e-4) forward.set(0, 0, 1).applyQuaternion(orientation).setY(0);
     forward.normalize();
-    const { pitch, roll } = flyStep!({ position, velocity, forward }, wantedWay, input.isSprinting ?? false, TICK);
+    if (input.facing) facingWay.set(input.facing.x, 0, input.facing.z);
+    else facingWay.set(0, 0, 0);
+    const { pitch, roll, isGliding: glides } = flyStep!({ position, velocity, forward }, wantedWay, input.isSprinting ?? false, TICK, facingWay);
+    isGliding = glides;
     frameOn(worldUp, forward, aloft);
     // a negative turn about the left axis lifts the nose, a negative one about forward lowers the left side
     aloft.multiply(leaning.setFromAxisAngle(leftAxis, -pitch)).multiply(leaning.setFromAxisAngle(forwardAxis, -roll));
@@ -1272,7 +1279,7 @@ export function createCreature(options: CreatureOptions): Creature {
       if (leg.state.segmentCount < leg.chain.segments.length) twitch(leg);
       for (const point of leg.state.points) point.applyQuaternion(shown).add(node);
     }
-    wings?.update(TICK, mode === 'flying' || (mode === 'attached' && isCharging && power >= 1));
+    wings?.update(TICK, mode === 'flying' || (mode === 'attached' && isCharging && power >= 1), mode === 'flying' && !landing && isGliding);
     wingList.forEach((wing, i) => {
       const { bodyNode } = wing.definition;
       const place = (point: Vector3, j: number, from: readonly Vector3[]): void => {

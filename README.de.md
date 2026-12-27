@@ -6,7 +6,7 @@ so wie `suspension`.
 
 **Stand:** alle geplanten Meilensteine: aus Daten gebaute, live editierbare Spinnen und Tausendfüßer laufen und sprinten
 über Gelände, Hindernisse, Wände und Decken, springen aus dem Stand oder mit Anlauf, landen und fallen.
-Eine geflügelte Ameise hebt ab, fliegt und landet auf jeder Fläche; weitere geflügelte Vorlagen sind geplant.
+Eine geflügelte Ameise hebt ab, fliegt und landet auf jeder Fläche; eine Libelle gleitet auch und fliegt rückwärts; ein Maikäfer ist geplant.
 Unter den Vorlagen sind Tiere und eine mechanische Metallspinne.
 
 ## Starten

@@ -14,6 +14,8 @@ const RUN_DOWN = 2;
 /** closer to the end than this counts as there, against rounding over many ticks */
 const DONE = 1 - 1e-6;
 const snap = (share: number): number => (share > DONE ? 1 : share);
+/** seconds to still the wings for a glide, and to start beating again */
+const GLIDE_TIME = 0.08;
 /** stroke positions that make up the blur fan */
 export const STROKE_SAMPLES = 7;
 
@@ -35,7 +37,8 @@ export interface Wings {
   readonly wings: readonly Wing[];
   /** 0..1: opening the wings, then running up the wingbeat */
   readonly preparation: number;
-  update(dt: number, isOpen: boolean): void;
+  /** `isGliding` holds open wings still */
+  update(dt: number, isOpen: boolean, isGliding?: boolean): void;
 }
 
 type Angles = Required<WingPose>;
@@ -106,8 +109,11 @@ export function createWings(definitions: readonly WingDefinition[], beat: Wingbe
   let open = 0;
   let spin = 0;
   let cycle = 0;
+  /** 0..1, how still the wings are held for a glide */
+  let still = 0;
 
-  const update = (dt: number, isOpen: boolean): void => {
+  const update = (dt: number, isOpen: boolean, isGliding = false): void => {
+    still = MathUtils.clamp(still + (isGliding ? dt : -dt) / GLIDE_TIME, 0, 1);
     if (isOpen) {
       if (open < 1) open = snap(open + dt / beat.unfoldTime);
       else spin = snap(spin + dt / beat.spinUpTime);
@@ -115,13 +121,15 @@ export function createWings(definitions: readonly WingDefinition[], beat: Wingbe
     else open = Math.max(0, open - dt / beat.unfoldTime);
     cycle = (cycle + Math.min(beat.rate * spin, VISIBLE_RATE) * dt) % 1;
 
+    /** how strongly the wings beat */
+    const beating = spin * (1 - still);
     for (const wing of wings) {
       const { poses } = wing.definition;
       const spread = mix(poses.folded, poses.spread, MathUtils.smoothstep(open, 0, 1));
       /** the spread wing taken into the stroke: 0 = top, 1 = bottom */
-      const at = (stroke: number): Angles => mix(spread, mix(poses.up, poses.down, stroke), spin);
+      const at = (stroke: number): Angles => mix(spread, mix(poses.up, poses.down, stroke), beating);
       place(wing, at((1 - Math.cos(2 * Math.PI * (cycle + (wing.lead.phase ?? 0)))) / 2), wing.points);
-      wing.blur = MathUtils.smoothstep(spin, BLUR.from, BLUR.to);
+      wing.blur = MathUtils.smoothstep(beating, BLUR.from, BLUR.to);
       if (wing.blur > 0) wing.samples.forEach((sample, i) => place(wing, at(i / (STROKE_SAMPLES - 1)), sample));
     }
   };

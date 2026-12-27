@@ -33,6 +33,7 @@ export function scaleCreature(definition: CreatureDefinition, factor: number): C
     }),
     ...(flying && {
       flying: {
+        ...flying,
         speed: flying.speed * pace,
         sprintSpeed: flying.sprintSpeed * pace,
         acceleration: flying.acceleration * pace,

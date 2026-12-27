@@ -249,6 +249,10 @@ export interface FlyingDefinition {
   /** meters per second squared */
   acceleration: number;
   turnRate: number;
+  /** looks where it is told to and flies sideways and backwards, instead of turning to where it flies */
+  holdsHeading?: boolean;
+  /** holds its wings still now and then at speed, and coasts when not steered */
+  canGlide?: boolean;
 }
 
 export interface CreatureDefinition {
@@ -363,7 +367,7 @@ export function validateDefinition(definition: CreatureDefinition): string[] {
   });
   const { wings = [], wingbeat, flying } = definition;
   if (wings.length > 0 && !flying) problems.push('wings need flying limits');
-  if (flying && Object.values(flying).some((value: number) => value <= 0)) problems.push('flying: limits must be positive');
+  if (flying && Object.values(flying).some((value) => typeof value === 'number' && value <= 0)) problems.push('flying: limits must be positive');
   if (wings.length > 0 && !wingbeat) problems.push('wings need a wingbeat');
   if (wingbeat && (wingbeat.rate <= 0 || wingbeat.unfoldTime <= 0 || wingbeat.spinUpTime <= 0)) {
     problems.push('wingbeat: rate and times must be positive');

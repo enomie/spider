@@ -63,7 +63,7 @@ Wings and flying. Design: [FLIGHT.md](FLIGHT.md).
 | 16 ✓ | Wings and winged ant | flight preparation, wing definition, folded and spread, wingbeat and blur fan; standing and walking stay as they are |
 | 17 ✓ | Flying | mode `flying`: take-off by holding the jump key, hover, cruise, steering by move, jump and sink keys, keeping out of geometry |
 | 18 ✓ | Landing from flight | approach path, braking, where it is flown to, onto ground, walls and ceilings, abort; wings fold ([FLIGHT.md](FLIGHT.md#landing)) |
-| 19 | Dragonfly | independent wing pairs, gliding, flying backwards, perching |
+| 19 ✓ | Dragonfly | independent wing pairs, gliding, flying backwards, perching |
 | 20 | Cockchafer | wing cases, unfolding hind wings, pumping before take-off |
 
 Decided: take-off grows out of the charged jump, height by keys, landing where flown to ([FLIGHT.md](FLIGHT.md#controls)).

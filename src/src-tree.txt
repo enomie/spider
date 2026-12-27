@@ -29,6 +29,7 @@ src/
 │   ├── crab.test.ts
 │   ├── creature.test.ts
 │   ├── creature.ts
+│   ├── dragonfly.test.ts
 │   ├── face.test.ts
 │   ├── flight-preparation.test.ts
 │   ├── flying.test.ts
@@ -155,6 +156,7 @@ src/
 │   ├── creature-edit.ts
 │   ├── creature-scale.test.ts
 │   ├── creature-scale.ts
+│   ├── dragonfly.ts
 │   ├── metal-spider.ts
 │   ├── presets.ts
 │   ├── scifi-bugs.ts

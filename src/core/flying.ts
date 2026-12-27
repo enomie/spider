@@ -9,6 +9,10 @@ import type { Surface } from './surface';
 /** lean of the body at full climb and in the tightest turn, radians */
 const LEAN = { pitch: 0.35, roll: 0.5 };
 const UP = new Vector3(0, 1, 0);
+/** gliding: share of the acceleration that slows a coasting body, and the speed (share of cruise) it ends at */
+const COAST = { drag: 0.2, until: 0.45 };
+/** at full cruise the wings rest for `length` seconds out of every `every` */
+const REST = { every: 1.8, length: 0.35, from: 0.85 };
 
 export interface FlyingBody {
   position: Vector3;
@@ -22,6 +26,8 @@ export interface Lean {
   pitch: number;
   /** into a left turn is positive */
   roll: number;
+  /** the wings may be held still */
+  isGliding: boolean;
 }
 
 export function createFlying(surface: Surface, limits: FlyingDefinition, clearance: number) {
@@ -30,12 +36,14 @@ export function createFlying(surface: Surface, limits: FlyingDefinition, clearan
   const intended = new Vector3();
   const heading = new Vector3();
   const cross = new Vector3();
+  let cruised = 0;
 
   /** one step toward `wanted`, a direction of length 0..1; no length hovers */
-  return (body: FlyingBody, wanted: Vector3, isSprinting: boolean, dt: number): Lean => {
+  return (body: FlyingBody, wanted: Vector3, isSprinting: boolean, dt: number, facing?: Vector3): Lean => {
     const { position, velocity, forward } = body;
     let turn = 0;
-    heading.set(wanted.x, 0, wanted.z);
+    if (limits.holdsHeading && facing && facing.lengthSq() > 0) heading.copy(facing);
+    else heading.set(wanted.x, 0, wanted.z);
     if (heading.lengthSq() > 1e-4) {
       const difference = Math.atan2(cross.crossVectors(forward, heading).y, forward.dot(heading));
       const limit = MathUtils.degToRad(limits.turnRate) * dt;
@@ -45,7 +53,11 @@ export function createFlying(surface: Surface, limits: FlyingDefinition, clearan
     }
     const top = isSprinting ? limits.sprintSpeed : limits.speed;
     target.copy(wanted).clampLength(0, 1).multiplyScalar(top);
-    velocity.add(target.sub(velocity).clampLength(0, limits.acceleration * dt));
+    const isSteered = wanted.lengthSq() > 1e-4;
+    const isCoasting = !!limits.canGlide && !isSteered && velocity.length() > limits.speed * COAST.until;
+    cruised = isSteered && velocity.length() > limits.speed * REST.from ? cruised + dt : 0;
+    const isResting = !!limits.canGlide && cruised % REST.every > REST.every - REST.length;
+    velocity.add(target.sub(velocity).clampLength(0, limits.acceleration * (isCoasting ? COAST.drag : 1) * dt));
 
     before.copy(position);
     position.addScaledVector(velocity, dt);
@@ -61,6 +73,7 @@ export function createFlying(surface: Surface, limits: FlyingDefinition, clearan
     return {
       pitch: LEAN.pitch * MathUtils.clamp(velocity.y / limits.speed, -1, 1),
       roll: LEAN.roll * turn * share,
+      isGliding: isCoasting || isResting,
     };
   };
 }
