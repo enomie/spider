@@ -5,7 +5,7 @@ and obstacles, walking on walls and ceilings, flying on insect wings. Built to b
 
 **Status:** all planned milestones: spiders and centipedes built from data and editable live walk and sprint over terrain,
 obstacles, walls and ceilings, jump from a stand or a run, land and fall. A winged
-ant takes off, flies and lands on any surface; a dragonfly also glides and flies backwards; a cockchafer is planned.
+ant takes off, flies and lands on any surface; a dragonfly also glides and flies backwards; a cockchafer pumps, opens its wing cases and lands hard.
 Presets include animals and a mechanical metal spider. See [src/docs/PLAN.md](src/docs/PLAN.md).
 
 ## Run

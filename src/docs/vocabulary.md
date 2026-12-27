@@ -217,6 +217,8 @@ Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `re
 | approach | the path from flying onto a spot, braking, then the landing | Anflug | jump path (that is of a jump) |
 | glide | flying on still wings | Gleiten | soar, coast |
 | facing | level direction a flying body is to look, if it may differ from the way it flies | Blickrichtung | look (turns a standing creature) |
+| pumping | the rear moving in and out while preparing to fly | Pumpen | breathing |
+| flanks | marking of pale triangles along the sides of a body node | Seitenzacken | zigzags |
 | climb | the upward part of the wanted direction while flying | Steigen | slope, lift |
 | flight pose | legs of a flying creature, gathered below the body | Flughaltung | jump pose (that is of a jump) |
 | lean | a flying body pitching with its climb and rolling into turns | Schräglage im Flug | tilt (the clearance word) |

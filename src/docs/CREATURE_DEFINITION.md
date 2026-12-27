@@ -1,6 +1,6 @@
 # Creature definition
 
-A creature is plain data. Types: `src/shared/creature-definition.ts`, values: `src/shared/presets.ts`, `centipedes.ts`, `ants.ts`, `dragonfly.ts`, `crabs.ts` and `metal-spider.ts`. This file only
+A creature is plain data. Types: `src/shared/creature-definition.ts`, values: `src/shared/presets.ts`, `centipedes.ts`, `ants.ts`, `dragonfly.ts`, `cockchafer.ts`, `crabs.ts` and `metal-spider.ts`. This file only
 explains the structure.
 
 ```
@@ -20,11 +20,12 @@ creature
 │   ├─ tip, which decides how the end is drawn; mirrored or single
 │   ├─ mount, heading, sway, twitch, lift and spread while charging and while threatening; form of pincer fingers
 │   └─ segments as for legs; any segment may be flattened from side to side
-├─ wings: pairs on a body node, with one wingbeat (rate, time to unfold and to run up)
+├─ wings: pairs on a body node, with one wingbeat (rate; time to pump, open the cases, unfold and run up)
 │   ├─ mount, leading edge as segments, outline and veins of the membrane
 │   ├─ poses: folded, spread, top and bottom of the stroke
 │   └─ phase, or coupled to the wing before
-├─ flying: speed (cruise, sprint), acceleration, turn rate; holding the heading, gliding; needed with wings
+├─ wing cases: mirrored hard covers on a body node; mount, size, how far they open
+├─ flying: speed (cruise, sprint), acceleration, turn rate; holding the heading, gliding, how hard it lands; needed with wings
 ├─ eyes: on the front of the lead node; place and radius
 ├─ gait: swing fraction, stride and step height (walking, sprinting), slowest cadence
 └─ movement: speed and jump strength (walking, sprinting), acceleration, turn rate, charge time, travel angle

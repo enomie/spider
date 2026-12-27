@@ -26,6 +26,7 @@ src/
 │   ├── body-clearance.ts
 │   ├── centipede.test.ts
 │   ├── climbing.test.ts
+│   ├── cockchafer.test.ts
 │   ├── crab.test.ts
 │   ├── creature.test.ts
 │   ├── creature.ts
@@ -148,6 +149,7 @@ src/
 ├── shared/
 │   ├── ants.ts
 │   ├── centipedes.ts
+│   ├── cockchafer.ts
 │   ├── constants.ts
 │   ├── crabs.ts
 │   ├── creature-definition.test.ts

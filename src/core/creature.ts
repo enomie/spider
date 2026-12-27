@@ -45,6 +45,8 @@ const PUSH_OFF = 1.5;
 const RIGHTING_RATE = 6;
 /** speed of the push off into flight, as a share of the jump speed */
 const TAKE_OFF = 0.75;
+/** how far the rear moves while pumping, share of its length */
+const PUMP = 0.16;
 /** seconds before touch down from flight in which the body turns to the surface */
 const TURN_TIME = 0.5;
 /** flying this much into a surface (cosine) lands on it; flatter, it slides along */
@@ -124,6 +126,7 @@ export interface CreaturePose {
   appendages: { points: Vector3[] }[];
   /** as in `wings.ts`, in world positions */
   wings: { points: Vector3[]; samples: Vector3[][]; blur: number }[];
+  wingCases: { position: Vector3; orientation: Quaternion }[];
 }
 
 /**
@@ -244,7 +247,9 @@ const createPose = (
   legs: readonly LegPose[],
   segmentCounts: readonly number[],
   wings: readonly { points: readonly Vector3[]; samples: readonly (readonly Vector3[])[] }[],
+  caseCount: number,
 ): CreaturePose => ({
+  wingCases: Array.from({ length: caseCount }, () => ({ position: new Vector3(), orientation: new Quaternion() })),
   wings: wings.map(({ points, samples }) => ({
     points: points.map((point) => point.clone()),
     samples: samples.map((sample) => sample.map((point) => point.clone())),
@@ -269,6 +274,10 @@ function blendPose(out: CreaturePose, from: CreaturePose, to: CreaturePose, t: n
   out.appendages.forEach(({ points }, i) =>
     points.forEach((point, j) => point.lerpVectors(from.appendages[i]!.points[j]!, to.appendages[i]!.points[j]!, t)),
   );
+  out.wingCases.forEach(({ position, orientation }, i) => {
+    position.lerpVectors(from.wingCases[i]!.position, to.wingCases[i]!.position, t);
+    orientation.slerpQuaternions(from.wingCases[i]!.orientation, to.wingCases[i]!.orientation, t);
+  });
   out.wings.forEach((wing, i) => {
     const a = from.wings[i]!;
     const b = to.wings[i]!;
@@ -395,14 +404,15 @@ export function createCreature(options: CreatureOptions): Creature {
   /** seconds simulated, drives the sway */
   let age = 0;
 
-  const wings = definition.wings?.length ? createWings(definition.wings, definition.wingbeat!) : null;
+  const wings = definition.wings?.length ? createWings(definition.wings, definition.wingbeat!, definition.wingCases) : null;
   const flyStep = definition.flying && createFlying(surface, definition.flying, definition.stanceHeight);
   const level = new Vector3();
   let isGliding = false;
   const wingList = wings?.wings ?? [];
+  const caseList = wings?.cases ?? [];
 
   const states = legs.map((leg) => leg.state);
-  const current = createPose(definition.body.length, states, segmentCounts, wingList);
+  const current = createPose(definition.body.length, states, segmentCounts, wingList, caseList.length);
   current.legs = states;
 
   const perception: CreaturePerception = {
@@ -689,7 +699,7 @@ export function createCreature(options: CreatureOptions): Creature {
     const side = sideFor(ahead, surfaceNormal);
     if (findLandingFeet(point, surfaceNormal, landingOn(surfaceNormal, ahead, side, landingFrame)) < legs.length * SUPPORT) return null;
     const clearance = definition.stanceHeight * CLEARANCE;
-    return planApproach(surface, position, target, surfaceNormal, velocity.length(), flying.speed, clearance);
+    return planApproach(surface, position, target, surfaceNormal, velocity.length(), flying.speed, clearance, flying.landingImpact);
   };
   const startLanding = (point: Vector3, normal: Vector3): boolean => {
     const path = planLanding(point, normal);
@@ -1025,7 +1035,7 @@ export function createCreature(options: CreatureOptions): Creature {
     up.copy(landingUp);
     forward.copy(landingForward);
     orient();
-    land(path.touchSpeed, offset.set(0, 0, 0));
+    land(Math.max(path.touchSpeed, (definition.flying!.landingImpact ?? 0) * HARD_LANDING * pace), offset.set(0, 0, 0));
     carryControl(state.course);
   };
 
@@ -1280,6 +1290,17 @@ export function createCreature(options: CreatureOptions): Creature {
       for (const point of leg.state.points) point.applyQuaternion(shown).add(node);
     }
     wings?.update(TICK, mode === 'flying' || (mode === 'attached' && isCharging && power >= 1), mode === 'flying' && !landing && isGliding);
+    // the rear goes in and out; legs do not hang on it
+    const last = definition.body.length - 1;
+    if (wings?.pumping) {
+      const reach = definition.body[last]!.size[2] * PUMP * wings.pumping;
+      current.bodyNodes[last]!.add(seen.set(0, 0, -reach).applyQuaternion(current.bodyOrientations[last]!));
+    }
+    caseList.forEach(({ definition: { bodyNode }, mount, orientation }, i) => {
+      const node = current.bodyOrientations[bodyNode]!;
+      current.wingCases[i]!.position.copy(mount).applyQuaternion(node).add(current.bodyNodes[bodyNode]!);
+      current.wingCases[i]!.orientation.copy(node).multiply(orientation);
+    });
     wingList.forEach((wing, i) => {
       const { bodyNode } = wing.definition;
       const place = (point: Vector3, j: number, from: readonly Vector3[]): void => {
@@ -1314,8 +1335,8 @@ export function createCreature(options: CreatureOptions): Creature {
   }
   solve();
 
-  const previous = createPose(definition.body.length, states, segmentCounts, wingList);
-  const pose = createPose(definition.body.length, states, segmentCounts, wingList);
+  const previous = createPose(definition.body.length, states, segmentCounts, wingList, caseList.length);
+  const pose = createPose(definition.body.length, states, segmentCounts, wingList, caseList.length);
   copyPose(previous, current);
   copyPose(pose, current);
 
@@ -1369,6 +1390,7 @@ export function createCreature(options: CreatureOptions): Creature {
       ...p.bodyNodes,
       ...p.legs.flatMap((leg) => [leg.foot, ...leg.points]),
       ...p.appendages.flatMap(({ points }) => points),
+      ...p.wingCases.map(({ position }) => position),
       ...p.wings.flatMap(({ points, samples }) => [...points, ...samples.flat()]),
     ]);
     // `current.legs` shares its vectors with the leg states, so each vector is moved once

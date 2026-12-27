@@ -173,7 +173,8 @@ export function setBodyCount(d: CreatureDefinition, wanted: number): CreatureDef
   // appendages of cut nodes move to the new tail end
   const appendages = d.appendages?.map((a) => ({ ...a, bodyNode: Math.min(a.bodyNode, next - 1) }));
   const wings = d.wings?.map((w) => ({ ...w, bodyNode: Math.min(w.bodyNode, next - 1) }));
-  return { ...d, body, legs: inOrder(legs), ...(appendages && { appendages }), ...(wings && { wings }) };
+  const wingCases = d.wingCases?.map((w) => ({ ...w, bodyNode: Math.min(w.bodyNode, next - 1) }));
+  return { ...d, body, legs: inOrder(legs), ...(wingCases && { wingCases }), ...(appendages && { appendages }), ...(wings && { wings }) };
 }
 
 /** Bend range of every node behind the first; 0 makes the body rigid. A creature with a travel angle stays rigid. */

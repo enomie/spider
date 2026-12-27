@@ -35,6 +35,7 @@ export function planApproach(
   startSpeed: number,
   speed: number,
   clearance: number,
+  impact = 0,
 ): Approach | null {
   const reach = Math.min(clearance * LEAD_IN, from.distanceTo(to) * 0.6);
   const curve = new QuadraticBezierCurve3(from.clone(), to.clone().addScaledVector(normal, reach), to.clone());
@@ -51,7 +52,7 @@ export function planApproach(
   }
 
   const length = curve.getLength();
-  const touchSpeed = speed * TOUCH_SPEED;
+  const touchSpeed = speed * (TOUCH_SPEED + impact * (1 - TOUCH_SPEED) * 0.6);
   const duration = Math.max(MIN_TIME, (2 * length) / (speed + touchSpeed));
   // a cubic in the way covered, from the speed it has to the touch down speed; bounded so that it never turns back
   const most = (3 * length) / duration;

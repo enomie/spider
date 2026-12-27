@@ -6,7 +6,7 @@ export const SKINS = ['chitin', 'gloss', 'velvet', 'fur', 'translucent', 'lacque
 export type Skin = (typeof SKINS)[number];
 
 /** light drawing on a body part */
-export const MARKINGS = ['bands', 'stripe', 'stripes', 'chevrons', 'cap', 'tergites', 'seams', 'granules'] as const;
+export const MARKINGS = ['bands', 'stripe', 'stripes', 'chevrons', 'cap', 'tergites', 'seams', 'granules', 'flanks'] as const;
 export type Marking = (typeof MARKINGS)[number];
 
 /** looks of a body node other than an ellipsoid */
@@ -234,12 +234,28 @@ export interface WingDefinition {
   color?: number;
 }
 
+/** A hard cover over a folded wing, and its mirror image. Closed it lies along the back. */
+export interface WingCaseDefinition {
+  /** index into `body` */
+  bodyNode: number;
+  /** front inner corner of the left case, relative to its body node */
+  mount: readonly [number, number, number];
+  /** width, height of the dome, length backward */
+  size: readonly [number, number, number];
+  /** degrees it swings when open: rear outward, rear up, outer edge up */
+  open: { yaw: number; pitch: number; roll: number };
+  color?: number;
+}
+
 export interface WingbeatDefinition {
   /** beats per second */
   rate: number;
   /** seconds to open the wings, and to run the wingbeat up to full rate: together the flight preparation */
   unfoldTime: number;
   spinUpTime: number;
+  /** seconds of pumping before anything opens, and to open the wing cases; left out = none */
+  pumpTime?: number;
+  caseTime?: number;
 }
 
 /** limits of moving through the air: meters and degrees per second */
@@ -253,6 +269,8 @@ export interface FlyingDefinition {
   holdsHeading?: boolean;
   /** holds its wings still now and then at speed, and coasts when not steered */
   canGlide?: boolean;
+  /** 0..1, how hard it comes down from flight; left out = gently */
+  landingImpact?: number;
 }
 
 export interface CreatureDefinition {
@@ -265,6 +283,7 @@ export interface CreatureDefinition {
   legs: readonly LegPairDefinition[];
   appendages?: readonly AppendageDefinition[];
   wings?: readonly WingDefinition[];
+  wingCases?: readonly WingCaseDefinition[];
   /** needed with wings */
   wingbeat?: WingbeatDefinition;
   /** needed with wings */
@@ -372,6 +391,10 @@ export function validateDefinition(definition: CreatureDefinition): string[] {
   if (wingbeat && (wingbeat.rate <= 0 || wingbeat.unfoldTime <= 0 || wingbeat.spinUpTime <= 0)) {
     problems.push('wingbeat: rate and times must be positive');
   }
+  definition.wingCases?.forEach(({ bodyNode, size }, i) => {
+    if (!definition.body[bodyNode]) problems.push(`wing case ${i}: body node ${bodyNode} does not exist`);
+    if (size.some((value) => value <= 0)) problems.push(`wing case ${i}: size must be positive`);
+  });
   wings.forEach(({ bodyNode, segments, outline, veins, isCoupled }, i) => {
     if (!definition.body[bodyNode]) problems.push(`wing ${i}: body node ${bodyNode} does not exist`);
     if (segments.length === 0 || segments.some(({ length }) => length <= 0)) problems.push(`wing ${i}: segments must have a length`);

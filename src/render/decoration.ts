@@ -54,6 +54,8 @@ const STRIPE_HALF_WIDTH = 0.04;
 const STRIPES = { middle: 0.012, side: 0.01, offset: 0.055 };
 /** abdomen of a wolf spider: a pale heart stripe, then pale angles pointing forward; shares of the part */
 const CHEVRONS = { heart: 0.13, width: 0.6, period: 0.32, share: 0.4, slant: 0.55 };
+/** pale triangles along the sides: height of their base and tip, and how many per half length */
+const FLANKS = { from: -0.45, rise: 0.55, count: 2.5 };
 /** dark crown of a head, from this height of the part upward */
 const CAP_FROM = 0.52;
 /** segment rings of a gaster: distance in shares of the part, share that is light, and pale specks for short hairs */
@@ -180,6 +182,11 @@ function drawnColor(color: number, skin: Skin, { marking, shape, markColor, band
   if (marking === 'seams') {
     const color2 = uniform(new Color(markColor ?? SEAMS.color));
     return mix(base, color2, seamRelief(shape, scale).share.mul(SEAMS.shade)) as unknown as Node<'vec3'>;
+  }
+  if (marking === 'flanks') {
+    const tooth = unit.z.mul(FLANKS.count).fract().sub(0.5).abs().mul(2).oneMinus();
+    const isTooth = unit.y.greaterThan(FLANKS.from).and(unit.y.lessThan(tooth.mul(FLANKS.rise).add(FLANKS.from))).and(unit.x.abs().greaterThan(0.5));
+    return mix(base, uniform(new Color(markColor ?? MARK_COLOR.other)), isTooth.select(float(1), float(0))) as unknown as Node<'vec3'>;
   }
   const angles = unit.z.add(unit.x.abs().mul(CHEVRONS.slant)).add(ragged.mul(4)).div(CHEVRONS.period).fract();
   const drawn = {

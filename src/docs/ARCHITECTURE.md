@@ -65,7 +65,7 @@ another, their legs riding on them until they are down.
 
 ## Wings
 `core/wings.ts` opens, beats and folds wings in the space of the part that carries them, so it does not depend on the
-skeleton. A creature opens them in its flight preparation: charging past full power. It takes off when that is complete; an earlier release is a normal jump. `core/flying.ts` moves the
+skeleton. It also times pumping and the wing cases, and unfolds folded joints one after another. A creature opens them in its flight preparation: charging past full power. It takes off when that is complete; an earlier release is a normal jump. `core/flying.ts` moves the
 flying body toward the wanted direction and knows nothing of the skeleton. Its definition says whether it
 turns to where it flies or faces where the view looks, and whether it glides: the wings then rest. Flying into a surface
 lands on it. `app/browser-controls.ts` keeps the browser from acting on keys while the demo is played.

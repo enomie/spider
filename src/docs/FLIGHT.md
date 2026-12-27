@@ -1,7 +1,7 @@
 # Flight
 
-Design for wings and flying. **Built:** wings, flight preparation, flying, landing, the winged ant and the dragonfly. **Planned:**
-the cockchafer with its wing cases. Milestones: [PLAN.md](PLAN.md); requirements:
+Design for wings and flying. **Built:** wings, wing cases, flight preparation, flying, landing, the winged ant, the dragonfly and
+the cockchafer. Milestones: [PLAN.md](PLAN.md); requirements:
 [REQUIREMENTS.md](REQUIREMENTS.md). How the built part works: [ARCHITECTURE.md](ARCHITECTURE.md) and
 [CREATURE_DEFINITION.md](CREATURE_DEFINITION.md).
 
@@ -46,7 +46,8 @@ Flying grows out of the jump; there is no flying key.
 | let go key while flying | stop flying and fall |
 
 Creatures without wings jump as before. The preparation sets the character: short for the winged ant; almost none for
-the dragonfly; planned long for the cockchafer.
+the dragonfly and long for the cockchafer, which pumps with its rear, opens its wing cases and only then unfolds. Closing
+runs the other way round.
 
 ## Modes
 A third mode `flying` next to `attached` and `airborne`.

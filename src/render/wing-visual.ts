@@ -1,5 +1,5 @@
 /** Wings: a thin see-through membrane with veins; at full beat a faint fan across the stroke instead. */
-import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Group, LineBasicMaterial, LineSegments, Mesh, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, SphereGeometry, DynamicDrawUsage, Group, LineBasicMaterial, LineSegments, Mesh, Vector3 } from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import type { Creature } from '../core';
 import { STROKE_SAMPLES } from '../core/wings';
@@ -46,6 +46,19 @@ export function createWingVisual(creature: Creature) {
     return { faces, lines, membrane, fan, net };
   });
 
+  /** one domed half shell: from the front inner corner outward and backward, in shares of its size */
+  const shells = (creature.definition.wingCases ?? []).flatMap(({ size: [width, height, length], color = DEFAULT_COLOR }) =>
+    ([1, -1] as const).map((side) => {
+      const geometry = new SphereGeometry(1, 24, 10, Math.PI / 2, Math.PI, 0, Math.PI / 2);
+      geometry.translate(0, 0, -1).scale(width * side, height, length / 2);
+      const material = new MeshStandardNodeMaterial({ color, roughness: 0.35, side: DoubleSide });
+      const mesh = new Mesh(geometry, material);
+      mesh.castShadow = true;
+      root.add(mesh);
+      return mesh;
+    }),
+  );
+
   const write = (geometry: BufferGeometry, points: readonly Vector3[]): void => {
     const positions = geometry.getAttribute('position');
     points.forEach(({ x, y, z }, i) => positions.setXYZ(i, x, y, z));
@@ -53,6 +66,10 @@ export function createWingVisual(creature: Creature) {
   };
 
   const update = (): void => {
+    shells.forEach((mesh, i) => {
+      mesh.position.copy(creature.pose.wingCases[i]!.position);
+      mesh.quaternion.copy(creature.pose.wingCases[i]!.orientation);
+    });
     parts.forEach(({ faces, lines, membrane, fan, net }, i) => {
       const { points, samples, blur } = creature.pose.wings[i]!;
       const corners = (from: readonly Vector3[]) => faces.flatMap((face) => face.map((j) => from[j]!));
@@ -79,6 +96,10 @@ export function createWingVisual(creature: Creature) {
     root,
     update,
     dispose(): void {
+      for (const { geometry, material } of shells) {
+        geometry.dispose();
+        material.dispose();
+      }
       for (const { membrane, fan, net } of parts) {
         for (const { geometry, material } of [membrane, fan, net]) {
           geometry.dispose();
