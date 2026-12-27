@@ -1,6 +1,7 @@
 /** The back of a walking cat, as joint angles over the gait cycle. */
 import { TIGER_WALK } from '../shared/tiger-walk';
 import { TIGER_BACK } from '../shared/tiger-back';
+import { TIGER_RUN } from '../shared/tiger-gaits';
 import { TAIL_SEGMENTS } from '../shared/tiger';
 import type { JointAngles } from './skeleton';
 
@@ -48,4 +49,25 @@ export function computeBackMotion(cycle: number, amount: number, turning: number
     angles[`tail${i}`] = { side: tail.sway * amount * Math.sin(TURN * cycle - i * tail.lag) };
   }
   return { rise, roll, yaw, angles };
+}
+
+/**
+ * Trot and gallop move the body as one: it bounces off the ground, and in the gallop the back rounds and stretches.
+ * `gait` is 0 walk, 1 trot, 2 gallop.
+ */
+export function computeRunMotion(cycle: number, gait: number) {
+  const { bounce, flex } = TIGER_RUN;
+  const trot = Math.max(0, 1 - Math.abs(gait - 1));
+  const gallop = Math.max(0, gait - 1);
+  /** 1 gathered, -1 stretched */
+  const gathered = Math.cos(TURN * (cycle - bounce.gallopAt)) * gallop;
+  const rise =
+    bounce.trot * trot * Math.cos(2 * TURN * (cycle - bounce.trotAt)) +
+    bounce.gallop * gallop * Math.cos(TURN * (cycle - bounce.gallopAt));
+  return {
+    rise,
+    /** of the hips, degrees, positive noses down */
+    pitch: -flex.pelvis * gathered,
+    angles: { lowerBack: { bend: flex.lowerBack * gathered }, chest: { bend: flex.chest * gathered } },
+  };
 }

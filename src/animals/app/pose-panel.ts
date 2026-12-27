@@ -2,11 +2,14 @@
 import { t } from '../../app/i18n';
 import type { JointAngles, Proportions } from '../core/skeleton';
 import type { SkeletonDefinition } from '../shared/skeleton-definition';
+import { TIGER_RUN } from '../shared/tiger-gaits';
 
 const AXES = ['bend', 'twist', 'side', 'slide'] as const;
 const PROPORTION_RANGE = [0.6, 1.4] as const;
 /** from a stiff back to an exaggerated one */
 const BACK_RANGE = [0, 2] as const;
+/** meters per second with Shift: from walking to the fastest gallop */
+const RUN_RANGE = [1.1, 6] as const;
 
 /** tail segments share one group of sliders */
 const groupOf = (name: string) => name.replace(/\d+$/, '');
@@ -14,7 +17,7 @@ const groupOf = (name: string) => name.replace(/\d+$/, '');
 export function createPosePanel(
   host: HTMLElement,
   definition: SkeletonDefinition,
-  onChange: (angles: JointAngles, proportions: Proportions, backMotion: number) => void,
+  onChange: (angles: JointAngles, proportions: Proportions, backMotion: number, runSpeed: number) => void,
 ) {
   const root = document.createElement('div');
   root.className = 'pose-panel';
@@ -22,6 +25,7 @@ export function createPosePanel(
   let angles: Record<string, Record<string, number> | undefined> = {};
   let proportions: Proportions = { size: 1, legs: 1, trunk: 1 };
   let backMotion = 1;
+  let runSpeed: number = TIGER_RUN.speed;
   const open = new Set<string>();
 
   const slider = (label: string, [min, max]: readonly [number, number], value: number, set: (next: number) => void) => {
@@ -31,7 +35,7 @@ export function createPosePanel(
     input.value = String(value);
     input.addEventListener('input', () => {
       set(Number(input.value));
-      onChange(angles, proportions, backMotion);
+      onChange(angles, proportions, backMotion, runSpeed);
     });
     row.append(Object.assign(document.createElement('span'), { textContent: label }), input);
     return row;
@@ -72,13 +76,15 @@ export function createPosePanel(
       angles = {};
       proportions = { size: 1, legs: 1, trunk: 1 };
       backMotion = 1;
+      runSpeed = TIGER_RUN.speed;
       relabel();
-      onChange(angles, proportions, backMotion);
+      onChange(angles, proportions, backMotion, runSpeed);
     });
     root.replaceChildren(
       group('tiger.proportions', sizes),
       group('tiger.walking', [
         slider(t('tiger.backMotion'), BACK_RANGE, backMotion, (next) => (backMotion = next)),
+        slider(t('tiger.runSpeed'), RUN_RANGE, runSpeed, (next) => (runSpeed = next)),
       ]),
       ...[...joints].map(([name, rows]) => group(`tiger.segment.${name}`, rows)),
       reset,

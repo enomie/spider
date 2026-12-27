@@ -1,10 +1,11 @@
 /** Standing and walking: moves the body, places the paws and poses the legs to them. */
 import { Euler, Quaternion, Vector3 } from 'three';
-import { cadenceFor, swingProgress } from '../../core/gait';
+import { cadenceFor } from '../../core/gait';
+import { TIGER_GAITS, TIGER_RUN } from '../shared/tiger-gaits';
 import { TIGER_WALK } from '../shared/tiger-walk';
 import type { SkeletonDefinition } from '../shared/skeleton-definition';
 import { TIGER_BACK } from '../shared/tiger-back';
-import { computeBackMotion } from './back';
+import { computeBackMotion, computeRunMotion } from './back';
 import { findLegChain, solveLegAngles, type LegChain } from './leg-ik';
 import { computePose, levelPitch, measureGroundOffset, type JointAngles, type Segment, type SegmentPose } from './skeleton';
 
@@ -42,10 +43,14 @@ export interface Paw {
   isSwinging: boolean;
   /** 0..1 while swinging */
   progress: number;
+  /** where the paw lifted, in body space, meters left and forward */
+  lifted: { x: number; z: number };
+  /** where the cycle stood at its phase when last looked */
+  local: number;
 }
 
 export function createLocomotion(definition: SkeletonDefinition, segments: readonly Segment[], probe: GroundProbe, start = new Vector3()) {
-  const { gait, phases } = TIGER_WALK;
+  const { gait } = TIGER_WALK;
   // the rest pose on level ground, root above the origin: all offsets are taken from it
   const pitch = levelPitch(segments);
   const restPose = computePose(segments, {}, new Vector3(0, definition.rootHeight, 0), new Quaternion().setFromAxisAngle(LATERAL, pitch));
@@ -60,7 +65,7 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
       name, chain, isFront,
       rest: { x: toe.x, z: toe.z, height: toe.y + lift },
       point: new Vector3(), from: new Vector3(), to: new Vector3(),
-      isSwinging: false, progress: 0,
+      isSwinging: false, progress: 0, lifted: { x: 0, z: 0 }, local: 0,
     };
   });
   const average = (isFront: boolean) => paws.filter((p) => p.isFront === isFront).reduce((sum, p) => sum + p.rest.z, 0) / 2;
@@ -74,6 +79,9 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
   let slope = 0;
   /** 0 standing, 1 walking, eased */
   let stir = 0;
+  /** 0 walk, 1 trot, 2 gallop, and between */
+  let blend = 0;
+  let runSpeed: number = TIGER_RUN.speed;
   /** degrees per second, eased */
   let turning = 0;
   /** how much the back moves: 0 stiff, 1 as meant */
@@ -84,6 +92,20 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
     new Vector3(x, 0, z).applyAxisAngle(UP, turn).add(new Vector3(at.x, 0, at.z));
   /** ground under a point, `fallback` where the probe finds none */
   const groundUnder = (point: Vector3, fallback: number) => probe(point.x, point.z, fallback + definition.rootHeight) ?? fallback;
+  /** into body space, level */
+  const toBody = (point: Vector3) => {
+    const [x, z] = [point.x - position.x, point.z - position.z];
+    return { x: x * Math.cos(heading) - z * Math.sin(heading), z: x * Math.sin(heading) + z * Math.cos(heading) };
+  };
+  /** a value of the gaits, blended */
+  const mix = (of: (index: number) => number) => {
+    const low = Math.min(1, Math.floor(blend));
+    return of(low) + (of(low + 1) - of(low)) * (blend - low);
+  };
+  const ramp = (value: number, [from, to]: readonly [number, number]) => {
+    const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
+    return t * t * (3 - 2 * t);
+  };
   /** the foothold of a paw for a body standing at `at`, facing `turn` */
   const findFoothold = (paw: Paw, at: Vector3, turn: number): Vector3 => {
     const point = toWorld(paw.rest.x, paw.rest.z, at, turn);
@@ -124,11 +146,12 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
       return Math.hypot(Math.min(0, ahead), x * Math.cos(heading) - z * Math.sin(heading));
     }));
 
-  const move = (dt: number, input: { x: number; z: number }) => {
+  const move = (dt: number, input: { x: number; z: number; isSprinting?: boolean }) => {
     const wanted = Math.min(1, Math.hypot(input.x, input.z));
     // the paws come first: the body may not run away from one that waits for its turn
     // eased rather than stopped, so the walk does not stutter
-    const share = Math.min(1, Math.max(0, (TIGER_WALK.maxLag - lag()) / (TIGER_WALK.maxLag * EASE)));
+    const maxLag = mix((i) => [TIGER_WALK.maxLag, ...TIGER_RUN.maxLag][i]!);
+    const share = Math.min(1, Math.max(0, (maxLag - lag()) / (maxLag * EASE)));
     let facing = 1;
     const before = heading;
     if (wanted > 0.01) {
@@ -138,8 +161,10 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
       // turns first where the wanted way lies behind
       facing = Math.max(0.15, Math.cos(away));
     }
-    const change = TIGER_WALK.acceleration * dt;
-    speed += Math.min(change, Math.max(-change, wanted * facing * TIGER_WALK.speed - speed));
+    const top = input.isSprinting ? runSpeed : TIGER_WALK.speed;
+    const change = (speed > TIGER_WALK.speed || input.isSprinting ? TIGER_RUN.acceleration : TIGER_WALK.acceleration) * dt;
+    speed += Math.min(change, Math.max(-change, wanted * facing * top - speed));
+    blend = ramp(speed, TIGER_RUN.toTrot) + ramp(speed, TIGER_RUN.toGallop);
     position.x += Math.sin(heading) * speed * share * dt;
     position.z += Math.cos(heading) * speed * share * dt;
     turning += ((heading - before) / RADIANS / dt - turning) * (1 - Math.exp(-TIGER_BACK.ease * dt));
@@ -147,38 +172,49 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
   };
 
   const step = (dt: number, isMoving: boolean) => {
-    const cadence = cadenceFor(gait, speed);
+    const walking = cadenceFor(gait, Math.min(speed, TIGER_WALK.speed));
+    const cadence = mix((i) => (i ? TIGER_GAITS[i]!.cadence : walking));
+    const swingFraction = mix((i) => TIGER_GAITS[i]!.swingFraction);
+    const stepHeight = mix((i) => TIGER_GAITS[i]!.stepHeight);
     const isUnsettled = paws.some(
       (p) => p.isSwinging || p.point.distanceTo(findFoothold(p, position, heading)) > TIGER_WALK.settleDistance,
     );
     const isWalking = isMoving || speed > 0.02 || isUnsettled;
     if (isWalking) cycle += cadence * dt;
-    const swingTime = gait.swingFraction / cadence;
-    const stanceTime = (1 - gait.swingFraction) / cadence;
+    const swingTime = swingFraction / cadence;
+    const stanceTime = (1 - swingFraction) / cadence;
     for (const paw of paws) {
-      const progress = isWalking ? swingProgress(gait, cycle, phases[paw.name]) : null;
+      const phase = mix((i) => TIGER_GAITS[i]!.phases[paw.name]);
+      const local = (((cycle - phase) % 1) + 1) % 1;
+      // due as the cycle passes its phase
+      const isDue = isWalking && local < 0.5 && (paw.local >= 0.5 || (speed < 0.02 && local < swingFraction));
+      paw.local = local;
       if (!paw.isSwinging) {
-        const isDue = progress !== null && progress < 0.5;
         const isWorth = speed > 0.02 || paw.point.distanceTo(findFoothold(paw, position, heading)) > TIGER_WALK.settleDistance / 2;
         if (!isDue || !isWorth) continue;
         paw.isSwinging = true;
+        paw.progress = 0;
         paw.from.copy(paw.point);
+        paw.lifted = toBody(paw.point);
       }
-      // a swing ends when its share of the cycle is over
-      if (progress === null || progress < paw.progress) {
+      // a swing runs its own time, so a changing gait cannot make a paw jump
+      paw.progress = Math.min(1, paw.progress + dt / swingTime);
+      const { progress } = paw;
+      const eased = progress * progress * (3 - 2 * progress);
+      // carried with the body: it lands half a stance ahead of its rest point
+      const land = paw.rest.z + (speed * stanceTime) / 2;
+      const point = toWorld(
+        paw.lifted.x + (paw.rest.x - paw.lifted.x) * eased,
+        paw.lifted.z + (land - paw.lifted.z) * eased,
+      );
+      const ground = groundUnder(point, paw.from.y - paw.rest.height) + paw.rest.height;
+      paw.to.copy(point).setY(ground);
+      paw.point.copy(point).setY(paw.from.y + (ground - paw.from.y) * eased + Math.sin(Math.PI * progress) * stepHeight);
+      if (progress >= 1) {
         paw.isSwinging = false;
         paw.progress = 0;
         paw.point.copy(paw.to);
-        continue;
       }
-      paw.progress = progress;
-      // where the body will be halfway through the coming stance
-      const ahead = speed * (swingTime * (1 - progress) + stanceTime / 2);
-      const at = position.clone().add(new Vector3(Math.sin(heading) * ahead, 0, Math.cos(heading) * ahead));
-      paw.to.copy(findFoothold(paw, at, heading));
-      const eased = progress * progress * (3 - 2 * progress);
-      paw.point.lerpVectors(paw.from, paw.to, eased);
-      paw.point.y += Math.sin(Math.PI * progress) * gait.stepHeight;
     }
     return isWalking;
   };
@@ -194,8 +230,9 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
 
   /** 0 to 1 and back over the stance of a paw */
   const stanceArc = (name: Paw['name']) => {
-    const since = (((cycle - phases[name] - gait.swingFraction) % 1) + 1) % 1;
-    return Math.max(0, Math.sin((Math.PI * since) / (1 - gait.swingFraction)));
+    const swingFraction = mix((i) => TIGER_GAITS[i]!.swingFraction);
+    const since = (((cycle - mix((i) => TIGER_GAITS[i]!.phases[name]) - swingFraction) % 1) + 1) % 1;
+    return since < 1 - swingFraction ? Math.sin((Math.PI * since) / (1 - swingFraction)) : 0;
   };
 
   const neck = segments.findIndex((s) => s.id === 'neck');
@@ -222,14 +259,18 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
   const pose = (posed: JointAngles = {}): SegmentPose[] => {
     const isLeg = new Set(segments.filter((s) => s.definition.part === 'leg').map((s) => s.definition.name));
     const body = Object.fromEntries(Object.entries(posed).filter(([name]) => !isLeg.has(name)));
-    const motion = computeBackMotion(cycle, (stir * backMotion) / (1 + Math.abs(turning) / TIGER_BACK.turnCalm), turning * backMotion);
-    const root = position.clone().setY(position.y + motion.rise);
+    const walkShare = Math.max(0, 1 - blend);
+    const motion = computeBackMotion(cycle, (walkShare * stir * backMotion) / (1 + Math.abs(turning) / TIGER_BACK.turnCalm), turning * backMotion);
+    const run = computeRunMotion(cycle, blend);
+    const root = position.clone().setY(position.y + motion.rise + run.rise * stir);
     const swayed = orientation.clone()
       .multiply(new Quaternion().setFromAxisAngle(UP, motion.yaw * -RADIANS))
-      .multiply(new Quaternion().setFromAxisAngle(FORWARD, motion.roll * RADIANS));
+      .multiply(new Quaternion().setFromAxisAngle(FORWARD, motion.roll * RADIANS))
+      .multiply(new Quaternion().setFromAxisAngle(LATERAL, run.pitch * backMotion * RADIANS));
     const moved: Record<string, NonNullable<JointAngles[string]>> = {};
     for (const [name, own] of Object.entries(body)) moved[name] = { ...own };
     for (const [name, own] of Object.entries(motion.angles)) moved[name] = add(moved[name], own);
+    for (const [name, own] of Object.entries(run.angles)) moved[name] = add(moved[name], { bend: own.bend * backMotion });
     steadyHead(moved, body, root, swayed);
     const unposed = computePose(segments, moved, root, swayed);
     const angles: Record<string, NonNullable<JointAngles[string]>> = {};
@@ -292,7 +333,18 @@ export function createLocomotion(definition: SkeletonDefinition, segments: reado
     setBackMotion(amount: number): void {
       backMotion = amount;
     },
-    update(dt: number, input: { x: number; z: number }): void {
+    /** 0 walk, 1 trot, 2 gallop, and between */
+    get gait() {
+      return blend;
+    },
+    get speed() {
+      return speed;
+    },
+    /** meters per second when sprinting */
+    setRunSpeed(value: number): void {
+      runSpeed = value;
+    },
+    update(dt: number, input: { x: number; z: number; isSprinting?: boolean }): void {
       const isMoving = move(dt, input);
       isStanding = !step(dt, isMoving);
       stir += ((isStanding ? 0 : 1) - stir) * (1 - Math.exp(-TIGER_BACK.ease * dt));

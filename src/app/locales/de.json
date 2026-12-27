@@ -90,5 +90,6 @@
   "tiger.segment.tail": "Schwanz",
   "tiger.reset": "Zurücksetzen",
   "tiger.walking": "Gang",
-  "tiger.backMotion": "Rückenbewegung"
+  "tiger.backMotion": "Rückenbewegung",
+  "tiger.runSpeed": "Tempo mit Shift"
 }

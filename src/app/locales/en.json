@@ -90,5 +90,6 @@
   "tiger.segment.tail": "Tail",
   "tiger.reset": "Reset",
   "tiger.walking": "Walking",
-  "tiger.backMotion": "Back motion"
+  "tiger.backMotion": "Back motion",
+  "tiger.runSpeed": "Speed with Shift"
 }

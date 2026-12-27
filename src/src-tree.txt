@@ -7,6 +7,7 @@ src/
 │   │   ├── leg-ik.ts
 │   │   ├── locomotion.test.ts
 │   │   ├── locomotion.ts
+│   │   ├── running.test.ts
 │   │   ├── skeleton.test.ts
 │   │   └── skeleton.ts
 │   ├── render/
@@ -14,6 +15,7 @@ src/
 │   ├── shared/
 │   │   ├── skeleton-definition.ts
 │   │   ├── tiger-back.ts
+│   │   ├── tiger-gaits.ts
 │   │   ├── tiger-walk.ts
 │   │   └── tiger.ts
 │   ├── ball-joint.test.ts

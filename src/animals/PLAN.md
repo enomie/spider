@@ -1,6 +1,7 @@
 # Plan: tiger
 
-Status: milestones 0 to 3 done (back motion: `core/back.ts`, `shared/tiger-back.ts`): the tiger walks on `animals.html` (`core/locomotion.ts`, `core/leg-ik.ts`,
+Status: milestones 0 to 4 done (back motion: `core/back.ts`; gaits: `shared/tiger-gaits.ts`); whether the approach holds
+is to be decided: the tiger walks on `animals.html` (`core/locomotion.ts`, `core/leg-ik.ts`,
 `shared/tiger-walk.ts`) and can be posed by sliders while it stands. Cat references: [REFERENCES.md](REFERENCES.md).
 
 ## Goal
@@ -79,6 +80,8 @@ After milestone 4 we decide whether the approach holds before going on.
 
 ## Known limits
 - The back moves less while turning, so the legs keep their reach.
+- While speeding up and slowing down, paws can be off their spot for a moment, most in the gallop.
+- The gallop footfall is not checked against a source; the flight path is a smooth wave, not a ballistic arc.
 - Tight turns leave standing paws a few centimeters off their spot.
 - Walks through tree trunks.
 

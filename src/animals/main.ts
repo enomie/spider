@@ -17,6 +17,7 @@ import { createLocomotion } from './core/locomotion';
 import { buildSkeleton, resize, type JointAngles, type Proportions } from './core/skeleton';
 import { createSkeletonVisual } from './render/skeleton-visual';
 import { TIGER } from './shared/tiger';
+import { TIGER_RUN } from './shared/tiger-gaits';
 
 /** first view: from the side, a little ahead */
 const CAMERA = new Vector3(4.2, 1.5, 1.6);
@@ -60,7 +61,10 @@ async function boot(): Promise<void> {
   let shown = '';
   let posed: JointAngles = {};
   let back = 1;
-  const show = (angles: JointAngles, proportions: Proportions, backMotion = 1): void => {
+  let run: number = TIGER_RUN.speed;
+  const show = (angles: JointAngles, proportions: Proportions, backMotion = 1, runSpeed: number = TIGER_RUN.speed): void => {
+    run = runSpeed;
+    tiger?.setRunSpeed(run);
     posed = angles;
     back = backMotion;
     tiger?.setBackMotion(back);
@@ -75,6 +79,7 @@ async function boot(): Promise<void> {
     stage.scene.add(visual.root);
     tiger = createLocomotion(definition, segments, probe, new Vector3(at.x, groundAt(at.x, at.z), at.z));
     tiger.setBackMotion(back);
+    tiger.setRunSpeed(run);
   };
   show({}, { size: 1, legs: 1, trunk: 1 });
   const walker = () => tiger!;
