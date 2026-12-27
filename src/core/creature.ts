@@ -6,6 +6,7 @@ import { computeAppendagePoints, expandAppendages } from './appendage';
 import { balanceOf, canHold } from './balance';
 import { createBodyChain, type Frame } from './body-chain';
 import { createBodyClearance } from './body-clearance';
+import { createFlying } from './flying';
 import { adaptGait, cadenceFor, swingProgress } from './gait';
 import { createGaze, REACTION } from './gaze';
 import { jumpPathPoint, planJumpPath, type JumpPath } from './jump';
@@ -41,6 +42,8 @@ const FALL_HORIZON = 1.5;
 const PUSH_OFF = 1.5;
 /** how fast a falling creature turns its feet down, per second */
 const RIGHTING_RATE = 6;
+/** speed of the push off into flight, as a share of the jump speed */
+const TAKE_OFF = 0.75;
 /** how fast the legs of a node coming down leave their jump pose, per second */
 const RAISED_RATE = 20;
 /** jump speed with no charge, as a share of the full one */
@@ -121,6 +124,8 @@ export interface CreaturePose {
 export interface MoveInput {
   x: number;
   z: number;
+  /** wanted climb while flying, -1..1; ignored on a surface */
+  y?: number;
   /** faster running and stronger jumps */
   isSprinting?: boolean;
 }
@@ -152,11 +157,11 @@ export interface Creature {
   canJump(point: Vector3, normal: Vector3): boolean;
   /** jumps onto a surface point; false if it cannot be reached or the creature is in the air */
   jump(point: Vector3, normal: Vector3, power?: number): boolean;
-  /** lets go of the surface and falls */
+  /** lets go of the surface, or stops flying, and falls */
   letGo(): void;
   /** starts or continues charging a jump; a standing creature turns toward `toward`, a walking one walks on */
   charge(toward?: Vector3): void;
-  /** jumps with the charged power: onto the target if the power suffices, else as far as it carries toward it */
+  /** after a complete flight preparation it takes off and flies; else jumps with the charged power: onto the target if the power suffices, else as far as it carries toward it */
   release(target?: { point: Vector3; normal: Vector3 } | null): void;
   cancelCharge(): void;
   /** turns a standing creature, or its eye stalks, toward a world point; null looks ahead */
@@ -177,7 +182,7 @@ export interface Creature {
   shift(x: number, z: number): void;
 }
 
-export type CreatureMode = 'attached' | 'airborne';
+export type CreatureMode = 'attached' | 'airborne' | 'flying';
 
 export interface CreatureOptions {
   rapier: typeof RAPIER;
@@ -380,6 +385,8 @@ export function createCreature(options: CreatureOptions): Creature {
   let age = 0;
 
   const wings = definition.wings?.length ? createWings(definition.wings, definition.wingbeat!) : null;
+  const flyStep = definition.flying && createFlying(surface, definition.flying, definition.stanceHeight);
+  const level = new Vector3();
   const wingList = wings?.wings ?? [];
 
   const states = legs.map((leg) => leg.state);
@@ -597,6 +604,8 @@ export function createCreature(options: CreatureOptions): Creature {
   const landingUp = new Vector3();
   const landingForward = new Vector3();
   const worldUp = new Vector3(0, 1, 0);
+  const leftAxis = new Vector3(1, 0, 0);
+  const forwardAxis = new Vector3(0, 0, 1);
 
   let isCharging = false;
   let power = 0;
@@ -714,6 +723,10 @@ export function createCreature(options: CreatureOptions): Creature {
     if (!isCharging) return;
     const share = power;
     cancelCharge();
+    if (wings && flyStep && wings.preparation === 1) {
+      takeFlight(share);
+      return;
+    }
     if (target && jump(target.point, target.normal, share)) return;
     // not enough power for the target, or none aimed at: leap as far as it carries, and let the fall find the ground
     const toward = target ? target.point.clone().sub(position) : travelDirection().clone();
@@ -724,10 +737,24 @@ export function createCreature(options: CreatureOptions): Creature {
     takeToAir();
   };
 
-  const letGo = (): void => {
-    if (mode !== 'attached') return;
+  /** push off the surface as for a jump, then fly */
+  const takeFlight = (share: number): void => {
+    velocity.addScaledVector(up, jumpSpeed(share) * TAKE_OFF);
     jumpPath = null;
-    velocity.addScaledVector(up, PUSH_OFF * pace);
+    takeToAir();
+    mode = 'flying';
+    control.identity();
+    // the level heading: the one on the floor, on a wall the way up it
+    level.set(forward.x, 0, forward.z);
+    if (level.lengthSq() < 0.1) level.set(-up.x, 0, -up.z);
+    forward.copy(level.normalize());
+  };
+
+  /** off the surface, or out of the air: either way it falls from the pose it has */
+  const letGo = (): void => {
+    if (mode === 'airborne') return;
+    if (mode === 'attached') velocity.addScaledVector(up, PUSH_OFF * pace);
+    jumpPath = null;
     takeToAir();
   };
 
@@ -897,6 +924,28 @@ export function createCreature(options: CreatureOptions): Creature {
     }
   };
 
+  const wantedWay = new Vector3();
+  const leaning = new Quaternion();
+  const aloft = new Quaternion();
+  const hover = (input: MoveInput): void => {
+    airTime += TICK;
+    const climb = MathUtils.clamp(input.y ?? 0, -1, 1);
+    // climbing takes from the level part, so the whole way stays at most 1
+    const along = Math.sqrt(1 - climb * climb);
+    wantedWay.set(input.x * along, climb, input.z * along);
+    const { pitch, roll } = flyStep!({ position, velocity, forward }, wantedWay, input.isSprinting ?? false, TICK);
+    frameOn(worldUp, forward, aloft);
+    // a negative turn about the left axis lifts the nose, a negative one about forward lowers the left side
+    aloft.multiply(leaning.setFromAxisAngle(leftAxis, -pitch)).multiply(leaning.setFromAxisAngle(forwardAxis, -roll));
+    orientation.slerp(aloft, 1 - Math.exp(-RIGHTING_RATE * TICK));
+    up.set(0, 1, 0).applyQuaternion(orientation);
+    chain.follow(TICK);
+    poseLegs(0, Infinity);
+    for (const foot of perception.feet) foot.isTouching = false;
+    perception.ahead = perception.impact = null;
+    perception.body.distance = surface.distanceTo(position);
+  };
+
   const fly = (): void => {
     airTime += TICK;
     if (jumpPath && followJumpPath(jumpPath)) return;
@@ -1036,8 +1085,6 @@ export function createCreature(options: CreatureOptions): Creature {
   const inverse = new Quaternion();
   const lean = new Quaternion();
   const rolled = new Quaternion();
-  const forwardAxis = new Vector3(0, 0, 1);
-  const leftAxis = new Vector3(1, 0, 0);
   const stalkGaze = createGaze();
   const turn = new Quaternion();
   const axis = new Vector3();
@@ -1113,7 +1160,7 @@ export function createCreature(options: CreatureOptions): Creature {
       if (leg.state.segmentCount < leg.chain.segments.length) twitch(leg);
       for (const point of leg.state.points) point.applyQuaternion(shown).add(node);
     }
-    wings?.update(TICK, mode === 'attached' && isCharging && power >= 1);
+    wings?.update(TICK, mode === 'flying' || (mode === 'attached' && isCharging && power >= 1));
     wingList.forEach((wing, i) => {
       const { bodyNode } = wing.definition;
       const place = (point: Vector3, j: number, from: readonly Vector3[]): void => {
@@ -1167,6 +1214,8 @@ export function createCreature(options: CreatureOptions): Creature {
         fly();
         perception.impact = null;
         if (isAirborne()) foresee();
+      } else if (mode === 'flying') {
+        hover(input);
       } else {
         perception.impact = null;
         if (isCharging) power = Math.min(1, power + TICK / movement.chargeTime);

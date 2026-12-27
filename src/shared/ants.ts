@@ -18,6 +18,7 @@ interface AntShape {
   colors: ColorDefinition;
   wings?: CreatureDefinition['wings'];
   wingbeat?: CreatureDefinition['wingbeat'];
+  flying?: CreatureDefinition['flying'];
   gait: CreatureDefinition['gait'];
   movement: CreatureDefinition['movement'];
 }
@@ -64,7 +65,7 @@ const mandibles = ([length, thickness]: readonly [number, number], mount: readon
 
 /** Head, thorax, waist and gaster; the legs all sit on the thorax and run in two tripods. */
 function ant(shape: AntShape): CreatureDefinition {
-  const { id, head, thorax, gaster, stanceHeight, legThickness, colors, wings, wingbeat, gait, movement } = shape;
+  const { id, head, thorax, gaster, stanceHeight, legThickness, colors, wings, wingbeat, flying, gait, movement } = shape;
   const [headWidth, , headLength] = head;
   const leg = (i: 0 | 1 | 2): LegPairDefinition => {
     const length = shape.legLength[i];
@@ -106,7 +107,7 @@ function ant(shape: AntShape): CreatureDefinition {
       { at: [-0.86, 0.2], radius: 0.036, stretch: EYE_STRETCH },
     ],
     colors,
-    ...(wings && { wings, wingbeat }),
+    ...(wings && { wings, wingbeat, flying }),
     gait,
     movement,
   };
@@ -193,6 +194,7 @@ export const ANT_WINGED: CreatureDefinition = scaleCreature(ant({
   colors: WOOD_ANT_COLORS,
   wings: antWings,
   wingbeat: { rate: 40, unfoldTime: 0.25, spinUpTime: 0.45 },
+  flying: { speed: 5, sprintSpeed: 9, acceleration: 30, turnRate: 360 },
   gait: { swingFraction: 0.45, maxStride: 0.32, stepHeight: 0.11, sprintStride: 0.46, sprintStepHeight: 0.15, minCadence: 3.5 },
   movement: { speed: 3.6, sprintSpeed: 7, acceleration: 50, turnRate: 560, jumpSpeed: 6, sprintJumpSpeed: 8, chargeTime: 0.6 },
 }), LIVING_SCALE);

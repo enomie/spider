@@ -37,9 +37,9 @@ describe('flight preparation', () => {
     expect(ant.pose.wings[0]!.blur).toBe(1);
   });
 
-  it('ends with a normal jump on release, and the wings fold', () => {
+  it('ends with a normal jump on an early release, and the wings fold', () => {
     const ant = stand(ANT_WINGED);
-    hold(ant, chargeTime + 1);
+    hold(ant, chargeTime + unfoldTime + 0.1);
     const open = tipHeight(ant);
     ant.release(null);
     expect(ant.mode).toBe('airborne');

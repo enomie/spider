@@ -21,6 +21,9 @@ import { createMeadow } from './world/meadow';
 import { createTerrain, useTerrain } from './world/terrain';
 import { createBreakableTrees } from './world/breakable-trees';
 
+/** lowest the camera gets above the ground while flying */
+const CAMERA_HEIGHT = 0.2;
+
 function setDocumentTexts(): void {
   document.documentElement.lang = language;
   document.title = t('app.title');
@@ -148,7 +151,7 @@ async function boot(): Promise<void> {
       if (isSpaceHeld) creature.charge(aim.read(stage.camera)?.point);
       // at the pointer, without one at the viewer
       creature.look(aim.read(stage.camera)?.point ?? stage.camera.position);
-      creature.update(Math.max(0, now - last) / 1000, keyboard.read(stage.camera));
+      creature.update(Math.max(0, now - last) / 1000, keyboard.read(stage.camera, stage.neutralElevation));
       shooting!.update(Math.max(0, now - last) / 1000);
     }
     last = now;
@@ -156,7 +159,9 @@ async function boot(): Promise<void> {
     if (isDebug) senses.update(creature.perception);
     const target = !menu.isOpen() && !shooting!.isActive() && creature.mode === 'attached' ? aim.read(stage.camera) : null;
     marker.update(target, target !== null && creature.canJump(target.point, target.normal));
-    stage.follow(creature.pose.bodyNodes[0]!);
+    const isFlying = creature.mode === 'flying';
+    const floor = isFlying ? groundAt(stage.camera.position.x, stage.camera.position.z) + CAMERA_HEIGHT : undefined;
+    stage.follow(creature.pose.bodyNodes[0]!, floor);
     terrain.render(stage.renderer, stage.camera);
     stage.render();
   });

@@ -1,6 +1,6 @@
 # Flight
 
-Design for wings and flying. **Built: wings, the winged ant and the flight preparation; flying itself is planned.** Milestones: [PLAN.md](PLAN.md); requirements:
+Design for wings and flying. **Built: wings, the winged ant, the flight preparation and flying; landing from flight is planned.** Milestones: [PLAN.md](PLAN.md); requirements:
 [REQUIREMENTS.md](REQUIREMENTS.md). What gets built moves to [ARCHITECTURE.md](ARCHITECTURE.md) and
 [CREATURE_DEFINITION.md](CREATURE_DEFINITION.md).
 
@@ -40,7 +40,8 @@ Flying grows out of the jump; there is no flying key.
 | release before the preparation is complete | normal jump |
 | keep holding at full power | flight preparation: wings open and start to whir |
 | release after the preparation | push off and fly on |
-| move keys while flying | steer; the height follows where the camera looks |
+| move keys while flying | steer; flatter than the start view climbs, steeper sinks |
+| let go key while flying | stop flying and fall (until landing from flight is built) |
 | aim and press the jump key while flying | fly to that spot and land there |
 
 Creatures without wings jump as before. The preparation sets the character: long for the cockchafer, short for the

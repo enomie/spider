@@ -242,6 +242,15 @@ export interface WingbeatDefinition {
   spinUpTime: number;
 }
 
+/** limits of moving through the air: meters and degrees per second */
+export interface FlyingDefinition {
+  speed: number;
+  sprintSpeed: number;
+  /** meters per second squared */
+  acceleration: number;
+  turnRate: number;
+}
+
 export interface CreatureDefinition {
   /** i18n key suffix */
   id: string;
@@ -254,6 +263,8 @@ export interface CreatureDefinition {
   wings?: readonly WingDefinition[];
   /** needed with wings */
   wingbeat?: WingbeatDefinition;
+  /** needed with wings */
+  flying?: FlyingDefinition;
   eyes?: readonly EyeDefinition[];
   /** of every joint; left out = the skin of its leg or appendage */
   jointSkin?: Skin;
@@ -350,7 +361,9 @@ export function validateDefinition(definition: CreatureDefinition): string[] {
       }
     });
   });
-  const { wings = [], wingbeat } = definition;
+  const { wings = [], wingbeat, flying } = definition;
+  if (wings.length > 0 && !flying) problems.push('wings need flying limits');
+  if (flying && Object.values(flying).some((value: number) => value <= 0)) problems.push('flying: limits must be positive');
   if (wings.length > 0 && !wingbeat) problems.push('wings need a wingbeat');
   if (wingbeat && (wingbeat.rate <= 0 || wingbeat.unfoldTime <= 0 || wingbeat.spinUpTime <= 0)) {
     problems.push('wingbeat: rate and times must be positive');

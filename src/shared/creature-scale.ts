@@ -15,7 +15,7 @@ export function scaleCreature(definition: CreatureDefinition, factor: number): C
     segments: part.segments.map((s) => ({ ...s, length: s.length * factor, thickness: s.thickness * factor })),
     ...(part.tipThickness !== undefined && { tipThickness: part.tipThickness * factor }),
   });
-  const { body, legs, appendages, eyes, wings, gait, movement } = definition;
+  const { body, legs, appendages, eyes, wings, flying, gait, movement } = definition;
   return {
     ...definition,
     scale: (definition.scale ?? 1) * factor,
@@ -30,6 +30,14 @@ export function scaleCreature(definition: CreatureDefinition, factor: number): C
         segments: wing.segments.map((s) => ({ length: s.length * factor, thickness: s.thickness * factor })),
         outline: wing.outline.map(([segment, share, back]) => [segment, share, back * factor] as const),
       })),
+    }),
+    ...(flying && {
+      flying: {
+        speed: flying.speed * pace,
+        sprintSpeed: flying.sprintSpeed * pace,
+        acceleration: flying.acceleration * pace,
+        turnRate: flying.turnRate / pace,
+      },
     }),
     ...(eyes && { eyes: eyes.map((eye) => ({ ...eye, radius: eye.radius * factor })) }),
     gait: {

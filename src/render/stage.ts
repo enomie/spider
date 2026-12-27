@@ -44,13 +44,21 @@ export async function createStage(host: HTMLElement) {
   addEventListener('resize', resize);
   resize();
 
+  /** angle of the start view above level: what counts as looking straight ahead while flying */
+  const neutralElevation = Math.asin(camera.getWorldDirection(new Vector3()).y);
+
   const shift = new Vector3();
   /** Keeps camera and shadows with a moving point, leaving the orbit angle as the user set it. */
-  const follow = (point: Vector3): void => {
+  const follow = (point: Vector3, floor = -Infinity): void => {
     shift.subVectors(point, controls.target);
     camera.position.add(shift);
     controls.target.add(shift);
     controls.update();
+    // looking up must not take the camera into the ground
+    if (camera.position.y < floor) {
+      camera.position.y = floor;
+      controls.update();
+    }
     sun.follow(controls.target);
   };
 
@@ -69,5 +77,5 @@ export async function createStage(host: HTMLElement) {
     }
   };
 
-  return { renderer, scene, camera, controls, follow, start, move, render: godRays.render };
+  return { renderer, scene, camera, controls, follow, start, move, neutralElevation, render: godRays.render };
 }

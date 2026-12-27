@@ -1,0 +1,66 @@
+/**
+ * Moving through the air: kinematic, with limits from the definition, checked against the world. Knows nothing of the
+ * body it moves, so any skeleton can fly with it.
+ */
+import { MathUtils, Vector3 } from 'three';
+import type { FlyingDefinition } from '../shared/creature-definition';
+import type { Surface } from './surface';
+
+/** lean of the body at full climb and in the tightest turn, radians */
+const LEAN = { pitch: 0.35, roll: 0.5 };
+const UP = new Vector3(0, 1, 0);
+
+export interface FlyingBody {
+  position: Vector3;
+  velocity: Vector3;
+  /** level heading */
+  forward: Vector3;
+}
+
+export interface Lean {
+  /** nose up is positive */
+  pitch: number;
+  /** into a left turn is positive */
+  roll: number;
+}
+
+export function createFlying(surface: Surface, limits: FlyingDefinition, clearance: number) {
+  const target = new Vector3();
+  const before = new Vector3();
+  const intended = new Vector3();
+  const heading = new Vector3();
+  const cross = new Vector3();
+
+  /** one step toward `wanted`, a direction of length 0..1; no length hovers */
+  return (body: FlyingBody, wanted: Vector3, isSprinting: boolean, dt: number): Lean => {
+    const { position, velocity, forward } = body;
+    let turn = 0;
+    heading.set(wanted.x, 0, wanted.z);
+    if (heading.lengthSq() > 1e-4) {
+      const difference = Math.atan2(cross.crossVectors(forward, heading).y, forward.dot(heading));
+      const limit = MathUtils.degToRad(limits.turnRate) * dt;
+      const step = MathUtils.clamp(difference, -limit, limit);
+      forward.applyAxisAngle(UP, step).normalize();
+      turn = step / limit;
+    }
+    const top = isSprinting ? limits.sprintSpeed : limits.speed;
+    target.copy(wanted).clampLength(0, 1).multiplyScalar(top);
+    velocity.add(target.sub(velocity).clampLength(0, limits.acceleration * dt));
+
+    before.copy(position);
+    position.addScaledVector(velocity, dt);
+    intended.copy(position);
+    surface.keepOutside(before, position, clearance);
+    // slide: drop the speed into whatever pushed back
+    const push = intended.sub(position).negate();
+    if (push.lengthSq() > 1e-12) {
+      push.normalize();
+      velocity.addScaledVector(push, -Math.min(0, velocity.dot(push)));
+    }
+    const share = Math.min(1, velocity.length() / limits.speed);
+    return {
+      pitch: LEAN.pitch * MathUtils.clamp(velocity.y / limits.speed, -1, 1),
+      roll: LEAN.roll * turn * share,
+    };
+  };
+}

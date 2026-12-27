@@ -44,8 +44,9 @@ Appendages are not solved and do not probe: they hold the rest pose of their joi
 ## Modes
 | Mode | Meaning | Leaves when |
 |---|---|---|
-| `attached` | holds the surface, gravity does not apply | jump, let go, or no surface near the body |
+| `attached` | holds the surface, gravity does not apply | jump, take-off, let go, or no surface near the body |
 | `airborne` | ballistic jump path or fall, legs posed, then reaching for the ground | the body is a stance height from the surface ahead |
+| `flying` | on wings, hovers without input, slides along surfaces | let go |
 
 While sprinting, stride and step height grow with the speed, and take-off is stronger.
 
@@ -64,14 +65,16 @@ another, their legs riding on them until they are down.
 
 ## Wings
 `core/wings.ts` opens, beats and folds wings in the space of the part that carries them, so it does not depend on the
-skeleton. A creature opens them in its flight preparation: charging past full power. Release is still a normal jump.
+skeleton. A creature opens them in its flight preparation: charging past full power. Release after it takes off; an earlier one is a normal jump. `core/flying.ts` moves the
+flying body toward the wanted direction and knows nothing of the skeleton. The demo derives the climb from the camera
+(`app/keyboard.ts`).
 `render/wing-visual.ts` draws the membrane and, at full beat, a blur fan instead of single strokes.
 
 ## Folders
 | Folder | May import | Contents |
 |---|---|---|
 | `src/shared/` | only `shared/` | creature data types, presets, constants |
-| `src/core/` | `shared/`, three.js math, Rapier | skeleton, gait, footholds, perception, leg solver, jump, wings |
+| `src/core/` | `shared/`, three.js math, Rapier | skeleton, gait, footholds, perception, leg solver, jump, wings, flying |
 | `src/render/` | `shared/`, three.js | meshes from creature data, aim marker, debug view, camera, sun and shadows |
 | `src/app/` | everything | input, panels, i18n |
 | `src/sky/` | three.js | sky, clouds, sun rays, god rays |

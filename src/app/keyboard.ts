@@ -12,6 +12,20 @@ const DIRECTIONS: Record<string, readonly [forward: number, right: number]> = {
   ArrowLeft: [0, -1],
 };
 
+/** view angles around the start view that still count as level, and the steepest climb */
+const LEVEL_BAND = 0.1;
+const MAX_CLIMB = 1.2;
+
+/**
+ * Climb while flying, -1..1: a view flatter than the start view rises, a steeper one sinks. `elevation` is the angle of
+ * the view above level, `forward` the held forward input, -1..1.
+ */
+export function climbFor(elevation: number, neutral: number, forward: number): number {
+  const off = elevation - neutral;
+  const angle = Math.sign(off) * Math.min(MAX_CLIMB, Math.max(0, Math.abs(off) - LEVEL_BAND));
+  return forward * Math.sin(angle);
+}
+
 const SPRINT = new Set(['ShiftLeft', 'ShiftRight']);
 
 /**
@@ -65,18 +79,20 @@ export function createKeyboard(
   const look = new Vector3();
   return {
     reset,
-    read(camera: Camera): MoveInput {
+    read(camera: Camera, neutral = 0): MoveInput {
       let forward = 0;
       let right = 0;
       for (const code of held) {
         forward += DIRECTIONS[code]![0];
         right += DIRECTIONS[code]![1];
       }
-      camera.getWorldDirection(look).setY(0).normalize();
+      camera.getWorldDirection(look);
+      const climb = climbFor(Math.asin(look.y), neutral, Math.sign(forward));
+      look.setY(0).normalize();
       const x = look.x * forward - look.z * right;
       const z = look.z * forward + look.x * right;
       const length = Math.max(1, Math.hypot(x, z));
-      return { x: x / length, z: z / length, isSprinting: sprintKeys.size > 0 };
+      return { x: x / length, y: climb, z: z / length, isSprinting: sprintKeys.size > 0 };
     },
   };
 }

@@ -10,6 +10,7 @@ src/
 │   ├── creature-picker.ts
 │   ├── i18n.test.ts
 │   ├── i18n.ts
+│   ├── keyboard.test.ts
 │   ├── keyboard.ts
 │   ├── pause-menu.ts
 │   ├── shooting.ts
@@ -29,6 +30,8 @@ src/
 │   ├── creature.ts
 │   ├── face.test.ts
 │   ├── flight-preparation.test.ts
+│   ├── flying.test.ts
+│   ├── flying.ts
 │   ├── footfall.test.ts
 │   ├── gait.test.ts
 │   ├── gait.ts
