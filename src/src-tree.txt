@@ -10,7 +10,7 @@ src/
 │   ├── i18n.ts
 │   ├── keyboard.ts
 │   ├── pause-menu.ts
-│   ├── tabler-license.txt
+│   ├── shooting.ts
 │   └── toolbar.ts
 ├── core/
 │   ├── ants.test.ts
@@ -25,6 +25,7 @@ src/
 │   ├── creature.ts
 │   ├── face.test.ts
 │   ├── footfall.test.ts
+│   ├── gait.test.ts
 │   ├── gait.ts
 │   ├── gaze.test.ts
 │   ├── gaze.ts
@@ -43,6 +44,8 @@ src/
 │   ├── resting.test.ts
 │   ├── running.test.ts
 │   ├── scorpion.test.ts
+│   ├── severing.test.ts
+│   ├── severing.ts
 │   ├── sideways.test.ts
 │   ├── sprint.test.ts
 │   ├── surface.ts
@@ -55,6 +58,11 @@ src/
 │   ├── RENDERING.md
 │   ├── REQUIREMENTS.md
 │   └── vocabulary.md
+├── icons/
+│   ├── fullscreen-enter.svg
+│   ├── fullscreen-exit.svg
+│   ├── menu.svg
+│   └── tabler-license.txt
 ├── plants/
 │   ├── core/
 │   │   ├── colliders.ts
@@ -128,6 +136,15 @@ src/
 │   ├── metal-spider.ts
 │   ├── presets.ts
 │   └── thickness.test.ts
+├── sky/
+│   ├── god-rays.ts
+│   ├── independence.test.ts
+│   ├── index.ts
+│   ├── sun-direction.test.ts
+│   ├── sun-direction.ts
+│   ├── sun-on-screen.test.ts
+│   ├── sun-on-screen.ts
+│   └── sun-rays.ts
 ├── world/
 │   ├── suspension/
 │   │   ├── physics/

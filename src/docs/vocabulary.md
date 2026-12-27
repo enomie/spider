@@ -174,6 +174,11 @@ One name per concept. Add a term here before using it in code.
 | bark kind | colors and pattern of the woody parts | Rindenart | |
 | toolbar | the controls at the top right of the screen | Werkzeugleiste | hud as a term |
 | pause menu | overlay that stops the game and holds controls and editor | Pausemenü | settings, dialog |
+| sky | everything behind the world: color, sun and clouds | Himmel | skybox, background |
+| sun disc | the visible round sun in the sky | Sonnenscheibe | sun ball |
+| sun rays | short flickering rays drawn around the sun disc | Flimmerstrahlen | corona, lens flare |
+| god rays | streaks of light from the sun through gaps between things that cover the sky | God Rays | light shafts, volumetric light |
+| cloud | drifting white and gray shape in the sky | Wolke | fog (that is the haze) |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`, `grow`.
 | sever | cutting a leg off from a segment outward | Abtrennen | amputate, destroy |

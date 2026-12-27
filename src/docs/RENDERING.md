@@ -102,6 +102,23 @@ One furry creature on a desktop machine with WebGPU, frames rendered back to bac
 - Lawn shells are drawn top down and have triangles only within their fade.
 - Bare soil shows near the creature only and shrinks away before the edge of its map (`soil-map.ts`).
 
+## Sky
+A module of its own (`src/sky/`, entry `index.ts`) that needs only three.js and `WebGPURenderer`; a test keeps it so.
+Copy the folder to use it in another game.
+
+- `createSky`: sun disc and drifting clouds from the three.js `SkyMesh`, flickering sun rays (`sun-rays.ts`) and the haze
+  color for the fog. Tone mapping applies to the sky alone.
+- `createGodRays`: draws the scene and smears the visible sky around the sun away from it, at a reduced size
+  (`god-rays.ts`). With the sun out of view the scene is drawn directly.
+- The game sets sun height and direction (`src/render/sun.ts`); light, shadows and fog follow (`stage.ts`).
+
+Known limits: sun rays also shine through clouds; god rays cannot be added to another post-processing chain yet.
+
+Measured on a desktop Apple GPU with WebGPU, frames rendered back to back:
+- The sky with clouds is the main cost, also when little of it shows. It is drawn last, so covered pixels cost less.
+- God rays add little on top, close to the noise of the measurement.
+- Not measured: the WebGL fallback, mobile devices.
+
 ## Not planned
 - Virtual texturing: the creatures are small and procedural. If textures are needed, use small tiling or
   compressed ones.

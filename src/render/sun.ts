@@ -1,11 +1,17 @@
 import { DirectionalLight, Vector3, type PerspectiveCamera } from 'three/webgpu';
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
+import { getSunDirection } from '../sky/sun-direction';
 
 const COLOR = 0xfff4e0;
-const INTENSITY = 2.2;
-/** direction and distance of the sun, seen from the followed point */
-const OFFSET = new Vector3(60, 90, 40);
-export const SUN_DIRECTION = OFFSET.clone().normalize();
+const INTENSITY = 3.2;
+/** low enough to be seen in the sky when looking level; degrees */
+const ELEVATION = 17;
+/** ahead of the start view; degrees from +z toward +x */
+const AZIMUTH = 0;
+/** distance of the light from the followed point, meters */
+const DISTANCE = 115;
+export const SUN_DIRECTION = getSunDirection(ELEVATION, AZIMUTH);
+const OFFSET = SUN_DIRECTION.clone().multiplyScalar(DISTANCE);
 const CASCADES = 3;
 const SHADOW_MAP = 2048;
 /** view depth that still gets shadows */

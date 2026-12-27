@@ -69,6 +69,7 @@ another, their legs riding on them until they are down.
 | `src/core/` | `shared/`, three.js math, Rapier | skeleton, gait, footholds, perception, leg solver, jump |
 | `src/render/` | `shared/`, three.js | meshes from creature data, aim marker, debug view, camera, sun and shadows |
 | `src/app/` | everything | input, panels, i18n |
+| `src/sky/` | three.js | sky, clouds, sun rays, god rays |
 | `src/world/` | `shared/`, three.js, Rapier | adopted terrain (`suspension/`), its wiring, obstacle course, test floor |
 
 `src/core/` is the part another game copies. Its single entry point offers: create a creature from data,

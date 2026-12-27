@@ -1,6 +1,5 @@
 import { Color, DataTexture, DataUtils, EquirectangularReflectionMapping, HalfFloatType, LinearFilter, LinearSRGBColorSpace, SRGBColorSpace, Vector3 } from 'three/webgpu';
 
-export const SKY_COLOR = 0x9cc4ea;
 const ZENITH_COLOR = 0x4a7fc4;
 const HORIZON_COLOR = 0xf4f7fb;
 const GROUND_COLOR = 0x3a3428;

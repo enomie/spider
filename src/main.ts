@@ -158,7 +158,7 @@ async function boot(): Promise<void> {
     marker.update(target, target !== null && creature.canJump(target.point, target.normal));
     stage.follow(creature.pose.bodyNodes[0]!);
     terrain.render(stage.renderer, stage.camera);
-    stage.renderer.render(stage.scene, stage.camera);
+    stage.render();
   });
 }
 

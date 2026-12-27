@@ -1,7 +1,8 @@
-import { Color, Fog, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
+import { HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { SKY_COLOR } from './sky';
-import { createSun } from './sun';
+import { fog, rangeFogFactor } from 'three/tsl';
+import { createGodRays, createSky } from '../sky';
+import { createSun, SUN_DIRECTION } from './sun';
 
 const MAX_PIXEL_RATIO = 1.5;
 /** distances from the camera where the haze begins and where it hides everything, meters */
@@ -17,8 +18,9 @@ export async function createStage(host: HTMLElement) {
   host.appendChild(renderer.domElement);
 
   const scene = new Scene();
-  scene.background = new Color(SKY_COLOR);
-  scene.fog = new Fog(SKY_COLOR, FOG.near, FOG.far);
+  const sky = createSky({ sunDirection: SUN_DIRECTION });
+  scene.add(sky.object);
+  scene.fogNode = fog(sky.hazeColor, rangeFogFactor(FOG.near, FOG.far));
 
   // nothing shows beyond the haze, so nothing is drawn there
   const camera = new PerspectiveCamera(45, 1, 0.1, FOG.far);
@@ -30,6 +32,8 @@ export async function createStage(host: HTMLElement) {
   const sun = createSun(camera);
   // sky light from above, ground bounce from below: weak enough to leave the shadows readable
   scene.add(new HemisphereLight(0xc4dcf5, 0x5a5040, 1.1), sun.light, sun.light.target);
+
+  const godRays = createGodRays({ renderer, scene, camera, sunDirection: SUN_DIRECTION });
 
   const resize = (): void => {
     renderer.setSize(host.clientWidth, host.clientHeight);
@@ -65,5 +69,5 @@ export async function createStage(host: HTMLElement) {
     }
   };
 
-  return { renderer, scene, camera, controls, follow, start, move };
+  return { renderer, scene, camera, controls, follow, start, move, render: godRays.render };
 }
