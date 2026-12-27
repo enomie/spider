@@ -12,7 +12,11 @@ const CAPACITY = 1500;
  * The far distance of the forest: one instanced picture per kind and variant, so a handful of draw calls whatever the
  * number of plants. Positions are absolute; the caller shifts `root` by the floating origin.
  */
-export function createFarForest(renderer: WebGPURenderer, groundAt: (x: number, z: number) => number) {
+export function createFarForest(
+  renderer: WebGPURenderer,
+  groundAt: (x: number, z: number) => number,
+  isGone: (placement: Placement) => boolean = () => false,
+) {
   const root = new Group();
   const meshes = new Map<string, InstancedMesh>();
   for (const kind of Object.keys(KINDS) as PresetName[]) {
@@ -60,12 +64,16 @@ export function createFarForest(renderer: WebGPURenderer, groundAt: (x: number, 
 
   return {
     root,
+    /** refills on the next update, after a plant has gone or come back */
+    invalidate(): void {
+      shown = '';
+    },
     /**
      * Refills the pictures when the creature changes tile or `isChanged`. `fadeOf` gives how a tile's pictures show
      * (see `ditherMask`), null for not at all.
      */
     update(atX: number, atZ: number, range: number, fadeOf: (x: number, z: number) => number | null, isChanged: boolean) {
-      if (!isChanged && shown.startsWith(`${atX}:${atZ}|`)) return;
+      if (shown && !isChanged && shown.startsWith(`${atX}:${atZ}|`)) return;
       const tiles: { x: number; z: number; key: string; fade: number }[] = [];
       for (let x = atX - range; x <= atX + range; x++) {
         for (let z = atZ - range; z <= atZ + range; z++) {
@@ -96,7 +104,7 @@ export function createFarForest(renderer: WebGPURenderer, groundAt: (x: number, 
         for (const { placement, y } of spotsOf(x, z)) {
           const mesh = meshes.get(`${placement.kind}:${placement.variant}`);
           // small plants have no pictures
-          if (!mesh || mesh.count >= CAPACITY) continue;
+          if (!mesh || mesh.count >= CAPACITY || isGone(placement)) continue;
           matrix.makeRotationY(placement.turn).setPosition(placement.x, y, placement.z);
           list.push([mesh, mesh.count]);
           mesh.geometry.getAttribute('fade').setX(mesh.count, fade);

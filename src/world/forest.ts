@@ -1,8 +1,9 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
-import { Group, Vector3 } from 'three';
+import { Group, Ray, Sphere, Vector3 } from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
-import { growPlant, movePlant, placeLeaves, placeOrgans, PLANT_PRESETS, thinPlant, woodCapsules, type GrownPlant } from '../plants/core';
+import { growPlant, hitPlant, movePlant, placeLeaves, placeOrgans, PLANT_PRESETS, thinPlant, woodCapsules, type GrownPlant } from '../plants/core';
 import { plantFieldSteps, setFade, type FieldPlant, type PlantMesh } from '../plants/render/plant-field';
+import type { createBreakableTrees, Look, TreeHit } from './breakable-trees';
 import { KINDS, placementsOf, TILE_SIZE, type Placement } from './forest-layout';
 import { createFarForest } from './forest-far';
 import { createPlantColliders } from './plant-colliders';
@@ -25,16 +26,35 @@ const MIDDLE_STRIDE = 2;
 const SOLID_WITHIN = 30;
 /** milliseconds per frame spent on building tiles */
 const BUILD_BUDGET = 2;
+/** how far a shot reaches into the forest, meters, and how much wider than grown the wood can be hit */
+const SHOT_RANGE = 100;
+const MARGIN = 0.05;
 
-type Level = 'near' | 'middle';
+/** takes a plant out of a field, if the field has it */
+const hide = ({ field, indexOf }: Drawn, key: string): void => {
+  const entry = indexOf.get(key);
+  if (entry) field.hide(entry.index);
+};
+
+/** names a plant of the forest for good */
+const keyOf = ({ x, z }: Placement): string => `${x}:${z}`;
+
+/** a field of a tile, and where each of its plants sits in it */
+interface Drawn {
+  field: PlantMesh;
+  indexOf: Map<string, { index: number; placement: Placement }>;
+}
+
+/** `stale` asks for a rebuild */
+type Level = 'near' | 'middle' | 'stale';
 
 interface Tile {
   x: number;
   z: number;
   level: Level;
-  mesh: PlantMesh | null;
+  mesh: Drawn | null;
   /** the look the mesh replaces, while both show */
-  old: PlantMesh | null;
+  old: Drawn | null;
   /** 0..1 of the dissolve */
   fade: number;
   /** on the way out, back to pictures */
@@ -44,7 +64,8 @@ interface Tile {
 
 /**
  * An endless forest of the plant presets around the creature, standing on the ground `groundAt` reports. Without a
- * renderer there are no pictures for the far distance.
+ * renderer there are no pictures for the far distance. A plant that is shot goes over to `breakable`, which draws it on
+ * its own from then on.
  */
 export function createForest(
   rapier: typeof RAPIER,
@@ -52,12 +73,15 @@ export function createForest(
   groundAt: (x: number, z: number) => number,
   renderer?: WebGPURenderer,
   buildBudget = BUILD_BUDGET,
+  breakable?: ReturnType<typeof createBreakableTrees>,
 ) {
   const root = new Group();
   const tiles = new Map<string, Tile>();
   const grown = new Map<string, GrownPlant>();
   const thinned = new Map<string, GrownPlant>();
-  const far = renderer ? createFarForest(renderer, groundAt) : null;
+  /** plants handed over to `breakable`; they stay away however often their tile is built */
+  const damaged = new Set<string>();
+  const far = renderer ? createFarForest(renderer, groundAt, (placement) => damaged.has(keyOf(placement))) : null;
   if (far) root.add(far.root);
 
   /** one individual at the origin, grown once */
@@ -89,6 +113,7 @@ export function createForest(
 
   function* build(x: number, z: number, level: Level): Generator<void, Tile> {
     const placements = placementsOf(x, z);
+    const indexOf: Drawn['indexOf'] = new Map();
     const isNear = level === 'near';
     const drawn = isNear ? placements : placements.filter(({ kind }) => !KINDS[kind].isSmall);
     const plants: FieldPlant[] = [];
@@ -96,6 +121,7 @@ export function createForest(
       const source = isNear ? variantOf(placement) : thinOf(placement);
       const { nodes, leaves, organs } = placed(source, placement, x * TILE_SIZE, z * TILE_SIZE);
       const { settings: { leafShape: shape, leafDroop: droop }, shape: { bark } } = PLANT_PRESETS[placement.kind];
+      indexOf.set(keyOf(placement), { index: plants.length, placement });
       plants.push({ nodes, bark, organs, foliage: { leaves, shape, droop } });
       yield;
     }
@@ -104,7 +130,9 @@ export function createForest(
       for (const child of mesh.object.children) child.castShadow = isNear && !child.userData.isShadowless;
       root.add(mesh.object);
     }
-    return { x, z, level, mesh, old: null, fade: 0, isLeaving: false, plants: placements.map((placement) => ({ placement, colliders: null })) };
+    // also those shot while the tile was being built
+    if (mesh) for (const key of damaged) hide({ field: mesh, indexOf }, key);
+    return { x, z, level, mesh: mesh && { field: mesh, indexOf }, old: null, fade: 0, isLeaving: false, plants: placements.map((placement) => ({ placement, colliders: null })) };
   }
 
   /** the tile being built; its mesh shows once it is complete */
@@ -113,18 +141,95 @@ export function createForest(
   /** shows the state of a tile's dissolve on its meshes */
   const applyFade = ({ mesh, old, fade, isLeaving }: Tile): void => {
     const shown = Math.max(fade, 1 / FADE_STEPS);
-    if (mesh) setFade(mesh, isLeaving ? -shown : shown);
-    if (old) setFade(old, -shown);
+    if (mesh) setFade(mesh.field, isLeaving ? -shown : shown);
+    if (old) setFade(old.field, -shown);
   };
 
   const remove = (tile: Tile): void => {
-    tile.old?.dispose();
-    tile.mesh?.dispose();
+    tile.old?.field.dispose();
+    tile.mesh?.field.dispose();
     for (const { colliders } of tile.plants) colliders?.dispose();
+  };
+
+  const sizes = new Map<GrownPlant, Sphere>();
+  /** a sphere around a variant, to pass over plants a shot goes by */
+  const boundsOf = (plant: GrownPlant): Sphere => {
+    let sphere = sizes.get(plant);
+    if (!sphere) {
+      sphere = new Sphere().setFromPoints(plant.nodes.map((node) => node.position));
+      sphere.radius += plant.nodes[0]!.radius + MARGIN;
+      sizes.set(plant, sphere);
+    }
+    return sphere;
+  };
+  const UP = new Vector3(0, 1, 0);
+
+  /** hands the plant over, if its tile still draws it */
+  const release = (placement: Placement): void => {
+    const key = keyOf(placement);
+    const point = new Vector3(placement.x - ORIGIN.x, groundAt(placement.x - ORIGIN.x, placement.z - ORIGIN.z), placement.z - ORIGIN.z);
+    const { settings: { leafShape: shape, leafDroop: droop }, shape: { bark } } = PLANT_PRESETS[placement.kind];
+    const look: Look = { bark, shape, droop };
+    damaged.add(key);
+    for (const tile of tiles.values()) {
+      for (const drawn of [tile.mesh, tile.old]) if (drawn) hide(drawn, key);
+      for (const plant of tile.plants) {
+        if (keyOf(plant.placement) !== key) continue;
+        plant.colliders?.dispose();
+        plant.colliders = null;
+      }
+    }
+    far?.invalidate();
+    breakable!.adopt(variantOf(placement), point, placement.turn, look);
   };
 
   return {
     root,
+    /** the first plant of the forest a shot meets, among those drawn as geometry */
+    hit(origin: Vector3, direction: Vector3): TreeHit | null {
+      if (!breakable) return null;
+      const way = direction.clone().normalize();
+      let nearest: { distance: number; point: Vector3; radius: number; placement: Placement } | null = null;
+      for (const tile of tiles.values()) {
+        for (const [key, { placement }] of tile.mesh?.indexOf ?? []) {
+          if (damaged.has(key)) continue;
+          const plant = variantOf(placement);
+          const at = new Vector3(placement.x - ORIGIN.x, groundAt(placement.x - ORIGIN.x, placement.z - ORIGIN.z), placement.z - ORIGIN.z);
+          // the shot as the variant at the origin sees it
+          const ray = new Ray(
+            origin.clone().sub(at).applyAxisAngle(UP, -placement.turn),
+            way.clone().applyAxisAngle(UP, -placement.turn),
+          );
+          if (!ray.intersectsSphere(boundsOf(plant))) continue;
+          const hit = hitPlant(plant.nodes, ray.origin, ray.direction, MARGIN);
+          if (!hit || hit.distance > SHOT_RANGE || (nearest && hit.distance >= nearest.distance)) continue;
+          nearest = {
+            distance: hit.distance,
+            point: hit.point.clone().applyAxisAngle(UP, placement.turn).add(at),
+            radius: plant.nodes[hit.node]!.baseRadius,
+            placement,
+          };
+        }
+      }
+      if (!nearest) return null;
+      const { placement, ...found } = nearest;
+      return {
+        ...found,
+        strike: () => {
+          if (damaged.has(keyOf(placement))) return null;
+          release(placement);
+          return breakable.hit(origin, direction)?.strike() ?? null;
+        },
+      };
+    },
+    /** takes every plant back; `breakable` drops its own copies */
+    heal(): void {
+      for (const tile of tiles.values()) {
+        if ([...(tile.mesh?.indexOf.keys() ?? [])].some((key) => damaged.has(key))) tile.level = 'stale';
+      }
+      damaged.clear();
+      far?.invalidate();
+    },
     /** call every frame with the creature's local position; works on at most one tile per call, within its budget */
     update(localX: number, localZ: number): void {
       const x = localX + ORIGIN.x;
@@ -151,7 +256,7 @@ export function createForest(
         tile.fade = Math.min(1, tile.fade + 1 / FADE_STEPS);
         isChanged = true;
         if (tile.fade < 1) continue;
-        tile.old?.dispose();
+        tile.old?.field.dispose();
         tile.old = null;
         if (tile.isLeaving) {
           remove(tile);
@@ -185,7 +290,7 @@ export function createForest(
           const old = tiles.get(key);
           if (old) {
             // the old look dissolves; its plants keep their colliders
-            old.old?.dispose();
+            old.old?.field.dispose();
             tile.old = old.mesh;
             tile.plants = old.plants;
           }
@@ -212,10 +317,11 @@ export function createForest(
       for (const tile of tiles.values()) {
         // the origin may have moved since the tile was built
         for (const mesh of [tile.mesh, tile.old]) {
-          mesh?.object.position.set(tile.x * TILE_SIZE - ORIGIN.x, 0, tile.z * TILE_SIZE - ORIGIN.z);
+          mesh?.field.object.position.set(tile.x * TILE_SIZE - ORIGIN.x, 0, tile.z * TILE_SIZE - ORIGIN.z);
         }
         for (const plant of tile.plants) {
-          const isNear = Math.hypot(plant.placement.x - x, plant.placement.z - z) < SOLID_WITHIN;
+          const isNear =
+            !damaged.has(keyOf(plant.placement)) && Math.hypot(plant.placement.x - x, plant.placement.z - z) < SOLID_WITHIN;
           if (isNear && !plant.colliders) {
             const { nodes } = placed(variantOf(plant.placement), plant.placement, ORIGIN.x, ORIGIN.z);
             plant.colliders = createPlantColliders(rapier, world, woodCapsules(nodes, MIN_WOOD_RADIUS));

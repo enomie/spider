@@ -38,7 +38,7 @@ async function boot(): Promise<void> {
   stage.scene.add(course);
   const trees = createBreakableTrees(RAPIER, world, groundAt);
   stage.scene.add(trees.root);
-  const forest = createForest(RAPIER, world, groundAt, stage.renderer);
+  const forest = createForest(RAPIER, world, groundAt, stage.renderer, undefined, trees);
   stage.scene.add(forest.root);
   const meadow = createMeadow(groundAt);
   stage.scene.add(meadow.root);
@@ -91,7 +91,7 @@ async function boot(): Promise<void> {
     trees.root.position.z -= dz;
   });
 
-  shooting = createShooting(RAPIER, world, stage.renderer.domElement, stage.camera, () => ({ creature, visual: visual! }), trees, () => menu.isOpen());
+  shooting = createShooting(RAPIER, world, stage.renderer.domElement, stage.camera, () => ({ creature, visual: visual! }), trees, forest, () => menu.isOpen());
   stage.scene.add(shooting.root);
   terrain.onShift((dx, dz) => shooting!.shift(dx, dz));
   const menu = createPauseMenu(document.body, panelHost, (isOpen) => {

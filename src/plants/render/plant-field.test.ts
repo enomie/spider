@@ -13,6 +13,21 @@ function plant(name: PresetName, seed: number): FieldPlant {
 const meshesOf = (plants: FieldPlant[]) => createPlantField(plants).object.children as unknown[] as InstancedMesh[];
 
 describe('createPlantField', () => {
+  it('hides one plant and leaves the others', () => {
+    const plants = [plant('shrub', 1), plant('shrub', 2)];
+    const field = createPlantField(plants);
+    field.hide(0);
+    const [balls] = field.object.children as unknown[] as InstancedMesh[];
+    const matrix = new Matrix4();
+    const isHidden = (index: number) => {
+      balls!.getMatrixAt(index, matrix);
+      return matrix.elements.slice(0, 11).every((value) => value === 0);
+    };
+    expect(isHidden(0)).toBe(true);
+    expect(isHidden(plants[0]!.nodes.length - 1)).toBe(true);
+    expect(isHidden(plants[0]!.nodes.length)).toBe(false);
+  });
+
   it('draws any number of plants of one leaf shape with three meshes', () => {
     const plants = [1, 2, 3].map((seed) => plant('shrub', seed));
     const meshes = meshesOf(plants);

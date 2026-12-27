@@ -4,6 +4,7 @@ import type { Creature, SeveredPiece } from '../core';
 import { GRAVITY } from '../shared/constants';
 import type { CreatureVisual } from '../render/creature-visual';
 import type { createBreakableTrees } from '../world/breakable-trees';
+import type { createForest } from '../world/forest';
 import { isHeldBy } from '../world/losing-hold';
 
 /** pointer travel in pixels up to which a press is a shot and not an orbit drag */
@@ -40,6 +41,7 @@ export function createShooting(
   camera: Camera,
   target: () => { creature: Creature; visual: CreatureVisual },
   trees: ReturnType<typeof createBreakableTrees>,
+  forest: ReturnType<typeof createForest>,
   isBlocked: () => boolean,
 ) {
   const root = new Group();
@@ -77,7 +79,9 @@ export function createShooting(
     const { creature, visual } = target();
     const height = creature.definition.stanceHeight;
     const hit = creature.hit(origin, direction, height * MARGIN);
-    const tree = trees.hit(origin, direction);
+    const [tree] = [trees.hit(origin, direction), forest.hit(origin, direction)]
+      .filter((found) => found !== null)
+      .sort((a, b) => a.distance - b.distance);
     // the ground or an obstacle in the way stops the shot
     const wall = world.castRay(new rapier.Ray(origin, direction), MAX_DISTANCE, true);
     const reach = wall?.timeOfImpact ?? Infinity;
@@ -152,6 +156,7 @@ export function createShooting(
     heal(): void {
       target().creature.heal();
       trees.heal();
+      forest.heal();
       clear();
     },
     update(dt: number): void {

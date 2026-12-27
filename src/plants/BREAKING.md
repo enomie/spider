@@ -1,6 +1,6 @@
 # Breaking plants
 
-Steps 1 to 4 are built, the rest is planned. In the demo, `src/world/breakable-trees.ts` is the host part. Shots break a plant; what is above the break comes off and falls. Meant for reuse in other games.
+All steps are built. In the demo, `src/world/breakable-trees.ts` is the host part. Shots break a plant; what is above the break comes off and falls. Meant for reuse in other games.
 
 ## Behaviour
 A plant is a tree of plant nodes. A break at a plant segment takes it and everything it carries: branches, leaves,
@@ -37,7 +37,8 @@ The system stays free of physics and of imports beyond `three`, see [PLAN.md](PL
 - **Colliders:** built anew for stump and fallen piece with `woodCapsules`.
 - **Creatures:** one holding on to a broken piece loses its hold and falls.
 - **Forest:** a damaged plant leaves the shared tile field and gets its own.
-- **Middle and far distance:** `core/thin.ts` and the impostors show the variant, not the damage. See open questions.
+- **Middle and far distance:** a damaged plant is taken out of the shared field and the impostors, so its own field is
+  all that shows it.
 
 ## Steps
 Each one ends runnable and tested.
@@ -51,11 +52,11 @@ Each one ends runnable and tested.
 | 5 | Forest: damaged plants get their own field | every tree near the creature breaks |
 
 ## Open questions
-- Should damage stay after a forest tile was dropped and built again, and should far trees show it?
 - Do broken pieces stay, or vanish after a while?
 - May a falling tree damage other plants or creatures?
 - Is shooting enough, or should bites, pincers and heavy creatures break wood too?
 
 ## Assumptions (change if wrong)
+- Damage stays until healed or the page is reloaded; every damaged plant costs a field of its own.
 - Wood does not bend or sway before it breaks.
 - A broken piece does not break again.

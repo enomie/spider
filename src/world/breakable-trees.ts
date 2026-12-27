@@ -1,6 +1,6 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Group, Vector3 } from 'three';
-import { breakPlant, damagePlant, hitPlant, placeLeaves, placeOrgans, woodCapsules, type Capsule, type GrownPlant, type PlantNode } from '../plants/core';
+import { breakPlant, damagePlant, hitPlant, movePlant, placeLeaves, placeOrgans, woodCapsules, type Capsule, type GrownPlant, type PlantNode } from '../plants/core';
 import { createPlantField, type FieldPlant } from '../plants/render/plant-field';
 import { GRAVITY } from '../shared/constants';
 import { createPlantColliders } from './plant-colliders';
@@ -16,7 +16,7 @@ const LEAST_TURN = 0.2;
 /** chips that fly from a hit, and from the hit that breaks */
 const CHIPS = { hit: 6, break: 24 };
 
-type Look = Pick<FieldPlant, 'bark'> & { shape: NonNullable<FieldPlant['foliage']>['shape']; droop: number };
+export type Look = Pick<FieldPlant, 'bark'> & { shape: NonNullable<FieldPlant['foliage']>['shape']; droop: number };
 
 interface Standing {
   plant: GrownPlant;
@@ -169,6 +169,11 @@ export function createBreakableTrees(rapier: typeof RAPIER, world: RAPIER.World,
   return {
     root,
     pieces: (): readonly FallenPiece[] => fallen,
+    /** takes over a plant grown at the origin, standing at `point` of the world, so that it can break */
+    adopt(plant: GrownPlant, point: Vector3, turn: number, look: Look): void {
+      standing.push(stand(movePlant(plant, point.clone().sub(root.position), turn), look));
+      world.step();
+    },
     /** the first standing wood a shot meets; broken pieces do not break again */
     hit(origin: Vector3, direction: Vector3): TreeHit | null {
       const local = origin.clone().sub(root.position);

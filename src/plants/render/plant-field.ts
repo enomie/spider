@@ -50,6 +50,8 @@ export function setFade({ object }: PlantMesh, value: number): void {
 
 export interface PlantMesh {
   object: Group;
+  /** takes one plant, by its place in the list, out of the drawing; the others stay */
+  hide: (plant: number) => void;
   dispose: () => void;
 }
 
@@ -164,8 +166,12 @@ export function* plantFieldSteps(
     }
   }
 
+  /** where each plant's leaves, blossoms and fruits sit */
+  const loose: { mesh: InstancedMesh; ranges: Map<FieldPlant, { first: number; count: number }> }[] = [];
+
   for (const group of groupFoliage(plants)) {
     const mesh = instances(createLeafGeometry(group.shape, group.droop), materials().leaves, group.leaves.length);
+    loose.push({ mesh, ranges: rangesOf(plants, ({ foliage }) => (foliage && `${foliage.shape}:${foliage.droop}` === group.key ? foliage.leaves.length : 0)) });
     for (let first = 0; first < group.leaves.length; first += LEAVES_PER_STEP) {
       yield;
       fillLeaves(mesh, group.leaves, first, Math.min(group.leaves.length, first + LEAVES_PER_STEP));
@@ -177,14 +183,44 @@ export function* plantFieldSteps(
     // too small for their shadows to be worth a second draw
     mesh.castShadow = false;
     mesh.userData.isShadowless = true;
+    loose.push({ mesh, ranges: rangesOf(plants, (plant) => plant.organs?.filter((organ) => organ.shape === shape).length ?? 0) });
     for (let first = 0; first < organs.length; first += LEAVES_PER_STEP) {
       yield;
       fillOrgans(mesh, organs, first, Math.min(organs.length, first + LEAVES_PER_STEP));
     }
   }
 
+  /** instances `first` up to `first + count` of a mesh shrink to nothing */
+  const vanish = (mesh: InstancedMesh, first: number, count: number): void => {
+    const nothing = new Matrix4().makeScale(0, 0, 0);
+    for (let index = first; index < first + count; index++) mesh.setMatrixAt(index, nothing);
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+
   return {
     object,
+    hide: (index) => {
+      const plant = plants[index];
+      if (!plant) return;
+      const before = plants.slice(0, index);
+      const nodes = before.reduce((sum, { nodes }) => sum + nodes.length, 0);
+      if (balls) vanish(balls, nodes, plant.nodes.length);
+      const first = before.reduce((sum, { nodes }) => sum + Math.max(0, nodes.length - 1), 0);
+      const count = Math.max(0, plant.nodes.length - 1);
+      vanish(segments, first, count);
+      // the shader narrows segments toward a line of their own, which has to vanish with them
+      const from = cylinder.getAttribute('segmentStart');
+      const axis = cylinder.getAttribute('segmentAxis');
+      for (let i = first; i < first + count; i++) {
+        from.setXYZW(i, 0, 0, 0, 1);
+        axis.setXYZ(i, 0, 0, 0);
+      }
+      (from as InterleavedBufferAttribute).data.needsUpdate = true;
+      for (const { mesh, ranges } of loose) {
+        const range = ranges.get(plant);
+        if (range) vanish(mesh, range.first, range.count);
+      }
+    },
     dispose: () => {
       object.removeFromParent();
       for (const resource of resources) resource.dispose();
@@ -204,13 +240,25 @@ function instanceData(geometry: BufferGeometry, count: number, sizes: Record<str
   return (index: number, values: number[]) => buffer.array.set(values, index * stride);
 }
 
+/** the run of instances each plant takes in a mesh filled plant by plant */
+function rangesOf(plants: readonly FieldPlant[], countOf: (plant: FieldPlant) => number) {
+  let first = 0;
+  return new Map(
+    plants.map((plant) => {
+      const range = { first, count: countOf(plant) };
+      first += range.count;
+      return [plant, range];
+    }),
+  );
+}
+
 /** leaves that can share one geometry */
-function groupFoliage(plants: readonly FieldPlant[]): Foliage[] {
-  const groups = new Map<string, Foliage & { leaves: PlantLeaf[] }>();
+function groupFoliage(plants: readonly FieldPlant[]): (Foliage & { key: string })[] {
+  const groups = new Map<string, Foliage & { key: string; leaves: PlantLeaf[] }>();
   for (const { foliage } of plants) {
     if (!foliage || foliage.leaves.length === 0) continue;
     const key = `${foliage.shape}:${foliage.droop}`;
-    const group = groups.get(key) ?? { shape: foliage.shape, droop: foliage.droop, leaves: [] };
+    const group = groups.get(key) ?? { key, shape: foliage.shape, droop: foliage.droop, leaves: [] };
     for (const leaf of foliage.leaves) group.leaves.push(leaf);
     groups.set(key, group);
   }
