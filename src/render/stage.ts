@@ -1,4 +1,4 @@
-import { HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
+import { HemisphereLight, MOUSE, PerspectiveCamera, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { fog, rangeFogFactor } from 'three/tsl';
 import { createGodRays, createSky } from '../sky';
@@ -28,6 +28,13 @@ export async function createStage(host: HTMLElement) {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, 0.32, 0);
   controls.update();
+  // Ctrl and Shift are held while playing: dragging must still turn the view. The controls turn on a "pan" button
+  // held with one of them.
+  window.addEventListener(
+    'pointerdown',
+    (event) => (controls.mouseButtons.LEFT = event.ctrlKey || event.shiftKey ? MOUSE.PAN : MOUSE.ROTATE),
+    { capture: true },
+  );
 
   const sun = createSun(camera);
   // sky light from above, ground bounce from below: weak enough to leave the shadows readable
@@ -43,9 +50,6 @@ export async function createStage(host: HTMLElement) {
   };
   addEventListener('resize', resize);
   resize();
-
-  /** angle of the start view above level: what counts as looking straight ahead while flying */
-  const neutralElevation = Math.asin(camera.getWorldDirection(new Vector3()).y);
 
   const shift = new Vector3();
   /** Keeps camera and shadows with a moving point, leaving the orbit angle as the user set it. */
@@ -77,5 +81,5 @@ export async function createStage(host: HTMLElement) {
     }
   };
 
-  return { renderer, scene, camera, controls, follow, start, move, neutralElevation, render: godRays.render };
+  return { renderer, scene, camera, controls, follow, start, move, render: godRays.render };
 }

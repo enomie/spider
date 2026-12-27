@@ -1,6 +1,7 @@
 import './style.css';
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
+import { blockBrowserControls } from './app/browser-controls';
 import { createAim } from './app/aim';
 import { createCreaturePanel } from './app/creature-panel';
 import { createCreaturePicker } from './app/creature-picker';
@@ -111,6 +112,7 @@ async function boot(): Promise<void> {
     menu.toggle,
   );
 
+  blockBrowserControls(() => !menu.isOpen());
   const keyboard = createKeyboard(
     {
       Space: () => (isSpaceHeld = true),
@@ -148,16 +150,18 @@ async function boot(): Promise<void> {
     terrain.update(at.x, at.z);
     // paused: the world stands still, but is still drawn, so edits in the menu show
     if (!menu.isOpen()) {
+      // once flying, the key only climbs: held on through a landing it must not charge again
+      if (creature.mode === 'flying') isSpaceHeld = false;
       if (isSpaceHeld) creature.charge(aim.read(stage.camera)?.point);
       // at the pointer, without one at the viewer
       creature.look(aim.read(stage.camera)?.point ?? stage.camera.position);
-      creature.update(Math.max(0, now - last) / 1000, keyboard.read(stage.camera, stage.neutralElevation));
+      creature.update(Math.max(0, now - last) / 1000, keyboard.read(stage.camera));
       shooting!.update(Math.max(0, now - last) / 1000);
     }
     last = now;
     visual!.update(stage.camera.position);
     if (isDebug) senses.update(creature.perception);
-    const target = !menu.isOpen() && !shooting!.isActive() && creature.mode !== 'airborne' ? aim.read(stage.camera) : null;
+    const target = !menu.isOpen() && !shooting!.isActive() && creature.mode === 'attached' ? aim.read(stage.camera) : null;
     marker.update(target, target !== null && creature.canJump(target.point, target.normal));
     const isFlying = creature.mode === 'flying';
     const floor = isFlying ? groundAt(stage.camera.position.x, stage.camera.position.z) + CAMERA_HEIGHT : undefined;

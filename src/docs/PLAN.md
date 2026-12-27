@@ -61,14 +61,14 @@ Wings and flying. Design: [FLIGHT.md](FLIGHT.md).
 | # | Milestone | Covers |
 |---|---|---|
 | 16 ✓ | Wings and winged ant | flight preparation, wing definition, folded and spread, wingbeat and blur fan; standing and walking stay as they are |
-| 17 ✓ | Flying | mode `flying`: take-off out of the charged jump, hover, cruise, steering by move keys and camera, keeping out of geometry |
-| 18 ✓ | Landing from flight | approach path, braking, aimed with the jump key onto ground, walls and ceilings, abort; wings fold ([FLIGHT.md](FLIGHT.md#landing)) |
+| 17 ✓ | Flying | mode `flying`: take-off out of the charged jump, hover, cruise, steering by move, jump and sink keys, keeping out of geometry |
+| 18 ✓ | Landing from flight | approach path, braking, where it is flown to, onto ground, walls and ceilings, abort; wings fold ([FLIGHT.md](FLIGHT.md#landing)) |
 | 19 | Dragonfly | independent wing pairs, gliding, flying backwards, perching |
 | 20 | Cockchafer | wing cases, unfolding hind wings, pumping before take-off |
 
 Milestone 17 carries the most risk (camera, steering, obstacles in three dimensions).
 
-Decided: take-off grows out of the charged jump and the height follows the camera ([FLIGHT.md](FLIGHT.md#controls)).
+Decided: take-off grows out of the charged jump, height by keys, landing where flown to ([FLIGHT.md](FLIGHT.md#controls)).
 
 Assumptions: the player flies the creature directly; wings are
 not physical and do not collide with the world beyond keeping out of surfaces; no sound.

@@ -58,7 +58,7 @@ describe('landing from flight', () => {
   ])('lands on the %s on its feet, without snapping, and folds its wings', (_surface, point, normal) => {
     const { ant } = flying();
     expect(ant.canJump(point, normal)).toBe(true);
-    ant.release({ point, normal });
+    ant.jump(point, normal);
     const snap = arrive(ant);
     expect(ant.mode).toBe('attached');
     expect(body(ant).distanceTo(point.clone().addScaledVector(normal, stanceHeight))).toBeLessThan(0.15);
@@ -68,21 +68,32 @@ describe('landing from flight', () => {
     expect(ant.preparation).toBe(0);
   });
 
-  it('lands on the ground below when nothing is aimed at', () => {
+  it.each([
+    ['floor when sinking', { x: 0, y: -1, z: 0 }, v(0, 1, 0)],
+    ['wall when flying into it', { x: 0, z: 1 }, v(0, 0, -1)],
+  ])('lands by itself on the %s', (_name, input, normal) => {
     const { ant } = flying();
-    const at = body(ant);
-    ant.release(null);
-    arrive(ant);
+    // clear of the corner between floor and wall
+    if (input.z) run(ant, 0.4, { x: 0, y: 1, z: 0 });
+    for (let t = 0; t < 6 && ant.mode === 'flying'; t += DT) ant.update(DT, input);
+    run(ant, 0.6);
     expect(ant.mode).toBe('attached');
-    expect(body(ant).y).toBeCloseTo(stanceHeight, 1);
-    expect(Math.hypot(body(ant).x - at.x, body(ant).z - at.z)).toBeLessThan(0.3);
+    expect(upOf(ant).dot(normal)).toBeGreaterThan(0.9);
+  });
+
+  it('does not land while hovering or flying along a surface', () => {
+    const { ant } = flying();
+    for (let t = 0; t < 1.5; t += DT) ant.update(DT, { x: 0, y: -0.4, z: 0 });
+    run(ant, 1);
+    run(ant, 0.5, { x: 1, z: 0 });
+    expect(ant.mode).toBe('flying');
   });
 
   it('breaks off on a move key pressed during the approach, not on one already held', () => {
     const { ant } = flying();
     const point = v(1, 0, 2);
     run(ant, 0.1, { x: 1, z: 0 });
-    ant.release({ point, normal: v(0, 1, 0) });
+    ant.jump(point, v(0, 1, 0));
     run(ant, 0.1, { x: 1, z: 0 });
     run(ant, 0.1);
     run(ant, 0.1, { x: -1, z: 0 });
@@ -92,7 +103,7 @@ describe('landing from flight', () => {
 
   it('hovers when something gets into the way', () => {
     const { ant, world } = flying();
-    ant.release({ point: v(0, 0, 3), normal: v(0, 1, 0) });
+    ant.jump(v(0, 0, 3), v(0, 1, 0));
     run(ant, 0.1);
     world.createCollider(RAPIER.ColliderDesc.cuboid(3, 3, 0.05).setTranslation(0, 3, 1.5));
     world.step();
@@ -111,7 +122,7 @@ describe('landing from flight', () => {
     const { ant } = flying();
     const point = v(0, 1.2, 4);
     const normal = v(0, 0, -1);
-    ant.release({ point, normal });
+    ant.jump(point, normal);
     for (let t = 0; t < 8 && ant.mode === 'flying'; t += DT) {
       ant.update(DT);
       ant.canJump(v(-2, 0, -0.5), v(0, 1, 0));
@@ -124,7 +135,7 @@ describe('landing from flight', () => {
 
   it('keeps its spot when the origin shifts during the approach', () => {
     const { ant, world } = flying();
-    ant.release({ point: v(1, 0, 2), normal: v(0, 1, 0) });
+    ant.jump(v(1, 0, 2), v(0, 1, 0));
     run(ant, 0.1);
     world.forEachCollider((collider) => {
       const at = collider.translation();

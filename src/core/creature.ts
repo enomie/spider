@@ -47,8 +47,12 @@ const RIGHTING_RATE = 6;
 const TAKE_OFF = 0.75;
 /** seconds before touch down from flight in which the body turns to the surface */
 const TURN_TIME = 0.5;
-/** how far down a landing without aim looks for ground, meters */
-const LANDING_DEPTH = 50;
+/** flying this much into a surface (cosine) lands on it; flatter, it slides along */
+const INTO = 0.6;
+/** how far ahead a surface offers itself for landing: stance heights, and seconds of flight */
+const OFFER = { heights: 3, seconds: 0.2 };
+/** seconds after take-off, and between two tries, before a landing is looked for */
+const RETRY = 0.25;
 /** how fast the legs of a node coming down leave their jump pose, per second */
 const RAISED_RATE = 20;
 /** jump speed with no charge, as a share of the full one */
@@ -166,7 +170,7 @@ export interface Creature {
   letGo(): void;
   /** starts or continues charging a jump; a standing creature turns toward `toward`, a walking one walks on */
   charge(toward?: Vector3): void;
-  /** while flying: lands on the target, or on the ground below without one. After a complete flight preparation it takes off and flies; else jumps with the charged power: onto the target if the power suffices, else as far as it carries toward it */
+  /** jumps with the charged power (a winged creature charged through its flight preparation has flown off before): onto the target if the power suffices, else as far as it carries toward it */
   release(target?: { point: Vector3; normal: Vector3 } | null): void;
   cancelCharge(): void;
   /** turns a standing creature, or its eye stalks, toward a world point; null looks ahead */
@@ -698,10 +702,19 @@ export function createCreature(options: CreatureOptions): Creature {
     landing = { path, course: course.clone(), time: 0, isArmed: !isSteered };
     return true;
   };
-  const landBelow = (): void => {
-    const ground = new Vector3();
-    const normal = new Vector3();
-    if (surface.cast(position, ground.copy(position).setY(position.y - LANDING_DEPTH), ground, normal)) startLanding(ground, normal);
+  let tried = 0;
+  const offered = new Vector3();
+  const offeredNormal = new Vector3();
+  const flownInto = new Vector3();
+  /** lands where it is flown to, if that surface can be landed on */
+  const landWhereFlown = (wanted: Vector3): void => {
+    if (airTime < RETRY || age - tried < RETRY || wanted.lengthSq() < 0.25) return;
+    flownInto.copy(wanted).normalize();
+    const reach = definition.stanceHeight * OFFER.heights + velocity.length() * OFFER.seconds;
+    offered.copy(position).addScaledVector(flownInto, reach);
+    if (!surface.cast(position, offered, offered, offeredNormal) || -flownInto.dot(offeredNormal) < INTO) return;
+    tried = age;
+    startLanding(offered, offeredNormal);
   };
 
   const planJump = (point: Vector3, normal: Vector3, share: number): JumpPath | null => {
@@ -771,18 +784,9 @@ export function createCreature(options: CreatureOptions): Creature {
   };
 
   const release = (target?: { point: Vector3; normal: Vector3 } | null): void => {
-    if (mode === 'flying') {
-      if (target) startLanding(target.point, target.normal);
-      else landBelow();
-      return;
-    }
     if (!isCharging) return;
     const share = power;
     cancelCharge();
-    if (wings && flyStep && wings.preparation === 1) {
-      takeFlight(share);
-      return;
-    }
     if (target && jump(target.point, target.normal, share)) return;
     // not enough power for the target, or none aimed at: leap as far as it carries, and let the fall find the ground
     const toward = target ? target.point.clone().sub(position) : travelDirection().clone();
@@ -1035,9 +1039,7 @@ export function createCreature(options: CreatureOptions): Creature {
       landing = null;
     }
     const climb = MathUtils.clamp(input.y ?? 0, -1, 1);
-    // climbing takes from the level part, so the whole way stays at most 1
-    const along = Math.sqrt(1 - climb * climb);
-    wantedWay.set(input.x * along, climb, input.z * along);
+    wantedWay.set(input.x, climb, input.z).clampLength(0, 1);
     // the heading of the body may still point up or down after an approach that was broken off
     forward.y = 0;
     if (forward.lengthSq() < 1e-4) forward.set(0, 0, 1).applyQuaternion(orientation).setY(0);
@@ -1053,6 +1055,7 @@ export function createCreature(options: CreatureOptions): Creature {
     for (const foot of perception.feet) foot.isTouching = false;
     perception.ahead = perception.impact = null;
     perception.body.distance = surface.distanceTo(position);
+    landWhereFlown(wantedWay);
   };
 
   const fly = (): void => {
@@ -1325,6 +1328,8 @@ export function createCreature(options: CreatureOptions): Creature {
         if (isAirborne()) foresee();
       } else if (mode === 'flying') {
         hover(input);
+      } else if (isCharging && flyStep && wings?.preparation === 1) {
+        takeFlight(power);
       } else {
         perception.impact = null;
         if (isCharging) power = Math.min(1, power + TICK / movement.chargeTime);

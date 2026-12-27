@@ -6,11 +6,11 @@ src/
 │   │   ├── de.json
 │   │   └── en.json
 │   ├── aim.ts
+│   ├── browser-controls.ts
 │   ├── creature-panel.ts
 │   ├── creature-picker.ts
 │   ├── i18n.test.ts
 │   ├── i18n.ts
-│   ├── keyboard.test.ts
 │   ├── keyboard.ts
 │   ├── pause-menu.ts
 │   ├── shooting.ts

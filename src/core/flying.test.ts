@@ -64,10 +64,20 @@ describe('flying', () => {
 
   it('passes neither the floor nor a wall', () => {
     const ant = takeOff();
-    run(ant, 2, { x: 0, y: -1, z: 0, isSprinting: true });
-    expect(body(ant).y).toBeGreaterThan(ANT_WINGED.stanceHeight * 0.5);
-    run(ant, 3, { x: 0, z: 1, isSprinting: true });
-    expect(body(ant).z).toBeLessThan(WALL);
+    run(ant, 2);
+    for (let t = 0; t < 3; t += DT) {
+      ant.update(DT, { x: 0, y: -1, z: 1, isSprinting: true });
+      expect(body(ant).y).toBeGreaterThan(ANT_WINGED.stanceHeight * 0.5);
+      expect(body(ant).z).toBeLessThan(WALL);
+    }
+  });
+
+  it('takes off by itself once the preparation is complete', () => {
+    const ant = stand();
+    for (let t = 0; t < chargeTime + unfoldTime + spinUpTime + 0.2; t += DT) {
+      ant.charge();
+      ant.update(DT);
+    }
     expect(ant.mode).toBe('flying');
   });
 

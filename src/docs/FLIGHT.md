@@ -38,11 +38,11 @@ Flying grows out of the jump; there is no flying key.
 |---|---|
 | hold the jump key | charges the jump, as now |
 | release before the preparation is complete | normal jump |
-| keep holding at full power | flight preparation: wings open and start to whir |
-| release after the preparation | push off and fly on |
-| move keys while flying | steer; flatter than the start view climbs, steeper sinks |
+| keep holding at full power | flight preparation: wings open and whir, then it takes off by itself |
+| move keys while flying | steer, level |
+| jump key / Ctrl while flying | climb / sink |
+| fly into a surface | land on it; along it, slide |
 | let go key while flying | stop flying and fall |
-| aim and press the jump key while flying | fly to that spot and land there |
 
 Creatures without wings jump as before. The preparation sets the character: long for the cockchafer, short for the
 winged ant, almost none for the dragonfly.
@@ -65,7 +65,7 @@ does not fall. Reused are the search for footholds, the legs reaching out, touch
 
 | Stage | What happens |
 |---|---|
-| choose | jump key on an aimed spot; refused, with the creature hovering on, if too few legs find a foothold, it cannot hold that surface or no clear way leads there |
+| choose | a surface is flown into; refused, with the creature hovering on, if too few legs find a foothold, it cannot hold that surface or no clear way leads there |
 | approach | fly toward a point in front of the surface, then straight onto it along its normal |
 | brake | slow down to a gentle touch down; a hard landing is the exception (cockchafer) |
 | turn | body turns belly to the surface; onto a ceiling the front legs catch first and the body swings up |
@@ -76,8 +76,7 @@ does not fall. Reused are the search for footholds, the legs reaching out, touch
 |---|---|
 | move keys during the approach | abort and hover |
 | something gets into the way | hover, no automatic second try |
-| jump key with nothing aimed at | land on the ground below |
-| flying against a surface unasked | slide along it, no automatic landing |
+| flying along a surface | slide along it, no landing |
 | too few legs left to stand | lands and lies downed |
 
 ## Creatures

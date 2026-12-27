@@ -10,7 +10,7 @@ const LEAD_IN = 5;
 /** speed at touch down, as a share of the cruising speed */
 const TOUCH_SPEED = 0.15;
 /** shortest approach, seconds */
-const MIN_TIME = 0.35;
+const MIN_TIME = 0.5;
 const SEGMENTS = 24;
 
 export interface Approach {

@@ -40,7 +40,7 @@ Planned, see [FLIGHT.md](FLIGHT.md).
 |---|---|---|
 | F1 | Wings from data | Wing pairs are settings; folded, spreading and beating are drawn without flicker |
 | F2 | Take-off | Charging the jump past full power prepares it; starts from ground, wall or ceiling |
-| F3 | Flying | Hovers and flies in any direction, height following the camera, without passing through geometry |
+| F3 | Flying | Hovers and flies in any direction, climbing and sinking by key, without passing through geometry |
 | F4 | Landing from flight | Lands on its feet on ground, walls and ceilings, without snapping |
 | F5 | Character | Each winged preset flies recognisably differently |
 
