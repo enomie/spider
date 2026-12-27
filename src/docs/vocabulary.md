@@ -176,3 +176,9 @@ One name per concept. Add a term here before using it in code.
 | pause menu | overlay that stops the game and holds controls and editor | Pausemenü | settings, dialog |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`, `grow`.
+| sever | cutting a leg off from a segment outward | Abtrennen | amputate, destroy |
+| stump | what stays on the creature of a severed leg | Stumpf | rest |
+| severed piece | the part that came off a leg | abgetrenntes Stück | debris as a kit term, gib |
+| shot | a ray fired at a creature; a hit names leg and segment | Schuss | bullet |
+| shooting mode | demo mode in which a click fires a shot | Schiessmodus | combat mode |
+| heal | giving a creature all its segments back | Heilen | reset, repair |

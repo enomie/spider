@@ -10,6 +10,7 @@ import { createGaze, REACTION } from './gaze';
 import { flightPoint, planFlight, type Flight } from './jump';
 import { airbornePose, liftBlend } from './jump-pose';
 import { createPerception, type BodySense, type Impact, type Obstruction } from './perception';
+import { hitLegs, type LegHit, type SeveredPiece } from './severing';
 import { solveLeg, type LegChain } from './leg-solver';
 import { createSurface, type Ray } from './surface';
 
@@ -81,11 +82,15 @@ const STALK_LEAN = 0.4;
 const THREAT_NEAR = 2.5;
 /** how fast the threat posture comes and goes, per second */
 const THREAT_RATE = 6;
+/** twitching of a stump: radians at rest and added by a fresh cut, how fast the cut calms down, and beats per second */
+const TWITCH = { rest: 0.05, fresh: 0.45, calm: 1.2, rate: 7 };
 
 export interface LegPose {
   bodyNode: number;
   /** world positions from mount to foot */
   points: Vector3[];
+  /** segments still on the leg; points beyond them have no meaning */
+  segmentCount: number;
   /** where the foot is meant to be; the last point follows it as far as the joint ranges allow */
   foot: Vector3;
   isSwinging: boolean;
@@ -150,6 +155,12 @@ export interface Creature {
   look(toward: Vector3 | null): void;
   /** 0..1 while charging, otherwise 0 */
   readonly power: number;
+  /** the first leg segment a shot meets; `margin` widens the legs */
+  hit(origin: Vector3, direction: Vector3, margin?: number): LegHit | null;
+  /** cuts a leg off from this segment outward; null if nothing is left there */
+  sever(leg: number, segment: number): SeveredPiece | null;
+  /** gives every leg its segments back */
+  heal(): void;
   /** the world moved its origin by (x, z): every position moves by the opposite */
   shift(x: number, z: number): void;
 }
@@ -195,6 +206,8 @@ interface Leg {
   plantedNormal: Vector3;
   /** how often it may still step while the creature stands */
   settleSteps: number;
+  /** `age` at the latest cut */
+  cutAt: number;
   state: LegPose;
 }
 
@@ -223,6 +236,7 @@ function blendPose(out: CreaturePose, from: CreaturePose, to: CreaturePose, t: n
     const b = to.legs[i]!;
     // a blend that still contains part of a swing counts as swinging
     leg.isSwinging = a.isSwinging || b.isSwinging;
+    leg.segmentCount = b.segmentCount;
     leg.foot.lerpVectors(a.foot, b.foot, t);
     leg.points.forEach((point, j) => point.lerpVectors(a.points[j]!, b.points[j]!, t));
   });
@@ -288,9 +302,11 @@ export function createCreature(options: CreatureOptions): Creature {
         phase: pair.phase[i]!,
         angles: [],
         liftoff: new Vector3(),
+        cutAt: 0,
         state: {
           bodyNode: pair.bodyNode,
           points: Array.from({ length: pair.segments.length + 1 }, () => new Vector3()),
+          segmentCount: pair.segments.length,
           foot: new Vector3(),
           isSwinging: false,
         },
@@ -977,6 +993,14 @@ export function createCreature(options: CreatureOptions): Creature {
     turn.setFromAxisAngle(axis.set(Math.cos(stalkGaze.yaw), 0, -Math.sin(stalkGaze.yaw)), STALK_LEAN);
     for (const point of points.slice(1)) point.sub(points[0]!).applyQuaternion(turn).add(points[0]!);
   };
+  /** a stump goes through the motions of the whole leg and jerks up and down on top, wildly right after the cut */
+  const twitch = ({ chain: { side, heading, mount }, cutAt, state: { points } }: Leg): void => {
+    const theta = side * MathUtils.degToRad(heading);
+    const amount = TWITCH.rest + TWITCH.fresh * Math.exp(-(age - cutAt) * TWITCH.calm);
+    const beat = Math.sin(2 * Math.PI * TWITCH.rate * age + theta * 5) * Math.sin(age * 3.1 + theta * 2);
+    turn.setFromAxisAngle(axis.set(Math.cos(theta), 0, -Math.sin(theta)), amount * beat);
+    for (const point of points.slice(1)) point.sub(mount).applyQuaternion(turn).add(mount);
+  };
   /** 0..1, how far the threat posture is taken */
   let threat = 0;
   const solve = (): void => {
@@ -1013,6 +1037,7 @@ export function createCreature(options: CreatureOptions): Creature {
       const shown = current.bodyOrientations[leg.state.bodyNode]!;
       target.subVectors(leg.state.foot, node).applyQuaternion(inverse.copy(shown).invert());
       solveLeg(leg.chain, target, leg.angles, leg.state.points);
+      if (leg.state.segmentCount < leg.chain.segments.length) twitch(leg);
       for (const point of leg.state.points) point.applyQuaternion(shown).add(node);
     }
     appendages.forEach((appendage, i) => {
@@ -1103,9 +1128,26 @@ export function createCreature(options: CreatureOptions): Creature {
     chain.shift(x, z);
   };
 
+  const setSegmentCount = (i: number, count: number): void => {
+    for (const each of [current, previous, pose]) each.legs[i]!.segmentCount = count;
+  };
+  const sever = (i: number, segment: number): SeveredPiece | null => {
+    const leg = legs[i];
+    const to = leg?.state.segmentCount ?? 0;
+    if (!leg || segment < 0 || segment >= to) return null;
+    const points = pose.legs[i]!.points.slice(segment, to + 1).map((point) => point.clone());
+    setSegmentCount(i, segment);
+    leg.cutAt = age;
+    return { leg: i, from: segment, to, points };
+  };
+  const heal = (): void => legs.forEach((leg, i) => setSegmentCount(i, leg.chain.segments.length));
+
   return {
     definition,
     pose,
+    hit: (origin, direction, margin) => hitLegs(definition, pose, origin, direction, margin),
+    sever,
+    heal,
     perception,
     setDebug: (isOn) => {
       isDebug = isOn;

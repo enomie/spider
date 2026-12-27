@@ -6,7 +6,7 @@ import { createFurCoat } from './fur';
 import { createEnvironmentMap, createEyeEnvironmentMap } from './sky';
 import { createLensMaterial, createSkinMaterial, createWetMaterial, type SkinMaterial } from './skin-materials';
 import { SUN_DIRECTION } from './sun';
-import type { Creature } from '../core';
+import type { Creature, SeveredPiece } from '../core';
 import { expandAppendages } from '../core/appendage';
 
 const UP = new Vector3(0, 1, 0);
@@ -64,6 +64,8 @@ export interface CreatureVisual {
   root: Group;
   /** `viewpoint` is the camera position, which sets the distance level of fur */
   update(viewpoint?: Vector3): void;
+  /** a copy of what came off a leg, where it was drawn last; it shares geometry and materials with the creature */
+  takePiece(piece: SeveredPiece): Group;
   dispose(): void;
 }
 
@@ -312,8 +314,15 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
       eye.position.copy(local).applyQuaternion(pose.bodyOrientations[0]!).add(pose.bodyNodes[0]!);
     });
     legs.forEach((segments, i) => {
-      const { points } = pose.legs[i]!;
+      const { points, segmentCount } = pose.legs[i]!;
       place(segments, points);
+      // the joint ball at a cut stays and closes the stump
+      segments.forEach(({ joint, bone }, j) => {
+        joint.visible = j <= segmentCount;
+        bone.visible = j < segmentCount;
+      });
+      const hasFoot = segmentCount === segments.length;
+      for (const mesh of [pads[i], ...claws[i]!.map((claw) => claw.mesh)]) if (mesh) mesh.visible = hasFoot;
       const foot = points.at(-1)!;
       const thickness = segments.at(-1)!.tipThickness;
       const pad = pads[i];
@@ -382,10 +391,28 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
     });
   };
 
+  const takePiece = ({ leg, from, to }: SeveredPiece): Group => {
+    const piece = new Group();
+    const segments = legs[leg]!;
+    const parts: Mesh[] = segments.slice(from, to).flatMap(({ joint, bone }) => [joint, bone]);
+    if (to === segments.length) {
+      parts.push(...claws[leg]!.map((claw) => claw.mesh));
+      const pad = pads[leg];
+      if (pad) parts.push(pad);
+    }
+    for (const part of parts) {
+      const copy = part.clone();
+      copy.visible = true;
+      piece.add(copy);
+    }
+    return piece;
+  };
+
   update();
   return {
     root,
     update,
+    takePiece,
     dispose() {
       root.removeFromParent();
       fur.dispose();

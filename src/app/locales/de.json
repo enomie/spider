@@ -1,7 +1,7 @@
 {
   "app.title": "Spinne",
   "creature.label": "Tier",
-  "controls.hint": "WASD / Pfeile: laufen · Shift: sprinten · ziehen: drehen · Leertaste halten: aufladen, loslassen: zum Zeiger springen · X: loslassen · V: Debug-Ansicht · Esc: Pausemenü",
+  "controls.hint": "WASD / Pfeile: laufen · Shift: sprinten · ziehen: drehen · Leertaste halten: aufladen, loslassen: zum Zeiger springen · X: loslassen · F: Schiessmodus, Klick schiesst · H: heilen · V: Debug-Ansicht · Esc: Pausemenü",
   "preset.wolfSpider": "Wolfsspinne",
   "preset.zebraSpider": "Mauer-Zebraspringspinne",
   "preset.harvestman": "Weberknecht",

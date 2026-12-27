@@ -1,7 +1,7 @@
 {
   "app.title": "Spider",
   "creature.label": "Creature",
-  "controls.hint": "WASD / arrows: run · Shift: sprint · drag: orbit · hold Space: charge, release: jump to pointer · X: let go · V: debug view · Esc: pause menu",
+  "controls.hint": "WASD / arrows: run · Shift: sprint · drag: orbit · hold Space: charge, release: jump to pointer · X: let go · F: shooting mode, click to shoot · H: heal · V: debug view · Esc: pause menu",
   "preset.wolfSpider": "Wolf spider",
   "preset.zebraSpider": "Zebra jumping spider",
   "preset.harvestman": "Harvestman",

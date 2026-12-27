@@ -6,6 +6,7 @@ import { createCreaturePanel } from './app/creature-panel';
 import { createCreaturePicker } from './app/creature-picker';
 import { language, t } from './app/i18n';
 import { createPauseMenu } from './app/pause-menu';
+import { createShooting } from './app/shooting';
 import { createToolbar } from './app/toolbar';
 import { createKeyboard } from './app/keyboard';
 import { createCreature, PRESETS, type Creature, type CreatureDefinition } from './core';
@@ -47,6 +48,7 @@ async function boot(): Promise<void> {
   let creature: Creature;
   let visual: CreatureVisual | null = null;
   let isDebug = false;
+  let shooting: ReturnType<typeof createShooting> | null = null;
   /** replaces the creature; with `keepPlace` the new one appears where the old one is */
   const show = (definition: CreatureDefinition, keepPlace = false): void => {
     let place: { position: Vector3; heading?: number } = { position: new Vector3(0, groundAt(0, 0), 0) };
@@ -57,6 +59,7 @@ async function boot(): Promise<void> {
       position.y -= creature.definition.stanceHeight;
       place = { position, heading: Math.atan2(ahead.x, ahead.z) };
     }
+    shooting?.clear();
     visual?.dispose();
     creature = createCreature({ rapier: RAPIER, world, definition, ...place });
     visual = createCreatureVisual(creature);
@@ -88,6 +91,9 @@ async function boot(): Promise<void> {
     trees.position.z -= dz;
   });
 
+  shooting = createShooting(RAPIER, world, stage.renderer.domElement, stage.camera, () => ({ creature, visual: visual! }), () => menu.isOpen());
+  stage.scene.add(shooting.root);
+  terrain.onShift((dx, dz) => shooting!.shift(dx, dz));
   const menu = createPauseMenu(document.body, panelHost, (isOpen) => {
     if (isOpen) keyboard.reset();
   });
@@ -110,6 +116,8 @@ async function boot(): Promise<void> {
         senses.root.visible = isDebug;
         creature.setDebug(isDebug);
       },
+      KeyF: () => shooting!.toggle(),
+      KeyH: () => shooting!.heal(),
       KeyX: () => {
         isSpaceHeld = false;
         creature.cancelCharge();
@@ -141,11 +149,12 @@ async function boot(): Promise<void> {
       // at the pointer, without one at the viewer
       creature.look(aim.read(stage.camera)?.point ?? stage.camera.position);
       creature.update(Math.max(0, now - last) / 1000, keyboard.read(stage.camera));
+      shooting!.update(Math.max(0, now - last) / 1000);
     }
     last = now;
     visual!.update(stage.camera.position);
     if (isDebug) senses.update(creature.perception);
-    const target = !menu.isOpen() && creature.mode === 'attached' ? aim.read(stage.camera) : null;
+    const target = !menu.isOpen() && !shooting!.isActive() && creature.mode === 'attached' ? aim.read(stage.camera) : null;
     marker.update(target, target !== null && creature.canJump(target.point, target.normal));
     stage.follow(creature.pose.bodyNodes[0]!);
     terrain.render(stage.renderer, stage.camera);
