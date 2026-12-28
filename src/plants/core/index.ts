@@ -7,5 +7,5 @@ export { createRandom } from './random';
 export { capsulePose, woodCapsules, type Capsule } from './colliders';
 export { movePlant, turnPlant, type GrownPlant } from './move';
 export { thinPlant } from './thin';
-export { blastPlant, breakPlant, damagePlant, durabilityOf, hitPlant, type PlantBreak, type PlantHit } from './breaking';
+export { blastPlant, breakPlant, damagePlant, durabilityOf, hitPlant, type BreakOptions, type PlantBreak, type PlantHit } from './breaking';
 export { createFall, type Fall, type FallOptions } from './falling';

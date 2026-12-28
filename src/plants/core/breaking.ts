@@ -49,27 +49,39 @@ export function hitPlant(nodes: readonly PlantNode[], origin: Vector3, direction
   return nearest;
 }
 
+export interface BreakOptions {
+  isShattered?: boolean;
+}
+
 /**
  * Breaks a plant at the segment below `at`: that segment and all it carries become the broken piece, which starts with a
- * node of its own at the break. Both parts are plants; the given one stays unchanged. Null if there is no segment.
+ * node of its own at the break. With `isShattered` the segment itself is gone and the piece starts at its upper end.
+ * Both parts are plants; the given one stays unchanged. Null if there is no segment.
  */
-export function breakPlant({ nodes, leaves, organs = [] }: GrownPlant, at: number): { stump: GrownPlant; piece: GrownPlant } | null {
+export function breakPlant(
+  { nodes, leaves, organs = [] }: GrownPlant, at: number, { isShattered = false }: BreakOptions = {},
+): { stump: GrownPlant; piece: GrownPlant } | null {
   const broken = nodes.at(at);
   if (!broken || at < 0 || broken.parent < 0) return null;
   const width = broken.baseRadius;
-  const foot: PlantNode = { ...nodes[broken.parent]!, parent: -1, radius: width, baseRadius: width, ballRadius: width, leafDirections: [] };
+  const end = isShattered ? broken : nodes[broken.parent]!;
+  const radius = isShattered ? broken.radius : width;
+  const foot: PlantNode = {
+    ...end, parent: -1, radius, baseRadius: radius, ballRadius: radius, leafDirections: [], isCut: isShattered || undefined,
+  };
 
   // parents come before their children, so one pass finds everything the segment carries
   const isCarried: boolean[] = [];
   const indexOf: number[] = [];
   const kept: PlantNode[] = [];
-  const carried: PlantNode[] = [foot];
+  // a shattered segment leaves only its upper end, which is the foot of the piece
+  const carried: PlantNode[] = isShattered ? [] : [foot];
   nodes.forEach((node, index) => {
     const isOff = index === at || (node.parent >= 0 && isCarried[node.parent]!);
     isCarried[index] = isOff;
     const part = isOff ? carried : kept;
     const parent = index === at ? 0 : node.parent < 0 ? -1 : indexOf[node.parent]!;
-    indexOf[index] = part.push({ ...node, parent }) - 1;
+    indexOf[index] = part.push(isShattered && index === at ? foot : { ...node, parent }) - 1;
   });
 
   // the shoot went on here: the stump keeps the width it was broken at
@@ -99,7 +111,9 @@ export interface PlantBreak {
  * A blast counts `hits` on every place where the plant enters its reach, lowest first; what gives way comes off with
  * all it carries. Without anything in reach the given plant comes back.
  */
-export function blastPlant(plant: GrownPlant, point: Vector3, radius: number, hits: number): { stump: GrownPlant; breaks: PlantBreak[] } {
+export function blastPlant(
+  plant: GrownPlant, point: Vector3, radius: number, hits: number, options: BreakOptions = {},
+): { stump: GrownPlant; breaks: PlantBreak[] } {
   const onSegment = new Vector3();
   const line = new Line3();
   const isReached = (nodes: readonly PlantNode[], at: number): boolean => {
@@ -124,7 +138,7 @@ export function blastPlant(plant: GrownPlant, point: Vector3, radius: number, hi
     if (!damaged.isBroken) continue;
     const node = stump.nodes[at]!;
     const from = stump.nodes[node.parent]!;
-    const parts = breakPlant(stump, at)!;
+    const parts = breakPlant(stump, at, options)!;
     stump = parts.stump;
     breaks.push({ piece: parts.piece, from, node });
   }

@@ -61,4 +61,5 @@ Each one ends runnable and tested.
 - Damage stays until healed or the page is reloaded; every damaged plant costs a field of its own.
 - Wood does not bend or sway before it breaks.
 - A broken piece does not break again.
+- A host may let the hit segment vanish (`isShattered`): only what was above it falls. Joint balls close the open ends.
 - A broken end of a shoot is marked (`isCut`), so jointed drawing keeps it thick.

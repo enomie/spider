@@ -170,3 +170,22 @@ describe('a broken end', () => {
     expect(piece.nodes.some((node) => node.isCut)).toBe(false);
   });
 });
+
+describe('shattering the hit segment', () => {
+  const nodes = growPlant(PLANT_PRESETS.broadleaf, 3);
+  const at = nodes.findIndex((node) => node.order === 0 && node.parent > 1);
+  const { stump, piece } = breakPlant({ nodes, leaves: [] }, at, { isShattered: true })!;
+
+  it('takes just that segment out; what was above it becomes the piece', () => {
+    expect(piece.nodes[0]!.position).toBe(nodes[at]!.position);
+    expect(piece.nodes[0]!.parent).toBe(-1);
+    expect(isTree(piece.nodes)).toBe(true);
+    expect(stump.nodes.length + piece.nodes.length).toBe(nodes.length);
+    expect(stump.nodes.some((node) => node.position === nodes[at]!.position)).toBe(false);
+  });
+
+  it('marks both open ends as cut', () => {
+    expect(piece.nodes[0]!.isCut).toBe(true);
+    expect(stump.nodes.find((node) => node.position === nodes[nodes[at]!.parent]!.position)!.isCut).toBe(true);
+  });
+});
