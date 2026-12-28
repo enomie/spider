@@ -23,7 +23,7 @@ export interface PlantOrgan {
 
 const UP = new Vector3(0, 1, 0);
 /** these pull down with their weight; the others open toward the sky */
-const HANGING = new Set<BlossomShape | FruitShape>(['catkin', 'berries', 'round', 'cone']);
+const HANGING = new Set<BlossomShape | FruitShape>(['catkin', 'berries', 'round', 'cone', 'orb']);
 /** chance at a node inside a shoot, as a share of the chance at its tip */
 const INNER_SHARE = 0.35;
 /** how far an organ strays from straight up or down */

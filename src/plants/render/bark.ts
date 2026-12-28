@@ -19,9 +19,7 @@ export const BARKS: Record<BarkKind, Bark> = {
   brown: { dark: new Color(0x3b2a1c), light: new Color(0x8a6c4c), marks: 0 },
   birch: { dark: new Color(0x2a2824), light: new Color(0xe4e1d6), marks: 1 },
   pine: { dark: new Color(0x55301f), light: new Color(0xb5734a), marks: 0 },
-  rust: { dark: new Color(0x5a241c), light: new Color(0xb0644a), marks: 0, stem: new Color(0x9a4a30), young: new Color(0xe08a35) },
-  violet: { dark: new Color(0x33202f), light: new Color(0x8a6078), marks: 0, stem: new Color(0x6c4060), young: new Color(0xb0709c) },
-  slate: { dark: new Color(0x1f2a2c), light: new Color(0x5e6e68), marks: 0, stem: new Color(0x2f6a62), young: new Color(0x55d8c0) },
+  sand: { dark: new Color(0x7d6344), light: new Color(0xc2a477), marks: 0, stem: new Color(0xae9066), young: new Color(0xc6ac80) },
 };
 /** how often the ridges break per unit of length */
 const BREAKS = 14;

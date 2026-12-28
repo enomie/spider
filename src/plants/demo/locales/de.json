@@ -59,5 +59,6 @@
   "fruitShape.berries": "Beeren",
   "fruitShape.round": "Rund",
   "fruitShape.cone": "Zapfen",
-  "fruitShape.disc": "Scheibe"
+  "fruitShape.orb": "Leuchtkugel",
+  "fruitShape.spike": "Dorn"
 }

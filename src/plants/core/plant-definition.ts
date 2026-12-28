@@ -8,7 +8,7 @@ export type LeafShape = (typeof LEAF_SHAPES)[number];
 export const BLOSSOM_SHAPES = ['star', 'daisy', 'umbel', 'catkin'] as const;
 export type BlossomShape = (typeof BLOSSOM_SHAPES)[number];
 
-export const FRUIT_SHAPES = ['berries', 'round', 'cone', 'disc'] as const;
+export const FRUIT_SHAPES = ['berries', 'round', 'cone', 'orb', 'spike'] as const;
 export type FruitShape = (typeof FRUIT_SHAPES)[number];
 
 /** how long the branches of the stem are by height; `free` leaves it to what the stem has left */
@@ -53,7 +53,7 @@ export interface PlantSettings {
   fruitSize: number;
 }
 
-export type BarkKind = 'brown' | 'birch' | 'pine' | 'rust' | 'violet' | 'slate';
+export type BarkKind = 'brown' | 'birch' | 'pine' | 'sand';
 
 /** fixed traits of a preset */
 export interface PlantShape {

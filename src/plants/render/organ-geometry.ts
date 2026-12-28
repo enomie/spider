@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Color, IcosahedronGeometry, Vector3 } from 'three';
 import type { PlantOrgan } from '../core';
 
 /** vertex colors are multiplied by the organ's own color: white takes it as it is */
@@ -93,14 +93,18 @@ const SHAPES: Record<PlantOrgan['shape'], (mesher: Mesher) => void> = {
       }
     }
   },
-  /** a thick fleshy plate on a short neck, lying across its axis */
-  disc: ({ triangle }) => {
-    const corners = 10;
-    for (let side = 0; side < corners; side++) {
-      const [a, b] = [(side / corners) * Math.PI * 2, ((side + 1) / corners) * Math.PI * 2];
-      const [first, second] = [around(a, 0.5, 0.2), around(b, 0.5, 0.2)];
-      triangle(first, second, [0, 0, 0.34]);
-      triangle(second, first, [0, 0, 0], SHADE);
+  /** a ball of few facets */
+  orb: ({ triangle }) => {
+    const corners = new IcosahedronGeometry(0.5).translate(0, 0, 0.5).getAttribute('position');
+    const at = (index: number): Point => [corners.getX(index), corners.getY(index), corners.getZ(index)];
+    for (let index = 0; index < corners.count; index += 3) triangle(at(index), at(index + 1), at(index + 2));
+  },
+  /** a thin thorn with a sharp end */
+  spike: ({ triangle }) => {
+    for (let side = 0; side < 4; side++) {
+      const [a, b] = [side * 1.571, (side + 1) * 1.571];
+      triangle(around(a, 0.09, 0.2), around(b, 0.09, 0.2), [0, 0, 1]);
+      triangle(around(b, 0.09, 0.2), around(a, 0.09, 0.2), [0, 0, 0]);
     }
   },
   /** rows of scales, each row narrower */

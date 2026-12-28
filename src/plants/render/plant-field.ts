@@ -3,7 +3,7 @@ import {
   InterleavedBufferAttribute, Matrix4, MeshStandardNodeMaterial, Quaternion, SphereGeometry, Vector3,
   type BufferGeometry, type Material,
 } from 'three/webgpu';
-import { uniform } from 'three/tsl';
+import { diffuseColor, normalView, positionViewDirection, positionWorld, sin, time, uniform } from 'three/tsl';
 import type { BarkKind, LeafShape, PlantLeaf, PlantNode, PlantOrgan } from '../core';
 import { BARKS, createPlantMaterial } from './bark';
 import { ditherMask } from './fade';
@@ -55,12 +55,26 @@ export interface PlantMesh {
   dispose: () => void;
 }
 
+/** fruits that shine from within, in slow waves that run through a plant */
+function createGlowMaterial(): MeshStandardNodeMaterial {
+  const material = new MeshStandardNodeMaterial({ roughness: 0.4, vertexColors: true });
+  const wave = sin(time.mul(1.6).add(positionWorld.y.mul(0.5)).add(positionWorld.x.mul(0.3))).mul(0.5).add(0.5);
+  // brightest where the eye looks straight into the fruit
+  const core = normalView.dot(positionViewDirection).abs();
+  material.emissiveNode = diffuseColor.rgb.mul(wave.mul(0.9).add(0.25)).mul(core.mul(0.7).add(0.3));
+  return material;
+}
+
+/** shapes drawn with the shining material */
+const GLOWING = new Set<PlantOrgan['shape']>(['orb', 'spike']);
+
 const createMaterials = () => {
   const all = {
     balls: createPlantMaterial({ isTapered: false }),
     segments: createPlantMaterial({ isTapered: true }),
     leaves: new MeshStandardNodeMaterial({ roughness: 0.6, vertexColors: true, side: DoubleSide }),
     organs: new MeshStandardNodeMaterial({ roughness: 0.7, vertexColors: true, side: DoubleSide }),
+    glow: createGlowMaterial(),
   };
   // read per object, so fields can dissolve one by one although they share the materials
   const fade = uniform(1).onObjectUpdate(({ object }) => (object?.userData.fade as number | undefined) ?? 1);
@@ -179,10 +193,10 @@ export function* plantFieldSteps(
   }
 
   for (const [shape, organs] of groupOrgans(plants)) {
-    const mesh = instances(createOrganGeometry(shape), materials().organs, organs.length);
-    // apart from the broad discs too small for their shadows to be worth a second draw
-    mesh.castShadow = shape === 'disc';
-    mesh.userData.isShadowless = !mesh.castShadow;
+    const mesh = instances(createOrganGeometry(shape), GLOWING.has(shape) ? materials().glow : materials().organs, organs.length);
+    // too small for their shadows to be worth a second draw
+    mesh.castShadow = false;
+    mesh.userData.isShadowless = true;
     loose.push({ mesh, ranges: rangesOf(plants, (plant) => plant.organs?.filter((organ) => organ.shape === shape).length ?? 0) });
     for (let first = 0; first < organs.length; first += LEAVES_PER_STEP) {
       yield;
