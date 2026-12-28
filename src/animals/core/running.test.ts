@@ -5,6 +5,7 @@ import { createTestFloor } from '../../world/test-floor';
 import { TIGER } from '../shared/tiger';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton } from './skeleton';
+import { TIGER_MOTION } from '../shared/tiger-motion';
 
 const DT = 1 / 60;
 const segments = buildSkeleton(TIGER);
@@ -18,7 +19,7 @@ beforeAll(async () => {
   world.step();
 });
 
-const spawn = () => createLocomotion({ rapier: RAPIER, world, definition: TIGER, segments, position: new Vector3() });
+const spawn = () => createLocomotion({ rapier: RAPIER, world, definition: TIGER, animal: TIGER_MOTION, segments, position: new Vector3() });
 
 /** the tail tip against the root of the tail: to the tiger's left, and up */
 function tip(...stages: [seconds: number, input: typeof RUN][]) {

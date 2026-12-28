@@ -9,8 +9,8 @@ const STICK = 0.55;
 const PUPIL = 0.5;
 const UP = new Vector3(0, 1, 0);
 const CLAW = new ConeGeometry(1, 1, 6);
-/** per paw: how many, and against the thickness of the toes their length, thickness and spread */
-const CLAWS = { count: 4, length: 1.5, width: 0.22, spread: 0.5 } as const;
+/** against the thickness of the paw: length and thickness of a claw */
+const CLAWS = { length: 1.1, width: 0.2 } as const;
 
 /** the claws of one paw: where its toes end, and the direction into the surface */
 export interface Claw {
@@ -18,10 +18,16 @@ export interface Claw {
   into: Vector3;
 }
 
-export function createSkeletonVisual(segments: readonly Segment[]) {
+/** of sticks and joints */
+export interface SkeletonColors {
+  bone: number;
+  joint: number;
+}
+
+export function createSkeletonVisual(segments: readonly Segment[], colors: SkeletonColors = { bone: 0xd98b2b, joint: 0x3a2a1c }) {
   const root = new Group();
-  const bone = new MeshStandardNodeMaterial({ color: 0xd98b2b, roughness: 0.7 });
-  const joint = new MeshStandardNodeMaterial({ color: 0x3a2a1c, roughness: 0.6 });
+  const bone = new MeshStandardNodeMaterial({ color: colors.bone, roughness: 0.7 });
+  const joint = new MeshStandardNodeMaterial({ color: colors.joint, roughness: 0.6 });
   const add = (geometry: SphereGeometry | CylinderGeometry | ConeGeometry, material: MeshStandardNodeMaterial): Mesh => {
     const mesh = new Mesh(geometry, material);
     mesh.castShadow = mesh.receiveShadow = true;
@@ -52,11 +58,11 @@ export function createSkeletonVisual(segments: readonly Segment[]) {
   const claws = new Map(
     segments.flatMap(({ definition }, i) => {
       if (definition.name !== 'frontToes' && definition.name !== 'hindToes') return [];
-      return [[i, Array.from({ length: CLAWS.count }, () => add(CLAW, claw))] as const];
+      // one claw on the tip of each toe in front of the pad
+      const tips = segments.flatMap((s, j) => (/Tips\d+$/.test(s.definition.name) && segments[segments[s.parent]!.parent] === segments[i] ? [j] : []));
+      return [[i, tips.map((tip) => ({ tip, cone: add(CLAW, claw) }))] as const];
     }),
   );
-  const along = new Vector3();
-  const side = new Vector3();
   const point = new Vector3();
 
   return {
@@ -65,21 +71,17 @@ export function createSkeletonVisual(segments: readonly Segment[]) {
     update(poses: readonly SegmentPose[], out: readonly Claw[] = []): void {
       for (const [toes, cones] of claws) {
         const gripping = out.find((c) => c.toes === toes);
-        const { start, end } = poses[toes]!;
-        const thickness = segments[toes]!.definition.thickness[1];
-        along.subVectors(end, start).normalize();
-        cones.forEach((cone, i) => {
+        for (const { tip, cone } of cones) {
           cone.visible = gripping !== undefined;
-          if (!gripping) return;
-          side.crossVectors(along, gripping.into).normalize();
-          // from the tip of the toes forward, bent into the surface
-          point.copy(along).add(gripping.into).normalize();
+          if (!gripping) continue;
+          const { start, end } = poses[tip]!;
+          const thickness = segments[toes]!.definition.thickness[1];
+          // from the tip of the toe forward, bent into the surface
+          point.subVectors(end, start).normalize().add(gripping.into).normalize();
           cone.scale.set(thickness * CLAWS.width, thickness * CLAWS.length, thickness * CLAWS.width);
-          cone.position.copy(end)
-            .addScaledVector(side, (i / (CLAWS.count - 1) - 0.5) * 2 * thickness * CLAWS.spread)
-            .addScaledVector(point, (thickness * CLAWS.length) / 2);
+          cone.position.copy(end).addScaledVector(point, (thickness * CLAWS.length) / 2);
           cone.quaternion.setFromUnitVectors(UP, point);
-        });
+        }
       }
       parts.forEach(({ stick, start, end }, i) => {
         const pose = poses[i]!;

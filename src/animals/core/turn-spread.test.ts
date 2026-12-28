@@ -5,6 +5,7 @@ import { createTestFloor } from '../../world/test-floor';
 import { TIGER } from '../shared/tiger';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton } from './skeleton';
+import { TIGER_MOTION } from '../shared/tiger-motion';
 
 describe('tiger in a curve', () => {
   it('sets its paws wider apart than straight ahead', async () => {
@@ -12,7 +13,7 @@ describe('tiger in a curve', () => {
     const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     createTestFloor(RAPIER, world);
     world.step();
-    const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, segments: buildSkeleton(TIGER), position: new Vector3(10, 0, 0) });
+    const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, animal: TIGER_MOTION, segments: buildSkeleton(TIGER), position: new Vector3(10, 0, 0) });
     const side = new Vector3();
     /** mean distance between left and right paws across the body, walking with the heading turning `rate` radians per second */
     let heading = 0;

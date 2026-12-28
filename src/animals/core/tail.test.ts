@@ -7,6 +7,7 @@ import { TIGER_SPINE } from '../shared/tiger-spine';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton, computePose, type SegmentPose } from './skeleton';
 import { createSpineChain } from './spine-chain';
+import { TIGER_MOTION } from '../shared/tiger-motion';
 
 const segments = buildSkeleton(TIGER);
 const at = (id: string) => segments.findIndex((s) => s.id === id);
@@ -51,7 +52,7 @@ describe('tiger tail', () => {
   });
 
   it('stays alive while the tiger stands', () => {
-    const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, segments });
+    const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, animal: TIGER_MOTION, segments });
     const tips: Vector3[] = [];
     const hips: Vector3[] = [];
     for (let i = 0; i < 900; i++) {

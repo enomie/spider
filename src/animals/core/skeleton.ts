@@ -71,8 +71,14 @@ export function resize(definition: SkeletonDefinition, { size, legs, trunk, neck
 const clamp = (value: number, range: Range | undefined): number =>
   range ? Math.min(range[1], Math.max(range[0], value)) : 0;
 
-/** rotation that lays the segment axis (y) along an elevation in the body's middle plane */
-const rest = (direction: number) => new Quaternion().setFromAxisAngle(LATERAL, (90 - direction) * DEGREES);
+/** rotation that lays the segment axis (y) along its elevation, swung out to the side `sign` by its splay */
+const rest = ({ direction, splay = 0 }: SegmentDefinition, sign: number) => {
+  const elevated = new Quaternion().setFromAxisAngle(LATERAL, (90 - direction) * DEGREES);
+  if (!splay) return elevated;
+  const along = new Vector3(0, 1, 0).applyQuaternion(elevated);
+  const axis = along.cross(new Vector3(sign, 0, 0)).normalize();
+  return new Quaternion().setFromAxisAngle(axis, splay * DEGREES).multiply(elevated);
+};
 
 /** Poses every segment, angles held inside the joint ranges. The root joint sits at `origin`, turned by `heading`. */
 export function computePose(
@@ -100,7 +106,7 @@ export function computePose(
         'XZY',
       ),
     );
-    const own = rest(definition.direction);
+    const own = rest(definition, sign);
     const offset = new Vector3(definition.offset[0] * sign, definition.offset[1], definition.offset[2]);
     let start: Vector3;
     let orientation: Quaternion;
@@ -110,7 +116,7 @@ export function computePose(
     } else {
       const base = poses[parent]!;
       const above = segments[parent]!.definition;
-      const unrest = rest(above.direction).invert();
+      const unrest = rest(above, segments[parent]!.sign).invert();
       start = offset.applyQuaternion(unrest).applyQuaternion(base.orientation);
       start.add(base.start).addScaledVector(new Vector3(0, above.length * definition.at, 0).applyQuaternion(base.orientation), 1);
       orientation = base.orientation.clone().multiply(unrest.multiply(own)).multiply(turn);

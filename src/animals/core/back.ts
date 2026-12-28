@@ -1,8 +1,5 @@
-/** The back of a walking cat, as joint angles over the gait cycle. */
-import { TIGER_WALK } from '../shared/tiger-walk';
-import { TIGER_BACK } from '../shared/tiger-back';
-import { TIGER_RUN } from '../shared/tiger-gaits';
-import { TAIL_SEGMENTS } from '../shared/tiger';
+/** The back of a walking animal, as joint angles over the gait cycle. */
+import type { AnimalMotion, BackSettings } from '../shared/animal-motion';
 import type { JointAngles } from './skeleton';
 
 const TURN = Math.PI * 2;
@@ -19,9 +16,9 @@ export interface BackMotion {
 /**
  * `cycle` is the gait cycle, `amount` 0 (still) to 1 (walking) and beyond to exaggerate.
  */
-export function computeBackMotion(cycle: number, amount: number): BackMotion {
-  const { hips, shoulders, arch, tail } = TIGER_BACK;
-  const { phases, gait } = TIGER_WALK;
+export function computeBackMotion({ back, walk }: AnimalMotion, tailCount: number, cycle: number, amount: number): BackMotion {
+  const { hips, shoulders, arch, tail } = back;
+  const { phases, gait } = walk;
   /** 1 when the leg of that phase is in the middle of its swing, -1 half a cycle later */
   const swinging = (phase: number) => Math.cos(TURN * (cycle - phase - gait.swingFraction / 2));
   const hind = swinging(phases.hindRight);
@@ -43,7 +40,7 @@ export function computeBackMotion(cycle: number, amount: number): BackMotion {
       side: -shoulders.turn * front * amount,
     },
   };
-  for (let i = 1; i <= TAIL_SEGMENTS; i++) {
+  for (let i = 1; i <= tailCount; i++) {
     angles[`tail${i}`] = { side: tail.sway * amount * Math.sin(TURN * cycle - i * tail.lag) };
   }
   return { rise, roll, yaw, angles };
@@ -53,8 +50,8 @@ export function computeBackMotion(cycle: number, amount: number): BackMotion {
  * Trot and gallop move the body as one: it bounces off the ground, and in the gallop the back rounds and stretches.
  * `gait` is 0 walk, 1 trot, 2 gallop.
  */
-export function computeRunMotion(cycle: number, gait: number) {
-  const { bounce, flex } = TIGER_RUN;
+export function computeRunMotion({ run }: AnimalMotion, cycle: number, gait: number) {
+  const { bounce, flex } = run;
   const trot = Math.max(0, 1 - Math.abs(gait - 1));
   const gallop = Math.max(0, gait - 1);
   /** 1 gathered, -1 stretched */
@@ -71,9 +68,9 @@ export function computeRunMotion(cycle: number, gait: number) {
 }
 
 /** the tail against whatever throws the body about: degrees per segment, to its own left and upward */
-export function computeTail(swing: number, lift: number) {
+export function computeTail(tailCount: number, swing: number, lift: number) {
   const angles: Record<string, { side: number; bend: number }> = {};
-  for (let i = 1; i <= TAIL_SEGMENTS; i++) angles[`tail${i}`] = { side: swing, bend: lift };
+  for (let i = 1; i <= tailCount; i++) angles[`tail${i}`] = { side: swing, bend: lift };
   return angles;
 }
 
@@ -81,8 +78,8 @@ export function computeTail(swing: number, lift: number) {
  * The spine in a turn: hips swung out, everything ahead and behind curving toward the inside, the head leading.
  * `turning` is in degrees per second, positive to the left.
  */
-export function computeCurve(turning: number) {
-  const { back, neck, skull, tail } = TIGER_BACK.curve;
+export function computeCurve({ curve }: BackSettings, tailCount: number, turning: number) {
+  const { back, neck, skull, tail } = curve;
   const bend = turning * back;
   // side and yaw are positive to the right
   const angles: Record<string, { side: number }> = {
@@ -91,22 +88,22 @@ export function computeCurve(turning: number) {
     neck: { side: -bend * neck },
     skull: { side: -bend * skull },
   };
-  for (let i = 1; i <= TAIL_SEGMENTS; i++) angles[`tail${i}`] = { side: -bend * tail };
+  for (let i = 1; i <= tailCount; i++) angles[`tail${i}`] = { side: -bend * tail };
   return { yaw: bend, bend, angles };
 }
 
 /** a fixed scatter 0..1 for each whole number: irregular, yet the same every run */
 const scatter = (n: number) => Math.abs(Math.sin(n * 91.7) * 43758.5) % 1;
 
-/** the tail of a standing tiger `time` seconds on: a slow wave, and now and then a flick of the tip */
-export function computeIdleTail(time: number, amount: number) {
-  const { sway, period, twitch, every, lasts, flicks } = TIGER_BACK.idle;
+/** the tail of a standing animal `time` seconds on: a slow wave, and now and then a flick of the tip */
+export function computeIdleTail({ idle }: BackSettings, tailCount: number, time: number, amount: number) {
+  const { sway, period, twitch, every, lasts, flicks } = idle;
   const slot = Math.floor(time / every);
   const since = time - slot * every - scatter(slot) * (every - lasts);
   const flick = since > 0 && since < lasts ? Math.sin((Math.PI * since) / lasts) * Math.sin(TURN * flicks * since) : 0;
   const angles: Record<string, { side: number }> = {};
-  for (let i = 1; i <= TAIL_SEGMENTS; i++) {
-    const tipward = Math.max(0, i - TAIL_SEGMENTS + 3) / 3;
+  for (let i = 1; i <= tailCount; i++) {
+    const tipward = Math.max(0, i - tailCount + 3) / 3;
     angles[`tail${i}`] = { side: amount * (sway * Math.sin((TURN * time) / period - i * 0.45) + twitch * flick * tipward) };
   }
   return angles;

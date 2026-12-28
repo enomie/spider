@@ -51,6 +51,16 @@ function createNeck(count: number): SegmentDefinition[] {
   });
 }
 
+/** the four toes of a paw, from the inner to the outer */
+const createToes = (end: 'front' | 'hind'): SegmentDefinition[] =>
+  [-0.03, -0.01, 0.01, 0.03].flatMap((across, i) =>
+    createDigit({
+      name: `${end}Digit${i + 1}`, tipName: `${end}Tips${i + 1}`, parent: `${end}Toes`, at: 1,
+      offset: [across, -0.026, -0.008], direction: 0,
+      length: [0.024, 0.024], thickness: [0.017, 0.015, 0.012], mass: 0.075,
+    }),
+  );
+
 export const createTiger = (neckSegments: number = NECK_SEGMENTS): SkeletonDefinition => ({
   rootHeight: 0.81,
   segments: [
@@ -109,10 +119,13 @@ export const createTiger = (neckSegments: number = NECK_SEGMENTS): SkeletonDefin
       direction: -70, length: 0.12, thickness: [0.048, 0.042], mass: 0.9, isSeverable: true,
       joint: { kind: 'hinge', bend: [-25, 100] },
     },
-    ...createDigit({
-      name: 'frontToes', tipName: 'frontTips', parent: 'metacarpus', at: 1, offset: [0, 0, 0], direction: 0,
-      length: [0.05, 0.04], thickness: [0.048, 0.042, 0.033], mass: 0.6,
-    }),
+    // the pad of the paw, and four toes side by side in front of it
+    {
+      name: 'frontToes', parent: 'metacarpus', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0], direction: 0,
+      length: 0.05, thickness: [0.048, 0.042], mass: 0.3, isSeverable: true,
+      joint: { kind: 'hinge', bend: [-70, 70] },
+    },
+    ...createToes('front'),
     // on the inside and higher up: it never touches the ground
     ...createDigit({
       name: 'thumb', tipName: 'thumbTip', parent: 'metacarpus', at: 0.45, offset: [-0.05, 0, 0.01], direction: -35,
@@ -133,10 +146,13 @@ export const createTiger = (neckSegments: number = NECK_SEGMENTS): SkeletonDefin
       direction: -82, length: 0.17, thickness: [0.044, 0.04], mass: 1.2, isSeverable: true,
       joint: { kind: 'hinge', bend: [-90, 40] },
     },
-    ...createDigit({
-      name: 'hindToes', tipName: 'hindTips', parent: 'metatarsus', at: 1, offset: [0, 0, 0], direction: 0,
-      length: [0.05, 0.04], thickness: [0.046, 0.042, 0.033], mass: 0.6,
-    }),
+    // the pad of the paw, and four toes side by side in front of it
+    {
+      name: 'hindToes', parent: 'metatarsus', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0], direction: 0,
+      length: 0.05, thickness: [0.046, 0.042], mass: 0.3, isSeverable: true,
+      joint: { kind: 'hinge', bend: [-70, 70] },
+    },
+    ...createToes('hind'),
     // a real tiger has none: asked for, so hind paws can grip like front paws
     ...createDigit({
       name: 'hindThumb', tipName: 'hindThumbTip', parent: 'metatarsus', at: 0.45, offset: [-0.05, 0, 0.01], direction: -35,

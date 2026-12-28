@@ -8,7 +8,7 @@ import type { Surface } from '../../core/surface';
 import { swingProgress } from '../../core/gait';
 import type { GaitDefinition } from '../../shared/creature-definition';
 import type { Girdle } from './body-path';
-import { TIGER_MOVER } from '../shared/tiger-mover';
+import type { MoverSettings } from '../shared/animal-motion';
 
 /** a surface leaning further than this (vertical part of its normal) is climbed */
 const STEEP = 0.7;
@@ -68,7 +68,7 @@ export interface Stride {
   curving: number;
 }
 
-export function createFootwork(surface: Surface, definitions: readonly FootDefinition[], height: number) {
+export function createFootwork(surface: Surface, definitions: readonly FootDefinition[], height: number, mover: MoverSettings) {
   const feet = definitions.map((definition) => ({
     definition,
     point: new Vector3(),
@@ -116,8 +116,8 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
   const find = (leg: Leg, girdle: Girdle, ahead: number, curving: number, point: Vector3, away: Vector3): boolean => {
     const { rest, isFront, side: hand, length } = leg.definition;
     const isSteep = girdle.up.y < STEEP;
-    const spread = isSteep && isFront ? TIGER_MOVER.embrace.width : isSteep ? 0 : TIGER_MOVER.turnSpread * curving;
-    const reachAhead = isSteep && isFront ? TIGER_MOVER.embrace.ahead : 0;
+    const spread = isSteep && isFront ? mover.embrace.width : isSteep ? 0 : mover.turnSpread * curving;
+    const reachAhead = isSteep && isFront ? mover.embrace.ahead : 0;
     side.crossVectors(girdle.up, girdle.forward);
     base.copy(girdle.point)
       .addScaledVector(side, rest.x + hand * spread)
@@ -203,7 +203,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
   const update = (dt: number, front: Girdle, rear: Girdle, stride: Stride): void => {
     const girdleOf = (leg: Leg) => (leg.definition.isFront ? front : rear);
     const isClimbing = front.up.y < STEEP || rear.up.y < STEEP;
-    const { time, boundTime, slack } = TIGER_MOVER.climb;
+    const { time, boundTime, slack } = mover.climb;
     /** how far each paw is from where it belongs */
     const errors = feet.map((leg) => {
       if (leg.isSwinging) return 0;

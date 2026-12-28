@@ -7,6 +7,7 @@ import { TEST_OBSTACLES } from '../world/test-obstacles';
 import { TIGER } from '../shared/tiger';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton } from './skeleton';
+import { TIGER_MOTION } from '../shared/tiger-motion';
 
 describe('tiger without a hold', () => {
   it('comes down when the trunk it climbs is gone', async () => {
@@ -16,7 +17,7 @@ describe('tiger without a hold', () => {
     const floorColliders = world.colliders.len();
     createObstacleCourse(RAPIER, world, () => 0, TEST_OBSTACLES);
     world.step();
-    const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, segments: buildSkeleton(TIGER), position: new Vector3(0, 0, 6) });
+    const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, animal: TIGER_MOTION, segments: buildSkeleton(TIGER), position: new Vector3(0, 0, 6) });
     // until it stands steeply on the trunk, still low enough for the floor to count as near
     for (let tick = 0; tick < 600 && !(tiger.up.y < 0.3 && tiger.center.y > 1.2); tick++) tiger.update(1 / 60, { x: 0, z: 1 });
     expect(tiger.up.y).toBeLessThan(0.3);

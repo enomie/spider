@@ -50,6 +50,12 @@ Animations are goals (paw target, back curve, head direction) solved by IK, not 
 code and sliders; the data format must allow a pose editor later.
 
 ## Moving and climbing
+The movement knows no animal: each one hands it a skeleton and its motion (`shared/animal-motion.ts`; the tiger:
+`shared/tiger-motion.ts`). The animal page lets one pick the animal. The gecko (`shared/gecko.ts`, `shared/gecko-motion.ts`) walks and climbs
+with the same movement: being small, it moves magnified (`core/magnified.ts`), so no length in the movement changes.
+Its elbows and knees point out to the sides and its trunk winds. Open: flicking pauses, spreading toes, sticking to
+ceilings has not been tried, no debug view for it.
+
 The tiger is long against what it walks over, so it does not run on the creature core of the spiders, which carries a
 creature as one point. Floor, walls, ceilings, edges and trunks are still one walk, without a climbing mode. Values:
 `shared/tiger-mover.ts`.
