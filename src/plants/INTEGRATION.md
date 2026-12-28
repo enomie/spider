@@ -91,6 +91,8 @@ The result has `nodes`, `leaves` and `organs`; `createPlantField` takes the leav
 - `createImpostor` takes a plant grown at the origin and returns `geometry` and `material`. Draw them with your own
   `InstancedMesh`. The geometry needs a per-instance attribute `fade` (one number, `1` is fully visible); without it
   nothing is defined to show.
+- `createImpostorAtlas(renderer, plants)` puts several plants into one texture, so a single `InstancedMesh` draws
+  them all; see its comment for scale and the `picture` attribute.
 - `setFade(field, value)` dissolves a field: rising above zero it appears, the same value negated leaves through the
   other pixels. See `render/fade.ts`.
 
