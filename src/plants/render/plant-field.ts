@@ -73,7 +73,7 @@ function createGlowMaterial(): MeshStandardNodeMaterial {
 }
 
 const organMaterial = (shape: PlantOrgan['shape']): Material =>
-  shape === 'orb' || shape === 'squat' ? materials().orb : shape === 'spike' ? materials().glow : materials().organs;
+  shape === 'orb' || shape === 'squat' ? materials().orb : shape === 'spike' || shape === 'pods' ? materials().glow : materials().organs;
 
 const ORB_COLORS = { lobes: 0xa8956a, gut: 0x857250 };
 

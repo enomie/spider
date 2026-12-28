@@ -23,11 +23,15 @@ export interface PlantOrgan {
 
 const UP = new Vector3(0, 1, 0);
 /** these pull down with their weight; the others open toward the sky */
-const HANGING = new Set<BlossomShape | FruitShape>(['catkin', 'berries', 'round', 'cone', 'orb', 'squat']);
+const HANGING = new Set<BlossomShape | FruitShape>(['catkin', 'berries', 'round', 'cone', 'orb', 'squat', 'pods']);
 /** chance at a node inside a shoot, as a share of the chance at its tip */
 const INNER_SHARE = 0.35;
 /** how far an organ strays from straight up or down */
 const STRAY = 0.5;
+
+/** the middle of what can be hit: the fixing point, but halfway down for the long pods */
+export const organCenter = ({ shape, position, direction, size }: PlantOrgan): Vector3 =>
+  shape === 'pods' ? position.clone().addScaledVector(direction, size / 2) : position;
 
 /** puts blossoms and fruits on the twigs of a grown plant; call with the same seed as `growPlant` */
 export function placeOrgans(nodes: readonly PlantNode[], { settings, shape }: PlantDefinition, seed: number): PlantOrgan[] {
