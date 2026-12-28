@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { growPlant, movePlant, placeLeaves, placeOrgans, PLANT_PRESETS, thinPlant, type PlantSettings } from '.';
+import { growPlant, movePlant, placeLeaves, placeOrgans, PLANT_PRESETS, thinPlant, type PlantSettings } from './';
 
 function organs(settings: Partial<PlantSettings>) {
   const definition = { ...PLANT_PRESETS.shrub, settings: { ...PLANT_PRESETS.shrub.settings, blossomDensity: 0, fruitDensity: 0, ...settings } };

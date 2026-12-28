@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { growPlant, placeLeaves, PLANT_PRESETS, thinPlant } from '.';
+import { growPlant, placeLeaves, PLANT_PRESETS, thinPlant } from './';
 
 describe('thinPlant', () => {
   const definition = PLANT_PRESETS.broadleaf;

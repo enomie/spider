@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { growPlant, LEAF_SHAPES, placeLeaves, PLANT_PRESETS, type PlantSettings } from '.';
+import { growPlant, LEAF_SHAPES, placeLeaves, PLANT_PRESETS, type PlantSettings } from './';
 
 function leaves(settings: Partial<PlantSettings>) {
   const definition = { ...PLANT_PRESETS.shrub, settings: { ...PLANT_PRESETS.shrub.settings, ...settings } };

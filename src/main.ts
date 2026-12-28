@@ -1,33 +1,32 @@
 import './style.css';
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
-import { blockBrowserControls } from './app/browser-controls';
+import type { Actor, ActorContext, Place } from './app/actor';
 import { createAim } from './app/aim';
+import { createAnimalActor } from './app/animal-actor';
+import { isAnimalName } from './app/animals';
+import { blockBrowserControls } from './app/browser-controls';
+import { createCreatureActor } from './app/creature-actor';
 import { createCreaturePanel } from './app/creature-panel';
 import { createCreaturePicker } from './app/creature-picker';
 import { language, t } from './app/i18n';
-import { createPauseMenu } from './app/pause-menu';
-import { createShooting } from './app/shooting';
-import { createToolbar } from './app/toolbar';
 import { createKeyboard } from './app/keyboard';
-import { createCreature, createCreatureRagdoll, PRESETS, snapshotPose, type Creature, type CreatureDefinition, type CreaturePose } from './core';
+import { createPauseMenu } from './app/pause-menu';
+import { createPosePanel } from './app/pose-panel';
+import { createShooting } from './app/shooting';
+import { createSidePanel, type PanelContent } from './app/side-panel';
+import { createToolbar } from './app/toolbar';
+import { PRESETS, type CreatureDefinition } from './core';
 import { createSurface } from './core/surface';
 import { createAimMarker } from './render/aim-marker';
-import { createCreatureVisual, type CreatureVisual } from './render/creature/creature-visual';
-import { GRAVITY } from './shared/constants';
-import { createPerceptionView } from './render/perception-view';
 import { createStage } from './render/stage';
-import { SUN_DIRECTION } from './render/sun';
-import { createObstacleCourse } from './world/obstacle-course';
+import { GRAVITY } from './shared/constants';
+import { createBreakableTrees } from './world/breakable-trees';
 import { createForest } from './world/forest';
 import { createMeadow } from './world/meadow';
+import { BLOCKS, createObstacleCourse } from './world/obstacle-course';
 import { createTerrain, useTerrain } from './world/terrain';
-import { createBreakableTrees } from './world/breakable-trees';
-
-/** lowest the camera gets above the ground while flying */
-const CAMERA_HEIGHT = 0.2;
-/** how still a ragdoll has to lie before it gets up, meters per second */
-const RISE_FROM = 0.6;
+import { PERCH, TEST_BLOCKS } from './world/course';
 
 function setDocumentTexts(): void {
   document.documentElement.lang = language;
@@ -42,7 +41,7 @@ async function boot(): Promise<void> {
   const stage = await createStage(document.querySelector<HTMLElement>('#app')!);
   const groundAt = useTerrain();
   const terrain = createTerrain(RAPIER, world, stage.scene);
-  const course = createObstacleCourse(RAPIER, world, groundAt);
+  const course = createObstacleCourse(RAPIER, world, groundAt, [...BLOCKS, ...TEST_BLOCKS]);
   stage.scene.add(course);
   const trees = createBreakableTrees(RAPIER, world, groundAt);
   stage.scene.add(trees.root);
@@ -53,99 +52,91 @@ async function boot(): Promise<void> {
   stage.start(groundAt(0, 0));
   world.step(); // makes the colliders visible to ray casts
 
-  let creature: Creature;
-  let visual: CreatureVisual | null = null;
+  const context: ActorContext = { rapier: RAPIER, world, scene: stage.scene, groundAt };
+  const hud = document.querySelector<HTMLElement>('#hud')!;
+  const panel = createSidePanel(document.body);
+  let actor: Actor | undefined;
+  let content: () => Pick<PanelContent, 'groups' | 'onReset'>;
   let isDebug = false;
   let shooting: ReturnType<typeof createShooting> | null = null;
-  /** while the creature lies limp; where it was a frame ago gives the ragdoll its speed */
-  let ragdoll: ReturnType<typeof createCreatureRagdoll> | undefined;
-  let walked: { before: CreaturePose; dt: number } | undefined;
-  /** while it gets up from there */
-  let rise: ReturnType<ReturnType<ReturnType<typeof createCreatureRagdoll>['takeLying']>> | undefined;
-  const dropRagdoll = (): void => {
-    rise = undefined;
-    ragdoll?.dispose();
-    ragdoll = undefined;
-    walked = undefined;
-  };
-  /** replaces the creature; with `keepPlace` the new one appears where the old one is, or at the given place */
-  const show = (definition: CreatureDefinition, keepPlace: boolean | { position: Vector3; heading: number } = false): void => {
-    let place: { position: Vector3; heading?: number } = { position: new Vector3(0, groundAt(0, 0), 0) };
-    if (typeof keepPlace === 'object') {
-      place = keepPlace;
-    } else if (keepPlace) {
-      const { bodyNodes, orientation } = creature.pose;
-      const ahead = new Vector3(0, 0, 1).applyQuaternion(orientation);
-      const position = bodyNodes[0]!.clone();
-      position.y -= creature.definition.stanceHeight;
-      place = { position, heading: Math.atan2(ahead.x, ahead.z) };
-    }
-    dropRagdoll();
-    shooting?.clear();
-    visual?.dispose();
-    creature = createCreature({ rapier: RAPIER, world, definition, ...place });
-    visual = createCreatureVisual(creature, SUN_DIRECTION);
-    creature.setDebug(isDebug);
-    stage.scene.add(visual.root);
-  };
-  const hud = document.querySelector<HTMLElement>('#hud')!;
-  const panelHost = document.createElement('div');
-  const panel = createCreaturePanel(panelHost, (definition) => show(definition, true));
-  const picker = createCreaturePicker(hud, (definition) => {
-    panel.load(definition);
-    show(definition);
-  });
-  panel.load(PRESETS[0]!);
-  show(PRESETS[0]!);
+  let view: Vector3 | undefined;
+  /** where the one before the gecko stood: the next one goes on from there, not from the platform */
+  let beforeGecko: Place | undefined;
+  let shownId = '';
 
-  const goLimp = (): void => {
-    if (ragdoll || rise) return;
-    creature.cancelCharge();
-    ragdoll = createCreatureRagdoll({ rapier: RAPIER, world, definition: creature.definition, pose: creature.pose, ...walked });
+  const toggleDebug = (): void => {
+    isDebug = !isDebug;
+    actor?.setDebug(isDebug);
   };
-  /** for trying it out: going limp, and getting up again where it lies */
-  const toggleLimp = (): void => {
-    if (rise) return;
-    if (!ragdoll) return goLimp();
-    // still on its way down, or too few legs left
-    if (ragdoll.speed > RISE_FROM || !ragdoll.canGetUp) return;
-    const getUp = ragdoll.takeLying();
-    const counts = creature.pose.legs.map((leg) => leg.segmentCount);
-    const middle = creature.pose.bodyNodes.reduce((sum, node) => sum.add(node), new Vector3()).divideScalar(creature.pose.bodyNodes.length);
-    const [head, tail] = [creature.pose.bodyNodes[0]!, creature.pose.bodyNodes.at(-1)!];
-    const facing = head.distanceToSquared(tail) > 0 ? head.clone().sub(tail) : new Vector3(0, 0, 1).applyQuaternion(creature.pose.orientation);
-    const heading = Math.atan2(facing.x, facing.z);
-    // built anew there; dropping the ragdoll first, so its bodies are not taken for ground
-    dropRagdoll();
-    const ground = createSurface(RAPIER, world).groundBelow(middle, 0.5, 3) ?? middle.y;
-    show(creature.definition, { position: middle.setY(ground), heading });
-    // legs that were off stay off
-    counts.forEach((count, leg) => creature.sever(leg, count));
-    rise = getUp(creature.pose, ground);
+  const renderPanel = (): void => panel.render({ ...content(), onDebug: actor?.hasDebug ? toggleDebug : undefined });
+
+  /** takes the old one off the stage and puts the one `create` makes where it stood */
+  const replace = (create: (place: Place) => Actor, spot?: Place): void => {
+    let place = spot;
+    if (!place && actor) {
+      place = actor.place();
+      // one that was on a wall or in the air starts below
+      const { x, y, z } = place.position;
+      place.position.y = createSurface(RAPIER, world).groundBelow(place.position, 0.5, y - groundAt(x, z) + 3) ?? groundAt(x, z);
+    }
+    actor?.dispose();
+    shooting?.clear();
+    actor = create(place ?? { position: new Vector3(0, groundAt(0, 0), 0), heading: 0 });
+    actor.setDebug(isDebug);
   };
+  /** the camera moves only for one that is looked at differently, so the chosen angle stays */
+  const look = (): void => {
+    if (view?.equals(actor!.view)) return;
+    view = actor!.view;
+    const { point } = actor!.focus(stage.camera);
+    stage.controls.target.copy(point);
+    stage.camera.position.copy(point).add(view);
+  };
+
+  const pick = (id: string): void => {
+    const back = shownId === 'gecko' ? beforeGecko : undefined;
+    if (id === 'gecko') beforeGecko = actor?.place();
+    shownId = id;
+    if (isAnimalName(id)) {
+      // the gecko starts on a platform, clear of the grass
+      const spot = id === 'gecko' ? { position: new Vector3(PERCH.x + course.position.x, PERCH.y + groundAt(PERCH.x, PERCH.z), PERCH.z + course.position.z), heading: 0 } : back;
+      let animal: ReturnType<typeof createAnimalActor>;
+      replace((place) => (animal = createAnimalActor(context, id, place)), spot);
+      const posing = createPosePanel(id, (settings) => animal.configure(settings), renderPanel);
+      content = () => posing.content();
+    } else {
+      const preset = PRESETS.find((p) => p.id === id)!;
+      replace((place) => createCreatureActor(context, preset, place), back);
+      const rebuild = (definition: CreatureDefinition) => replace((place) => createCreatureActor(context, definition, place), actor!.place());
+      const editor = createCreaturePanel(preset, rebuild, renderPanel);
+      content = () => editor.content();
+    }
+    renderPanel();
+    look();
+  };
+
+  const picker = createCreaturePicker(hud, pick);
+  pick(PRESETS[0]!.id);
+  view = actor!.view;
 
   const aim = createAim(RAPIER, world, stage.renderer.domElement);
   const marker = createAimMarker();
   stage.scene.add(marker.mesh);
   let isSpaceHeld = false;
-  const senses = createPerceptionView();
-  stage.scene.add(senses.root);
   terrain.onShift((dx, dz) => {
-    creature.shift(dx, dz);
-    ragdoll?.shift(dx, dz);
-    rise?.shift(dx, dz);
-    walked = undefined;
+    actor!.shift(dx, dz);
     stage.move(dx, dz);
-    course.position.x -= dx;
-    course.position.z -= dz;
-    trees.root.position.x -= dx;
-    trees.root.position.z -= dz;
+    // the terrain moves their colliders
+    for (const object of [course, trees.root]) {
+      object.position.x -= dx;
+      object.position.z -= dz;
+    }
   });
 
-  shooting = createShooting(RAPIER, world, stage.renderer.domElement, stage.camera, () => ({ creature, visual: visual! }), trees, forest, () => menu.isOpen());
+  shooting = createShooting(RAPIER, world, stage.renderer.domElement, stage.camera, () => actor!, trees, forest, () => menu.isOpen());
   stage.scene.add(shooting.root);
   terrain.onShift((dx, dz) => shooting!.shift(dx, dz));
-  const menu = createPauseMenu(document.body, panelHost, (isOpen) => {
+  const menu = createPauseMenu(document.body, (isOpen) => {
     if (isOpen) keyboard.reset();
   });
   createToolbar(
@@ -153,7 +144,7 @@ async function boot(): Promise<void> {
     () => {
       setDocumentTexts();
       picker.relabel();
-      panel.relabel();
+      renderPanel();
       menu.relabel();
     },
     menu.toggle,
@@ -162,69 +153,54 @@ async function boot(): Promise<void> {
   blockBrowserControls(() => !menu.isOpen());
   const keyboard = createKeyboard(
     {
-      Space: () => (isSpaceHeld = !ragdoll && !rise),
-      KeyR: toggleLimp,
-      KeyV: () => {
-        isDebug = !isDebug;
-        senses.root.visible = isDebug;
-        creature.setDebug(isDebug);
-      },
+      Space: () => (isSpaceHeld = actor!.isUp),
+      KeyR: () => actor!.toggleLimp(),
+      KeyV: toggleDebug,
       KeyF: () => shooting!.toggle(),
       KeyH: () => shooting!.heal(),
       KeyX: () => {
         isSpaceHeld = false;
-        if (ragdoll || rise) return;
-        creature.cancelCharge();
-        creature.letGo();
+        actor!.letGo();
       },
     },
     {
       Space: () => {
         if (!isSpaceHeld) return;
         isSpaceHeld = false;
-        creature.release(aim.read(stage.camera));
+        actor!.release(aim.read(stage.camera));
       },
     },
     () => {
       isSpaceHeld = false;
-      creature.cancelCharge();
+      actor!.cancelCharge();
     },
     menu.isOpen,
   );
+
   let last = performance.now();
   void stage.renderer.setAnimationLoop((now: number) => {
-    const at = creature.pose.bodyNodes[0]!;
-    forest.update(at.x, at.z);
-    meadow.update(at.x, at.z);
-    terrain.update(at.x, at.z);
-    // paused: the world stands still, but is still drawn, so edits in the menu show
-    if (!menu.isOpen() && ragdoll) {
-      ragdoll.update(Math.max(0, now - last) / 1000);
-      shooting!.update(Math.max(0, now - last) / 1000);
-    } else if (!menu.isOpen() && rise) {
-      rise.update(Math.max(0, now - last) / 1000);
-      shooting!.update(Math.max(0, now - last) / 1000);
-      if (rise.isDone) rise = undefined;
-    } else if (!menu.isOpen()) {
-      // once flying, the key only climbs: held on through a landing it must not charge again
-      if (creature.mode === 'flying') isSpaceHeld = false;
-      if (isSpaceHeld) creature.charge(aim.read(stage.camera)?.point);
-      // at the pointer, without one at the viewer
-      creature.look(aim.read(stage.camera)?.point ?? stage.camera.position);
-      const dt = Math.max(0, now - last) / 1000;
-      if (dt > 0) walked = { before: snapshotPose(creature.pose), dt };
-      creature.update(dt, keyboard.read(stage.camera));
-      shooting!.update(dt);
-      if (creature.takeImpact()) goLimp();
-    }
+    const dt = Math.max(0, now - last) / 1000;
     last = now;
-    visual!.update(stage.camera.position);
-    if (isDebug) senses.update(creature.perception);
-    const target = !menu.isOpen() && !ragdoll && !rise && !shooting!.isActive() && creature.mode === 'attached' ? aim.read(stage.camera) : null;
-    marker.update(target, target !== null && creature.canJump(target.point, target.normal));
-    const isFlying = creature.mode === 'flying';
-    const floor = isFlying ? groundAt(stage.camera.position.x, stage.camera.position.z) + CAMERA_HEIGHT : undefined;
-    stage.follow(creature.pose.bodyNodes[0]!, floor);
+    const current = actor!;
+    const { x, z } = current.center;
+    forest.update(x, z);
+    meadow.update(x, z);
+    // steps the world too: ray casts see new colliders only after that
+    terrain.update(x, z);
+    // paused: the world stands still, but is still drawn
+    if (!menu.isOpen()) {
+      // once flying, the key only climbs: held on through a landing it must not charge again
+      if (current.isFlying) isSpaceHeld = false;
+      current.update(dt, keyboard.read(stage.camera), aim.read(stage.camera), stage.camera, isSpaceHeld);
+      shooting!.update(dt);
+    }
+    current.draw(stage.camera);
+    const target = !menu.isOpen() && !shooting!.isActive() ? current.aim(aim.read(stage.camera)) : null;
+    marker.update(target?.at ?? null, target?.isReachable ?? false);
+    // the ring as large as suits who is to jump there
+    marker.mesh.scale.setScalar(current.markerScale);
+    const { point, floor } = current.focus(stage.camera);
+    stage.follow(point, floor);
     terrain.render(stage.renderer, stage.camera);
     stage.render();
   });

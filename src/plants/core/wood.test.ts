@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { growPlant, PLANT_PRESETS } from '.';
+import { growPlant, PLANT_PRESETS } from './';
 
 function plant(lignification: number) {
   const preset = PLANT_PRESETS.shrub;

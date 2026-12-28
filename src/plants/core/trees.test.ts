@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { growPlant, placeLeaves, PLANT_PRESETS, type PlantNode, type PlantSettings, type PresetName } from '.';
+import { growPlant, placeLeaves, PLANT_PRESETS, type PlantNode, type PlantSettings, type PresetName } from './';
 
 function definitionOf(name: PresetName, settings: Partial<PlantSettings> = {}) {
   const preset = PLANT_PRESETS[name];

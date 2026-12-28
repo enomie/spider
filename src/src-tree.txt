@@ -1,9 +1,29 @@
 src/
-├── animals/
-│   ├── app/
-│   │   └── pose-panel.ts
-│   ├── core/
+├── app/
+│   ├── locales/
+│   │   ├── de.json
+│   │   └── en.json
+│   ├── actor.ts
+│   ├── aim.ts
+│   ├── animal-actor.ts
+│   ├── animals.ts
+│   ├── browser-controls.ts
+│   ├── creature-actor.ts
+│   ├── creature-panel.test.ts
+│   ├── creature-panel.ts
+│   ├── creature-picker.ts
+│   ├── i18n.test.ts
+│   ├── i18n.ts
+│   ├── keyboard.ts
+│   ├── pause-menu.ts
+│   ├── pose-panel.ts
+│   ├── shooting.ts
+│   ├── side-panel.ts
+│   └── toolbar.ts
+├── core/
+│   ├── skeleton/
 │   │   ├── back.ts
+│   │   ├── ball-joint.test.ts
 │   │   ├── body-path.ts
 │   │   ├── body.test.ts
 │   │   ├── chimpanzee.test.ts
@@ -52,49 +72,6 @@ src/
 │   │   ├── upright-rise.test.ts
 │   │   ├── upright-rise.ts
 │   │   └── upright.ts
-│   ├── render/
-│   │   ├── physics-view.ts
-│   │   └── skeleton-visual.ts
-│   ├── shared/
-│   │   ├── animal-motion.ts
-│   │   ├── chimpanzee-motion.ts
-│   │   ├── chimpanzee.ts
-│   │   ├── digits.ts
-│   │   ├── gecko-motion.ts
-│   │   ├── gecko.ts
-│   │   ├── humanoid-motion.ts
-│   │   ├── humanoid.ts
-│   │   ├── skeleton-definition.ts
-│   │   ├── tiger-back.ts
-│   │   ├── tiger-gaits.ts
-│   │   ├── tiger-jump.ts
-│   │   ├── tiger-motion.ts
-│   │   ├── tiger-mover.ts
-│   │   ├── tiger-spine.ts
-│   │   ├── tiger-walk.ts
-│   │   └── tiger.ts
-│   ├── world/
-│   │   └── test-obstacles.ts
-│   ├── ball-joint.test.ts
-│   ├── main.ts
-│   ├── PLAN.md
-│   ├── REFERENCES.md
-│   └── style.css
-├── app/
-│   ├── locales/
-│   │   ├── de.json
-│   │   └── en.json
-│   ├── aim.ts
-│   ├── browser-controls.ts
-│   ├── creature-panel.ts
-│   ├── creature-picker.ts
-│   ├── i18n.test.ts
-│   ├── i18n.ts
-│   ├── keyboard.ts
-│   ├── pause-menu.ts
-│   ├── shooting.ts
-│   └── toolbar.ts
-├── core/
 │   ├── absorber.ts
 │   ├── ants.test.ts
 │   ├── appendage.ts
@@ -160,8 +137,10 @@ src/
 │   ├── FLIGHT.md
 │   ├── IMPROVEMENTS.md
 │   ├── PLAN.md
+│   ├── REFERENCES.md
 │   ├── RENDERING.md
 │   ├── REQUIREMENTS.md
+│   ├── SKELETON_ANIMALS.md
 │   └── vocabulary.md
 ├── icons/
 │   ├── fullscreen-enter.svg
@@ -242,6 +221,9 @@ src/
 │   │   ├── skin-materials.ts
 │   │   ├── translucent.ts
 │   │   └── wing-visual.ts
+│   ├── skeleton/
+│   │   ├── physics-view.ts
+│   │   └── skeleton-visual.ts
 │   ├── aim-marker.ts
 │   ├── ground-color.ts
 │   ├── lawn-patch.test.ts
@@ -252,6 +234,24 @@ src/
 │   ├── stage.ts
 │   └── sun.ts
 ├── shared/
+│   ├── skeleton/
+│   │   ├── animal-motion.ts
+│   │   ├── chimpanzee-motion.ts
+│   │   ├── chimpanzee.ts
+│   │   ├── digits.ts
+│   │   ├── gecko-motion.ts
+│   │   ├── gecko.ts
+│   │   ├── humanoid-motion.ts
+│   │   ├── humanoid.ts
+│   │   ├── skeleton-definition.ts
+│   │   ├── tiger-back.ts
+│   │   ├── tiger-gaits.ts
+│   │   ├── tiger-jump.ts
+│   │   ├── tiger-motion.ts
+│   │   ├── tiger-mover.ts
+│   │   ├── tiger-spine.ts
+│   │   ├── tiger-walk.ts
+│   │   └── tiger.ts
 │   ├── ants.ts
 │   ├── centipedes.ts
 │   ├── cockchafer.ts
@@ -314,6 +314,7 @@ src/
 │   │   └── README.md
 │   ├── breakable-trees.test.ts
 │   ├── breakable-trees.ts
+│   ├── course.ts
 │   ├── forest-breaking.test.ts
 │   ├── forest-far.ts
 │   ├── forest-layout.ts
@@ -331,6 +332,7 @@ src/
 │   ├── terrain.test.ts
 │   ├── terrain.ts
 │   ├── test-floor.ts
+│   ├── test-obstacles.ts
 │   └── tree.ts
 ├── main.ts
 └── style.css

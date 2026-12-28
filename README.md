@@ -24,9 +24,10 @@ The kit places the feet on whatever surface is there and derives the body pose f
 with collision queries, not motor-driven joints, so speed is not limited by simulated motors.
 
 ## Animals
-Vertebrates on their own skeleton live in [src/animals/](src/animals/PLAN.md): a tiger that walks, runs, leaps and
+Vertebrates on their own skeleton live in the same kit ([plan](src/docs/SKELETON_ANIMALS.md)): a tiger that walks, runs, leaps and
 climbs, a gecko that walks and climbs, a chimpanzee that walks on its knuckles, and a humanoid that walks, runs, jumps
-and climbs. They can be posed by sliders, go limp and get up again. Their demo is the page `animals.html`.
+and climbs. They can be posed by sliders, go limp and get up again. The demo offers them in the same dropdown as the
+creatures.
 
 ## Plants
 A separate node-based plant system lives in [src/plants/](src/plants/PLAN.md) and depends only on three.js. Its demo is
@@ -43,7 +44,7 @@ the page `plants.html`.
 | [src/docs/IMPROVEMENTS.md](src/docs/IMPROVEMENTS.md) | Improvements after the milestones and what is left of them |
 | [src/docs/vocabulary.md](src/docs/vocabulary.md) | One name per concept |
 | [src/docs/RENDERING.md](src/docs/RENDERING.md) | How the scene is drawn |
-| [src/animals/PLAN.md](src/animals/PLAN.md) | The skeleton animals: state, movement, open points |
+| [src/docs/SKELETON_ANIMALS.md](src/docs/SKELETON_ANIMALS.md) | The skeleton animals: state, movement, open points |
 
 `prototype/` holds an earlier single-file experiment; it is reference only.
 

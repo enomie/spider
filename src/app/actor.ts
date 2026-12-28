@@ -1,0 +1,62 @@
+/** What the demo can put on the stage: a creature of the kit or a skeleton animal, both driven the same way. */
+import type RAPIER from '@dimforge/rapier3d-simd-compat';
+import type { Camera, Scene, Vector3 } from 'three';
+import type { Creature, MoveInput } from '../core';
+import type { Capsule } from '../plants/core';
+import type { CreatureVisual } from '../render/creature/creature-visual';
+import type { Aim } from './aim';
+
+/** how still a ragdoll has to lie before it gets up, meters per second */
+export const RISE_FROM = 0.6;
+
+export interface ActorContext {
+  rapier: typeof RAPIER;
+  world: RAPIER.World;
+  scene: Scene;
+  groundAt: (x: number, z: number) => number;
+}
+
+/** where one stands, for the next one to start there */
+export interface Place {
+  position: Vector3;
+  heading: number;
+}
+
+export interface Actor {
+  place(): Place;
+  /** the middle of it: the world is built around this point */
+  readonly center: Vector3;
+  /** what the camera follows, and the height it must stay above */
+  focus(camera: Camera): { point: Vector3; floor?: number };
+  /** where the camera stands, seen from what it looks at, when this one is picked */
+  readonly view: Vector3;
+  /** one frame of the game; `pointer` is the surface under the mouse, `isCharging` the held jump key */
+  update(dt: number, input: MoveInput, pointer: Aim | null, camera: Camera, isCharging: boolean): void;
+  /** moves the drawing to where it is now; also while paused */
+  draw(camera: Camera): void;
+  /** whether it is flying, when the jump key only climbs */
+  readonly isFlying: boolean;
+  /** jumps with the power built up, at the pointer if there is one */
+  release(pointer: Aim | null): void;
+  cancelCharge(): void;
+  /** the spot the jump would be aimed at, and whether it gets there; none while it cannot jump */
+  aim(pointer: Aim | null): { at: Aim; isReachable: boolean } | null;
+  /** size of the aim ring against the usual one */
+  readonly markerScale: number;
+  /** whether it is in control of itself: not limp and not getting up */
+  readonly isUp: boolean;
+  /** going limp, and getting up again where it lies */
+  toggleLimp(): void;
+  letGo(): void;
+  readonly hasDebug: boolean;
+  setDebug(isOn: boolean): void;
+  /** whether most of what it holds on to is this wood, so that it goes down with it */
+  holds(wood: readonly Capsule[]): boolean;
+  /** for scaling what happens around it, meters */
+  readonly height: number;
+  /** legs that can be shot off; none for one without */
+  readonly target: { creature: Creature; visual: CreatureVisual } | null;
+  /** the floating origin moved by (x, z) */
+  shift(x: number, z: number): void;
+  dispose(): void;
+}

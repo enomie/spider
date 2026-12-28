@@ -44,9 +44,11 @@ Appendages are not solved and do not probe: they hold the rest pose of their joi
 
 ## Skeleton animals
 The steps above are the creature core, which carries a creature as one point. Vertebrates are long against what they
-walk over and have their own movement on a skeleton (`src/animals/`), sharing surface queries, gait timing and jump
+walk over and have their own movement on a skeleton (`core/skeleton/`, `shared/skeleton/`), sharing surface queries, gait timing and jump
 paths with the core. It draws each frame as long as the frame lasts, in equal steps. See
-[animals/PLAN.md](../animals/PLAN.md).
+[SKELETON_ANIMALS.md](SKELETON_ANIMALS.md).
+
+The demo drives both through one interface (`app/actor.ts`): input, jumping, going limp, debug view and origin shift.
 
 ## Modes
 | Mode | Meaning | Leaves when |
@@ -78,7 +80,7 @@ writes the result back into its pose; while limp the host updates the ragdoll in
 
 `core/rise.ts` gets it up: from how it lies through key poses to the pose the movement goes on from, the parts staying
 joined. It is blended, not simulated. A creature with too few legs stays lying. The skeleton animals use both through
-`animals/core/skeleton-ragdoll.ts` and their own key poses.
+`core/skeleton/skeleton-ragdoll.ts` and their own key poses.
 
 ## Wings
 `core/wings.ts` opens, beats and folds wings in the space of the part that carries them, so it does not depend on the
@@ -101,7 +103,6 @@ path breaks it off.
 | `src/render/` | `shared/`, three.js | aim marker, debug view, camera, sun and shadows, scenery |
 | `src/app/` | everything | input, browser controls, panels, i18n |
 | `src/sky/` | three.js | sky, clouds, sun rays, god rays |
-| `src/animals/` | everything of the kit | skeleton animals and their page: definitions, movement, drawing |
 | `src/world/` | `shared/`, three.js, Rapier | adopted terrain (`suspension/`), its wiring, obstacle course, test floor |
 
 `src/core/`, `src/shared/` and `src/render/creature/` are the parts another game copies; the host passes the sun direction to the drawing, and optionally one instance pool for several creatures. Its single entry point offers: create a creature from data,

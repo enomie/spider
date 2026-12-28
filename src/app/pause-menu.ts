@@ -1,7 +1,7 @@
 import { t } from './i18n';
 
-/** Overlay shown while the game is paused: the controls, `content` and a button to resume. Escape toggles it. */
-export function createPauseMenu(host: HTMLElement, content: HTMLElement, onToggle: (isOpen: boolean) => void) {
+/** Overlay shown while the game is paused: the controls and a button to resume. Escape toggles it. */
+export function createPauseMenu(host: HTMLElement, onToggle: (isOpen: boolean) => void) {
   const title = document.createElement('h1');
   const controls = document.createElement('ul');
   const resume = document.createElement('button');
@@ -11,7 +11,7 @@ export function createPauseMenu(host: HTMLElement, content: HTMLElement, onToggl
   const dialog = document.createElement('div');
   dialog.className = 'menu';
   dialog.setAttribute('role', 'dialog');
-  dialog.append(title, controls, content, resume);
+  dialog.append(title, controls, resume);
   const backdrop = document.createElement('div');
   backdrop.className = 'backdrop';
   backdrop.hidden = true;

@@ -2,7 +2,7 @@
  * A creature gone limp: one Rapier body per segment, one joint to its parent, started from the pose and the speed it had.
  * It knows no creature, each hands it its segments. Angles turn about the child's own axes, counted from the rest frame:
  * bend (x), twist (y, along the segment), side (z). Joint ranges rest on internal Rapier calls, see
- * `animals/ball-joint.test.ts`.
+ * `skeleton/ball-joint.test.ts`.
  */
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { MathUtils, Quaternion, Vector3 } from 'three';

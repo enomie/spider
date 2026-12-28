@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { blastPlant, breakPlant, damagePlant, durabilityOf, growPlant, hitPlant, movePlant, placeLeaves, placeOrgans, PLANT_PRESETS, thinPlant, type GrownPlant, type PlantNode } from '.';
+import { blastPlant, breakPlant, damagePlant, durabilityOf, growPlant, hitPlant, movePlant, placeLeaves, placeOrgans, PLANT_PRESETS, thinPlant, type GrownPlant, type PlantNode } from './';
 
 const definition = {
   ...PLANT_PRESETS.shrub,
