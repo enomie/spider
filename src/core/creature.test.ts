@@ -2,7 +2,7 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { WOLF_SPIDER } from '../shared/presets';
-import { createCreature } from './creature';
+import { createCreature, TICK } from './creature';
 
 const FLOOR_TOP = 0.5;
 
@@ -53,5 +53,55 @@ describe('spawning below a ceiling', () => {
     const creature = createCreature({ rapier: RAPIER, world, definition: WOLF_SPIDER, position: new Vector3() });
 
     expect(creature.pose.bodyNodes[0]!.y).toBeCloseTo(WOLF_SPIDER.stanceHeight, 2);
+  });
+});
+
+describe('what counts as ground', () => {
+  it('walks and stands on what the host calls ground only', () => {
+    const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    world.createCollider(RAPIER.ColliderDesc.cuboid(20, 0.5, 20).setTranslation(0, -0.5, 0));
+    // somebody standing where the creature is put down
+    const bystander = world.createCollider(RAPIER.ColliderDesc.cuboid(2, 0.05, 2).setTranslation(0, 0.1, 0));
+    world.step();
+
+    const creature = createCreature({
+      rapier: RAPIER, world, definition: WOLF_SPIDER, position: new Vector3(),
+      isGround: (collider) => collider.handle !== bystander.handle,
+    });
+    for (let i = 0; i < 60; i++) creature.update(TICK);
+
+    expect(creature.pose.bodyNodes[0]!.y).toBeCloseTo(WOLF_SPIDER.stanceHeight, 2);
+    for (const { points } of creature.pose.legs) expect(points.at(-1)!.y).toBeCloseTo(0, 2);
+  });
+});
+
+describe('a resting creature', () => {
+  const rest = () => {
+    const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    const floor = world.createCollider(RAPIER.ColliderDesc.cuboid(20, 0.5, 20).setTranslation(0, -0.5, 0));
+    world.step();
+    const creature = createCreature({ rapier: RAPIER, world, definition: WOLF_SPIDER, position: new Vector3() });
+    creature.setDebug(true);
+    for (let i = 0; i < 360; i++) creature.update(TICK);
+    return { world, floor, creature };
+  };
+
+  it('casts only a few rays', () => {
+    const { creature } = rest();
+    let rays = 0;
+    for (let i = 0; i < 120; i++) {
+      creature.update(TICK);
+      rays += creature.perception.rays.length;
+    }
+    // fewer than three a tick
+    expect(rays).toBeLessThan(360);
+  });
+
+  it('still notices that its ground is gone', () => {
+    const { world, floor, creature } = rest();
+    world.removeCollider(floor, false);
+    world.step();
+    for (let i = 0; i < 60; i++) creature.update(TICK);
+    expect(creature.mode).toBe('airborne');
   });
 });

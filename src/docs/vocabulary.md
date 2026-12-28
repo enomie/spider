@@ -58,6 +58,7 @@ One name per concept. Add a term here before using it in code.
 | lowering | bending body nodes coming down one after another after a touch down | Absenken | settle, drop |
 | debug view | drawing of rays, hits and footholds; for the tiger also colliders, body box and legs | Debug-Ansicht | overlay, gizmos |
 | clearance | closest the body node may get to a surface | Abstand | margin, radius |
+| ground filter | which colliders a creature takes for ground | Bodenfilter | collision group |
 | body clearance | keeping drawn body parts and appendages out of surfaces by tilting and lifting them | Bodenfreiheit | collision, unsink |
 | tilt | a body node turning about the joint ahead of it | Neigen | rotate as a term |
 | lift | the whole body rising so no part sinks | Anheben | offset |

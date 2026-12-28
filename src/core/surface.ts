@@ -12,11 +12,14 @@ export interface Ray {
   isHit: boolean;
 }
 
-/** Questions about the surfaces of a Rapier world: any collider counts. */
+/** which colliders are ground; the host leaves out what a creature must not stand on */
+export type GroundFilter = (collider: RAPIER.Collider) => boolean;
+
+/** Questions about the surfaces of a Rapier world: any collider counts unless a ground filter says otherwise. */
 export type Surface = ReturnType<typeof createSurface>;
 
 /** `scale` is the size of the creature that asks: it sizes the probes */
-export function createSurface(rapier: typeof RAPIER, world: RAPIER.World, scale = 1) {
+export function createSurface(rapier: typeof RAPIER, world: RAPIER.World, scale = 1, isGround?: GroundFilter) {
   const probeUp = PROBE_UP * scale;
   const probeDepth = PROBE_DEPTH * scale;
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
@@ -36,7 +39,7 @@ export function createSurface(rapier: typeof RAPIER, world: RAPIER.World, scale 
     direction.divideScalar(length);
     Object.assign(ray.origin, { x: from.x, y: from.y, z: from.z });
     Object.assign(ray.dir, { x: direction.x, y: direction.y, z: direction.z });
-    const hit = world.castRayAndGetNormal(ray, length, true);
+    const hit = world.castRayAndGetNormal(ray, length, true, undefined, undefined, undefined, undefined, isGround);
     // a ray starting inside a collider reports distance 0 and no usable surface
     const isHit = !!hit && hit.timeOfImpact > 0;
     log?.push({ from: from.clone(), to: to.clone(), isHit });
@@ -45,6 +48,8 @@ export function createSurface(rapier: typeof RAPIER, world: RAPIER.World, scale 
     normal?.set(hit.normal.x, hit.normal.y, hit.normal.z).normalize();
     return true;
   };
+
+  const project = (point: Vector3) => world.projectPoint(point, true, undefined, undefined, undefined, undefined, isGround);
 
   const a = new Vector3();
   const b = new Vector3();
@@ -88,7 +93,7 @@ export function createSurface(rapier: typeof RAPIER, world: RAPIER.World, scale 
   const keepOutside = (from: Vector3, to: Vector3, clearance: number): void => {
     // the line check catches anything thinner than one tick of movement
     if (cast(from, to, a, b)) to.copy(a).addScaledVector(b, clearance);
-    const nearest = world.projectPoint(to, true);
+    const nearest = project(to);
     if (!nearest) return;
     if (nearest.isInside) {
       to.copy(from);
@@ -106,7 +111,7 @@ export function createSurface(rapier: typeof RAPIER, world: RAPIER.World, scale 
 
   /** distance from a point to the closest surface; 0 inside a collider */
   const distanceTo = (point: Vector3): number => {
-    const nearest = world.projectPoint(point, true);
+    const nearest = project(point);
     if (!nearest) return Infinity;
     if (nearest.isInside) return 0;
     return surfacePoint.set(nearest.point.x, nearest.point.y, nearest.point.z).distanceTo(point);
@@ -114,7 +119,7 @@ export function createSurface(rapier: typeof RAPIER, world: RAPIER.World, scale 
 
   /** direction from the closest surface to `point` into `out`; the distance, or null inside a collider or without any */
   const awayFrom = (point: Vector3, out: Vector3): number | null => {
-    const nearest = world.projectPoint(point, true);
+    const nearest = project(point);
     if (!nearest || nearest.isInside) return null;
     out.set(point.x - nearest.point.x, point.y - nearest.point.y, point.z - nearest.point.z);
     const distance = out.length();

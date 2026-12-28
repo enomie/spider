@@ -16,7 +16,7 @@ import { airbornePose, liftBlend } from './jump-pose';
 import { createPerception, type BodySense, type Impact, type Obstruction } from './perception';
 import { hitLegs, type LegHit, type SeveredPiece } from './severing';
 import { solveLeg, type LegChain } from './leg-solver';
-import { createSurface, type Ray } from './surface';
+import { createSurface, type GroundFilter, type Ray } from './surface';
 import { createWings } from './wings';
 
 export const TICK = 1 / 120;
@@ -26,6 +26,8 @@ const MAX_FRAME = 0.1;
 const SETTLE_DISTANCE = 0.08;
 /** steps a standing leg may take to get comfortable; then it rests, or footholds and body chase each other */
 const SETTLE_STEPS = 2;
+/** ticks from one look at the feet of a resting creature to the next */
+const REST_CHECK_TICKS = 30;
 /** seconds without movement or a swinging foot after which the body holds its pose */
 const REST_AFTER = 0.4;
 /** how fast the body follows the surface under its feet, per second */
@@ -205,6 +207,8 @@ export interface CreatureOptions {
   definition: CreatureDefinition;
   position?: Vector3;
   heading?: number;
+  /** left out = every collider is ground */
+  isGround?: GroundFilter;
 }
 
 interface Leg {
@@ -310,7 +314,7 @@ export function createCreature(options: CreatureOptions): Creature {
   const scale = definition.scale ?? 1;
   /** speeds that go with the size under the same gravity */
   const pace = Math.sqrt(scale);
-  const surface = createSurface(rapier, world, scale);
+  const surface = createSurface(rapier, world, scale, options.isGround);
   const senses = createPerception(surface, scale);
   /** the body origin: the lead body node, stance height above the surface */
   const position = options.position?.clone() ?? new Vector3();
@@ -1105,6 +1109,8 @@ export function createCreature(options: CreatureOptions): Creature {
   /** asked again after a step through the air, which may have landed */
   const isAirborne = (): boolean => mode === 'airborne';
 
+  /** ticks at rest, to space the looks at the feet */
+  let restTicks = 0;
   const held = new Vector3();
   const heldNormal = new Vector3();
   const step = (): void => {
@@ -1112,13 +1118,18 @@ export function createCreature(options: CreatureOptions): Creature {
     const isMoving = footSpeed > 1e-3;
     if (isMoving) unrest();
     // new swings only while moving or while a planted foot is out of place; running swings always finish
+    // nothing of a resting creature moves, so its feet are only checked now and then for a world that changed
+    const isResting = !isMoving && stillTime >= REST_AFTER;
+    const isDue = !isResting || ++restTicks % REST_CHECK_TICKS === 0;
     const isStepping =
       isMoving ||
-      (!balance.isDowned && legs.some((leg) => {
+      (isDue && !balance.isDowned && legs.some((leg) => {
         if (leg.state.isSwinging || leg.settleSteps === 0) return false;
         probe(leg, 0, rest, 0);
         return leg.foothold.distanceTo(leg.state.foot) > SETTLE_DISTANCE * scale;
       }));
+    // a foot out of place ends the rest
+    if (isResting && isStepping) stillTime = 0;
     // stride and step height grow with the speed above walking pace, not with the key, so they never jump
     const sprinting = MathUtils.clamp(
       (velocity.length() - movement.speed) / Math.max(1e-6, movement.sprintSpeed - movement.speed), 0, 1,
