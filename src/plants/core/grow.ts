@@ -200,6 +200,13 @@ function applyThickness(nodes: PlantNode[], { settings, shape }: PlantDefinition
     if (node.parent >= 0) sums[node.parent]! += sums[index]!;
   }
   const knot = settings.ballSize * (1 + GNARL_KNOT * settings.gnarl);
+  // the stem only, fading out toward its top
+  const foot = nodes[0]!.radius;
+  for (const node of nodes) {
+    if (node.order > 0) continue;
+    const share = Math.sqrt(Math.max(0, node.radius - tip) / (foot - tip || 1));
+    node.radius *= 1 + ((shape.stemGirth ?? 1) - 1) * share;
+  }
   for (const node of nodes) {
     const parent = node.parent < 0 ? null : nodes[node.parent]!;
     const carried = (node.radius ** PIPE_EXPONENT + ownShare) ** (1 / PIPE_EXPONENT);

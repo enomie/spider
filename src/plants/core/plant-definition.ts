@@ -78,6 +78,8 @@ export interface PlantShape {
   /** buds at the root, for shoots that start at the ground */
   basalBuds: 0 | 1 | 2;
   tipRadius: number;
+  /** how much thicker the stem is at its foot than the branches would make it; one if left out */
+  stemGirth?: number;
   /** 0..1, how far limbs stray from the even pattern in direction, length, angle and by gaps; none if left out */
   irregularity?: number;
   /** leaves spring from the ground: they may be far longer than the stem is high */

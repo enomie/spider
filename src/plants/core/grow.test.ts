@@ -140,3 +140,14 @@ describe('rosettes', () => {
     expect(spread(leaves.map((leaf) => leaf.roll ?? 0))).toBeGreaterThan(0.6);
   });
 });
+
+describe('stem girth', () => {
+  it('thickens the foot of the stem and leaves the branches as they are', () => {
+    const broadleaf = PLANT_PRESETS.broadleaf;
+    const plain = growPlant(broadleaf, 3);
+    const stout = growPlant({ ...broadleaf, shape: { ...broadleaf.shape, stemGirth: 2 } }, 3);
+    expect(stout[0]!.radius).toBeCloseTo(plain[0]!.radius * 2);
+    const branches = (nodes: typeof plain) => nodes.filter((node) => node.order > 0).map((node) => node.radius);
+    expect(branches(stout)).toEqual(branches(plain));
+  });
+});
