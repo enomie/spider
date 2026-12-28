@@ -21,6 +21,7 @@ src/
 │   │   ├── skeleton.ts
 │   │   ├── spine-chain.ts
 │   │   ├── spine.test.ts
+│   │   ├── tail.test.ts
 │   │   ├── test-bench.ts
 │   │   └── turn-spread.test.ts
 │   ├── render/

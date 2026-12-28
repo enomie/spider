@@ -60,7 +60,8 @@ creature as one point. Floor, walls, ceilings, edges and trunks are still one wa
   pair when fast.
 - `core/locomotion.ts`: the skeleton over both.
 - `core/spine-chain.ts`: neck, head and tail hang on the trunk at their posed angles and give way to obstacles. It knows
-  nothing of the tiger, so later animals (humanoid, ape, gecko) can use it (`shared/tiger-spine.ts`).
+  nothing of the tiger, so later animals (humanoid, ape, gecko) can use it. Parts listed with a spring there have
+  weight (`shared/tiger-spine.ts`).
 
 A leap off a floor goes in order: push off with the forepaws up first, flight with the nose following it, forepaws down
 first, then the hind paws (`shared/tiger-jump.ts`). Leaps off walls have no push off.
@@ -92,7 +93,8 @@ After milestone 4 we decide whether the approach holds before going on.
 - The gallop footfall is not checked against a source; the flight path is a smooth wave, not a ballistic arc.
 - On a trunk the body stays upright however the wood leans.
 - Forest branches thick enough to carry it are few and high up.
-- The tail keeps off obstacles by its own margin only; it has no weight and does not swing on by itself.
+- The tail has weight in its turns only (it lags, swings past and sags); it does not feel being carried along or
+  braked, the counterweight covers that. Moods of the tail are not there yet.
 
 ## Testing
 `core/test-bench.ts` measures where paws, trunk and head really are. Obstacles to jump onto and climb stand ahead of

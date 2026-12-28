@@ -23,6 +23,11 @@ export const TIGER_BACK = {
    * meters per second above walking), raised per meter per second squared of braking
    */
   counter: { swing: 9, brake: 1.6, most: 11, ease: 6 },
+  /**
+   * standing: the slow wave of the tail (degrees per segment, seconds per wave) and, about every `every` seconds, a
+   * twitch of its tip (degrees, seconds long, flicks per second)
+   */
+  idle: { sway: 4, period: 5.5, twitch: 24, every: 3.2, lasts: 0.55, flicks: 4 },
   /** turning this fast, degrees per second, halves the swing of the back: the legs need their reach then */
   turnCalm: 10,
   /** how fast the back comes to rest and starts moving, per second */

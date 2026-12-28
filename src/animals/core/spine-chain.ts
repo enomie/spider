@@ -10,6 +10,15 @@ export interface SpineSettings {
   turnRate: number;
   relax: number;
   margin: Partial<Record<Segment['definition']['part'], number>>;
+  spring?: Partial<Record<Segment['definition']['part'], SpringSettings>>;
+}
+
+export interface SpringSettings {
+  root: number;
+  tip: number;
+  damping: number;
+  droop: number;
+  most: number;
 }
 
 /** rounds of giving way per pose */
@@ -19,6 +28,10 @@ const SLACK = 0.005;
 /** a push this much against a segment's own direction cannot be turned away from: it goes over or under instead */
 const HEAD_ON = -0.7;
 const UNTURNED = new Quaternion();
+const DOWN = new Vector3(0, -1, 0);
+/** longest step a spring is followed, and the most caught up on, seconds */
+const SPRING_STEP = 1 / 120;
+const MOST_CAUGHT_UP = 0.25;
 
 export function createSpineChain(
   segments: readonly Segment[],
@@ -40,6 +53,18 @@ export function createSpineChain(
   }
   /** how far each joint is turned away from its posed angle, against its parent */
   const turns = new Map(members.map((i) => [i, new Quaternion()]));
+  /** of each sprung joint: where it points in the world, how fast it turns, and its place along its part, 0..1 */
+  const sprung = new Map(
+    members.flatMap((i) => {
+      const { part } = segments[i]!.definition;
+      const own = settings.spring?.[part];
+      if (!own) return [];
+      const depth = above.get(i)!.filter((j) => segments[j]!.definition.part === part).length - 1;
+      const length = members.filter((j) => segments[j]!.definition.part === part).length;
+      const share = depth / Math.max(1, length - 1);
+      return [[i, { ...own, share, held: new Quaternion(), velocity: new Vector3() }] as const];
+    }),
+  );
   /** where it is put down, the chain is out of everything at once */
   let isFirst = true;
 
@@ -82,6 +107,36 @@ export function createSpineChain(
     return found;
   };
 
+  const along = new Vector3();
+  const spin = new Vector3();
+  const goal = new Quaternion();
+  const step = new Quaternion();
+  /** lets joint `i`, posed and carried by its parent, lag, swing past and sag */
+  const spring = (poses: SegmentPose[], i: number, dt: number): void => {
+    const joint = sprung.get(i);
+    if (!joint) return;
+    const own = poses[i]!.orientation;
+    along.set(0, 1, 0).applyQuaternion(own);
+    goal.identity().rotateTowards(step.setFromUnitVectors(along, DOWN), joint.droop).multiply(own);
+    if (isFirst) joint.held.copy(goal);
+    const rate = joint.root + (joint.tip - joint.root) * joint.share;
+    for (let left = Math.min(dt, MOST_CAUGHT_UP); left > 1e-9; left -= SPRING_STEP) {
+      const tick = Math.min(left, SPRING_STEP);
+      // the turn still to go, as axis times angle
+      step.copy(joint.held).invert().premultiply(goal);
+      if (step.w < 0) step.set(-step.x, -step.y, -step.z, -step.w);
+      const sine = Math.hypot(step.x, step.y, step.z);
+      const factor = sine > 1e-9 ? (2 * Math.atan2(sine, step.w)) / sine : 2;
+      spin.set(step.x, step.y, step.z).multiplyScalar(factor * rate * rate);
+      joint.velocity.addScaledVector(spin, tick).multiplyScalar(Math.exp(-2 * joint.damping * rate * tick));
+      const speed = joint.velocity.length();
+      if (speed > 1e-9) joint.held.premultiply(step.setFromAxisAngle(spin.copy(joint.velocity).divideScalar(speed), speed * tick));
+    }
+    const lag = joint.held.angleTo(goal);
+    if (lag > joint.most) joint.held.slerp(goal, 1 - joint.most / lag);
+    swing(poses, i, joint.held.clone().multiply(own.clone().invert()));
+  };
+
   /** turns the chain of `posed` out of the way, `dt` seconds after the last pose */
   const update = (posed: readonly SegmentPose[], dt: number, up: Vector3): SegmentPose[] => {
     const poses = posed.map((p) => ({ start: p.start.clone(), end: p.end.clone(), orientation: p.orientation.clone() }));
@@ -92,6 +147,7 @@ export function createSpineChain(
       const turn = turns.get(i)!.slerp(UNTURNED, relax);
       const parent = poses[segments[i]!.parent]!.orientation;
       swing(poses, i, parent.clone().multiply(turn).multiply(parent.clone().invert()));
+      spring(poses, i, dt);
     }
     const spent = new Map<number, number>();
     for (let pass = 0; pass < PASSES; pass++) {
@@ -114,6 +170,13 @@ export function createSpineChain(
         turns.get(j)!.premultiply(parent.clone().invert().multiply(turn).multiply(parent));
         const moved = point.clone().sub(pivot).applyQuaternion(turn).add(pivot);
         swing(poses, j, turn);
+        // what stops against something loses its swing
+        for (const each of below.get(j)!) {
+          const joint = sprung.get(each);
+          if (!joint) continue;
+          joint.held.premultiply(turn);
+          joint.velocity.multiplyScalar(0.5);
+        }
         push.sub(moved.clone().sub(point));
         point.copy(moved);
         if (push.dot(push) < SLACK * SLACK) break;

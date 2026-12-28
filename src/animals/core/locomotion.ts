@@ -17,7 +17,7 @@ import { TIGER_MOVER } from '../shared/tiger-mover';
 import { TIGER_SPINE } from '../shared/tiger-spine';
 import { TIGER_WALK } from '../shared/tiger-walk';
 import { groupOf, type SkeletonDefinition } from '../shared/skeleton-definition';
-import { computeBackMotion, computeCurve, computeRunMotion, computeTail } from './back';
+import { computeBackMotion, computeCurve, computeIdleTail, computeRunMotion, computeTail } from './back';
 import { createBodyPath, createGirdle, type Girdle } from './body-path';
 import { createFootwork, type FootDefinition } from './footwork';
 import { createSpineChain } from './spine-chain';
@@ -456,6 +456,7 @@ export function createLocomotion({ rapier, world, definition, segments, position
     if (dt <= 0) return;
     pending += Math.min(dt, MAX_FRAME);
     elapsed += Math.min(dt, MAX_FRAME);
+    age += Math.min(dt, MAX_FRAME);
     while (pending >= TICK - 1e-9) {
       step(TICK, input);
       pending -= TICK;
@@ -511,8 +512,9 @@ export function createLocomotion({ rapier, world, definition, segments, position
 
   const neck = segments.filter((s) => s.definition.part === 'neck').map((s) => s.definition);
   const chain = createSpineChain(segments, new Set(['neck', 'head', 'tail']), world, TIGER_SPINE);
-  /** simulated since the last pose, seconds */
+  /** simulated since the last pose, and since it was put down, seconds */
   let elapsed = 0;
+  let age = 0;
 
   /** lays a skeleton segment from `start` to `end`, keeping its turn about itself */
   const lay = (pose: SegmentPose, start: Vector3, end: Vector3): SegmentPose => {
@@ -577,6 +579,7 @@ export function createLocomotion({ rapier, world, definition, segments, position
     for (const [name, own] of Object.entries(motion.angles)) moved[name] = add(moved[name], own);
     for (const [name, own] of Object.entries(computeTail(tail.swing, tail.lift + coil * TIGER_JUMP.tailLift))) moved[name] = add(moved[name], own);
     for (const [name, own] of Object.entries(run.angles)) moved[name] = add(moved[name], { bend: own.bend * backMotion });
+    for (const [name, own] of Object.entries(computeIdleTail(age, 1 - stir))) moved[name] = add(moved[name], own);
     // the tail is the end of the spine: it carries the curve of the back on
     const flex = (run.angles.lowerBack.bend * backMotion + gathered) * TIGER_BACK.tail.follow;
     for (let i = 1; i <= TIGER_BACK.tail.followSegments; i++) moved[`tail${i}`] = add(moved[`tail${i}`], { bend: flex });

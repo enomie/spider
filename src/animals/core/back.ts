@@ -94,3 +94,20 @@ export function computeCurve(turning: number) {
   for (let i = 1; i <= TAIL_SEGMENTS; i++) angles[`tail${i}`] = { side: -bend * tail };
   return { yaw: bend, bend, angles };
 }
+
+/** a fixed scatter 0..1 for each whole number: irregular, yet the same every run */
+const scatter = (n: number) => Math.abs(Math.sin(n * 91.7) * 43758.5) % 1;
+
+/** the tail of a standing tiger `time` seconds on: a slow wave, and now and then a flick of the tip */
+export function computeIdleTail(time: number, amount: number) {
+  const { sway, period, twitch, every, lasts, flicks } = TIGER_BACK.idle;
+  const slot = Math.floor(time / every);
+  const since = time - slot * every - scatter(slot) * (every - lasts);
+  const flick = since > 0 && since < lasts ? Math.sin((Math.PI * since) / lasts) * Math.sin(TURN * flicks * since) : 0;
+  const angles: Record<string, { side: number }> = {};
+  for (let i = 1; i <= TAIL_SEGMENTS; i++) {
+    const tipward = Math.max(0, i - TAIL_SEGMENTS + 3) / 3;
+    angles[`tail${i}`] = { side: amount * (sway * Math.sin((TURN * time) / period - i * 0.45) + twitch * flick * tipward) };
+  }
+  return angles;
+}
