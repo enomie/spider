@@ -115,7 +115,8 @@ const SHAPES: Record<Exclude<PlantOrgan['shape'], 'orb'>, (mesher: Mesher) => vo
 };
 
 function createBall(): BufferGeometry {
-  const ball = new SphereGeometry(0.5, 20, 14).translate(0, 0, 0.5);
+  // around its fixing point, so a shoot ends in the middle of its ball
+  const ball = new SphereGeometry(0.5, 20, 14);
   ball.deleteAttribute('uv');
   ball.setAttribute('color', new BufferAttribute(new Float32Array(ball.getAttribute('position').count * 3).fill(1), 3));
   return ball;
