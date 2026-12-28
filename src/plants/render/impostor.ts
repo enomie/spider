@@ -1,8 +1,8 @@
 import {
   Box3, BufferGeometry, Color, DirectionalLight, DoubleSide, Float32BufferAttribute, HemisphereLight, MeshStandardNodeMaterial,
-  OrthographicCamera, RenderTarget, Scene, Vector3, type WebGPURenderer,
+  OrthographicCamera, RenderTarget, Scene, Vector3, type Node, type WebGPURenderer,
 } from 'three/webgpu';
-import { attribute, cameraViewMatrix, vec4 } from 'three/tsl';
+import { attribute, normalLocal, texture, transformNormalToView, uv, vec2 } from 'three/tsl';
 import { movePlant } from '../core';
 import { ditherMask } from './fade';
 import { createPlantField, type FieldPlant } from './plant-field';
@@ -17,6 +17,10 @@ const BAKE_SKY = 0.25;
 /** keeps the pictures, seen under the full sun, as dark as the plants that shade themselves */
 const PICTURE_SHADE = 0.7;
 const SHADOW_SIZE = 1024;
+/** pixels of one plant in an atlas; its two views stand side by side */
+const CELL = { width: 512, height: 256 };
+/** clear rim of an atlas cell, so smaller mip levels do not bleed into the next one */
+const PADDING = 0.04;
 
 /** a flat stand-in of one plant for far away: two crossed pictures of it */
 export interface Impostor {
@@ -25,12 +29,11 @@ export interface Impostor {
   dispose: () => void;
 }
 
-/** Photographs a plant standing at the origin from two sides, with a sun of its own. */
-export function createImpostor(renderer: WebGPURenderer, plant: FieldPlant): Impostor {
+/** A plant and, turned a quarter, a second one beside it, lit and shadowed once: what one picture shows. */
+function stagePlant(plant: FieldPlant) {
   let field = createPlantField([plant]);
   const around = new Box3().setFromObject(field.object);
   const half = Math.max(-around.min.x, around.max.x, -around.min.z, around.max.z);
-  // both views in one picture: beside the plant a second one, turned a quarter
   const beside = movePlant({ nodes: plant.nodes, leaves: plant.foliage?.leaves ?? [], organs: plant.organs }, new Vector3(half * 2, 0, 0), -Math.PI / 2);
   field.dispose();
   field = createPlantField([
@@ -38,7 +41,7 @@ export function createImpostor(renderer: WebGPURenderer, plant: FieldPlant): Imp
     { nodes: beside.nodes, organs: beside.organs, bark: plant.bark, foliage: plant.foliage && { ...plant.foliage, leaves: beside.leaves } },
   ]);
   const scene = new Scene();
-  // lit and shadowed once, so the picture keeps the light and dark of a real crown
+  // so the picture keeps the light and dark of a real crown
   const sun = new DirectionalLight(0xffffff, Math.PI * BAKE_SUN);
   sun.castShadow = true;
   sun.shadow.mapSize.set(SHADOW_SIZE, SHADOW_SIZE);
@@ -53,26 +56,49 @@ export function createImpostor(renderer: WebGPURenderer, plant: FieldPlant): Imp
   sun.position.set(0.4, 1, 0.7).setLength(reach * 2).add(sun.target.position);
   Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, far: reach * 4 });
   sun.shadow.camera.updateProjectionMatrix();
+  return {
+    scene, camera, half, height: size.y, bottom: box.min.y, top: box.max.y,
+    dispose: () => {
+      field.dispose();
+      sun.shadow.dispose();
+    },
+  };
+}
 
-  const width = Math.max(128, Math.min(HEIGHT * 2, Math.round((HEIGHT * 4 * half) / size.y)));
-  const target = new RenderTarget(width, HEIGHT, { generateMipmaps: true });
+/** draws with a clear background and leaves the renderer as it was */
+function photograph(renderer: WebGPURenderer, target: RenderTarget, draw: () => void): void {
   const clear = renderer.getClearColor(new Color());
   const alpha = renderer.getClearAlpha();
   const before = renderer.getRenderTarget();
+  const { autoClear } = renderer;
   renderer.setClearColor(0x000000, 0);
   renderer.setRenderTarget(target);
-  renderer.render(scene, camera);
+  draw();
   renderer.setRenderTarget(before);
   renderer.setClearColor(clear, alpha);
-  field.dispose();
-  sun.shadow.dispose();
+  renderer.autoClear = autoClear;
+}
 
-  const geometry = crossedQuads(half, box.min.y, box.max.y);
-  const material = new MeshStandardNodeMaterial({ map: target.texture, alphaTest: CUT, side: DoubleSide, roughness: 1 });
+/** the look of the pictures; lit as if facing the sky of the plant, from both sides alike */
+function pictureMaterial(map: RenderTarget['texture'], at?: Node<'vec2'>): MeshStandardNodeMaterial {
+  const material = new MeshStandardNodeMaterial({ map, alphaTest: CUT, side: DoubleSide, roughness: 1 });
+  if (at) material.colorNode = texture(map, at);
   material.color.setScalar(PICTURE_SHADE);
+  material.normalNode = transformNormalToView(normalLocal.toVarying()).normalize();
+  return material;
+}
+
+/** Photographs a plant standing at the origin from two sides, with a sun of its own. */
+export function createImpostor(renderer: WebGPURenderer, plant: FieldPlant): Impostor {
+  const stage = stagePlant(plant);
+  const width = Math.max(128, Math.min(HEIGHT * 2, Math.round((HEIGHT * 4 * stage.half) / stage.height)));
+  const target = new RenderTarget(width, HEIGHT, { generateMipmaps: true });
+  photograph(renderer, target, () => renderer.render(stage.scene, stage.camera));
+  stage.dispose();
+
+  const geometry = createPictureQuads(stage.half, stage.bottom, stage.top);
+  const material = pictureMaterial(target.texture);
   material.maskNode = ditherMask(attribute<'float'>('fade', 'float'));
-  // lit as if facing the sky, from both sides alike
-  material.normalNode = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz.normalize();
   return {
     geometry,
     material,
@@ -84,8 +110,63 @@ export function createImpostor(renderer: WebGPURenderer, plant: FieldPlant): Imp
   };
 }
 
+/** where in an atlas of `count` plants a picture lies */
+export function pictureCell(index: number, count: number): { column: number; row: number; columns: number; rows: number } {
+  const columns = Math.ceil(Math.sqrt((count * CELL.height) / CELL.width));
+  return { column: index % columns, row: Math.floor(index / columns), columns, rows: Math.ceil(count / columns) };
+}
+
+/** flat stand-ins of several plants that share one picture, so all of them are drawn in one call */
+export interface ImpostorAtlas extends Impostor {
+  /** of each plant: half its width, and its lowest and highest point */
+  sizes: { half: number; bottom: number; top: number }[];
+}
+
+/**
+ * Photographs plants standing at the origin into one texture. The geometry is one unit wide to each side and one
+ * high: scale each instance to the size of its plant, set it on `bottom`, and say which plant it shows in the
+ * per-instance attribute `picture`.
+ */
+export function createImpostorAtlas(renderer: WebGPURenderer, plants: readonly FieldPlant[]): ImpostorAtlas {
+  const { columns, rows } = pictureCell(0, plants.length);
+  const target = new RenderTarget(columns * CELL.width, rows * CELL.height, { generateMipmaps: true });
+  const sizes: ImpostorAtlas['sizes'] = [];
+  photograph(renderer, target, () => {
+    plants.forEach((plant, i) => {
+      const stage = stagePlant(plant);
+      const { column, row } = pictureCell(i, plants.length);
+      // a wider view than the plant leaves the clear rim around it
+      stage.camera.zoom = 1 - PADDING * 2;
+      stage.camera.updateProjectionMatrix();
+      target.viewport.set(column * CELL.width, row * CELL.height, CELL.width, CELL.height);
+      // the first picture clears the whole atlas, the others are added to it
+      renderer.autoClear = i === 0;
+      renderer.render(stage.scene, stage.camera);
+      const grow = 1 / stage.camera.zoom, middle = (stage.top + stage.bottom) / 2;
+      sizes.push({ half: stage.half * grow, bottom: middle - (stage.height * grow) / 2, top: middle + (stage.height * grow) / 2 });
+      stage.dispose();
+    });
+  });
+  target.viewport.set(0, 0, target.width, target.height);
+
+  const geometry = createPictureQuads();
+  const picture = attribute<'float'>('picture', 'float');
+  const cell = vec2(picture.mod(columns), picture.div(columns).floor());
+  const material = pictureMaterial(target.texture, uv().add(cell).div(vec2(columns, rows)));
+  return {
+    geometry,
+    material,
+    sizes,
+    dispose: () => {
+      target.dispose();
+      geometry.dispose();
+      material.dispose();
+    },
+  };
+}
+
 /** two upright quads at right angles, both carrying the whole picture */
-function crossedQuads(half: number, bottom: number, top: number): BufferGeometry {
+export function createPictureQuads(half = 1, bottom = 0, top = 1): BufferGeometry {
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
@@ -103,6 +184,7 @@ function crossedQuads(half: number, bottom: number, top: number): BufferGeometry
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
   geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
-  geometry.computeVertexNormals();
+  // not the faces of the quads: the plant is lit from its own sky, however it is turned
+  geometry.setAttribute('normal', new Float32BufferAttribute(positions.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
   return geometry;
 }
