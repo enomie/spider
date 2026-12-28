@@ -1,4 +1,4 @@
 # Body files
 
-One file per animal, named after it (`tiger.json`), saved by the body editor. The demo and the editor take it; without
-one the body is generated.
+Saved by the body editor, named after the animal (`tiger.json`); without one the body is generated. The humanoid has
+one file per part (`humanoid-head.json`, `-torso`, `-legs`), first imported by `scripts/import-character-parts.mjs`.

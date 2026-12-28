@@ -88,10 +88,13 @@ export function createSkeletonVisual(
 
   return {
     root,
-    /** under a body only the eyes and claws are left to see */
-    showBones(isShown: boolean): void {
+    /** under a body only the claws are left to see, and the eyes unless the body brings its own */
+    showBones(isShown: boolean, hasOwnEyes = false): void {
       parts.forEach(({ stick, start, end }, i) => {
-        if (segments[i]!.definition.name === 'eye') return;
+        if (segments[i]!.definition.name === 'eye') {
+          start.visible = end.visible = isShown || !hasOwnEyes;
+          return;
+        }
         stick.visible = start.visible = end.visible = isShown;
       });
     },

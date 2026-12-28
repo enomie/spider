@@ -8,6 +8,14 @@ export const BODY_PALETTE = {
   brown: 0x6b4a33,
   gray: 0x77716a,
   pink: 0xc9837c,
+  // the figure's own colors and those of its clothes, after the Apokalypto character parts
+  skin: 0xfbceb1,
+  hair: 0x635147,
+  eyes: 0x1f6f8b,
+  lips: 0x954535,
+  olive: 0x556b2f,
+  navy: 0x000080,
+  charcoal: 0x333333,
 } as const;
 
 export type BodyColor = keyof typeof BODY_PALETTE;

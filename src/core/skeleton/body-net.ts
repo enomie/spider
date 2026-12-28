@@ -15,6 +15,8 @@ export interface BodyNetPoint {
   /** in the pose the net was made in */
   p: readonly [number, number, number];
   w: BoneWeights;
+  /** a point of a seam ring, shared with another part: never moved or deleted */
+  isLocked?: boolean;
 }
 
 export type BodyTriangle = readonly [number, number, number, BodyColor];

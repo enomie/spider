@@ -1,32 +1,29 @@
-/** The body editor: shapes and paints the body net of the tiger in its rest pose, and plays it in motion. */
+/** The body editor: shapes and paints body nets in the pose they are made in, and plays the tiger in motion. */
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
-  BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, Float32BufferAttribute, GridHelper, Group,
-  HemisphereLight, Mesh, MeshStandardNodeMaterial, PerspectiveCamera, Scene, Timer, Vector3, WebGPURenderer,
+  DirectionalLight, GridHelper, Group, HemisphereLight, PerspectiveCamera, Scene, Timer, Vector3, WebGPURenderer,
 } from 'three/webgpu';
 import { language, t } from '../app/i18n';
-import { bindTiger, loadTigerBody } from '../app/body-library';
+import type { HumanoidPart } from '../app/body-library';
 import { parseBodyFile, writeBodyFile } from '../core/skeleton/body-file';
 import type { BodyNet, BodyNetPoint, BodyTriangle } from '../core/skeleton/body-net';
 import { createMeshEditSession } from '../mesh-edit/mesh-edit-session';
 import { createSkeletonVisual, TIGER_FLUSH_JOINTS } from '../render/skeleton/skeleton-visual';
-import { BODY_PALETTE, type BodyColor } from '../shared/skeleton/body-palette';
+import type { BodyColor } from '../shared/skeleton/body-palette';
 import { createBodyNetRules } from './body-net-rules';
-import { netPositions } from './net-geometry';
+import { createNetMesh } from './net-mesh';
 import { paintBodyNet } from './paint';
 import { createPanel } from './panel';
 import { createPreview, type Movement } from './preview';
+import { createSubjects, subjectName, type Figure, type Subject } from './subjects';
 import './style.css';
 
 const host = document.getElementById('app')!;
 document.documentElement.lang = language;
 document.title = t('editor.title');
 
-const bind = bindTiger();
-const { segments } = bind;
-let net: BodyNet = loadTigerBody(bind);
-/** the net as last saved or loaded */
-let saved = net;
+const subjects = createSubjects();
+let subject = subjects[0]!;
 
 const renderer = new WebGPURenderer({ antialias: true });
 renderer.setPixelRatio(window.devicePixelRatio);
@@ -35,57 +32,58 @@ await renderer.init();
 
 const scene = new Scene();
 const camera = new PerspectiveCamera(40, 1, 0.02, 100);
-camera.position.set(3.6, 0.8, 2.4);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, -0.2, 0.2);
-controls.update();
 
 const sun = new DirectionalLight(0xffffff, 2);
 sun.position.set(3, 5, 2);
 const grid = new GridHelper(4, 20, 0x666666, 0x444444);
-grid.position.y = Math.min(...net.points.map(({ p }) => p[1]));
 const anchor = new Group();
 const floor = new GridHelper(400, 400, 0x666666, 0x444444);
 floor.visible = false;
 scene.add(new HemisphereLight(0xffffff, 0x555566, 1.6), sun, grid, floor, anchor);
 
-const material = new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.8, flatShading: true, side: DoubleSide });
-const body = new Mesh(new BufferGeometry(), material);
-anchor.add(body);
-// the eyes, so the head is shaped around them
-const eyes = createSkeletonVisual(segments, undefined, TIGER_FLUSH_JOINTS);
-eyes.showBones(false);
-eyes.update(bind.poses);
-anchor.add(eyes.root);
+const body = createNetMesh();
+anchor.add(body.mesh);
+const draw = (): void => body.draw(subject.net);
+/** what else belongs to the figure: the other parts seen through, and the tiger's eyes */
+let around: { dispose(): void }[] = [];
 
-/** the same number of triangles rewrites the geometry, else it is replaced */
-const draw = (): void => {
-  const positions = netPositions(net);
-  const current = body.geometry.getAttribute('position') as BufferAttribute | undefined;
-  if (current?.array.length === positions.length) {
-    current.copyArray(positions);
-    current.needsUpdate = true;
-  } else {
-    body.geometry.dispose();
-    body.geometry = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(positions, 3));
+const showSubject = (): void => {
+  for (const item of around) item.dispose();
+  around = subjects
+    .filter((other) => other !== subject && other.figure === subject.figure)
+    .map((other) => {
+      const ghost = createNetMesh(true);
+      ghost.draw(other.net);
+      anchor.add(ghost.mesh);
+      return ghost;
+    });
+  // the humanoid's eyes are part of its head
+  if (subject.figure === 'tiger') {
+    const eyes = createSkeletonVisual(subject.bind.segments, undefined, TIGER_FLUSH_JOINTS);
+    eyes.showBones(false);
+    eyes.update(subject.bind.poses);
+    anchor.add(eyes.root);
+    around.push(eyes);
   }
-  const color = new Color();
-  body.geometry.setAttribute(
-    'color',
-    new Float32BufferAttribute(
-      net.triangles.flatMap(([, , , name]) => {
-        color.setHex(BODY_PALETTE[name]);
-        // both faces of a stored triangle, three corners each
-        return Array.from({ length: 6 }, () => [color.r, color.g, color.b]).flat();
-      }),
-      3,
-    ),
-  );
-  body.geometry.computeVertexNormals();
-  // picking rays use the bounds
-  body.geometry.computeBoundingSphere();
+  draw();
 };
-draw();
+
+const heightsOf = (items: readonly Subject[]): number[] => items.flatMap((item) => item.net.points.map(({ p }) => p[1]));
+
+/** the camera on what is edited */
+const frameSubject = (): void => {
+  const heights = heightsOf([subject]);
+  const [low, high] = [Math.min(...heights), Math.max(...heights)];
+  const isTiger = subject.figure === 'tiger';
+  controls.target.set(0, isTiger ? -0.2 : (low + high) / 2, isTiger ? 0.2 : 0);
+  // a torso with its arms out is wider than it is high
+  const width = 2 * Math.max(...subject.net.points.map(({ p }) => p[0]));
+  const distance = isTiger ? 4.3 : Math.max(1.2, Math.max(high - low, width) * 2.2);
+  camera.position.set(0.83, 0.23, 0.55).normalize().multiplyScalar(distance).add(controls.target);
+  grid.position.y = Math.min(...heightsOf(subjects.filter((other) => other.figure === subject.figure)));
+  controls.update();
+};
 
 let preview: Awaited<ReturnType<typeof createPreview>> | undefined;
 /** the movement asked for last, so a slow start of an earlier one is dropped */
@@ -99,7 +97,7 @@ const show = async (movement: Movement | undefined): Promise<void> => {
     shapeView.target.copy(controls.target);
   }
   wanted = movement;
-  const next = movement && (await createPreview(net, bind, movement));
+  const next = movement && (await createPreview(subject.net, subject.bind, movement));
   if (wanted !== movement) {
     next?.dispose();
     return;
@@ -124,28 +122,42 @@ const show = async (movement: Movement | undefined): Promise<void> => {
 
 const save = (): void => {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([writeBodyFile(net, segments)], { type: 'application/json' }));
-  link.download = 'tiger.json';
+  link.href = URL.createObjectURL(new Blob([writeBodyFile(subject.net, subject.bind.segments, subject.name)], { type: 'application/json' }));
+  link.download = `${subject.name}.json`;
   link.click();
   URL.revokeObjectURL(link.href);
-  saved = net;
+  subject.saved = subject.net;
 };
 
 const load = async (file: File): Promise<void> => {
-  if (net !== saved && !window.confirm(t('editor.discard'))) return;
+  const target = subject;
+  if (target.net !== target.saved && !window.confirm(t('editor.discard'))) return;
   try {
-    net = saved = parseBodyFile(await file.text(), segments);
+    target.net = target.saved = parseBodyFile(await file.text(), target.bind.segments, target.name);
   } catch (error) {
     console.error(error);
     window.alert(t('editor.loadFailed'));
     return;
   }
-  draw();
+  showSubject();
   session.forget(() => true, true);
+};
+
+const choose = (figure: Figure, part: HumanoidPart): void => {
+  const next = subjects.find((other) => other.name === subjectName(figure, part))!;
+  if (next === subject) return;
+  if (preview) void show(undefined);
+  subject = next;
+  showSubject();
+  frameSubject();
+  // undo steps belong to the net they were made on
+  session.forget(() => true, true);
+  session.retarget();
 };
 
 // the panel asks for the session only once it is used
 const panel = createPanel(host, () => session, {
+  choose,
   show: (movement) => void show(movement),
   pause: (next) => {
     isPaused = next;
@@ -154,14 +166,18 @@ const panel = createPanel(host, () => session, {
   load: (file) => void load(file),
 });
 const session = createMeshEditSession<BodyNetPoint, BodyTriangle, BodyNet, BodyColor>({
-  rules: createBodyNetRules(segments),
-  read: () => (preview ? null : net),
+  // those of the subject at hand
+  rules: {
+    ...createBodyNetRules(subject.bind.segments),
+    mixedPoint: (position, sources, onCentre) => createBodyNetRules(subject.bind.segments).mixedPoint(position, sources, onCentre),
+  },
+  read: () => (preview ? null : subject.net),
   paint: { initialBrush: 'black', canPaint: () => true, paint: paintBodyNet },
   write: (next) => {
-    net = next;
+    subject.net = next;
     draw();
   },
-  geometry: () => body.geometry,
+  geometry: () => body.mesh.geometry,
   anchor,
   scene,
   camera,
@@ -172,11 +188,13 @@ const session = createMeshEditSession<BodyNetPoint, BodyTriangle, BodyNet, BodyC
   },
   onChange: () => panel.sync(),
 });
+showSubject();
+frameSubject();
 session.retarget();
 
 // nothing is saved yet: ask before the work is lost
 window.addEventListener('beforeunload', (event) => {
-  if (net !== saved) event.preventDefault();
+  if (subjects.some((item) => item.net !== item.saved)) event.preventDefault();
 });
 
 const resize = (): void => {

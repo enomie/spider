@@ -15,6 +15,7 @@ import { createSkeletonVisual, TIGER_FLUSH_JOINTS } from '../render/skeleton/ske
 import { CHIMPANZEE } from '../shared/skeleton/chimpanzee';
 import { CHIMPANZEE_MOTION } from '../shared/skeleton/chimpanzee-motion';
 import { GECKO_MAGNIFIED } from '../shared/skeleton/gecko-motion';
+import { HUMANOID_BIND } from '../shared/skeleton/body-bind';
 import { HUMANOID } from '../shared/skeleton/humanoid';
 import { createTiger } from '../shared/skeleton/tiger';
 import { TIGER_RUN } from '../shared/skeleton/tiger-gaits';
@@ -22,7 +23,7 @@ import { TIGER_MOTION } from '../shared/skeleton/tiger-motion';
 import { isMostlyOnWood } from '../world/losing-hold';
 import type { Actor, ActorContext, Place } from './actor';
 import { ANIMAL_DEFINITIONS, type AnimalName } from './animals';
-import { loadTigerBody } from './body-library';
+import { loadHumanoidBody, loadTigerBody } from './body-library';
 import { createLimpState, type LimpBody } from './limp-state';
 
 /** from the side, a little ahead */
@@ -88,16 +89,19 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     const visual = createSkeletonVisual(segments, COLORS[name], name === 'tiger' ? TIGER_FLUSH_JOINTS : []);
     scene.add(visual.root);
     let skin: ReturnType<typeof createBodyVisual> | undefined;
-    if (name === 'tiger') {
-      const bind = computePose(segments, {}, new Vector3());
-      skin = createBodyVisual(mirrorBodyNet(loadTigerBody({ segments, poses: bind }), segments), bind);
+    if (name === 'tiger' || name === 'humanoid') {
+      const isHumanoid = name === 'humanoid';
+      // the humanoid's parts stand on the ground of their bind pose, the tiger's net hangs around the origin
+      const bind = computePose(segments, isHumanoid ? HUMANOID_BIND : {}, new Vector3(0, isHumanoid ? HUMANOID.rootHeight * proportions.size * proportions.legs : 0, 0));
+      const load = isHumanoid ? loadHumanoidBody : loadTigerBody;
+      skin = createBodyVisual(mirrorBodyNet(load({ segments, poses: bind }), segments), bind);
       scene.add(skin.root);
     }
     const view = {
       update(poses: readonly SegmentPose[], claws: Parameters<typeof visual.update>[1]): void {
         // the debug view looks at the bones
         const isBare = !skin || (isDebug && tiger !== undefined);
-        visual.showBones(isBare);
+        visual.showBones(isBare, name === 'humanoid');
         visual.update(poses, claws);
         if (skin) {
           skin.root.visible = !isBare;

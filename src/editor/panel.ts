@@ -1,8 +1,10 @@
-/** The bar of the body editor: what is shown, tools and colors, saving and loading. */
+/** The bar of the body editor: what is edited and shown, tools and colors, saving and loading. */
+import { HUMANOID_PARTS, type HumanoidPart } from '../app/body-library';
 import { t } from '../app/i18n';
 import type { MeshEditTool } from '../mesh-edit/mesh-edit-session';
 import { BODY_COLORS, BODY_PALETTE, type BodyColor } from '../shared/skeleton/body-palette';
 import { MOVEMENTS, type Movement } from './preview';
+import { FIGURES, type Figure } from './subjects';
 
 export interface PanelSession {
   state(): {
@@ -25,6 +27,7 @@ export interface PanelSession {
 }
 
 export interface PanelActions {
+  choose(figure: Figure, part: HumanoidPart): void;
   /** none shows the shape to edit */
   show(movement: Movement | undefined): void;
   pause(isPaused: boolean): void;
@@ -91,6 +94,22 @@ export function createPanel(host: HTMLElement, session: () => PanelSession, acti
     return [color, swatch] as const;
   });
 
+  const select = (key: string, ids: readonly string[]): HTMLSelectElement => {
+    const node = document.createElement('select');
+    node.setAttribute('aria-label', t(key));
+    for (const id of ids) node.add(new Option(t(`${key}.${id}`), id));
+    return node;
+  };
+  const figure = select('editor.figure', FIGURES);
+  const part = select('editor.part', HUMANOID_PARTS);
+  for (const node of [figure, part]) {
+    node.addEventListener('change', () => {
+      node.blur();
+      actions.choose(figure.value as Figure, part.value as HumanoidPart);
+      sync();
+    });
+  }
+
   const view = document.createElement('select');
   view.setAttribute('aria-label', t('editor.view'));
   view.add(new Option(t('editor.view.shape'), ''));
@@ -123,7 +142,7 @@ export function createPanel(host: HTMLElement, session: () => PanelSession, acti
   const load = button('editor.load', () => file.click());
 
   const tools = [tool, soft, colors, deletePoint, flipEdge, clearSelection, undo, redo, focus, save, load];
-  bar.append(view, pause, ...tools, file);
+  bar.append(figure, part, view, pause, ...tools, file);
   host.append(bar, note);
 
   function sync(): void {
@@ -133,6 +152,10 @@ export function createPanel(host: HTMLElement, session: () => PanelSession, acti
     const isShaping = view.value === '';
     for (const element of tools) element.hidden = !isShaping;
     pause.hidden = isShaping;
+    part.hidden = figure.value !== 'humanoid' || !isShaping;
+    // the movements are those of the tiger so far
+    view.hidden = figure.value !== 'tiger';
+    figure.hidden = !isShaping;
     pause.textContent = t(isPaused ? 'editor.resume' : 'editor.pause');
     for (const [color, swatch] of swatches) swatch.setAttribute('aria-pressed', String(color === brush));
     if (!isShaping) {

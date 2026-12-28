@@ -1,4 +1,4 @@
-/** A body net as a net for the mesh tools: a mirrored half, nothing locked, new points mix bone weights. */
+/** A body net as a net for the mesh tools: a mirrored half, seam points locked, new points mix bone weights. */
 import type { BodyNetPoint, BoneWeights } from '../core/skeleton/body-net';
 import type { Segment } from '../core/skeleton/skeleton';
 import type { MeshNetRules } from '../mesh-edit/mesh-net';
@@ -24,8 +24,8 @@ export function createBodyNetRules(segments: readonly Segment[]): MeshNetRules<B
   return {
     mirrored: true,
     positionOf: (point) => point.p,
-    isLocked: () => false,
-    movedPoint: (point, p) => ({ p, w: point.w }),
+    isLocked: (point) => point.isLocked === true,
+    movedPoint: (point, p) => ({ ...point, p }),
     mixedPoint: (p, sources, onCentre) => ({ p, w: mix(sources, onCentre) }),
   };
 }

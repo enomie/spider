@@ -18,7 +18,7 @@ export function fitBodyNet(net: BodyNet, from: BindSkeleton, to: BindSkeleton): 
   const partner = from.segments.map(({ id }) => to.segments.findIndex((s) => s.id === id));
   if (net.points.some(({ w }) => w.some(([i]) => partner[i]! < 0))) return undefined;
   const local = new Vector3();
-  const points = net.points.map(({ p, w }) => {
+  const points = net.points.map(({ p, w, ...rest }) => {
     const sum = new Vector3();
     for (const [i, weight] of w) {
       const j = partner[i]!;
@@ -32,7 +32,7 @@ export function fitBodyNet(net: BodyNet, from: BindSkeleton, to: BindSkeleton): 
     }
     // a point on the middle line stays there, one beside it does not cross it
     const x = p[0] === 0 ? 0 : Math.max(sum.x, BESIDE);
-    return { p: [x, sum.y, sum.z] as const, w: w.map(([i, weight]) => [partner[i]!, weight] as const) };
+    return { ...rest, p: [x, sum.y, sum.z] as const, w: w.map(([i, weight]) => [partner[i]!, weight] as const) };
   });
   return { points, triangles: net.triangles };
 }

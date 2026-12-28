@@ -25,7 +25,7 @@ describe('tiger coat', () => {
 
 describe('body file', () => {
   it('gives back the net it was written from', () => {
-    const read = parseBodyFile(writeBodyFile(net, tiger.segments), tiger.segments);
+    const read = parseBodyFile(writeBodyFile(net, tiger.segments, 'tiger'), tiger.segments, 'tiger');
     expect(read.triangles).toEqual(net.triangles);
     expect(read.points.length).toBe(net.points.length);
     read.points.forEach((point, i) => {
@@ -34,8 +34,9 @@ describe('body file', () => {
     });
   });
 
-  const good = () => JSON.parse(writeBodyFile(net, tiger.segments)) as { v: number; points: { p: number[]; w: [string, number][] }[]; triangles: unknown[][] };
+  const good = () => JSON.parse(writeBodyFile(net, tiger.segments, 'tiger')) as { v: number; of: string; points: { p: number[]; w: [string, number][] }[]; triangles: unknown[][] };
   it.each([
+    ['the file of another body', (f: ReturnType<typeof good>) => (f.of = 'humanoid-head')],
     ['another version', (f: ReturnType<typeof good>) => (f.v = 2)],
     ['an unknown segment', (f: ReturnType<typeof good>) => (f.points[0]!.w = [['wing', 1]])],
     ['a point on the right', (f: ReturnType<typeof good>) => (f.points[0]!.p = [-1, 0, 0])],
@@ -45,7 +46,7 @@ describe('body file', () => {
   ])('refuses %s', (_, spoil) => {
     const file = good();
     spoil(file);
-    expect(() => parseBodyFile(JSON.stringify(file), tiger.segments)).toThrow();
+    expect(() => parseBodyFile(JSON.stringify(file), tiger.segments, 'tiger')).toThrow();
   });
 });
 

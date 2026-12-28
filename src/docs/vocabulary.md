@@ -312,3 +312,5 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | body file | a shaped body net saved as JSON, its points bound to segments by name; the demo takes it | Körperdatei | preset, asset |
 | fit | carrying a body net over to a skeleton of other proportions, along its bones | Anpassen | retarget, scale |
 | preview | the body editor playing a movement with the shaped body | Vorschau | animation mode |
+| part | head, torso or legs of the humanoid, a body net and a body file of its own | Teil | slot, mesh |
+| seam ring | ring of points two parts share; locked, so parts always fit together | Nahtring | edge loop |

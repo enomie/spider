@@ -7,6 +7,7 @@ src/
 │   ├── aim.ts
 │   ├── animal-actor.ts
 │   ├── animals.ts
+│   ├── body-library.test.ts
 │   ├── body-library.ts
 │   ├── browser-controls.ts
 │   ├── creature-actor.ts
@@ -154,11 +155,13 @@ src/
 │   ├── body-net-rules.ts
 │   ├── main.ts
 │   ├── net-geometry.ts
+│   ├── net-mesh.ts
 │   ├── paint.test.ts
 │   ├── paint.ts
 │   ├── panel.ts
 │   ├── preview.ts
-│   └── style.css
+│   ├── style.css
+│   └── subjects.ts
 ├── icons/
 │   ├── fullscreen-enter.svg
 │   ├── fullscreen-exit.svg
@@ -262,8 +265,12 @@ src/
 ├── shared/
 │   ├── skeleton/
 │   │   ├── bodies/
+│   │   │   ├── humanoid-head.json
+│   │   │   ├── humanoid-legs.json
+│   │   │   ├── humanoid-torso.json
 │   │   │   └── README.md
 │   │   ├── animal-motion.ts
+│   │   ├── body-bind.ts
 │   │   ├── body-palette.ts
 │   │   ├── chimpanzee-motion.ts
 │   │   ├── chimpanzee.ts
