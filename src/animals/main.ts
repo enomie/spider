@@ -19,7 +19,7 @@ import { createGecko } from './core/gecko-walker';
 import { createLocomotion } from './core/locomotion';
 import { buildSkeleton, resize, type JointAngles, type Proportions } from './core/skeleton';
 import { createPhysicsView } from './render/physics-view';
-import { createSkeletonVisual } from './render/skeleton-visual';
+import { createSkeletonVisual, TIGER_FLUSH_JOINTS } from './render/skeleton-visual';
 import { GECKO } from './shared/gecko';
 import { GECKO_MAGNIFIED } from './shared/gecko-motion';
 import { CHIMPANZEE } from './shared/chimpanzee';
@@ -107,7 +107,7 @@ async function boot(): Promise<void> {
     const segments = buildSkeleton(definition);
     const at = tiger ? tiger.position : lastSpot;
     visual?.dispose();
-    visual = createSkeletonVisual(segments, isTiger ? undefined : CHIMPANZEE_COLORS);
+    visual = createSkeletonVisual(segments, isTiger ? undefined : CHIMPANZEE_COLORS, isTiger ? TIGER_FLUSH_JOINTS : []);
     stage.scene.add(visual.root);
     tiger = createLocomotion({ rapier: RAPIER, world, definition, animal: isTiger ? TIGER_MOTION : CHIMPANZEE_MOTION, segments, position: new Vector3(at.x, groundAt(at.x, at.z), at.z) });
     tiger.setBackMotion(back);

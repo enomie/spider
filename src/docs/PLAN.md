@@ -116,8 +116,24 @@ Requirements from Swarmfront:
 
 Order:
 1. Build the spider into the game without attacks.
-2. Plan the interface here (behaviors and attacks) and build one attack, a jumping bite; other attacks and animals follow.
+2. Plan the interface here (behaviors and attacks) and build one attack, the crab's pincer snap; the jumping bite, other attacks and
+   animals follow.
 3. Add AI, hits and damage in the game.
+
+The pincer comes first because it exists already and needs no jump, so aiming can be checked on its own.
+
+Every attack runs the same way; only the striking part differs (jaws, pincer, sting, chelicerae).
+
+| Phase | What happens |
+|---|---|
+| Turn | The body turns to the target and comes closer if it is out of reach |
+| Wind up | Lean back, open jaws or pincer; the target is still tracked |
+| Strike | The target point freezes shortly before, so it can be dodged; the tip is led there by the leg solver's kind of joint calculation (IK); out of reach it snaps at nothing |
+| Recover | Back to the base pose |
+
+Testing:
+- Demo: the mouse places a visible target, a key starts the attack (key to be chosen); slow motion and a moving target.
+- Vitest: the tip reaches the target, phases come in order, out of reach misses, works on walls and ceilings.
 
 Open:
 - Reaction time the player gets, and whether an attack can be interrupted.
