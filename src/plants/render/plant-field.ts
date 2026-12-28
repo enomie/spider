@@ -109,6 +109,12 @@ let shared: ReturnType<typeof createMaterials> | null = null;
 /** all fields share their materials, so a new field compiles no new shader */
 const materials = () => (shared ??= createMaterials());
 
+/** what the stems of all fields are drawn with, for a host that gives its wood a look of its own */
+export function stemMaterials(): MeshStandardNodeMaterial[] {
+  const { balls, segments, joints } = materials();
+  return [balls, segments, joints];
+}
+
 /**
  * Any number of plants in shared instances: one draw call for all balls, one for all segments, one for the leaves
  * of each leaf shape and droop and one for each shape of blossom or fruit.
