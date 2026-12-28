@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { GRAVITY } from '../shared/constants';
 import { SHORE_CRAB } from '../shared/crabs';
 import { createTestFloor } from '../world/test-floor';
-import { createCreature, PRESETS, type CreatureDefinition } from '.';
+import { createCreature, PRESETS, type CreatureDefinition } from './';
 
 beforeAll(() => RAPIER.init());
 

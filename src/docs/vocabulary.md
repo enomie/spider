@@ -198,6 +198,10 @@ One name per concept. Add a term here before using it in code.
 | rise | how far a rigid body node is carried above the line of the body | Anhebung | lift (the clearance word) |
 | slope | angle a rigid body node is pitched up at its front | Aufrichtung | tilt (the clearance word) |
 | mantis | the SciFi preset with a raised thorax and folded catching arms | SciFi-Mantis | praying mantis in code |
+| arthropod | creature of the kit in the dropdown, as opposed to the vertebrates | Gliederfüßer | spider for all of them |
+| vertebrate | skeleton animal in the dropdown | Wirbeltier | – |
+| actor | what the demo has on the stage, creature or skeleton animal, driven the same way | – | entity, player |
+| side panel | the folding editor at the left | Seitenleiste | sidebar in code |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`, `grow`.
 | sever | cutting a leg off from a segment outward | Abtrennen | amputate, destroy |
@@ -244,7 +248,7 @@ Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `re
 
 ## Skeleton animals
 
-Terms of `src/animals/`; a skeleton animal is a creature.
+Terms of the `skeleton/` folders; a skeleton animal is a creature.
 
 | Term | Meaning | German (UI) | Do not use |
 |---|---|---|---|

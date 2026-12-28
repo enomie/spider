@@ -67,7 +67,7 @@ One furry creature on a desktop machine with WebGPU, frames rendered back to bac
   draws its own.
 - The grain of an instanced part is measured with the size of its instance, so it stays on the part.
 - In the ragdoll, stingers, pincer fingers and blades have a collider of their own (`src/core/creature-ragdoll.ts`).
-- The toe claws of the skeleton animals come from the same pool (`src/animals/render/skeleton-visual.ts`).
+- The toe claws of the skeleton animals come from the same pool (`src/render/skeleton/skeleton-visual.ts`).
 
 ## Orb eyes
 - A definition with `eyeOrb` has glowing balls for eyes, drawn like the fruits of the plant system but opaque; they

@@ -11,7 +11,7 @@ import { createBodyClearance } from './body-clearance';
 import { createFlying } from './flying';
 import { adaptGait, cadenceFor, swingProgress } from './gait';
 import { createGaze, REACTION } from './gaze';
-import { jumpPathPoint, planJumpPath, type JumpPath } from './jump';
+import { jumpPathPoint, planJumpPath, type JumpPath, MIN_POWER } from './jump';
 import { airbornePose, liftBlend } from './jump-pose';
 import { createPerception, type BodySense, type Impact, type Obstruction } from './perception';
 import { hitLegs, type LegHit, type SeveredPiece } from './severing';
@@ -60,8 +60,6 @@ const OFFER = { heights: 3, seconds: 0.2 };
 const RETRY = 0.25;
 /** how fast the legs of a node coming down leave their jump pose, per second */
 const RAISED_RATE = 20;
-/** jump speed with no charge, as a share of the full one */
-const MIN_POWER = 0.35;
 /** how deep the body crouches at full charge, in stance heights */
 const CROUCH_DEPTH = 0.6;
 /** how far the nose lifts at full charge, radians */

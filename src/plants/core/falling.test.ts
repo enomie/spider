@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { breakPlant, capsulePose, createFall, growPlant, PLANT_PRESETS, turnPlant, type PlantNode } from '.';
+import { breakPlant, capsulePose, createFall, growPlant, PLANT_PRESETS, turnPlant, type PlantNode } from './';
 
 const nodes = growPlant(PLANT_PRESETS.broadleaf, 3);
 const stemNode = nodes.findIndex((node) => node.order === 0 && node.position.y > 1);

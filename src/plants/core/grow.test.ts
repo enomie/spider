@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { growPlant, placeLeaves, PLANT_PRESETS, PRESET_NAMES, type PlantDefinition, type PlantNode, type PlantSettings } from '.';
+import { growPlant, placeLeaves, PLANT_PRESETS, PRESET_NAMES, type PlantDefinition, type PlantNode, type PlantSettings } from './';
 
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
 

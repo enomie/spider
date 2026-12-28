@@ -19,6 +19,7 @@ body,
 }
 
 #hud,
+.side-panel,
 .backdrop {
   color: var(--text);
   font: 14px system-ui, sans-serif;
@@ -40,7 +41,8 @@ body,
 #hud select,
 .tile,
 .segmented,
-.menu details {
+.side-panel > summary,
+.side-panel details {
   border: 1px solid var(--line);
   border-radius: var(--corner);
   background: var(--surface);
@@ -154,41 +156,77 @@ summary {
   line-height: 1.6;
 }
 
-.menu details {
-  padding: 10px 12px;
+.side-panel {
+  position: fixed;
+  z-index: 1;
+  top: calc(12px + env(safe-area-inset-top));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: calc(12px + env(safe-area-inset-left));
+  width: min(300px, 70vw);
+  overflow: auto;
+  /* only the panel itself takes the pointer, not the empty room below it */
+  pointer-events: none;
 }
 
-.menu fieldset {
-  margin: 10px 0;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+.side-panel > summary,
+.side-panel > div {
+  pointer-events: auto;
 }
 
-.menu fieldset label {
+.side-panel > summary {
+  padding: 10px 14px;
+  font-weight: 700;
+}
+
+.side-panel > div {
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 4px 0;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
 }
 
-.menu input,
-.menu details select,
-.menu details button {
+.side-panel details,
+.side-panel > div > button {
+  flex: none;
+  padding: 8px 10px;
+}
+
+.side-panel label {
+  display: grid;
+  grid-template-columns: 1fr 64px;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 6px 0;
+}
+
+.side-panel label span {
+  grid-column: 1 / -1;
+}
+
+.side-panel label select {
+  grid-column: 1 / -1;
+}
+
+.side-panel input[type='range'] {
+  min-width: 0;
+}
+
+.side-panel input[type='number'] {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.side-panel input[type='number'],
+.side-panel select,
+.side-panel button {
   border: 1px solid var(--line);
   border-radius: 6px;
   background: rgb(255 255 255 / 8%);
 }
 
-.menu option {
+option,
+optgroup {
   background: #12161c;
-}
-
-.menu input {
-  width: 64px;
-}
-
-.menu table input {
-  width: 46px;
 }
 
 .menu .primary {

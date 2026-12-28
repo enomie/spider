@@ -11,7 +11,7 @@ with acceleration and turn limits from its definition, checked against the world
 cause it. Everything lives in the shared kit, so any preset can be given wings.
 
 The flight logic (modes, approach path, controls) does not depend on the body it moves, so that other skeletons, such as
-the [tiger system](../animals/PLAN.md) and later a winged horse, can use it. Feathered wings with bones are not part of
+the [tiger system](SKELETON_ANIMALS.md) and later a winged horse, can use it. Feathered wings with bones are not part of
 this design.
 
 Order: insect flight comes before the tiger.

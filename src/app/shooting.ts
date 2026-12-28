@@ -5,7 +5,7 @@ import { GRAVITY } from '../shared/constants';
 import type { CreatureVisual } from '../render/creature/creature-visual';
 import type { createBreakableTrees } from '../world/breakable-trees';
 import type { createForest } from '../world/forest';
-import { isHeldBy } from '../world/losing-hold';
+import type { Actor } from './actor';
 
 /** pointer travel in pixels up to which a press is a shot and not an orbit drag */
 const CLICK_SLOP = 6;
@@ -33,13 +33,13 @@ interface Debris {
   radius: number;
 }
 
-/** Demo shooting range: in shooting mode a click severs the leg segment or breaks the tree under the pointer. */
+/** Demo shooting range: in shooting mode a click severs the leg segment (of creatures that can lose one) or breaks the tree under the pointer. */
 export function createShooting(
   rapier: typeof RAPIER,
   world: RAPIER.World,
   element: HTMLElement,
   camera: Camera,
-  target: () => { creature: Creature; visual: CreatureVisual },
+  actor: () => Actor,
   trees: ReturnType<typeof createBreakableTrees>,
   forest: ReturnType<typeof createForest>,
   isBlocked: () => boolean,
@@ -76,9 +76,8 @@ export function createShooting(
     pointer.set(((x - box.left) / box.width) * 2 - 1, 1 - ((y - box.top) / box.height) * 2);
     raycaster.setFromCamera(pointer, camera);
     const { origin, direction } = raycaster.ray;
-    const { creature, visual } = target();
-    const height = creature.definition.stanceHeight;
-    const hit = creature.hit(origin, direction, height * MARGIN);
+    const { target, height } = actor();
+    const hit = target?.creature.hit(origin, direction, height * MARGIN) ?? null;
     const tree = [trees.hit(origin, direction), forest.hit(origin, direction)]
       .filter((found) => found !== null)
       .sort((a, b) => a.distance - b.distance)
@@ -96,11 +95,12 @@ export function createShooting(
       // the collider of the hit wood lies just in front of the point that was found
       if (reach < tree.distance - 2 * tree.radius - MARGIN) return;
       const broken = tree.strike();
-      if (broken && isHeldBy(creature, broken)) creature.letGo();
+      if (broken && actor().holds(broken)) actor().letGo();
       burst(tree.point);
       return;
     }
-    if (!hit || reach < hit.distance) return;
+    if (!target || !hit || reach < hit.distance) return;
+    const { creature, visual } = target;
     const piece = creature.sever(hit.leg, hit.segment);
     if (!piece) return;
     drop(creature, visual, piece, direction);
@@ -155,7 +155,7 @@ export function createShooting(
       element.style.cursor = isActive ? 'crosshair' : '';
     },
     heal(): void {
-      target().creature.heal();
+      actor().target?.creature.heal();
       trees.heal();
       forest.heal();
       clear();

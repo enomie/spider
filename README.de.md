@@ -25,9 +25,10 @@ Rumpfs ab. Die Bewegung ist Animation mit Kollisionsabfragen, keine motorgetrieb
 hängt damit nicht an simulierten Motoren.
 
 ## Wirbeltiere
-Unter [src/animals/](src/animals/PLAN.md) liegen Tiere mit eigenem Skelett: ein Tiger, der geht, läuft, springt und
+Im selben Baukasten liegen Tiere mit eigenem Skelett ([Plan](src/docs/SKELETON_ANIMALS.md)): ein Tiger, der geht, läuft, springt und
 klettert, ein Gecko, der geht und klettert, ein Schimpanse im Knöchelgang und ein Humanoid, der geht, läuft, springt und
-klettert. Sie lassen sich mit Reglern posieren, erschlaffen und stehen wieder auf. Ihre Demo ist die Seite `animals.html`.
+klettert. Sie lassen sich mit Reglern posieren, erschlaffen und stehen wieder auf. Die Demo bietet sie im selben
+Dropdown an wie die anderen Tiere.
 
 ## Pflanzen
 Unter [src/plants/](src/plants/PLAN.md) liegt ein eigenes, nodebasiertes Pflanzensystem, das nur three.js braucht. Seine

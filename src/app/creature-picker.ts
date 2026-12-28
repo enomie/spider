@@ -1,12 +1,28 @@
-import { PRESETS, type CreatureDefinition } from '../core';
+import { PRESETS } from '../core';
+import { ANIMAL_NAMES } from './animals';
 import { t } from './i18n';
 
-export function createCreaturePicker(host: HTMLElement, onPick: (definition: CreatureDefinition) => void) {
+/** the groups of the dropdown: who is in them, and the key of each one's name */
+export const PICKER_GROUPS = [
+  { key: 'group.arthropods', entries: PRESETS.map(({ id }) => ({ id, key: `preset.${id}` })) },
+  { key: 'group.vertebrates', entries: ANIMAL_NAMES.map((id) => ({ id: id as string, key: `animals.${id}` })) },
+] as const;
+
+export function createCreaturePicker(host: HTMLElement, onPick: (id: string) => void) {
   const label = document.createElement('label');
   const select = document.createElement('select');
-  for (const { id } of PRESETS) select.add(new Option('', id));
+  const groups = PICKER_GROUPS.map(({ key, entries }) => {
+    const group = document.createElement('optgroup');
+    const options = entries.map((entry) => {
+      const option = new Option('', entry.id);
+      group.append(option);
+      return { option, key: entry.key };
+    });
+    select.append(group);
+    return { group, key, options };
+  });
   select.addEventListener('change', () => {
-    onPick(PRESETS.find((p) => p.id === select.value)!);
+    onPick(select.value);
     select.blur(); // the keys go back to the creature
   });
   label.append(select);
@@ -16,7 +32,10 @@ export function createCreaturePicker(host: HTMLElement, onPick: (definition: Cre
   const relabel = (): void => {
     select.title = t('creature.label');
     select.setAttribute('aria-label', select.title);
-    PRESETS.forEach(({ id }, i) => (select.options[i]!.text = t(`preset.${id}`)));
+    for (const { group, key, options } of groups) {
+      group.label = t(key);
+      for (const entry of options) entry.option.text = t(entry.key);
+    }
   };
   relabel();
   return { relabel };
