@@ -37,6 +37,15 @@ describe('a falling piece', () => {
     expect(fall.place(nodes[0]!.position).y).toBeLessThan(-3);
   });
 
+  it('lies on the wood beyond its thick end, which may sink', () => {
+    const node = (parent: number, x: number, y: number, radius: number): PlantNode =>
+      ({ ...nodes[0]!, parent, position: new Vector3(x, y, 0), radius, baseRadius: radius });
+    const stub = [node(-1, 0, 0, 2), node(0, 0, 3, 0.5)];
+    const fall = create(stub);
+    settle(fall);
+    expect(fall.place(stub[1]!.position).y).toBeCloseTo(0.5, 1);
+  });
+
   it('ends up as a plant with the same shape elsewhere', () => {
     const fall = create();
     settle(fall);

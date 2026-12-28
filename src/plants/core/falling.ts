@@ -49,7 +49,8 @@ export function createFall(nodes: readonly PlantNode[], { groundAt, push, gravit
   const clearance = () =>
     Math.min(...support.map((node) => {
       const { x, y, z } = place(node.position, point);
-      return y - node.radius - groundAt(x, z);
+      // the end at the break may sink to its middle, or a thick foot would hold the whole piece up in the air
+      return y - (node === nodes[0] ? 0 : node.radius) - groundAt(x, z);
     }));
 
   let angle = 0;
