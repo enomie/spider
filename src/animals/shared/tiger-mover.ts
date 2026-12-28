@@ -32,4 +32,5 @@ export const TIGER_MOVER = {
   maxStride: 0.6,
   /** seconds without a surface under shoulders and hips before it falls */
   fallAfter: 0.15,
+  limpSpeed: 9,
 } as const;

@@ -57,6 +57,7 @@ export const CHIMPANZEE_MOTION: AnimalMotion = {
     sprintJumpSpeed: 6,
     maxStride: 0.45,
     fallAfter: 0.15,
+    limpSpeed: 9,
   },
   jump: TIGER_JUMP,
   spine: TIGER_SPINE,

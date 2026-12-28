@@ -58,6 +58,8 @@ export const HUMANOID_MOTION = {
     /** most the legs give way on landing, meters, and the longest until they have, seconds */
     depth: 0.28,
     absorbTime: 0.16,
+    /** speed of an impact after a fall that makes it go limp */
+    limpSpeed: 9,
   },
   /** standing: seconds, degrees, meters and rates per second */
   idle: {

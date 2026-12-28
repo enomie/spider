@@ -75,6 +75,8 @@ export interface MoverSettings {
   sprintJumpSpeed: number;
   maxStride: number;
   fallAfter: number;
+  /** speed of an impact after a fall that makes it go limp, meters per second; none: it never does */
+  limpSpeed?: number;
 }
 
 export interface JumpSettings {

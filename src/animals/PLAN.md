@@ -46,6 +46,15 @@ One Rapier joint per joint of the skeleton. Hinges use the public joint ranges. 
 Rapier's internal joint set, with a motor that acts while a range is exceeded, and the ragdoll runs in smaller time
 steps than the game. What this relies on is pinned down in `ball-joint.test.ts`.
 
+The ragdoll knows no creature (`../core/ragdoll.ts`); `core/skeleton-ragdoll.ts` hands it a skeleton. It starts from
+the pose and speed of the motion, carries the smallest segments rigidly, and its parts do not collide with each other.
+Every animal here goes limp by key (`main.ts`) or after a hard fall (`limpSpeed` in its motion). A joint that only
+bends and twists, as the humanoid's forearm, keeps its twist. The creatures of the kit go limp through `../core/creature-ragdoll.ts`, which writes the ragdoll back into their pose.
+Getting up blends from the lying pose through key poses (`../core/rise.ts`). Four legged ones roll onto the belly and
+push up (`core/quadruped-rise.ts`). The humanoid pushes up from its belly or sits up from its back, then goes through a
+squat (`core/upright-rise.ts`). The creatures of the kit roll over one body node after the other
+(`../core/creature-ragdoll.ts`); with too few legs they stay lying.
+
 ## Motion layers
 1. Locomotion: standing, walk, trot, gallop, jump, landing, climbing. Places the paws.
 2. Posture and style: upright, crouched, stalking, tired. Shapes back, height, head and tail.
@@ -134,5 +143,5 @@ the start (`world/test-obstacles.ts`). The tail works as a counterweight (`count
 - Smooth skin that bends and can be severed is expensive. Start with simple volumes per bone; real skin is its own
   decision.
 - Ball joint ranges rest on internal Rapier calls; an update of Rapier can break them.
-- In test falls single joints of a ragdoll still came to rest far outside their range (milestone 8).
+- Limbs of a ragdoll can pass through its own trunk.
 - Moving spiders to the new skeleton is decided only once the tiger walks well.

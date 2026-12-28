@@ -31,7 +31,12 @@ src/
 │   │   ├── locomotion.ts
 │   │   ├── magnified.ts
 │   │   ├── paw-contact.test.ts
+│   │   ├── quadruped-rise.ts
+│   │   ├── ragdoll-animals.test.ts
+│   │   ├── ragdoll.test.ts
+│   │   ├── rise.test.ts
 │   │   ├── running.test.ts
+│   │   ├── skeleton-ragdoll.ts
 │   │   ├── skeleton.test.ts
 │   │   ├── skeleton.ts
 │   │   ├── smooth.test.ts
@@ -44,6 +49,8 @@ src/
 │   │   ├── upright-idle.ts
 │   │   ├── upright-leap.ts
 │   │   ├── upright-mantle.ts
+│   │   ├── upright-rise.test.ts
+│   │   ├── upright-rise.ts
 │   │   └── upright.ts
 │   ├── render/
 │   │   ├── physics-view.ts
@@ -101,6 +108,8 @@ src/
 │   ├── climbing.test.ts
 │   ├── cockchafer.test.ts
 │   ├── crab.test.ts
+│   ├── creature-ragdoll.test.ts
+│   ├── creature-ragdoll.ts
 │   ├── creature.test.ts
 │   ├── creature.ts
 │   ├── dragonfly.test.ts
@@ -127,7 +136,9 @@ src/
 │   ├── metal-spider.test.ts
 │   ├── perception.test.ts
 │   ├── perception.ts
+│   ├── ragdoll.ts
 │   ├── resting.test.ts
+│   ├── rise.ts
 │   ├── running.test.ts
 │   ├── scifi-mantis.test.ts
 │   ├── scifi-tanker.test.ts

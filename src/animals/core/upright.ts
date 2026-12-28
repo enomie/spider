@@ -55,9 +55,11 @@ export interface UprightOptions {
   definition: SkeletonDefinition;
   segments: readonly Segment[];
   position?: Vector3;
+  /** the way it faces, radians from forward toward left */
+  heading?: number;
 }
 
-export function createUpright({ rapier, world, definition, segments, position: start = new Vector3() }: UprightOptions) {
+export function createUpright({ rapier, world, definition, segments, position: start = new Vector3(), heading: facingWay = 0 }: UprightOptions) {
   const motion = HUMANOID_MOTION;
   const at = (id: string) => segments.findIndex((s) => s.id === id);
   const restPose = computePose(segments, {}, new Vector3(0, definition.rootHeight, 0));
@@ -89,11 +91,12 @@ export function createUpright({ rapier, world, definition, segments, position: s
   const girdle = createGirdle();
   const ground = surface.groundBelow(start, 2) ?? start.y;
   girdle.point.set(start.x, ground + height, start.z);
+  girdle.forward.set(Math.sin(facingWay), 0, Math.cos(facingWay));
   footwork.place(girdle, girdle);
 
   const position = new Vector3();
   const center = new Vector3();
-  let heading = 0;
+  let heading = facingWay;
   let speed = 0;
   let cycle = 0;
   /** of the pelvis: over the ground, to the side, and how far one leg leads, -1..1, positive the left */
@@ -101,7 +104,7 @@ export function createUpright({ rapier, world, definition, segments, position: s
   let sway = 0;
   let lead = 0;
   /** per foot: the way it points, which it keeps while it stands, and how far it is rocked onto its ball */
-  const soles = SIDES.map(() => ({ heading: 0, roll: 0, normal: new Vector3(0, 1, 0) }));
+  const soles = SIDES.map(() => ({ heading: facingWay, roll: 0, normal: new Vector3(0, 1, 0) }));
   let slope = 0;
   /** 0 walking .. 1 running, by the speed, and how far toward a sprint */
   let running = 0;
@@ -572,6 +575,7 @@ export function createUpright({ rapier, world, definition, segments, position: s
       leap.release(point && normal ? { point, normal } : null);
     },
     pose,
+    takeImpact: () => leap.takeImpact(),
     /** meters per second with Shift */
     setRunSpeed(value: number): void {
       runSpeed = value;

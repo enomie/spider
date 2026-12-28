@@ -52,6 +52,7 @@ export function createMagnified({ rapier, world, position = new Vector3(), ...op
     release(point?: Vector3 | null, normal?: Vector3): void {
       inner.release(point && spot.copy(point).divideScalar(scale), normal);
     },
+    takeImpact: () => inner.takeImpact(),
     shift: (x: number, z: number) => inner.shift(x / scale, z / scale),
     setBackMotion: (amount: number) => inner.setBackMotion(amount),
   };

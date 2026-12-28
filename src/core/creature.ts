@@ -86,6 +86,8 @@ const OTHER_SURFACE = 0.7;
 const SUPPORT = 0.5;
 /** impact speed that gives the deepest dip on landing */
 const HARD_LANDING = 10;
+/** speed of an impact after a fall that makes a creature go limp, meters per second */
+const LIMP_IMPACT = 9;
 /** how much closer the other side must be (cosine) before a sideways walker changes it */
 const SIDE_MARGIN = 0.1;
 /** a limping creature: full limp from this share of lost legs, and the speed it loses steadily and in each lurch */
@@ -164,6 +166,8 @@ export interface Creature {
   readonly definition: CreatureDefinition;
   /** interpolated between ticks, for drawing */
   readonly pose: CreaturePose;
+  /** whether it has hit something hard enough to go limp since last asked, see `creature-ragdoll.ts` */
+  takeImpact(): boolean;
   update(dt: number, input?: MoveInput): void;
   readonly mode: CreatureMode;
   readonly perception: CreaturePerception;
@@ -646,6 +650,8 @@ export function createCreature(options: CreatureOptions): Creature {
   let isSteered = false;
   let isSprinting = false;
   const takeOffFeet = legs.map(() => new Vector3());
+  /** a fall ended harder than it can take */
+  let isHurt = false;
   const jumpSpeed = (share: number): number => (isSprinting ? movement.sprintJumpSpeed : movement.jumpSpeed) * MathUtils.lerp(MIN_POWER, 1, share) * balance.jump;
 
   /** where each leg will stand once the body has touched down */
@@ -1001,6 +1007,7 @@ export function createCreature(options: CreatureOptions): Creature {
     poseLegs(0, left);
     if (left <= TICK) {
       // the body keeps its pose and the planted feet turn it the rest of the way
+      if (approach > LIMP_IMPACT) isHurt = true;
       land(approach, velocity.clone());
       carryControl(travelDirection().clone());
     }
@@ -1445,6 +1452,11 @@ export function createCreature(options: CreatureOptions): Creature {
   return {
     definition,
     pose,
+    takeImpact: () => {
+      const was = isHurt;
+      isHurt = false;
+      return was;
+    },
     hit: (origin, direction, margin) => hitLegs(definition, pose, origin, direction, margin),
     sever,
     heal,

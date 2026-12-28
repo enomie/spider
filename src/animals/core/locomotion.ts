@@ -88,9 +88,11 @@ export interface LocomotionOptions {
   animal: AnimalMotion;
   segments: readonly Segment[];
   position?: Vector3;
+  /** the way it faces, radians from forward toward left */
+  heading?: number;
 }
 
-export function createLocomotion({ rapier, world, definition, animal, segments, position: start = new Vector3() }: LocomotionOptions) {
+export function createLocomotion({ rapier, world, definition, animal, segments, position: start = new Vector3(), heading: facing = 0 }: LocomotionOptions) {
   // the rest pose on level ground, root above the origin: all offsets are taken from it
   const pitch = levelPitch(segments);
   const restPose = computePose(segments, {}, new Vector3(0, definition.rootHeight, 0), new Quaternion().setFromAxisAngle(LATERAL, pitch));
@@ -123,7 +125,8 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   const footwork = createFootwork(surface, feet, height, animal.mover);
 
   const ground = surface.groundBelow(start, 2) ?? start.y;
-  path.reset(new Vector3(start.x, ground + height, start.z + (frontZ - hindZ) / 2), UP, FORWARD);
+  const toward = new Vector3(Math.sin(facing), 0, Math.cos(facing));
+  path.reset(new Vector3(start.x, ground + height, start.z).addScaledVector(toward, (frontZ - hindZ) / 2), UP, toward);
   footwork.place(path.front, path.rear);
 
   const paws: Paw[] = NAMES.map((name, i) => {
@@ -330,6 +333,12 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     flight.time = 0;
   };
 
+  /** a fall or a leap with no aim ended harder than it can take */
+  let isHurt = false;
+  const hit = (speed: number): void => {
+    if (speed > (animal.mover.limpSpeed ?? Infinity)) isHurt = true;
+  };
+
   const ahead = new Vector3();
   const struck = new Vector3();
   const face = new Vector3();
@@ -354,9 +363,11 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     const above = ahead.copy(air.center).setY(struck.y + half);
     if (surface.cast(above, above.clone().addScaledVector(face, -reach - height), new Vector3())) {
       movingSpeed = Math.min(movingSpeed, animal.mover.climbSpeed);
+      hit(-velocity.dot(face));
       land(struck.clone().addScaledVector(face, height), face.clone(), UP.clone(), velocity.clone());
       return true;
     }
+    hit(-velocity.dot(face));
     velocity.addScaledVector(face, -Math.min(0, velocity.dot(face)));
     return false;
   };
@@ -411,6 +422,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     }
     const below = surface.groundBelow(air.center, height);
     if (velocity.y <= 0 && below !== null && air.center.y - below <= height) {
+      hit(-velocity.y);
       land(air.center.clone().setY(below + height), UP, velocity.clone(), velocity);
     }
   };
@@ -705,6 +717,12 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
       return isStanding;
     },
     pose,
+    /** whether it has hit something hard enough to go limp since last asked */
+    takeImpact(): boolean {
+      const was = isHurt;
+      isHurt = false;
+      return was;
+    },
     /** nose down of the front and the rear half of the back against the surfaces, radians */
     get spine(): readonly [number, number] {
       const [front, rear] = girdles();
