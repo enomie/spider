@@ -5,6 +5,8 @@ import type { Segment, SegmentPose } from '../core/skeleton';
 const BALL = new SphereGeometry(1, 16, 12);
 /** share of the thickness the stick keeps, so the balls stand out */
 const STICK = 0.55;
+/** size of a pupil against its eyeball */
+const PUPIL = 0.5;
 const UP = new Vector3(0, 1, 0);
 const CLAW = new ConeGeometry(1, 1, 6);
 /** per paw: how many, and against the thickness of the toes their length, thickness and spread */
@@ -26,6 +28,8 @@ export function createSkeletonVisual(segments: readonly Segment[]) {
     root.add(mesh);
     return mesh;
   };
+  const iris = new MeshStandardNodeMaterial({ color: 0xe8b923, roughness: 0.2 });
+  const pupil = new MeshStandardNodeMaterial({ color: 0x0b0b0b, roughness: 0.2 });
   const parts = segments.map(({ definition }) => {
     const [near, far] = definition.thickness;
     const stick = add(new CylinderGeometry(far * STICK, near * STICK, definition.length, 12), bone);
@@ -33,6 +37,14 @@ export function createSkeletonVisual(segments: readonly Segment[]) {
     start.scale.setScalar(near * 0.75);
     const end = add(BALL, bone);
     end.scale.setScalar(far * STICK);
+    // an eye is an eyeball with its pupil ahead of it, not a bone
+    if (definition.name === 'eye') {
+      stick.visible = false;
+      start.material = iris;
+      start.scale.setScalar(near);
+      end.material = pupil;
+      end.scale.setScalar(far * PUPIL);
+    }
     return { stick, start, end };
   });
 
@@ -80,6 +92,8 @@ export function createSkeletonVisual(segments: readonly Segment[]) {
     dispose(): void {
       for (const { stick } of parts) stick.geometry.dispose();
       claw.dispose();
+      iris.dispose();
+      pupil.dispose();
       bone.dispose();
       joint.dispose();
       root.removeFromParent();

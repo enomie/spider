@@ -80,6 +80,16 @@ export const createTiger = (neckSegments: number = NECK_SEGMENTS): SkeletonDefin
       joint: { kind: 'hinge', bend: [0, 50] },
     },
     {
+      name: 'ear', parent: 'skull', part: 'head', isMirrored: true, at: 0.12, offset: [0.085, 0.085, 0],
+      direction: 105, length: 0.09, thickness: [0.042, 0.018], mass: 0.1, isSeverable: true,
+      joint: { kind: 'ball', bend: [-60, 40], twist: [-60, 60], side: [-35, 35] },
+    },
+    {
+      name: 'eye', parent: 'skull', part: 'head', isMirrored: true, at: 0.5, offset: [0.047, 0.042, 0],
+      direction: -5, length: 0.02, thickness: [0.026, 0.026], mass: 0.05, isSeverable: true,
+      joint: { kind: 'ball', bend: [-25, 25], side: [-30, 30] },
+    },
+    {
       name: 'shoulderBlade', parent: 'chest', part: 'leg', isMirrored: true, at: 0.7, offset: [0.13, 0.13, 0],
       direction: -60, length: 0.32, thickness: [0.06, 0.09], mass: 4, isSeverable: true,
       joint: { kind: 'slide', bend: [-25, 25], slide: [-0.05, 0.05] },

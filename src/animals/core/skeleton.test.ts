@@ -43,6 +43,25 @@ describe('tiger skeleton', () => {
     }
   });
 
+  it('has an ear on each side, standing up from the skull', () => {
+    const poses = computePose(segments, {}, new Vector3());
+    const skull = poses[indexOf('skull')]!;
+    for (const id of ['earLeft', 'earRight']) {
+      const i = indexOf(id);
+      expect(segments[segments[i]!.parent]!.id).toBe('skull');
+      expect(poses[i]!.end.y).toBeGreaterThan(skull.start.y + segments[indexOf('skull')]!.definition.thickness[0]);
+    }
+  });
+
+  it('has an eye on each side of the skull, looking ahead', () => {
+    const poses = computePose(segments, {}, new Vector3());
+    for (const id of ['eyeLeft', 'eyeRight']) {
+      const i = indexOf(id);
+      expect(segments[segments[i]!.parent]!.id).toBe('skull');
+      expect(poses[i]!.end.z).toBeGreaterThan(poses[i]!.start.z);
+    }
+  });
+
   it('has the mass of a large male', () => {
     const mass = segments.reduce((sum, s) => sum + s.definition.mass, 0);
     expect(mass).toBeGreaterThan(200);

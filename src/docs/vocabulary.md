@@ -259,6 +259,8 @@ Terms of `src/animals/`; a tiger is a creature.
 | gallop | fastest gait | Galopp | run |
 | aerial phase | part of a gait with no paw down | Flugphase | flight, suspension |
 | lower jaw | segment on the skull that opens the mouth; its joint turns about one axis | Unterkiefer | mandible (that is the ant), jaw alone |
+| ear | segment standing up from the skull on each side; posed and animated, not part of the ragdoll | Ohr | |
+| eye | short segment on each side of the skull, drawn as eyeball and pupil; posed and animated, not part of the ragdoll | Auge | |
 | skull | segment of the head that carries the lower jaw | Schädel | |
 | hinge | kind of joint that turns about one axis | Scharniergelenk | hinge as a word for any joint |
 | slide | a joint shifting along its segment, as at the shoulder blade | Verschieben | translation |

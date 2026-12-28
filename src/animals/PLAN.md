@@ -30,7 +30,9 @@ first milestone on. Small bones may be merged for the ragdoll.
 | Front legs | shoulder blade, upper arm, forearm, metacarpus, toes with tips, thumb | blade slides; shoulder ball; hinges below |
 | Hind legs | thigh, shank, metatarsus, toes with tips, thumb | hip ball; hinges below |
 | Tail | chain of links | ball, loose |
-| Ears, tongue | animation only | none |
+| Ears | one per side | ball, for posing and animation |
+| Eyes | one per side | ball, for looking around |
+| Tongue | animation only | none |
 
 ### Ragdoll approach
 One Rapier joint per joint of the skeleton. Hinges use the public joint ranges. Ball joints get their ranges through
