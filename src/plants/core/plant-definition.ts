@@ -67,6 +67,8 @@ export interface PlantShape {
   /** length of a blossom and of a fruit; none grow if left out */
   blossomLength?: number;
   fruitLength?: number;
+  /** fruits only at the ends of the shoots, instead of along the twigs too */
+  isFruitAtTips?: boolean;
   /** leaves only grow where the stem is at most this many tip radii thick */
   leafReach: number;
   /** from this order on, shoots follow the growth direction; lower ones rise */

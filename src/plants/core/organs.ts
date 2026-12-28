@@ -32,8 +32,8 @@ const STRAY = 0.5;
 /** puts blossoms and fruits on the twigs of a grown plant; call with the same seed as `growPlant` */
 export function placeOrgans(nodes: readonly PlantNode[], { settings, shape }: PlantDefinition, seed: number): PlantOrgan[] {
   const kinds = [
-    { shape: settings.blossomShape, color: settings.blossomColor, density: settings.blossomDensity, length: (shape.blossomLength ?? 0) * settings.blossomSize, salt: 0xb105 },
-    { shape: settings.fruitShape, color: settings.fruitColor, density: settings.fruitDensity, length: (shape.fruitLength ?? 0) * settings.fruitSize, salt: 0xf2017 },
+    { shape: settings.blossomShape, color: settings.blossomColor, density: settings.blossomDensity, length: (shape.blossomLength ?? 0) * settings.blossomSize, salt: 0xb105, isAtTips: false },
+    { shape: settings.fruitShape, color: settings.fruitColor, density: settings.fruitDensity, length: (shape.fruitLength ?? 0) * settings.fruitSize, salt: 0xf2017, isAtTips: shape.isFruitAtTips ?? false },
   ];
   const isContinued = new Set(nodes.filter((node) => node.parent >= 0 && nodes[node.parent]!.order === node.order)
     .map((node) => node.parent));
@@ -44,7 +44,7 @@ export function placeOrgans(nodes: readonly PlantNode[], { settings, shape }: Pl
   nodes.forEach((node, index) => {
     if (node.parent < 0 || node.radius > thickest * node.scale) return;
     for (const kind of kinds) {
-      if (kind.length <= 0) continue;
+      if (kind.length <= 0 || (kind.isAtTips && isContinued.has(index))) continue;
       // numbers of its own for every node, so a slider does not reshuffle the others
       const random = createRandom((seed ^ kind.salt) + index * 6151);
       const [chance, around, lean, variation, tint] = [random(), random() * Math.PI * 2, random(), random(), random()];

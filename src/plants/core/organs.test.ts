@@ -19,6 +19,16 @@ describe('placeOrgans', () => {
     expect(dense).toEqual(expect.arrayContaining(sparse));
   });
 
+  it('can keep the fruits to the ends of the shoots, one at every end', () => {
+    const shrub = PLANT_PRESETS.shrub;
+    const definition = { settings: { ...shrub.settings, blossomDensity: 0, fruitDensity: 1 }, shape: { ...shrub.shape, isFruitAtTips: true } };
+    const nodes = growPlant(definition, 4);
+    const fruits = placeOrgans(nodes, definition, 4);
+    const isTip = (index: number) => !nodes.some((node) => node.parent === index && node.order === nodes[index]!.order);
+    expect(fruits.length).toBeGreaterThan(0);
+    expect(fruits.every(({ node }) => isTip(node))).toBe(true);
+  });
+
   it('carries the chosen shape and color', () => {
     for (const organ of organs({ blossomDensity: 1, blossomShape: 'umbel', blossomColor: '#112233' })) {
       expect(organ).toMatchObject({ shape: 'umbel', color: '#112233' });
