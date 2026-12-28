@@ -60,6 +60,7 @@ One name per concept. Add a term here before using it in code.
 | get up | going from the ragdoll back into the movement, over key poses | aufstehen | recover, stand up as a term in code (`rise`) |
 | rise | the blend that gets a creature up: from how it lies through key poses | – | recovery animation |
 | key pose | a pose the rise passes through, with the time it takes to reach it | – | keyframe |
+| collider refresh | making new or moved colliders visible to ray casts without moving any body | – | world step, tick |
 | absorb | the body carrying its speed on into the legs after touching down, and coming back like a damped spring | Abfedern | cushion |
 | lowering | bending body nodes coming down one after another after a touch down | Absenken | settle, drop |
 | debug view | drawing of rays, hits and footholds; for the tiger also colliders, body box and legs | Debug-Ansicht | overlay, gizmos |

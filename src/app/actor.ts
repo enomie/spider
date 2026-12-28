@@ -6,9 +6,6 @@ import type { Capsule } from '../plants/core';
 import type { CreatureVisual } from '../render/creature/creature-visual';
 import type { Aim } from './aim';
 
-/** how still a ragdoll has to lie before it gets up, meters per second */
-export const RISE_FROM = 0.6;
-
 export interface ActorContext {
   rapier: typeof RAPIER;
   world: RAPIER.World;

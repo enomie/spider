@@ -8,6 +8,7 @@ import { ORIGIN } from './suspension/shared/origin';
 import { OriginShifter } from './suspension/shared/originShifter';
 import { setTerrain, TERRAIN_PRESETS } from './suspension/shared/terrain';
 import { sampleTerrainHeightWorld } from './suspension/shared/terrainHeight';
+import { refreshColliders } from './refresh-colliders';
 
 /** height samples per frame for the ground colliders ahead */
 const SAMPLE_BUDGET = 2500;
@@ -55,7 +56,7 @@ export function createTerrain(rapier: typeof RAPIER, world: RAPIER.World, scene:
       if (!origin.update(x, z)) tiles.update(x, z, SAMPLE_BUDGET);
       lawn.update(x, z);
       // makes changed colliders visible to ray casts
-      world.step();
+      refreshColliders(world);
     },
     render(renderer: WebGPURenderer, camera: PerspectiveCamera): void {
       visuals.update(camera.position.x, camera.position.y, camera.position.z);

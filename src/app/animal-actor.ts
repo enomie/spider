@@ -18,8 +18,9 @@ import { createTiger } from '../shared/skeleton/tiger';
 import { TIGER_RUN } from '../shared/skeleton/tiger-gaits';
 import { TIGER_MOTION } from '../shared/skeleton/tiger-motion';
 import { isMostlyOnWood } from '../world/losing-hold';
-import { RISE_FROM, type Actor, type ActorContext, type Place } from './actor';
+import type { Actor, ActorContext, Place } from './actor';
 import { ANIMAL_DEFINITIONS, type AnimalName } from './animals';
+import { createLimpState, type LimpBody } from './limp-state';
 
 /** from the side, a little ahead */
 const VIEW = new Vector3(4.2, 0.85, 1.35);
@@ -89,14 +90,11 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
   let heading = start.heading;
   let poses: readonly SegmentPose[] = body.walker.pose(settings.angles);
 
-  /** while it lies limp; the last two poses it walked in give the ragdoll its speed */
-  let ragdoll: ReturnType<typeof createSkeletonRagdoll> | undefined;
+  const limp = createLimpState();
+  /** the last two poses it walked in give the ragdoll its speed */
   let walked: { poses: SegmentPose[]; before: SegmentPose[]; dt: number } = { poses: [], before: [], dt: 0 };
-  let rise: ReturnType<typeof createQuadrupedRise> | undefined;
   const dropRagdoll = (): void => {
-    rise = undefined;
-    ragdoll?.dispose();
-    ragdoll = undefined;
+    limp.drop();
     walked = { poses: [], before: [], dt: 0 };
   };
 
@@ -115,27 +113,50 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     poses = body.walker.pose(settings.angles);
   };
 
-  const isUp = (): boolean => !ragdoll && !rise;
-
-  const goLimp = (): void => {
-    if (!isUp() || !walked.poses.length) return;
+  const createLimpBody = (): LimpBody | undefined => {
+    if (!walked.poses.length) return undefined;
     body.walker.cancelCharge();
     body.tiger?.setDebug(false);
     physics.root.visible = false;
-    ragdoll = createSkeletonRagdoll({ rapier, world, segments: body.segments, scale, ...walked });
-  };
-
-  const getUp = (): void => {
-    // still on its way down
-    if (!ragdoll || ragdoll.speed > RISE_FROM) return;
-    const lying = ragdoll.pose();
-    const isUpright = body.upright !== undefined;
-    const stand = (isUpright ? findUprightStand : findStand)(body.segments, lying);
-    const ground = createSurface(rapier, world).groundBelow(stand.position, 0.5, 3) ?? groundAt(stand.position.x, stand.position.z);
-    // built anew there; dropping the ragdoll first, so its bodies are not taken for ground
-    rebuild({ position: stand.position.setY(ground), heading: stand.heading });
-    const pose = { segments: body.segments, lying, standing: body.walker.pose(settings.angles), ground };
-    rise = isUpright ? createUprightRise(pose) : createQuadrupedRise({ ...pose, scale });
+    const ragdoll = createSkeletonRagdoll({ rapier, world, segments: body.segments, scale, ...walked });
+    return {
+      update(dt) {
+        ragdoll.update(dt);
+        poses = ragdoll.pose();
+      },
+      get speed() {
+        return ragdoll.speed;
+      },
+      shift(x, z) {
+        ragdoll.shift(x, z);
+        poses = ragdoll.pose();
+      },
+      dispose: () => ragdoll.dispose(),
+      takeLying() {
+        const lying = ragdoll.pose();
+        const isUpright = body.upright !== undefined;
+        const stand = (isUpright ? findUprightStand : findStand)(body.segments, lying);
+        // built anew there
+        return () => {
+          const ground = createSurface(rapier, world).groundBelow(stand.position, 0.5, 3) ?? groundAt(stand.position.x, stand.position.z);
+          rebuild({ position: stand.position.setY(ground), heading: stand.heading });
+          const pose = { segments: body.segments, lying, standing: body.walker.pose(settings.angles), ground };
+          const rise = isUpright ? createUprightRise(pose) : createQuadrupedRise({ ...pose, scale });
+          return {
+            update(dt) {
+              poses = rise.update(dt);
+            },
+            get isDone() {
+              return rise.isDone;
+            },
+            shift(x, z) {
+              rise.shift(x, z);
+              poses = rise.update(0);
+            },
+          };
+        };
+      },
+    };
   };
 
   const focus = new Vector3();
@@ -154,11 +175,11 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       return ANIMAL_DEFINITIONS[name].rootHeight * settings.proportions.size;
     },
     get isUp() {
-      return isUp();
+      return limp.isUp;
     },
     focus() {
       // the middle of the trunk, so the view does not jump as it goes limp
-      if (ragdoll) return { point: focus.copy(poses[1]!.start) };
+      if (limp.isLimp) return { point: focus.copy(poses[1]!.start) };
       return { point: focus.copy(body.walker.center) };
     },
     configure(next) {
@@ -170,46 +191,33 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       if (isNewShape) rebuild(place());
     },
     update(dt, input, _pointer, _camera, isCharging) {
-      if (ragdoll) {
-        ragdoll.update(dt);
-        poses = ragdoll.pose();
-        return;
-      }
-      if (rise) {
-        poses = rise.update(dt);
-        if (rise.isDone) rise = undefined;
-        return;
-      }
+      if (limp.update(dt)) return;
       const { walker } = body;
       if (isCharging) walker.charge();
       walker.update(dt, input);
       poses = walker.pose(settings.angles);
       // copies: the movement may reuse its vectors
       if (dt > 0) walked = { before: walked.poses, dt, poses: poses.map(({ start, end, orientation }) => ({ start: start.clone(), end: end.clone(), orientation: orientation.clone() })) };
-      if (walker.takeImpact()) goLimp();
+      if (walker.takeImpact()) limp.goLimp(createLimpBody);
     },
     draw() {
       const { walker, tiger } = body;
       const claws =
-        isUp() && 'paws' in walker
+        limp.isUp && 'paws' in walker
           ? walker.paws.filter((paw) => paw.claws > 0).map((paw) => ({ toes: paw.chain.toes, into: paw.normal.clone().negate(), amount: paw.claws }))
           : [];
       body.visual.update(poses, claws);
-      if (tiger && isUp()) physics.update(tiger);
+      if (tiger && limp.isUp) physics.update(tiger);
     },
     release(pointer) {
-      if (isUp()) body.walker.release(pointer?.point, pointer?.normal);
+      if (limp.isUp) body.walker.release(pointer?.point, pointer?.normal);
     },
     cancelCharge: () => body.walker.cancelCharge(),
     aim: (pointer) =>
-      pointer && isUp() && !body.walker.isAirborne ? { at: pointer, isReachable: body.walker.canJump(pointer.point, pointer.normal) } : null,
-    toggleLimp() {
-      if (rise) return;
-      if (ragdoll) getUp();
-      else goLimp();
-    },
+      pointer && limp.isUp && !body.walker.isAirborne ? { at: pointer, isReachable: body.walker.canJump(pointer.point, pointer.normal) } : null,
+    toggleLimp: () => limp.toggle(createLimpBody),
     letGo() {
-      if (isUp()) body.walker.letGo();
+      if (limp.isUp) body.walker.letGo();
     },
     setDebug(isOn) {
       isDebug = isOn;
@@ -217,18 +225,17 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       body.tiger?.setDebug(isOn);
     },
     holds(wood) {
-      if (!isUp()) return false;
+      if (!limp.isUp) return false;
       const feet = body.segments.flatMap(({ definition }, i) => (FEET.test(definition.name) ? [poses[i]!.end] : []));
       return isMostlyOnWood(feet, wood, HOLD_REACH * scale);
     },
     shift(x, z) {
       body.walker.shift(x, z);
-      ragdoll?.shift(x, z);
-      rise?.shift(x, z);
       for (const pose of walked.poses) {
         for (const point of [pose.start, pose.end]) point.set(point.x - x, point.y, point.z - z);
       }
-      poses = ragdoll?.pose() ?? body.walker.pose(settings.angles);
+      poses = body.walker.pose(settings.angles);
+      limp.shift(x, z);
     },
     dispose() {
       dropRagdoll();

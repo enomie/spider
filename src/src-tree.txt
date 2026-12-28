@@ -1,4 +1,5 @@
 src/
+├── animals/
 ├── app/
 │   ├── locales/
 │   │   ├── de.json
@@ -15,6 +16,7 @@ src/
 │   ├── i18n.test.ts
 │   ├── i18n.ts
 │   ├── keyboard.ts
+│   ├── limp-state.ts
 │   ├── pause-menu.ts
 │   ├── pose-panel.ts
 │   ├── shooting.ts
@@ -328,6 +330,8 @@ src/
 │   ├── obstacle-course.ts
 │   ├── plant-climbing.test.ts
 │   ├── plant-colliders.ts
+│   ├── refresh-colliders.test.ts
+│   ├── refresh-colliders.ts
 │   ├── soil-map.ts
 │   ├── terrain.test.ts
 │   ├── terrain.ts

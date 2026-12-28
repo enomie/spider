@@ -6,6 +6,7 @@ import { GRAVITY } from '../shared/constants';
 import { createPlantColliders } from './plant-colliders';
 import { createSplinters } from '../plants/render/splinters';
 import { growTree, MIN_WOOD_RADIUS, TREES, type Tree } from './tree';
+import { refreshColliders } from './refresh-colliders';
 
 /** how much wider than grown the wood can be hit */
 const MARGIN = 0.05;
@@ -146,7 +147,7 @@ export function createBreakableTrees(rapier: typeof RAPIER, world: RAPIER.World,
     /** takes over a plant grown at the origin, standing at `point` of the world, so that it can break */
     adopt(plant: GrownPlant, point: Vector3, turn: number, look: Look): void {
       standing.push(stand(movePlant(plant, point.clone().sub(root.position), turn), look));
-      world.step();
+      refreshColliders(world);
     },
     /** the first standing wood a shot meets; broken pieces do not break again */
     hit(origin: Vector3, direction: Vector3): TreeHit | null {
@@ -180,7 +181,7 @@ export function createBreakableTrees(rapier: typeof RAPIER, world: RAPIER.World,
             standing[index] = stand(parts.stump, tree.look, [...ends, end]);
             fallen.push(fell(parts.piece, tree.look, direction));
             // makes the changed colliders visible to ray casts
-            world.step();
+            refreshColliders(world);
             return woodCapsules(parts.piece.nodes, 0).map(({ from, to, radius }) => ({
               from: from.clone().add(root.position),
               to: to.clone().add(root.position),
@@ -194,7 +195,7 @@ export function createBreakableTrees(rapier: typeof RAPIER, world: RAPIER.World,
     update(dt: number): void {
       let hasLanded = false;
       for (const piece of fallen) hasLanded = piece.update(dt) || hasLanded;
-      if (hasLanded) world.step();
+      if (hasLanded) refreshColliders(world);
       splinters.update(dt, root.position);
     },
     heal(): void {
@@ -203,7 +204,7 @@ export function createBreakableTrees(rapier: typeof RAPIER, world: RAPIER.World,
       fallen = [];
       splinters.clear();
       standing = plantAll();
-      world.step();
+      refreshColliders(world);
     },
   };
 }

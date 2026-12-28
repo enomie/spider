@@ -27,6 +27,7 @@ import { createMeadow } from './world/meadow';
 import { BLOCKS, createObstacleCourse } from './world/obstacle-course';
 import { createTerrain, useTerrain } from './world/terrain';
 import { PERCH, TEST_BLOCKS } from './world/course';
+import { refreshColliders } from './world/refresh-colliders';
 
 function setDocumentTexts(): void {
   document.documentElement.lang = language;
@@ -50,7 +51,7 @@ async function boot(): Promise<void> {
   const meadow = createMeadow(groundAt);
   stage.scene.add(meadow.root);
   stage.start(groundAt(0, 0));
-  world.step(); // makes the colliders visible to ray casts
+  refreshColliders(world); // makes the colliders visible to ray casts
 
   const context: ActorContext = { rapier: RAPIER, world, scene: stage.scene, groundAt };
   const hud = document.querySelector<HTMLElement>('#hud')!;
