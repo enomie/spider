@@ -62,6 +62,8 @@ export const GECKO_MOTION: AnimalMotion = {
     sprintJumpSpeed: 5,
     maxStride: 0.45,
     fallAfter: 0.15,
+    // in magnified units; a small one takes more of a fall
+    limpSpeed: 20,
   },
   jump: TIGER_JUMP,
   spine: TIGER_SPINE,

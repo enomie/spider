@@ -40,6 +40,11 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
   let time = 0;
   let spread = 0;
   const velocity = new Vector3();
+  /** a fall or a leap with no aim ended harder than it can take */
+  let isHurt = false;
+  const hurt = (speed: number): void => {
+    if (speed > jump.limpSpeed) isHurt = true;
+  };
   const goal = new Vector3();
   const side = new Vector3();
   const hit = new Vector3();
@@ -88,6 +93,12 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
   };
 
   return {
+    /** whether it has hit something hard enough to go limp since last asked */
+    takeImpact(): boolean {
+      const was = isHurt;
+      isHurt = false;
+      return was;
+    },
     get isAirborne() {
       return isAirborne;
     },
@@ -172,12 +183,14 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
       if (surface.cast(before, goal.copy(girdle.point).addScaledVector(girdle.forward, 0.25), hit)) {
         girdle.point.x = before.x;
         girdle.point.z = before.z;
+        hurt(Math.hypot(velocity.x, velocity.z));
         velocity.x = velocity.z = 0;
       }
       const ground = surface.groundBelow(girdle.point, 0.3, height + 1);
       const above = ground === null ? Infinity : girdle.point.y - ground - height;
       tuck(dt, velocity.y < 0 ? 1 - MathUtils.smoothstep(above, 0, jump.reachHeight) : 0);
       if (ground === null || velocity.y > 0 || above > 0) return null;
+      hurt(-velocity.y);
       return land(ground, velocity, speed);
     },
     /** of the hips from where the legs carry them, as a landing is taken up */
