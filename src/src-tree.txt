@@ -226,6 +226,8 @@ src/
 │   │   ├── decoration.ts
 │   │   ├── distance-level.test.ts
 │   │   ├── distance-level.ts
+│   │   ├── drop-geometry.test.ts
+│   │   ├── drop-geometry.ts
 │   │   ├── environment-map.test.ts
 │   │   ├── environment-map.ts
 │   │   ├── fur.ts

@@ -1,7 +1,8 @@
-import { BufferGeometry, Color, IcosahedronGeometry, ConeGeometry, CylinderGeometry, Group, Matrix4, Mesh, SphereGeometry, Vector3 } from 'three';
+import { BufferGeometry, Color, IcosahedronGeometry, CylinderGeometry, Group, Matrix4, Mesh, SphereGeometry, Vector3 } from 'three';
 import { nodeThicknesses, type BodyShape, type Marking, type SegmentDefinition, type Skin } from '../../shared/creature-definition';
 import { createBodyGeometry, shapePoint } from './body-shapes';
 import { decorationKey, type Decoration } from './decoration';
+import { createDropGeometry, type DropShape } from './drop-geometry';
 import { createFurCoat } from './fur';
 import { createEnvironmentMap, createEyeEnvironmentMap } from './environment-map';
 import { createWingVisual } from './wing-visual';
@@ -19,18 +20,25 @@ const COUPLING_RADIUS = 0.52;
 const RADIAL_SEGMENTS = 20;
 /** length of a finger or stinger point, in thicknesses of the last segment */
 const TIP_LENGTH = { pincer: 4.2, stinger: 3.4, fang: 2, forcipule: 3, mandible: 2.4, blade: 9 } as const;
-/** how far the point of a stinger hooks over, in its widths */
-const STINGER_HOOK = 2.4;
-/** a blade: how far it curves, and its thickness and height in thicknesses of the end of the arm */
-const BLADE = { hook: 1.2, width: 0.55, height: 1.7 };
-/** teeth along a finger and how far they stand out, in widths */
-const TOOTH_COUNT = 4;
+/** a blade: its thickness and height in thicknesses of the end of the arm */
+const BLADE = { width: 0.55, height: 1.7 };
+/** how far teeth along a finger stand out, as a share of its width */
 const TOOTH_HEIGHT = 0.45;
+/** shape of the drop tip for each use: how far its point bends and how straight that side stays */
+const DROPS = {
+  pincer: { curve: 0.6 },
+  stinger: { curve: 1.6 },
+  blade: { curve: 0.4, thin: BLADE.width },
+  fang: { curve: 0.6 },
+  forcipule: { curve: 1.2 },
+  mandible: { curve: 1 },
+  claw: { curve: 0.8, flat: 0 },
+} as const satisfies Record<string, Omit<DropShape, 'ratio'>>;
 /**
- * the fingers of a pincer: curve in widths; width, distance from the middle and depth they are sunk into the hand, in
- * thicknesses of its end. Width and distance together stay below 1, or the flat base of a finger sticks out.
+ * the fingers of a pincer: width of their bulbs, distance from the middle and depth they are sunk into the hand, in
+ * thicknesses of its end. Width and distance together stay below 1, or a bulb sticks out.
  */
-const FINGER = { hook: 1.5, width: 0.55, offset: 0.4, sink: 0.7 };
+const FINGER = { width: 0.55, offset: 0.4, sink: 0.7 };
 /** opening of the movable finger: radians, and openings per second */
 const FINGER_OPEN = { angle: 0.4, rate: 0.35 };
 /** how much thicker a leg segment of a living creature looks in the middle, so its joints show as waists */
@@ -105,25 +113,14 @@ export function createCreatureVisual(creature: Creature, sunDirection: Vector3):
     if (!geometry) shapes.set(shape, (geometry = createBodyGeometry(shape)));
     return geometry;
   };
-  const cone = new ConeGeometry(1, 1, 8);
-  /** a cone whose point curves toward +z */
-  const curvedCone = (curve: number, teeth = 0): ConeGeometry => {
-    const geometry = new ConeGeometry(1, 1, teeth ? 16 : 8, teeth ? 32 : 8);
-    const positions = geometry.getAttribute('position');
-    for (let i = 0; i < positions.count; i++) {
-      const along = positions.getY(i) + 0.5;
-      // blunt teeth on the side it curves toward
-      const tooth = teeth && positions.getZ(i) > 0 ? 1 + teeth * Math.max(0, Math.sin(along * TOOTH_COUNT * 2 * Math.PI)) : 1;
-      positions.setZ(i, positions.getZ(i) * tooth + curve * along ** 2);
-    }
-    geometry.computeVertexNormals();
+  // tips of the same use and proportions share their geometry
+  const drops = new Map<string, BufferGeometry>();
+  const dropGeometry = (kind: keyof typeof DROPS, ratio: number, teeth = 0): BufferGeometry => {
+    const key = `${kind}/${ratio.toFixed(2)}/${teeth}`;
+    let geometry = drops.get(key);
+    if (!geometry) drops.set(key, (geometry = createDropGeometry({ ...DROPS[kind], ratio, teeth })));
     return geometry;
   };
-  const hook = curvedCone(STINGER_HOOK);
-  const finger = curvedCone(FINGER.hook);
-  const blade = curvedCone(BLADE.hook);
-  const toothedBlade = curvedCone(BLADE.hook, TOOTH_HEIGHT);
-  const toothedFinger = curvedCone(FINGER.hook, TOOTH_HEIGHT);
   const environment = createEnvironmentMap();
   const materials = new Map<string, SkinMaterial>();
   const materialOf = (tone: keyof typeof ROUGHNESS, decoration: Decoration, skin: Skin = 'chitin', own?: number): SkinMaterial => {
@@ -244,8 +241,9 @@ export function createCreatureVisual(creature: Creature, sunDirection: Vector3):
     return [chain(look, true), chain(look, true)];
   });
   const claws = definition.legs.flatMap((leg) => {
+    const drop = () => dropGeometry('claw', CLAW.length / CLAW.width);
     const pair = () =>
-      leg.hasClaws ? [-1, 1].map((side) => ({ side, mesh: add(cone, materialOf('legs', { shape: 'segment' }, 'lacquer')) })) : [];
+      leg.hasClaws ? [-1, 1].map((side) => ({ side, mesh: add(drop(), materialOf('legs', { shape: 'segment' }, 'lacquer')) })) : [];
     return [pair(), pair()];
   });
   const pads = definition.legs.flatMap((leg) => {
@@ -265,6 +263,14 @@ export function createCreatureVisual(creature: Creature, sunDirection: Vector3):
         ? fangSkin
         : (isWeapon && accentSkin) || materialOf('legs', { shape: 'segment' }, skin, color);
     const ball = tip === 'eye' ? add(sphere, eyeSkin) : null;
+    const last = segments.at(-1)!;
+    const endThickness = nodeThicknesses({ ...appendage, segments }).at(-1)!;
+    const point = (): BufferGeometry => {
+      const kind = tip as Exclude<keyof typeof DROPS, 'claw'>;
+      const radius = endThickness * (kind === 'pincer' ? (fingers?.width ?? FINGER.width) : 1);
+      const ratio = (last.thickness * (fingers?.length ?? TIP_LENGTH[kind])) / radius;
+      return dropGeometry(kind, ratio, fingers?.hasTeeth ? TOOTH_HEIGHT : 0);
+    };
     return {
     tip,
     fingers,
@@ -273,10 +279,10 @@ export function createCreatureVisual(creature: Creature, sunDirection: Vector3):
     // the finger on the outer side of a pincer is the movable one
     side: Math.sign(mount.x) || 1,
     // closes the end of a hand
-    knuckle: tip === 'pincer' || tip === 'blade' ? add(sphere, materialOf('legs', { shape: 'segment' }, skin, color)) : null,
+    knuckle: tip === 'pincer' ? add(sphere, materialOf('legs', { shape: 'segment' }, skin, color)) : null,
     segments: chain({ ...appendage, segments }, tip === 'palp' || tip === 'antenna'),
     // a pincer has two fingers, palps and antennae none, the others one point
-    points: (tip === 'pincer' ? [1, -1] : tip === 'palp' || tip === 'antenna' || tip === 'eye' ? [] : [0]).map((turn) => ({ turn, mesh: add(tip === 'stinger' ? hook : tip === 'blade' ? (fingers?.hasTeeth ? toothedBlade : blade) : tip === 'pincer' ? (fingers?.hasTeeth ? toothedFinger : finger) : cone, pointSkin) })),
+    points: (tip === 'pincer' ? [1, -1] : tip === 'palp' || tip === 'antenna' || tip === 'eye' ? [] : [0]).map((turn) => ({ turn, mesh: add(point(), pointSkin) })),
     };
   });
 
@@ -285,6 +291,7 @@ export function createCreatureVisual(creature: Creature, sunDirection: Vector3):
   const bodyUp = new Vector3();
   const curl = new Vector3();
   const side = new Vector3();
+  const lateral = new Vector3();
   const basis = new Matrix4();
   const place = (segments: ReturnType<typeof chain>, points: readonly Vector3[]): void => {
     segments.forEach(({ thickness, flatness, joint, bone }, j) => {
@@ -360,8 +367,10 @@ export function createCreatureVisual(creature: Creature, sunDirection: Vector3):
         direction.subVectors(foot, points.at(-2)!).projectOnPlane(up).normalize().applyAxisAngle(up, side * CLAW.spread);
         const length = thickness * CLAW.length;
         mesh.scale.set(thickness * CLAW.width, length, thickness * CLAW.width);
-        mesh.quaternion.setFromUnitVectors(UP, direction);
-        mesh.position.copy(foot).addScaledVector(direction, length / 2);
+        // the point bends down toward the ground
+        curl.copy(up).negate().projectOnPlane(direction).normalize();
+        mesh.quaternion.setFromRotationMatrix(basis.makeBasis(lateral.crossVectors(direction, curl), direction, curl));
+        mesh.position.copy(foot);
       }
     });
     appendages.forEach(({ tip, fingers, ball, bodyNode, side: outer, knuckle, segments, points: tips }, i) => {
@@ -395,7 +404,9 @@ export function createCreatureVisual(creature: Creature, sunDirection: Vector3):
         // each finger of a pincer is narrower than the hand, a single point continues the segment
         const width = tip === 'pincer' ? tipThickness * (fingers?.width ?? FINGER.width) : tipThickness;
         mesh.scale.set(width, length, width);
-        if (tip === 'blade') mesh.scale.set(width * BLADE.width, length, width * BLADE.height);
+        if (tip === 'blade') mesh.scale.set(width, length, width * BLADE.height);
+        // the bulb of a single point closes a flattened arm
+        if (tip !== 'pincer') mesh.scale.x *= 1 - flatness;
         if (tip === 'stinger' || tip === 'blade') {
           // the hook goes on the way the tail curls: toward where the last segment turned
           curl.subVectors(points.at(-2)!, points.at(-3) ?? points.at(-2)!).negate().projectOnPlane(direction).normalize();
@@ -407,8 +418,13 @@ export function createCreatureVisual(creature: Creature, sunDirection: Vector3):
           curl.copy(side).multiplyScalar(-turn);
           side.crossVectors(direction, curl);
           mesh.quaternion.setFromRotationMatrix(basis.makeBasis(side, direction, curl));
-        } else mesh.quaternion.setFromUnitVectors(UP, direction);
-        mesh.position.copy(end).addScaledVector(direction, length / 2);
+        } else {
+          // fangs and jaws bend toward the middle
+          curl.set(-outer, 0, 0).applyQuaternion(pose.bodyOrientations[bodyNode]!).projectOnPlane(direction).normalize();
+          side.crossVectors(direction, curl);
+          mesh.quaternion.setFromRotationMatrix(basis.makeBasis(side, direction, curl));
+        }
+        mesh.position.copy(end);
         // side by side on the end of the hand
         if (tip === 'pincer') mesh.position.addScaledVector(curl, -tipThickness * FINGER.offset).addScaledVector(direction, -tipThickness * FINGER.sink);
       }
@@ -441,7 +457,7 @@ export function createCreatureVisual(creature: Creature, sunDirection: Vector3):
       root.removeFromParent();
       fur.dispose();
       wingVisual.dispose();
-      for (const resource of [sphere, ...shapes.values(), ...tapers.values(), cone, hook, finger, toothedFinger, blade, toothedBlade, ...materials.values(), eyeSkin, fangSkin, environment, eyeEnvironment, facets]) resource.dispose();
+      for (const resource of [sphere, ...shapes.values(), ...tapers.values(), ...drops.values(), ...materials.values(), eyeSkin, fangSkin, environment, eyeEnvironment, facets]) resource.dispose();
       glass?.gem.dispose();
       glass?.shell.dispose();
       accentSkin?.dispose();

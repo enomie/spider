@@ -85,7 +85,7 @@ export const decorationKey = ({ marking, shape, backlight, hasRim, tipColor }: D
 export function markedColor(color: number, skin: Skin, decoration: Decoration): Node<'vec3'> {
   let drawn = drawnColor(color, skin, decoration);
   if (decoration.tipColor !== undefined) {
-    const toward = smoothstep(float(0.02), float(0.4), positionGeometry.y);
+    const toward = smoothstep(float(0.52), float(0.9), positionGeometry.y);
     drawn = mix(drawn, uniform(new Color(decoration.tipColor)), toward) as unknown as Node<'vec3'>;
   }
   if (!decoration.hasRim) return drawn;

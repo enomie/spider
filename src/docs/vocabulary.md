@@ -102,6 +102,7 @@ One name per concept. Add a term here before using it in code.
 | body shape | look of a body node other than an ellipsoid: head, thorax, scale, gaster, plate, shield, turret | Körperform | mesh |
 | scale | upright flat node of an ant's waist | Schuppe | petiole in code |
 | gaster | the big rear node of an ant | Hinterleib der Ameise | abdomen in code for ants |
+| drop tip | closed, pointed drop with a round bulb at its attach point; the one shape for claws, fangs, stingers, blades and pincer fingers | Tropfenspitze | cone, hook mesh, spike |
 | claws | two small hooks drawn at a foot | Krallen | tarsus |
 | fur | skin of many short hairs | Fell | hair, pelt |
 | translucent | skin that shows the innards beneath it and lets light through thin places | durchscheinend | subsurface, glass |
