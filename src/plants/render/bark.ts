@@ -1,6 +1,6 @@
 import { Color, MeshStandardNodeMaterial } from 'three/webgpu';
 import {
-  atan, attribute, cos, float, mix, mx_noise_float, normalView, positionGeometry, positionLocal, positionView, sin,
+  atan, attribute, cos, float, fwidth, mix, mx_noise_float, normalView, positionGeometry, positionLocal, positionView, sin,
   smoothstep, vec3,
 } from 'three/tsl';
 import type { BarkKind } from '../core';
@@ -66,12 +66,14 @@ export function createPlantMaterial(
     along.y.add(positionGeometry.y.mul(along.z)).mul(BREAKS),
   ).toVarying();
   const noise = mx_noise_float(pattern).mul(0.7).add(mx_noise_float(pattern.mul(2.7)).mul(0.3));
-  const height = smoothstep(-0.35, 0.35, noise);
+  // how much of the pattern one pixel covers: far away it fades to the middle tone instead of flickering
+  const detail = smoothstep(0.3, 1.2, fwidth(pattern).length()).oneMinus();
+  const height = mix(float(0.5), smoothstep(-0.35, 0.35, noise), detail);
   const wood = tint.w.toVarying();
   const dark = attribute<'vec4'>('barkDark', 'vec4').toVarying();
   const light = attribute<'vec3'>('barkLight', 'vec3').toVarying();
   // short dashes that run around the stem
-  const dashes = smoothstep(0.18, 0.3, mx_noise_float(pattern.mul(vec3(0.35, 0.35, 2.2))));
+  const dashes = smoothstep(0.18, 0.3, mx_noise_float(pattern.mul(vec3(0.35, 0.35, 2.2)))).mul(detail);
   const bark = mix(mix(dark.xyz, light, height), mix(light, dark.xyz, dashes), dark.w);
   material.colorNode = mix(tint.xyz.toVarying(), bark, wood);
 

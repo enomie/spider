@@ -190,7 +190,7 @@ export function* plantFieldSteps(
         const size = node.ballRadius * (hasBalls ? 1 : footBall!);
         matrix.makeScale(size, size, size).setPosition(node.position);
         balls.setMatrixAt(ball, matrix);
-        ballData(ball++, [color.r * BALL_SHADE, color.g * BALL_SHADE, color.b * BALL_SHADE, node.wood, ridges(size), node.position.y, size, ...barkData]);
+        ballData(ball++, [color.r * BALL_SHADE, color.g * BALL_SHADE, color.b * BALL_SHADE, node.wood, ridges(size / node.scale), node.position.y / node.scale, size / node.scale, ...barkData]);
       }
 
       if (node.parent < 0) continue;
@@ -201,7 +201,9 @@ export function* plantFieldSteps(
       turn.setFromUnitVectors(UP, direction);
       matrix.compose(start, turn, scale.set(node.baseRadius, length, node.baseRadius));
       segments.setMatrixAt(segment, matrix);
-      const values = [color.r, color.g, color.b, node.wood, ridges(node.baseRadius), start.y, length, ...barkData];
+      // the bark pattern grows with the plant, so a large one is not covered in grain too fine to see
+      const values = [color.r, color.g, color.b, node.wood, ridges(node.baseRadius / node.scale), start.y / node.scale,
+        length / node.scale, ...barkData];
       if (joints) {
         const { turns, isContinued } = joints;
         // a shoot goes on with the ring its parent ends in; a branch starts anew inside the stem
