@@ -24,6 +24,11 @@ Segmenten mit Gelenkbereichen. Das System setzt die Füße auf die vorhandene Ob
 Rumpfs ab. Die Bewegung ist Animation mit Kollisionsabfragen, keine motorgetriebenen Gelenke. Die Geschwindigkeit
 hängt damit nicht an simulierten Motoren.
 
+## Wirbeltiere
+Unter [src/animals/](src/animals/PLAN.md) liegen Tiere mit eigenem Skelett: ein Tiger, der geht, läuft, springt und
+klettert, ein Gecko, der geht und klettert, und ein Schimpanse im Knöchelgang. Sie lassen sich mit Reglern posieren.
+Ihre Demo ist die Seite `animals.html`.
+
 ## Pflanzen
 Unter [src/plants/](src/plants/PLAN.md) liegt ein eigenes, nodebasiertes Pflanzensystem, das nur three.js braucht. Seine
 Demo ist die Seite `plants.html`.

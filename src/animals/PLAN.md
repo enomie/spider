@@ -1,12 +1,18 @@
-# Plan: tiger
+# Plan: skeleton animals
 
-Status: milestones 0 to 5 done (back motion: `core/back.ts`; gaits: `shared/tiger-gaits.ts`; jumps: `core/jump.ts` of
-the kit), and of milestone 6 walls, ceilings and trunks; branches are still open. The tiger walks on `animals.html`
-(`core/locomotion.ts`) and can be posed by sliders while it stands. Cat references: [REFERENCES.md](REFERENCES.md).
+| Animal | Does | Open |
+|---|---|---|
+| Tiger | walks, trots, gallops, leaps, climbs walls, ceilings and trunks | branches; milestones below |
+| Gecko | trots on sprawled legs with a winding trunk, climbs | ceilings not tried; flicking pauses, spreading toes, debug view |
+| Chimpanzee | walks on its knuckles | climbing with a grip, walking upright, swinging from hand to hand; leaps and climbing are still the tiger's |
+
+All are on `animals.html`, where one picks the animal and poses it by sliders. The tiger led the way: milestones 0 to 5
+are done (back motion: `core/back.ts`; gaits: `shared/tiger-gaits.ts`; jumps: `core/jump.ts` of the kit), and of
+milestone 6 walls, ceilings and trunks. Cat references: [REFERENCES.md](REFERENCES.md).
 
 ## Goal
-A tiger on its own page (`animals.html`, code in `src/animals/`) that moves over the existing terrain with a visibly
-working back. It is the reference for later animals (horse, elephant, reptile, humanoid).
+Vertebrates on their own page (`animals.html`, code in `src/animals/`) that move over the existing terrain with a
+visibly working back. The tiger is the reference for later animals (horse, elephant, humanoid).
 
 The spider code stays as it is, apart from targeted extensions covered by its tests.
 
@@ -50,27 +56,30 @@ Animations are goals (paw target, back curve, head direction) solved by IK, not 
 code and sliders; the data format must allow a pose editor later.
 
 ## Moving and climbing
-The movement knows no animal: each one hands it a skeleton and its motion (`shared/animal-motion.ts`; the tiger:
-`shared/tiger-motion.ts`). The animal page lets one pick the animal. The gecko (`shared/gecko.ts`, `shared/gecko-motion.ts`) walks and climbs
-with the same movement: being small, it moves magnified (`core/magnified.ts`), so no length in the movement changes.
-Its elbows and knees point out to the sides and its trunk winds. Open: flicking pauses, spreading toes, sticking to
-ceilings has not been tried, no debug view for it.
+The movement knows no animal: each one hands it a skeleton and its motion (`shared/animal-motion.ts`, gathered per
+animal in `shared/*-motion.ts`).
 
-The chimpanzee (`shared/chimpanzee.ts`, `shared/chimpanzee-motion.ts`) walks on its knuckles in diagonal sequence on
-the same movement. Open: climbing with a grip, walking upright, swinging from hand to hand.
+- Skeletons: `shared/tiger.ts`, `shared/gecko.ts`, `shared/chimpanzee.ts`; digits in `shared/digits.ts`. A segment can
+  be splayed out to its side, for sprawled legs, fanned toes and a thumb.
+- A small animal moves magnified (`core/magnified.ts`), so no length in the movement changes.
+- A walking ape steps in diagonal sequence.
 
-The tiger is long against what it walks over, so it does not run on the creature core of the spiders, which carries a
+A vertebrate is long against what it walks over, so it does not run on the creature core of the spiders, which carries a
 creature as one point. Floor, walls, ceilings, edges and trunks are still one walk, without a climbing mode. Values:
-`shared/tiger-mover.ts`.
+the mover settings of each animal.
 
 - `core/body-path.ts`: the shoulders lead over the surfaces, turning up early before a wall and wrapping around outer
   edges; the hips follow their trail. What is low it walks over, what is high and broad it climbs.
 - `core/footwork.ts`: a planted paw is within reach and has a surface under it; on steep surfaces one paw at a time, a
-  pair when fast.
+  pair when fast. It steps once per gait cycle, early if the leg runs out of reach.
 - `core/locomotion.ts`: the skeleton over both.
 - `core/spine-chain.ts`: neck, head and tail hang on the trunk at their posed angles and give way to obstacles. It knows
   nothing of the tiger, so later animals (humanoid, ape, gecko) can use it. Parts listed with a spring there have
   weight (`shared/tiger-spine.ts`).
+
+Smoothness, guarded by `core/smooth.test.ts`: the movement follows the frame time; the body brakes before a paw it has
+to wait for; digits, claws and the lie of a paw blend over; a paw lifts and lands without a jerk; the hips do not leap
+where their trail has a corner.
 
 A leap off a floor goes in order: push off with the forepaws up first, flight with the nose following it, forepaws down
 first, then the hind paws (`shared/tiger-jump.ts`). Leaps off walls have no push off.
@@ -98,6 +107,7 @@ Open:
 After milestone 4 we decide whether the approach holds before going on.
 
 ## Known limits
+- The trunk does not yet answer to which paws carry it: it glides, its rise and sway are a set wave.
 - The step motion of the back calms down while turning, so the legs keep their reach.
 - The gallop footfall is not checked against a source; the flight path is a smooth wave, not a ballistic arc.
 - On a trunk the body stays upright however the wood leans.
