@@ -1,8 +1,8 @@
 /** Wings: a thin see-through membrane with veins; at full beat a faint fan across the stroke instead. */
 import { BufferAttribute, BufferGeometry, DoubleSide, SphereGeometry, DynamicDrawUsage, Group, LineBasicMaterial, LineSegments, Mesh, Vector3 } from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import type { Creature } from '../core';
-import { STROKE_SAMPLES } from '../core/wings';
+import type { Creature } from '../../core';
+import { STROKE_SAMPLES } from '../../core/wings';
 import { backlightGlow } from './decoration';
 
 const DEFAULT_COLOR = 0x8a7560;
@@ -14,13 +14,13 @@ const triangles = (count: number): BufferGeometry => {
   return geometry;
 };
 
-const membraneMaterial = (color: number): MeshStandardNodeMaterial => {
+const membraneMaterial = (color: number, sunDirection: Vector3): MeshStandardNodeMaterial => {
   const material = new MeshStandardNodeMaterial({ color, roughness: 0.25, transparent: true, depthWrite: false, side: DoubleSide });
-  material.emissiveNode = backlightGlow(1, color);
+  material.emissiveNode = backlightGlow(sunDirection, 1, color);
   return material;
 };
 
-export function createWingVisual(creature: Creature) {
+export function createWingVisual(creature: Creature, sunDirection: Vector3) {
   const root = new Group();
   const definitions = (creature.definition.wings ?? []).flatMap((wing) => [wing, wing]);
 
@@ -34,8 +34,8 @@ export function createWingVisual(creature: Creature) {
     /** the area each point sweeps about the mount, so the fan is whole also seen along the membrane */
     const sectors = (count - 1) * (STROKE_SAMPLES - 1);
 
-    const membrane = new Mesh(triangles(faces.length), membraneMaterial(color));
-    const fan = new Mesh(triangles(faces.length * STROKE_SAMPLES + sectors), membraneMaterial(color));
+    const membrane = new Mesh(triangles(faces.length), membraneMaterial(color, sunDirection));
+    const fan = new Mesh(triangles(faces.length * STROKE_SAMPLES + sectors), membraneMaterial(color, sunDirection));
     const veinGeometry = new BufferGeometry();
     veinGeometry.setAttribute('position', new BufferAttribute(new Float32Array(lines.length * 6), 3).setUsage(DynamicDrawUsage));
     const net = new LineSegments(veinGeometry, new LineBasicMaterial({ color, transparent: true }));

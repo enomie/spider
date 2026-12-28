@@ -1,14 +1,13 @@
 import { BufferGeometry, Color, IcosahedronGeometry, ConeGeometry, CylinderGeometry, Group, Matrix4, Mesh, SphereGeometry, Vector3 } from 'three';
-import { nodeThicknesses, type BodyShape, type Marking, type SegmentDefinition, type Skin } from '../shared/creature-definition';
+import { nodeThicknesses, type BodyShape, type Marking, type SegmentDefinition, type Skin } from '../../shared/creature-definition';
 import { createBodyGeometry, shapePoint } from './body-shapes';
 import { decorationKey, type Decoration } from './decoration';
 import { createFurCoat } from './fur';
-import { createEnvironmentMap, createEyeEnvironmentMap } from './sky';
+import { createEnvironmentMap, createEyeEnvironmentMap } from './environment-map';
 import { createWingVisual } from './wing-visual';
 import { createGemMaterial, createGlassShellMaterial, createLensMaterial, createSkinMaterial, createWetMaterial, type SkinMaterial } from './skin-materials';
-import { SUN_DIRECTION } from './sun';
-import type { Creature, SeveredPiece } from '../core';
-import { expandAppendages } from '../core/appendage';
+import type { Creature, SeveredPiece } from '../../core';
+import { expandAppendages } from '../../core/appendage';
 
 const UP = new Vector3(0, 1, 0);
 /** foot pad: half width and half height in thicknesses of the foot */
@@ -74,10 +73,13 @@ export interface CreatureVisual {
   dispose(): void;
 }
 
-/** Simple geometry built from the definition: ellipsoids for body nodes, cylinders and joint spheres for legs and appendages. */
-export function createCreatureVisual(creature: Creature): CreatureVisual {
+/**
+ * Simple geometry built from the definition: ellipsoids for body nodes, cylinders and joint spheres for legs and
+ * appendages. `sunDirection` points toward the host's sun: eyes mirror it and thin parts glow against it.
+ */
+export function createCreatureVisual(creature: Creature, sunDirection: Vector3): CreatureVisual {
   const root = new Group();
-  const wingVisual = createWingVisual(creature);
+  const wingVisual = createWingVisual(creature, sunDirection);
   root.add(wingVisual.root);
   const sphere = new SphereGeometry(1, RADIAL_SEGMENTS, 14);
   // segments of the same taper share their geometry
@@ -129,12 +131,12 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
     let material = materials.get(key);
     if (!material) {
       const color = own ?? withJoints(creature.definition.colors ?? COLORS)[tone];
-      materials.set(key, (material = createSkinMaterial(skin, color, ROUGHNESS[tone], environment, decoration)));
+      materials.set(key, (material = createSkinMaterial(skin, color, ROUGHNESS[tone], environment, decoration, sunDirection)));
     }
     return material;
   };
 
-  const eyeEnvironment = createEyeEnvironmentMap(SUN_DIRECTION);
+  const eyeEnvironment = createEyeEnvironmentMap(sunDirection);
   const eyeSkin = creature.definition.hasLenses ? createLensMaterial(eyeEnvironment) : createWetMaterial(0x050505, eyeEnvironment);
   const { eyeGlass } = creature.definition;
   // facets catch the sky one after another: a gem, and over it a clear shell
@@ -155,7 +157,7 @@ export function createCreatureVisual(creature: Creature): CreatureVisual {
 
   const { definition, pose } = creature;
   const markColor = creature.definition.colors?.marking;
-  const fur = createFurCoat(withJoints(creature.definition.colors ?? FUR_COLORS), definition.scale);
+  const fur = createFurCoat(withJoints(creature.definition.colors ?? FUR_COLORS), sunDirection, definition.scale);
   // hair on the lead node stays short enough to leave the smallest eye free
   const headHair = Math.min(...(creature.definition.eyes ?? []).map(({ radius }) => radius), Infinity);
   const bodies = definition.body.map(({ size, skin, marking, shape, color }, i) => {

@@ -1,5 +1,5 @@
 /** Drawing and light effects computed in the shader, on top of any skin. */
-import { Color, type Node } from 'three/webgpu';
+import { Vector3, Color, type Node } from 'three/webgpu';
 import {
   atan,
   cameraViewMatrix,
@@ -19,9 +19,8 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import type { Marking, MottlingDefinition, Skin, TranslucencyDefinition } from '../shared/creature-definition';
+import type { Marking, MottlingDefinition, Skin, TranslucencyDefinition } from '../../shared/creature-definition';
 import { TERGITES } from './body-shapes';
-import { SUN_DIRECTION } from './sun';
 
 /** which way the part's geometry points along the creature: bodies along z, segments along y */
 export type PartShape = 'body' | 'segment';
@@ -232,8 +231,8 @@ export function mottledColor(base: Node<'vec3'>, { mottling, shape, scale = 1 }:
 }
 
 /** Light coming through a thin part: faint from the sky, strong against the sun, strongest at its edges. */
-export function backlightGlow(strength: number, color: number = BACKLIGHT.color): Node<'vec3'> {
-  const sun = cameraViewMatrix.mul(vec4(uniform(SUN_DIRECTION), 0)).xyz.normalize();
+export function backlightGlow(sunDirection: Vector3, strength: number, color: number = BACKLIGHT.color): Node<'vec3'> {
+  const sun = cameraViewMatrix.mul(vec4(uniform(sunDirection), 0)).xyz.normalize();
   const against = positionViewDirection.negate().dot(sun).max(0).pow(3);
   const rim = normalView.dot(positionViewDirection).abs().oneMinus();
   const glow = against.mul(rim.add(0.25)).add(rim.mul(BACKLIGHT.ambient));

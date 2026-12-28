@@ -47,7 +47,7 @@ export interface FurCoat<Tone extends string> {
  * Shell texturing: each part's geometry drawn again in layers pushed out along the normal, noise cutting the hairs out
  * of each. Lengths are in meters, so parts of any scale wear the same fur. All parts of a creature share the materials.
  */
-export function createFurCoat<Tone extends string>(colors: Record<Tone, number>, scale = 1): FurCoat<Tone> {
+export function createFurCoat<Tone extends string>(colors: Record<Tone, number>, sunDirection: Vector3, scale = 1): FurCoat<Tone> {
   const longest = HAIR_LENGTH * scale;
   const density = HAIR_DENSITY / scale;
   const trail = uniform(new Vector3());
@@ -78,7 +78,7 @@ export function createFurCoat<Tone extends string>(colors: Record<Tone, number>,
       coat = mix(grizzled, light, tone.greaterThan(1 - GRIZZLE.light).select(float(GRIZZLE.strength), float(0))) as unknown as typeof coat;
     }
     material.colorNode = coat.mul(mix(float(SHADE.root), float(SHADE.tip), layer.toVarying()));
-    if (decoration.backlight) material.emissiveNode = backlightGlow(decoration.backlight).mul(layer.toVarying());
+    if (decoration.backlight) material.emissiveNode = backlightGlow(sunDirection, decoration.backlight).mul(layer.toVarying());
     return material;
   };
 

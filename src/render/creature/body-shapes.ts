@@ -3,7 +3,7 @@
  * the creature walks and collides with its sizes.
  */
 import { SphereGeometry, Vector3 } from 'three';
-import type { BodyShape } from '../shared/creature-definition';
+import type { BodyShape } from '../../shared/creature-definition';
 
 /** 0 below `from`, 1 above `to` */
 const ramp = (value: number, from: number, to: number): number => {

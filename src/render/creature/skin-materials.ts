@@ -1,6 +1,6 @@
-import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, type Texture } from 'three/webgpu';
+import { Vector3, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, type Texture } from 'three/webgpu';
 import { modelScale, mx_noise_float, mx_noise_vec3, normalView, positionLocal, positionViewDirection, vec3 } from 'three/tsl';
-import type { Skin } from '../shared/creature-definition';
+import type { Skin } from '../../shared/creature-definition';
 import { backlightGlow, markedColor, mottledColor, reliefNormal, type Decoration } from './decoration';
 import { createTranslucentMaterial } from './translucent';
 
@@ -152,8 +152,9 @@ export function createSkinMaterial(
   roughness: number,
   environment: Texture,
   decoration: Decoration,
+  sunDirection: Vector3,
 ): SkinMaterial {
-  if (skin === 'translucent') return createTranslucentMaterial(color, environment, decoration);
+  if (skin === 'translucent') return createTranslucentMaterial(color, environment, decoration, sunDirection);
   const material =
     skin === 'enamel'
       ? enamelMaterial(color, environment)
@@ -176,7 +177,7 @@ export function createSkinMaterial(
     if (material instanceof MeshPhysicalNodeMaterial) material.clearcoatNormalNode = reliefNormal(normalView, decoration);
   }
   material.colorNode = mottledColor(marked, decoration);
-  if (decoration.backlight) material.emissiveNode = backlightGlow(decoration.backlight, decoration.translucency?.light);
+  if (decoration.backlight) material.emissiveNode = backlightGlow(sunDirection, decoration.backlight, decoration.translucency?.light);
   return material;
 }
 

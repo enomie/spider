@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { BODY_SHAPES } from '../shared/creature-definition';
+import { BODY_SHAPES } from '../../shared/creature-definition';
 import { shapePoint, TERGITES, tergiteRise } from './body-shapes';
 
 const at = (shape: (typeof BODY_SHAPES)[number], x: number, y: number, z: number) => shapePoint(shape, new Vector3(x, y, z));

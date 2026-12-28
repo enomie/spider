@@ -2,7 +2,7 @@ import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Group, Mesh, MeshBasicMaterial, Quaternion, Raycaster, SphereGeometry, Vector2, Vector3, type Camera } from 'three';
 import type { Creature, SeveredPiece } from '../core';
 import { GRAVITY } from '../shared/constants';
-import type { CreatureVisual } from '../render/creature-visual';
+import type { CreatureVisual } from '../render/creature/creature-visual';
 import type { createBreakableTrees } from '../world/breakable-trees';
 import type { createForest } from '../world/forest';
 import { isHeldBy } from '../world/losing-hold';

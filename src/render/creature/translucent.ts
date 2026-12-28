@@ -3,7 +3,7 @@
  * Both are computed in the geometry's own space, where a body node is a unit sphere and a segment close to a unit
  * cylinder along y, so no baked maps are needed and it follows every movement.
  */
-import { Color, MeshPhysicalNodeMaterial, type Node, type Texture } from 'three/webgpu';
+import { Vector3, Color, MeshPhysicalNodeMaterial, type Node, type Texture } from 'three/webgpu';
 import {
   cameraPosition,
   cameraViewMatrix,
@@ -20,9 +20,8 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import type { TranslucencyDefinition } from '../shared/creature-definition';
+import type { TranslucencyDefinition } from '../../shared/creature-definition';
 import { backlightGlow, markedColor, reliefNormal, type Decoration } from './decoration';
-import { SUN_DIRECTION } from './sun';
 
 /** samples along the view ray through the part */
 const STEPS = 10;
@@ -75,6 +74,7 @@ export function createTranslucentMaterial(
   color: number,
   environment: Texture,
   decoration: Decoration,
+  sunDirection: Vector3,
 ): MeshPhysicalNodeMaterial {
   const isBody = decoration.shape === 'body';
   const { pigment, luster, tissue: tissueColor, innards: innardsColor, light } = decoration.translucency ?? DEFAULTS;
@@ -109,11 +109,11 @@ export function createTranslucentMaterial(
   const relief = reliefNormal(normalView, decoration);
   if (relief) material.normalNode = material.clearcoatNormalNode = relief;
 
-  const sun = cameraViewMatrix.mul(vec4(uniform(SUN_DIRECTION), 0)).xyz.normalize();
+  const sun = cameraViewMatrix.mul(vec4(uniform(sunDirection), 0)).xyz.normalize();
   const against = positionViewDirection.negate().dot(sun).max(0).pow(2);
   const rim = normalView.dot(positionViewDirection).abs().oneMinus();
   const swallowed = clear.oneMinus().mul(THROUGH.absorption).negate().exp();
   const through = uniform(new Color(light ?? COLORS.light)).mul(swallowed.mul(against.add(rim.pow(3).mul(0.3))).mul(THROUGH.strength));
-  material.emissiveNode = decoration.backlight ? through.add(backlightGlow(decoration.backlight, light).mul(swallowed)) : through;
+  material.emissiveNode = decoration.backlight ? through.add(backlightGlow(sunDirection, decoration.backlight, light).mul(swallowed)) : through;
   return material;
 }

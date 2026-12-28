@@ -177,28 +177,30 @@ src/
 │   ├── INTEGRATION.md
 │   └── PLAN.md
 ├── render/
+│   ├── creature/
+│   │   ├── body-shapes.test.ts
+│   │   ├── body-shapes.ts
+│   │   ├── creature-visual.ts
+│   │   ├── decoration.test.ts
+│   │   ├── decoration.ts
+│   │   ├── distance-level.test.ts
+│   │   ├── distance-level.ts
+│   │   ├── environment-map.test.ts
+│   │   ├── environment-map.ts
+│   │   ├── fur.ts
+│   │   ├── independence.test.ts
+│   │   ├── skin-materials.ts
+│   │   ├── translucent.ts
+│   │   └── wing-visual.ts
 │   ├── aim-marker.ts
-│   ├── body-shapes.test.ts
-│   ├── body-shapes.ts
-│   ├── creature-visual.ts
-│   ├── decoration.test.ts
-│   ├── decoration.ts
-│   ├── distance-level.test.ts
-│   ├── distance-level.ts
-│   ├── fur.ts
 │   ├── ground-color.ts
 │   ├── lawn-patch.test.ts
 │   ├── lawn-patch.ts
 │   ├── lawn.ts
 │   ├── perception-view.ts
-│   ├── skin-materials.ts
-│   ├── sky.test.ts
-│   ├── sky.ts
 │   ├── soil.ts
 │   ├── stage.ts
-│   ├── sun.ts
-│   ├── translucent.ts
-│   └── wing-visual.ts
+│   └── sun.ts
 ├── shared/
 │   ├── ants.ts
 │   ├── centipedes.ts

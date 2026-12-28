@@ -1,6 +1,6 @@
 import { DataUtils, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { createEyeEnvironmentMap } from './sky';
+import { createEyeEnvironmentMap } from './environment-map';
 
 describe('eye environment map', () => {
   it('shows the sun, far brighter than the sky, where the light comes from', () => {

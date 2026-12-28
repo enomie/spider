@@ -73,19 +73,20 @@ lands on it. `app/browser-controls.ts` keeps the browser from acting on keys whi
 A landing from flight follows `core/approach.ts`, a path with a known time left that ends along the surface normal. The
 jump's footholds, reaching, touch down and absorbing are timed by it. A move key pressed on the way or geometry in the
 path breaks it off.
-`render/wing-visual.ts` draws the membrane and, at full beat, a blur fan instead of single strokes.
+`render/creature/wing-visual.ts` draws the membrane and, at full beat, a blur fan instead of single strokes.
 
 ## Folders
 | Folder | May import | Contents |
 |---|---|---|
 | `src/shared/` | only `shared/` | creature data types, presets, constants |
 | `src/core/` | `shared/`, three.js math, Rapier | skeleton, gait, footholds, perception, leg solver, jump, wings, flying |
-| `src/render/` | `shared/`, three.js | meshes from creature data, aim marker, debug view, camera, sun and shadows |
+| `src/render/creature/` | `shared/`, `core/`, three.js | meshes and materials from creature data; another game copies it with the kit, a test enforces the imports |
+| `src/render/` | `shared/`, three.js | aim marker, debug view, camera, sun and shadows, scenery |
 | `src/app/` | everything | input, browser controls, panels, i18n |
 | `src/sky/` | three.js | sky, clouds, sun rays, god rays |
 | `src/world/` | `shared/`, three.js, Rapier | adopted terrain (`suspension/`), its wiring, obstacle course, test floor |
 
-`src/core/` is the part another game copies. Its single entry point offers: create a creature from data,
+`src/core/`, `src/shared/` and `src/render/creature/` are the parts another game copies; the host passes the sun direction to the drawing. Its single entry point offers: create a creature from data,
 update it with input and time step, jump, read node poses and perception, and shift it when the world moves its origin. It owns no
 resources to dispose.
 
