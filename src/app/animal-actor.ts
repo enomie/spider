@@ -1,13 +1,15 @@
 /** A skeleton animal on the stage: its movement, drawing, ragdoll and getting up. */
 import { Vector3 } from 'three';
 import { createSurface } from '../core/surface';
+import { mirrorBodyNet } from '../core/skeleton/body-net';
 import { createGecko } from '../core/skeleton/gecko-walker';
 import { createLocomotion } from '../core/skeleton/locomotion';
 import { createQuadrupedRise, findStand } from '../core/skeleton/quadruped-rise';
-import { buildSkeleton, resize, type JointAngles, type Proportions, type Segment, type SegmentPose } from '../core/skeleton/skeleton';
+import { buildSkeleton, computePose, resize, type JointAngles, type Proportions, type Segment, type SegmentPose } from '../core/skeleton/skeleton';
 import { createSkeletonRagdoll } from '../core/skeleton/skeleton-ragdoll';
 import { createUpright } from '../core/skeleton/upright';
 import { createUprightRise, findUprightStand } from '../core/skeleton/upright-rise';
+import { createBodyVisual } from '../render/skeleton/body-visual';
 import { createPhysicsView } from '../render/skeleton/physics-view';
 import { createSkeletonVisual, TIGER_FLUSH_JOINTS } from '../render/skeleton/skeleton-visual';
 import { CHIMPANZEE } from '../shared/skeleton/chimpanzee';
@@ -20,6 +22,7 @@ import { TIGER_MOTION } from '../shared/skeleton/tiger-motion';
 import { isMostlyOnWood } from '../world/losing-hold';
 import type { Actor, ActorContext, Place } from './actor';
 import { ANIMAL_DEFINITIONS, type AnimalName } from './animals';
+import { loadTigerBody } from './body-library';
 import { createLimpState, type LimpBody } from './limp-state';
 
 /** from the side, a little ahead */
@@ -84,7 +87,29 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     tiger?.setDebug(isDebug);
     const visual = createSkeletonVisual(segments, COLORS[name], name === 'tiger' ? TIGER_FLUSH_JOINTS : []);
     scene.add(visual.root);
-    return { tiger, gecko, upright, walker, segments, visual };
+    let skin: ReturnType<typeof createBodyVisual> | undefined;
+    if (name === 'tiger') {
+      const bind = computePose(segments, {}, new Vector3());
+      skin = createBodyVisual(mirrorBodyNet(loadTigerBody({ segments, poses: bind }), segments), bind);
+      scene.add(skin.root);
+    }
+    const view = {
+      update(poses: readonly SegmentPose[], claws: Parameters<typeof visual.update>[1]): void {
+        // the debug view looks at the bones
+        const isBare = !skin || (isDebug && tiger !== undefined);
+        visual.showBones(isBare);
+        visual.update(poses, claws);
+        if (skin) {
+          skin.root.visible = !isBare;
+          skin.update(poses);
+        }
+      },
+      dispose(): void {
+        skin?.dispose();
+        visual.dispose();
+      },
+    };
+    return { tiger, gecko, upright, walker, segments, visual: view };
   };
   let body = build(start);
   let heading = start.heading;

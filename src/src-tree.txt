@@ -1,5 +1,4 @@
 src/
-├── animals/
 ├── app/
 │   ├── locales/
 │   │   ├── de.json
@@ -8,6 +7,7 @@ src/
 │   ├── aim.ts
 │   ├── animal-actor.ts
 │   ├── animals.ts
+│   ├── body-library.ts
 │   ├── browser-controls.ts
 │   ├── creature-actor.ts
 │   ├── creature-panel.test.ts
@@ -26,6 +26,11 @@ src/
 │   ├── skeleton/
 │   │   ├── back.ts
 │   │   ├── ball-joint.test.ts
+│   │   ├── body-file.test.ts
+│   │   ├── body-file.ts
+│   │   ├── body-fit.ts
+│   │   ├── body-net.test.ts
+│   │   ├── body-net.ts
 │   │   ├── body-path.ts
 │   │   ├── body.test.ts
 │   │   ├── chimpanzee.test.ts
@@ -144,11 +149,29 @@ src/
 │   ├── REQUIREMENTS.md
 │   ├── SKELETON_ANIMALS.md
 │   └── vocabulary.md
+├── editor/
+│   ├── body-net-rules.test.ts
+│   ├── body-net-rules.ts
+│   ├── main.ts
+│   ├── net-geometry.ts
+│   ├── paint.test.ts
+│   ├── paint.ts
+│   ├── panel.ts
+│   ├── preview.ts
+│   └── style.css
 ├── icons/
 │   ├── fullscreen-enter.svg
 │   ├── fullscreen-exit.svg
 │   ├── menu.svg
 │   └── tabler-license.txt
+├── mesh-edit/
+│   ├── mesh-edit-session.ts
+│   ├── mesh-face-highlight.ts
+│   ├── mesh-net-move.ts
+│   ├── mesh-net-topology.ts
+│   ├── mesh-net.ts
+│   ├── mesh-point-handles.ts
+│   └── README.md
 ├── plants/
 │   ├── core/
 │   │   ├── breaking.test.ts
@@ -224,6 +247,7 @@ src/
 │   │   ├── translucent.ts
 │   │   └── wing-visual.ts
 │   ├── skeleton/
+│   │   ├── body-visual.ts
 │   │   ├── physics-view.ts
 │   │   └── skeleton-visual.ts
 │   ├── aim-marker.ts
@@ -237,7 +261,10 @@ src/
 │   └── sun.ts
 ├── shared/
 │   ├── skeleton/
+│   │   ├── bodies/
+│   │   │   └── README.md
 │   │   ├── animal-motion.ts
+│   │   ├── body-palette.ts
 │   │   ├── chimpanzee-motion.ts
 │   │   ├── chimpanzee.ts
 │   │   ├── digits.ts
@@ -247,6 +274,7 @@ src/
 │   │   ├── humanoid.ts
 │   │   ├── skeleton-definition.ts
 │   │   ├── tiger-back.ts
+│   │   ├── tiger-coat.ts
 │   │   ├── tiger-gaits.ts
 │   │   ├── tiger-jump.ts
 │   │   ├── tiger-motion.ts
