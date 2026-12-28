@@ -17,6 +17,7 @@ import { createTerrain, useTerrain } from '../world/terrain';
 import { createPosePanel, type AnimalName, type PanelAnimal } from './app/pose-panel';
 import { createGecko } from './core/gecko-walker';
 import { createLocomotion } from './core/locomotion';
+import { createUpright } from './core/upright';
 import { buildSkeleton, resize, type JointAngles, type Proportions } from './core/skeleton';
 import { createPhysicsView } from './render/physics-view';
 import { createSkeletonVisual, TIGER_FLUSH_JOINTS } from './render/skeleton-visual';
@@ -24,6 +25,7 @@ import { GECKO } from './shared/gecko';
 import { GECKO_MAGNIFIED } from './shared/gecko-motion';
 import { CHIMPANZEE } from './shared/chimpanzee';
 import { CHIMPANZEE_MOTION } from './shared/chimpanzee-motion';
+import { HUMANOID } from './shared/humanoid';
 import { createTiger, TIGER } from './shared/tiger';
 import { TIGER_RUN } from './shared/tiger-gaits';
 import { TEST_OBSTACLES } from './world/test-obstacles';
@@ -40,9 +42,11 @@ const PANEL_ANIMALS: Record<AnimalName, PanelAnimal> = {
   tiger: { name: 'tiger', definition: TIGER, isWalking: true, hasDebug: true, hasNeckSegments: true },
   gecko: { name: 'gecko', definition: GECKO, isWalking: true, hasDebug: false, hasNeckSegments: false },
   chimpanzee: { name: 'chimpanzee', definition: CHIMPANZEE, isWalking: true, hasDebug: true, hasNeckSegments: false },
+  humanoid: { name: 'humanoid', definition: HUMANOID, isWalking: true, hasDebug: false, hasNeckSegments: false },
 };
 /** dark hide, and nails instead of claws */
 const CHIMPANZEE_COLORS = { bone: 0x7a6a60, joint: 0x3a2f2a, hasClaws: false };
+const HUMANOID_COLORS = { bone: 0xc8b8a6, joint: 0x5a4a40, hasClaws: false };
 function setDocumentTexts(animal: AnimalName): void {
   document.documentElement.lang = language;
   document.title = t(`animals.${animal}`);
@@ -76,6 +80,7 @@ async function boot(): Promise<void> {
   let run: number = TIGER_RUN.speed;
   let animal: AnimalName = 'tiger';
   let gecko: ReturnType<typeof createGecko> | undefined;
+  let upright: ReturnType<typeof createUpright> | undefined;
   const perch = new Vector3();
   /** where a walking animal starts, or the last one stood */
   const lastSpot = new Vector3(0, 0, -0.5);
@@ -87,10 +92,25 @@ async function boot(): Promise<void> {
     back = backMotion;
     tiger?.setBackMotion(back);
     gecko?.setBackMotion(back);
+    upright?.setBackMotion(back);
+    upright?.setRunSpeed(run);
     // only new proportions need new shapes and a new walk
     const shape = JSON.stringify([animal, proportions]);
     if (shown === shape) return;
     shown = shape;
+    if (animal === 'humanoid') {
+      const definition = resize(HUMANOID, proportions);
+      const segments = buildSkeleton(definition);
+      const from = upright?.position ?? lastSpot;
+      upright = createUpright({ rapier: RAPIER, world, definition, segments, position: new Vector3(from.x, groundAt(from.x, from.z), from.z) });
+      upright.setRunSpeed(run);
+      upright.setBackMotion(back);
+      visual?.dispose();
+      visual = createSkeletonVisual(segments, HUMANOID_COLORS);
+      stage.scene.add(visual.root);
+      return;
+    }
+    upright = undefined;
     if (animal === 'gecko') {
       const at = gecko ? gecko.center.clone() : placePerch().clone();
       gecko = createGecko(RAPIER, world, at, proportions);
@@ -116,9 +136,9 @@ async function boot(): Promise<void> {
   };
   show({}, { size: 1, legs: 1, trunk: 1 });
   /** the animal on the stage */
-  const walker = () => tiger ?? gecko;
+  const walker = () => tiger ?? gecko ?? upright!;
   terrain.onShift((dx, dz) => {
-    walker()?.shift(dx, dz);
+    walker().shift(dx, dz);
     // the terrain moves their colliders
     obstacles.position.x -= dx;
     obstacles.position.z -= dz;
@@ -136,18 +156,19 @@ async function boot(): Promise<void> {
     animal = name;
     posed = {};
     // the next one starts afresh, where this one stood
-    const stood = tiger?.position.clone();
+    const stood = (tiger ?? upright)?.position.clone();
     physics.root.visible = false;
     marker.mesh.visible = false;
     if (stood) lastSpot.copy(stood);
     tiger = undefined;
+    upright = undefined;
     show({}, { size: 1, legs: 1, trunk: 1 });
     setDocumentTexts(animal);
     if (gecko) {
       stage.controls.target.copy(gecko.center);
       stage.camera.position.copy(stage.controls.target).add(CLOSE_UP);
     } else {
-      stage.controls.target.copy(tiger!.center);
+      stage.controls.target.copy(walker().center);
       stage.camera.position.copy(stage.controls.target).add(CAMERA).sub(TARGET);
     }
     return PANEL_ANIMALS[name];
@@ -165,7 +186,7 @@ async function boot(): Promise<void> {
       KeyV: toggleDebug,
       Space: () => {
         isSpaceHeld = true;
-        walker()?.charge();
+        walker().charge();
       },
     },
     {
@@ -173,12 +194,12 @@ async function boot(): Promise<void> {
         if (!isSpaceHeld) return;
         isSpaceHeld = false;
         const at = aim.read(stage.camera);
-        walker()?.release(at?.point, at?.normal);
+        walker().release(at?.point, at?.normal);
       },
     },
     () => {
       isSpaceHeld = false;
-      walker()?.cancelCharge();
+      walker().cancelCharge();
     },
   );
   createToolbar(
@@ -195,7 +216,7 @@ async function boot(): Promise<void> {
   void stage.renderer.setAnimationLoop((now: number) => {
     const dt = Math.max(0, now - last) / 1000;
     last = now;
-    const current = walker()!;
+    const current = walker();
     const { x, z } = current.center;
     forest.update(x, z);
     meadow.update(x, z);
@@ -206,7 +227,7 @@ async function boot(): Promise<void> {
     current.update(dt, input);
     visual!.update(
       current.pose(posed),
-      current.paws.filter((paw) => paw.claws > 0).map((paw) => ({ toes: paw.chain.toes, into: paw.normal.clone().negate(), amount: paw.claws })),
+      'paws' in current ? current.paws.filter((paw) => paw.claws > 0).map((paw) => ({ toes: paw.chain.toes, into: paw.normal.clone().negate(), amount: paw.claws })) : [],
     );
     if (tiger) physics.update(tiger);
     const target = current.isAirborne ? null : aim.read(stage.camera);

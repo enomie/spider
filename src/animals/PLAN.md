@@ -5,6 +5,7 @@
 | Tiger | walks, trots, gallops, leaps, climbs walls, ceilings and trunks | branches; milestones below |
 | Gecko | trots on sprawled legs with a winding trunk, climbs | ceilings not tried; flicking pauses, spreading toes, debug view |
 | Chimpanzee | walks on its knuckles | grasping around thin wood, walking upright, swinging from hand to hand; leaps are still the tiger's |
+| Humanoid | walks, runs, jumps and falls upright over slopes, stairs and low obstacles (`core/upright.ts`, `core/upright-leap.ts`), pulls itself up onto ledges and over thin walls with Space (`core/upright-mantle.ts`), climbs high walls and trunks (`core/upright-climb.ts`); standing, breathes and looks around (`core/upright-idle.ts`) | ducking, running, jumping, idle motion |
 
 All are on `animals.html`, where one picks the animal and poses it by sliders. The tiger led the way: milestones 0 to 5
 are done (back motion: `core/back.ts`; gaits: `shared/tiger-gaits.ts`; jumps: `core/jump.ts` of the kit), and of
@@ -59,13 +60,13 @@ code and sliders; the data format must allow a pose editor later.
 The movement knows no animal: each one hands it a skeleton and its motion (`shared/animal-motion.ts`, gathered per
 animal in `shared/*-motion.ts`).
 
-- Skeletons: `shared/tiger.ts`, `shared/gecko.ts`, `shared/chimpanzee.ts`; digits in `shared/digits.ts`. A segment can
+- Skeletons: `shared/tiger.ts`, `shared/gecko.ts`, `shared/chimpanzee.ts`, `shared/humanoid.ts`; digits in `shared/digits.ts`. A segment can
   be splayed out to its side, for sprawled legs, fanned toes and a thumb.
 - A small animal moves magnified (`core/magnified.ts`), so no length in the movement changes.
 - A walking ape steps in diagonal sequence.
 - Climbing, each keeps its trunk close to the surface with elbows and knees turned out (`climbClearance`,
   `climbSprawl` of its mover), and every pad, finger and toe reaches ahead and closes until it touches
-  (`core/locomotion.ts`; guarded by `core/climbing.test.ts`). Only the drawing moves closer: where paws go is
+  (`core/grasp.ts`; guarded by `core/climbing.test.ts`). Only the drawing moves closer: where paws go is
   unchanged.
 
 A vertebrate is long against what it walks over, so it does not run on the creature core of the spiders, which carries a
@@ -76,7 +77,8 @@ the mover settings of each animal.
   edges; the hips follow their trail. What is low it walks over, what is high and broad it climbs.
 - `core/footwork.ts`: a planted paw is within reach and has a surface under it; on steep surfaces one paw at a time, a
   pair when fast. It steps once per gait cycle, early if the leg runs out of reach.
-- `core/locomotion.ts`: the skeleton over both.
+- `core/locomotion.ts`: the skeleton over both. What any limb needs is apart: `core/limbs.ts` (bending and swinging
+  two bones), `core/grasp.ts` (digits closing around what they hold).
 - `core/spine-chain.ts`: neck, head and tail hang on the trunk at their posed angles and give way to obstacles. It knows
   nothing of the tiger, so later animals (humanoid, ape, gecko) can use it. Parts listed with a spring there have
   weight (`shared/tiger-spine.ts`).
