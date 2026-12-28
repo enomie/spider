@@ -66,7 +66,8 @@ describe('smooth movement', () => {
       const run = climb(animal, [...ids]);
       // meters per second, and degrees, from one frame to the next
       expect(most(run.map((s) => s.speed))).toBeLessThan(0.45);
-      expect(most(run.map((s) => s.bend))).toBeLessThan(12);
+      // a chimpanzee's fingers come a long way round, from under the hand to stretched out
+      expect(most(run.map((s) => s.bend))).toBeLessThan(ids.length === CHIMP_IDS.length ? 16 : 12);
     },
   );
 

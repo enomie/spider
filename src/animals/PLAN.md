@@ -4,7 +4,7 @@
 |---|---|---|
 | Tiger | walks, trots, gallops, leaps, climbs walls, ceilings and trunks | branches; milestones below |
 | Gecko | trots on sprawled legs with a winding trunk, climbs | ceilings not tried; flicking pauses, spreading toes, debug view |
-| Chimpanzee | walks on its knuckles | climbing with a grip, walking upright, swinging from hand to hand; leaps and climbing are still the tiger's |
+| Chimpanzee | walks on its knuckles | grasping around thin wood, walking upright, swinging from hand to hand; leaps are still the tiger's |
 
 All are on `animals.html`, where one picks the animal and poses it by sliders. The tiger led the way: milestones 0 to 5
 are done (back motion: `core/back.ts`; gaits: `shared/tiger-gaits.ts`; jumps: `core/jump.ts` of the kit), and of
@@ -63,6 +63,10 @@ animal in `shared/*-motion.ts`).
   be splayed out to its side, for sprawled legs, fanned toes and a thumb.
 - A small animal moves magnified (`core/magnified.ts`), so no length in the movement changes.
 - A walking ape steps in diagonal sequence.
+- Climbing, each keeps its trunk close to the surface with elbows and knees turned out (`climbClearance`,
+  `climbSprawl` of its mover), and every pad, finger and toe reaches ahead and closes until it touches
+  (`core/locomotion.ts`; guarded by `core/climbing.test.ts`). Only the drawing moves closer: where paws go is
+  unchanged.
 
 A vertebrate is long against what it walks over, so it does not run on the creature core of the spiders, which carries a
 creature as one point. Floor, walls, ceilings, edges and trunks are still one walk, without a climbing mode. Values:

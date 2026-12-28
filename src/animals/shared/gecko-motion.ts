@@ -46,6 +46,9 @@ export const GECKO_MOTION: AnimalMotion = {
     stance: 0.8,
     isSprawled: true,
     squat: 0.03,
+    // all but lying on the surface
+    climbClearance: 0.24,
+    climbSprawl: 1,
     turnRate: 200,
     rounding: 0.25,
     stepOver: 0.2,

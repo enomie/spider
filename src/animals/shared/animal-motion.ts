@@ -55,6 +55,9 @@ export interface MoverSettings {
   /** elbows and knees out to the sides and up, as a lizard's, not back and ahead under the body */
   isSprawled?: boolean;
   squat: number;
+  /** climbing: height of the hip and shoulder joints over the surface, and how far elbows and knees turn out, 0..1 */
+  climbClearance: number;
+  climbSprawl: number;
   turnRate: number;
   rounding: number;
   stepOver: number;

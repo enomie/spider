@@ -70,6 +70,13 @@ export interface Stride {
   curving: number;
 }
 
+/** how far a girdle is from standing on level ground, 0..1 */
+export const steepness = (up: Vector3): number => MathUtils.smoothstep(1 - up.y, 0.2, 1);
+
+/** height of a shoulder or hip from its girdle: climbing, it comes down close to the surface */
+export const mountHeight = (mount: Vector3, up: Vector3, height: number, mover: MoverSettings): number =>
+  MathUtils.lerp(mount.y, mover.climbClearance - height, steepness(up));
+
 export function createFootwork(surface: Surface, definitions: readonly FootDefinition[], height: number, mover: MoverSettings) {
   const feet = definitions.map((definition) => ({
     definition,

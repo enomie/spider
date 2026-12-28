@@ -14,7 +14,7 @@ import type { AnimalMotion } from '../shared/animal-motion';
 import { groupOf, type SkeletonDefinition } from '../shared/skeleton-definition';
 import { computeBackMotion, computeCurve, computeIdleTail, computeRunMotion, computeTail } from './back';
 import { createBodyPath, createGirdle, type Girdle } from './body-path';
-import { createFootwork, type FootDefinition } from './footwork';
+import { createFootwork, mountHeight, steepness, type FootDefinition } from './footwork';
 import { createSpineChain } from './spine-chain';
 import { computePose, levelPitch, measureGroundOffset, type JointAngles, type Segment, type SegmentPose } from './skeleton';
 
@@ -38,6 +38,13 @@ const BONE_SWING = 24;
 const BRAKE = 3;
 /** seconds the digits take to close around what they hold, and a paw to lie onto a new surface */
 const GRASP_TIME = 0.15;
+/** most a digit seeking the surface stretches back and closes, the steps it searches in, radians, and its speed per second */
+const CURL_BACK = Math.PI / 4;
+const CURL = Math.PI / 2;
+const CURL_STEP = Math.PI / 10;
+const CURL_SPEED = 3;
+/** seconds from how a digit lies on the floor to how it reaches out to hold */
+const OPEN_TIME = 0.65;
 /** how far gripping toes turn into the surface, against their length along it */
 const TOE_CURL = 0.7;
 /** share of the back's rounding the hips take up, so the shoulders do not sink with it */
@@ -616,7 +623,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     }
     // the hips sit on their girdle, the trunk points at the shoulders over theirs
     const jointAt = (girdle: Girdle, mount: Vector3) =>
-      new Vector3(mount.x, mount.y, mount.z)
+      new Vector3(mount.x, mountHeight(mount, girdle.up, height, animal.mover), mount.z)
         .applyMatrix4(basis.makeBasis(side.crossVectors(girdle.up, girdle.forward), girdle.up, girdle.forward))
         .add(girdle.point);
     const hipGoal = jointAt(rear, hips);
@@ -653,9 +660,11 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
       // the knee stays on the side it has at rest, however far the leg spreads
       // elbows point back and knees ahead, in the plane along the body, however far the leg spreads
       const lateral = LATERAL.clone().applyQuaternion(frame);
+      const outward = lateral.clone().multiplyScalar(paw.name.endsWith('Left') ? 1 : -1).addScaledVector(up, 0.8);
       const pole = animal.mover.isSprawled
-        ? lateral.multiplyScalar(paw.name.endsWith('Left') ? 1 : -1).addScaledVector(up, 0.8)
-        : lateral.cross(ankle.clone().sub(hip)).multiplyScalar(paw.isFront ? 1 : -1);
+        ? outward
+        : lateral.cross(ankle.clone().sub(hip)).multiplyScalar(paw.isFront ? 1 : -1).normalize()
+          .lerp(outward.normalize(), animal.mover.climbSprawl * steepness(up));
       const [bent, reached] = bendLeg(hip, ankle, pole, first, second);
       const own = swung[NAMES.indexOf(paw.name)]!;
       const knee = damp(own.upper, bent.clone().sub(hip)).multiplyScalar(first).add(hip);
@@ -690,9 +699,93 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
         grip[id] = add(posed[groupOf(id.replace(/(Left|Right)$/, ''))], { bend: bend * hold });
       }
     });
-    const result = chain.update(computePose(segments, grip, root, swayed, posedSkeleton, digits), elapsed, up);
+    const shaped = computePose(segments, grip, root, swayed, posedSkeleton, digits);
+    layOn(shaped);
+    const result = chain.update(shaped, elapsed, up);
     elapsed = 0;
     return result;
+  };
+
+  /** the paw each pad and digit belongs to, parents before their children */
+  const pawOf = new Map(
+    [...digits, ...chains.map((chain) => chain.toes)].sort((a, b) => a - b).map((i) => {
+      let above = segments[i]!.parent;
+      while (!metas.has(above)) above = segments[above]!.parent;
+      return [i, chains.findIndex((chain) => chain.meta === above)] as const;
+    }),
+  );
+  const own = new Vector3();
+  const open = new Vector3();
+  const hinge = new Vector3();
+  const reached = new Vector3();
+  const openness = new Map<number, number>();
+  /** how far each digit is turned toward the surface, radians */
+  const curls = new Map<number, number>();
+  /**
+   * On what is steep every finger, toe and thumb reaches ahead and then closes until its end touches the surface,
+   * however that is shaped.
+   */
+  const layOn = (poses: SegmentPose[]): void => {
+    /** where the segments moved so far ended before */
+    const before = new Map<number, { end: Vector3; turn: Quaternion }>();
+    for (const [i, paw] of pawOf) {
+      const { hold, normal } = grasps[paw]!;
+      const share = hold * steepness(normal);
+      // opens and closes at its own pace: from a fist to stretched out is a long way
+      const step = elapsed / OPEN_TIME;
+      const opened = MathUtils.clamp(share, (openness.get(i) ?? 0) - step, (openness.get(i) ?? 0) + step);
+      openness.set(i, opened);
+      if (opened < 0.01) {
+        curls.delete(i);
+        continue;
+      }
+      const { parent, definition } = segments[i]!;
+      const pose = poses[i]!;
+      const above = poses[parent]!;
+      own.subVectors(pose.end, pose.start).normalize();
+      // what hangs on a segment already moved goes with its end
+      const moved = before.get(parent);
+      const start = moved ? pose.start.clone().add(above.end).sub(moved.end) : pose.start.clone();
+      // and turns with it, so a tip keeps its lie against its base; a base on the pad points ahead like the pad
+      const turned = moved?.turn.clone() ?? new Quaternion();
+      open.copy(own).applyQuaternion(turned);
+      if (parent === chains[paw]!.toes) {
+        // by the angle the skeleton has between them; fingers curled back under the hand come round on top of it
+        let unrolled = definition.direction - segments[parent]!.definition.direction;
+        if (unrolled < -90) unrolled += 360;
+        const axis = LATERAL.clone().applyQuaternion(pose.orientation.clone().premultiply(turned));
+        const opening = new Quaternion().setFromAxisAngle(axis, unrolled * RADIANS * opened);
+        open.applyQuaternion(opening);
+        turned.premultiply(opening);
+      }
+      // the digit's own axis: positive closes it, and it stays the same axis wherever the digit points
+      hinge.copy(LATERAL).applyQuaternion(pose.orientation).applyQuaternion(turned);
+      /** how far the end would be from where it rests on the surface, turned by `turn` toward it */
+      const gap = (turn: number): number =>
+        surface.distanceTo(reached.copy(open).applyAxisAngle(hinge, turn).multiplyScalar(definition.length).add(start)) -
+        definition.thickness[1];
+      // the first touch, turning from stretched back toward fully closed; out of reach it closes all the way
+      let low = -CURL_BACK;
+      let high = low;
+      while (high < CURL && gap(high) > 0) {
+        low = high;
+        high += CURL_STEP;
+      }
+      for (let step = 0; step < 6; step++) {
+        const middle = (low + high) / 2;
+        if (gap(middle) > 0) low = middle;
+        else high = middle;
+      }
+      const wanted = Math.min(CURL, (low + high) / 2);
+      // it moves there, however the answer leaps from one spot of the surface to the next
+      const most = CURL_SPEED * elapsed;
+      curls.set(i, MathUtils.clamp(wanted, (curls.get(i) ?? 0) - most, (curls.get(i) ?? 0) + most));
+      const curl = new Quaternion().setFromAxisAngle(hinge, curls.get(i)! * opened);
+      open.applyQuaternion(curl);
+      turned.premultiply(curl);
+      before.set(i, { end: pose.end, turn: turned });
+      poses[i] = { start, end: start.clone().addScaledVector(open, definition.length), orientation: turned.clone().multiply(pose.orientation) };
+    }
   };
 
   const perception: CreaturePerception = {
