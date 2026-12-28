@@ -248,7 +248,7 @@ Terms of `src/animals/`; a skeleton animal is a creature.
 | paw | the foot of a cat: toes and pads | Pfote | hand |
 | digit | a toe, finger or thumb: a base bone and a tip bone | Finger oder Zehe | phalanx |
 | thumb | the inner digit of a paw that closes against the others | Daumen | dewclaw |
-| grip curl | digits closing around what is climbed | Greifen | clench |
+| grip curl | digits closing around what is climbed, each until it touches the surface | Greifen | clench |
 | test bench | a scripted scene that measures where paws and trunk really are | Prüfstand | sandbox |
 | turn spread | paws set wider apart while turning | Kurvenspreizen | lean |
 | shoulder blade | segment that slides on the chest and carries a front leg | Schulterblatt | scapula in code |

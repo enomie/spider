@@ -18,7 +18,8 @@ While attached; before them the standing feet are checked for contact.
    The following body nodes trail it at their spacing, within their bend limits.
 2. **Footholds:** each leg has a rest point. Predicted ahead by the velocity, it is cast onto the surface.
    Several rays (down, forward, curled back under) find walls, steps and outer edges.
-3. **Gait:** decides which feet may swing. Planted feet stay fixed in the world; a swinging foot arcs to its foothold.
+3. **Gait:** decides which feet may swing. Planted feet stay fixed in the world; a swinging foot arcs to its foothold, leaving
+   the ground and coming down onto it at no speed.
    Pattern and rhythm are creature settings and adapt to speed.
 4. **Body pose:** height and orientation come from the positions and surface directions of the planted feet, smoothed.
    This is what makes walls and ceilings work: "up" is the surface normal, not the world axis.
