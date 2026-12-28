@@ -88,6 +88,16 @@ export function createSkeletonVisual(
 
   return {
     root,
+    /** under a body only the claws are left to see, and the eyes unless the body brings its own */
+    showBones(isShown: boolean, hasOwnEyes = false): void {
+      parts.forEach(({ stick, start, end }, i) => {
+        if (segments[i]!.definition.name === 'eye') {
+          start.visible = end.visible = isShown || !hasOwnEyes;
+          return;
+        }
+        stick.visible = start.visible = end.visible = isShown;
+      });
+    },
     /** `out` names the paws whose claws are out; every other paw has them drawn in */
     update(poses: readonly SegmentPose[], out: readonly Claw[] = []): void {
       for (const [toes, tips] of claws) {

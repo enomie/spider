@@ -6,7 +6,8 @@ import { createCreatureVisual } from '../render/creature/creature-visual';
 import { createPerceptionView } from '../render/perception-view';
 import { SUN_DIRECTION } from '../render/sun';
 import { isHeldBy } from '../world/losing-hold';
-import { RISE_FROM, type Actor, type ActorContext, type Place } from './actor';
+import type { Actor, ActorContext, Place } from './actor';
+import { createLimpState, type LimpBody } from './limp-state';
 
 /** behind the creature, so forward leads to the course */
 const VIEW = new Vector3(1.5, 2.28, -4.5);
@@ -18,11 +19,9 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
   senses.root.visible = false;
   scene.add(senses.root);
   let isDebug = false;
-  /** while the creature lies limp; where it was a frame ago gives the ragdoll its speed */
-  let ragdoll: ReturnType<typeof createCreatureRagdoll> | undefined;
+  const limp = createLimpState();
+  /** where it was a frame ago gives the ragdoll its speed */
   let walked: { before: CreaturePose; dt: number } | undefined;
-  /** while it gets up from there */
-  let rise: ReturnType<ReturnType<ReturnType<typeof createCreatureRagdoll>['takeLying']>> | undefined;
 
   const build = (place: Place) => {
     const creature = createCreature({ rapier, world, definition, ...place });
@@ -33,13 +32,6 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
   };
   let { creature, visual } = build(at);
 
-  const dropRagdoll = (): void => {
-    rise = undefined;
-    ragdoll?.dispose();
-    ragdoll = undefined;
-    walked = undefined;
-  };
-
   const place = (): Place => {
     const { bodyNodes, orientation } = creature.pose;
     const ahead = new Vector3(0, 0, 1).applyQuaternion(orientation);
@@ -48,33 +40,41 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
     return { position, heading: Math.atan2(ahead.x, ahead.z) };
   };
 
-  const goLimp = (): void => {
-    if (ragdoll || rise) return;
+  const createLimpBody = (): LimpBody => {
     creature.cancelCharge();
-    ragdoll = createCreatureRagdoll({ rapier, world, definition, pose: creature.pose, ...walked });
+    const ragdoll = createCreatureRagdoll({ rapier, world, definition, pose: creature.pose, ...walked });
+    return {
+      update: (dt) => ragdoll.update(dt),
+      get speed() {
+        return ragdoll.speed;
+      },
+      // too few legs left
+      get canGetUp() {
+        return ragdoll.canGetUp;
+      },
+      shift: (x, z) => ragdoll.shift(x, z),
+      dispose: () => ragdoll.dispose(),
+      takeLying() {
+        const blend = ragdoll.takeLying();
+        const { bodyNodes, legs, orientation } = creature.pose;
+        const counts = legs.map((leg) => leg.segmentCount);
+        const middle = bodyNodes.reduce((sum, node) => sum.add(node), new Vector3()).divideScalar(bodyNodes.length);
+        const [head, tail] = [bodyNodes[0]!, bodyNodes.at(-1)!];
+        const facing = head.distanceToSquared(tail) > 0 ? head.clone().sub(tail) : new Vector3(0, 0, 1).applyQuaternion(orientation);
+        const heading = Math.atan2(facing.x, facing.z);
+        // built anew there
+        return () => {
+          walked = undefined;
+          const ground = createSurface(rapier, world).groundBelow(middle, 0.5, 3) ?? middle.y;
+          visual.dispose();
+          ({ creature, visual } = build({ position: middle.setY(ground), heading }));
+          // legs that were off stay off
+          counts.forEach((count, leg) => creature.sever(leg, count));
+          return blend(creature.pose, ground);
+        };
+      },
+    };
   };
-
-  const getUp = (): void => {
-    // still on its way down, or too few legs left
-    if (!ragdoll || ragdoll.speed > RISE_FROM || !ragdoll.canGetUp) return;
-    const blend = ragdoll.takeLying();
-    const { bodyNodes, legs, orientation } = creature.pose;
-    const counts = legs.map((leg) => leg.segmentCount);
-    const middle = bodyNodes.reduce((sum, node) => sum.add(node), new Vector3()).divideScalar(bodyNodes.length);
-    const [head, tail] = [bodyNodes[0]!, bodyNodes.at(-1)!];
-    const facing = head.distanceToSquared(tail) > 0 ? head.clone().sub(tail) : new Vector3(0, 0, 1).applyQuaternion(orientation);
-    const heading = Math.atan2(facing.x, facing.z);
-    // built anew there; dropping the ragdoll first, so its bodies are not taken for ground
-    dropRagdoll();
-    const ground = createSurface(rapier, world).groundBelow(middle, 0.5, 3) ?? middle.y;
-    visual.dispose();
-    ({ creature, visual } = build({ position: middle.setY(ground), heading }));
-    // legs that were off stay off
-    counts.forEach((count, leg) => creature.sever(leg, count));
-    rise = blend(creature.pose, ground);
-  };
-
-  const isUp = (): boolean => !ragdoll && !rise;
 
   return {
     place,
@@ -91,7 +91,7 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
       return { creature, visual };
     },
     get isUp() {
-      return isUp();
+      return limp.isUp;
     },
     get isFlying() {
       return creature.mode === 'flying';
@@ -101,37 +101,27 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
       return { point: creature.pose.bodyNodes[0]!, floor };
     },
     update(dt, input, pointer, camera, isCharging) {
-      if (ragdoll) {
-        ragdoll.update(dt);
-      } else if (rise) {
-        rise.update(dt);
-        if (rise.isDone) rise = undefined;
-      } else {
-        if (isCharging) creature.charge(pointer?.point);
-        // at the pointer, without one at the viewer
-        creature.look(pointer?.point ?? camera.position);
-        if (dt > 0) walked = { before: snapshotPose(creature.pose), dt };
-        creature.update(dt, input);
-        if (creature.takeImpact()) goLimp();
-      }
+      if (limp.update(dt)) return;
+      if (isCharging) creature.charge(pointer?.point);
+      // at the pointer, without one at the viewer
+      creature.look(pointer?.point ?? camera.position);
+      if (dt > 0) walked = { before: snapshotPose(creature.pose), dt };
+      creature.update(dt, input);
+      if (creature.takeImpact()) limp.goLimp(createLimpBody);
     },
     draw(camera) {
       visual.update(camera.position);
       if (isDebug) senses.update(creature.perception);
     },
     release(pointer) {
-      if (isUp()) creature.release(pointer);
+      if (limp.isUp) creature.release(pointer);
     },
     cancelCharge: () => creature.cancelCharge(),
     aim: (pointer) =>
-      pointer && isUp() && creature.mode === 'attached' ? { at: pointer, isReachable: creature.canJump(pointer.point, pointer.normal) } : null,
-    toggleLimp() {
-      if (rise) return;
-      if (ragdoll) getUp();
-      else goLimp();
-    },
+      pointer && limp.isUp && creature.mode === 'attached' ? { at: pointer, isReachable: creature.canJump(pointer.point, pointer.normal) } : null,
+    toggleLimp: () => limp.toggle(createLimpBody),
     letGo() {
-      if (!isUp()) return;
+      if (!limp.isUp) return;
       creature.cancelCharge();
       creature.letGo();
     },
@@ -143,12 +133,11 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
     holds: (wood) => isHeldBy(creature, wood),
     shift(x, z) {
       creature.shift(x, z);
-      ragdoll?.shift(x, z);
-      rise?.shift(x, z);
+      limp.shift(x, z);
       walked = undefined;
     },
     dispose() {
-      dropRagdoll();
+      limp.drop();
       visual.dispose();
       senses.root.removeFromParent();
     },

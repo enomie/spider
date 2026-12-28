@@ -7,14 +7,22 @@ src/
 │   ├── aim.ts
 │   ├── animal-actor.ts
 │   ├── animals.ts
+│   ├── body-library.test.ts
+│   ├── body-library.ts
 │   ├── browser-controls.ts
 │   ├── creature-actor.ts
 │   ├── creature-panel.test.ts
 │   ├── creature-panel.ts
 │   ├── creature-picker.ts
+│   ├── figure-colors.test.ts
+│   ├── figure-colors.ts
 │   ├── i18n.test.ts
 │   ├── i18n.ts
 │   ├── keyboard.ts
+│   ├── limp-state.ts
+│   ├── part-picker.ts
+│   ├── part-variants.test.ts
+│   ├── part-variants.ts
 │   ├── pause-menu.ts
 │   ├── pose-panel.ts
 │   ├── shooting.ts
@@ -24,6 +32,11 @@ src/
 │   ├── skeleton/
 │   │   ├── back.ts
 │   │   ├── ball-joint.test.ts
+│   │   ├── body-file.test.ts
+│   │   ├── body-file.ts
+│   │   ├── body-fit.ts
+│   │   ├── body-net.test.ts
+│   │   ├── body-net.ts
 │   │   ├── body-path.ts
 │   │   ├── body.test.ts
 │   │   ├── chimpanzee.test.ts
@@ -142,11 +155,32 @@ src/
 │   ├── REQUIREMENTS.md
 │   ├── SKELETON_ANIMALS.md
 │   └── vocabulary.md
+├── editor/
+│   ├── body-net-rules.test.ts
+│   ├── body-net-rules.ts
+│   ├── main.ts
+│   ├── net-geometry.ts
+│   ├── net-mesh.ts
+│   ├── paint.test.ts
+│   ├── paint.ts
+│   ├── panel.ts
+│   ├── preview.test.ts
+│   ├── preview.ts
+│   ├── style.css
+│   └── subjects.ts
 ├── icons/
 │   ├── fullscreen-enter.svg
 │   ├── fullscreen-exit.svg
 │   ├── menu.svg
 │   └── tabler-license.txt
+├── mesh-edit/
+│   ├── mesh-edit-session.ts
+│   ├── mesh-face-highlight.ts
+│   ├── mesh-net-move.ts
+│   ├── mesh-net-topology.ts
+│   ├── mesh-net.ts
+│   ├── mesh-point-handles.ts
+│   └── README.md
 ├── plants/
 │   ├── core/
 │   │   ├── breaking.test.ts
@@ -222,6 +256,7 @@ src/
 │   │   ├── translucent.ts
 │   │   └── wing-visual.ts
 │   ├── skeleton/
+│   │   ├── body-visual.ts
 │   │   ├── physics-view.ts
 │   │   └── skeleton-visual.ts
 │   ├── aim-marker.ts
@@ -235,7 +270,14 @@ src/
 │   └── sun.ts
 ├── shared/
 │   ├── skeleton/
+│   │   ├── bodies/
+│   │   │   ├── humanoid-head.json
+│   │   │   ├── humanoid-legs.json
+│   │   │   ├── humanoid-torso.json
+│   │   │   └── README.md
 │   │   ├── animal-motion.ts
+│   │   ├── body-bind.ts
+│   │   ├── body-palette.ts
 │   │   ├── chimpanzee-motion.ts
 │   │   ├── chimpanzee.ts
 │   │   ├── digits.ts
@@ -245,6 +287,7 @@ src/
 │   │   ├── humanoid.ts
 │   │   ├── skeleton-definition.ts
 │   │   ├── tiger-back.ts
+│   │   ├── tiger-coat.ts
 │   │   ├── tiger-gaits.ts
 │   │   ├── tiger-jump.ts
 │   │   ├── tiger-motion.ts
@@ -331,6 +374,8 @@ src/
 │   ├── obstacle-course.ts
 │   ├── plant-climbing.test.ts
 │   ├── plant-colliders.ts
+│   ├── refresh-colliders.test.ts
+│   ├── refresh-colliders.ts
 │   ├── soil-map.ts
 │   ├── terrain.test.ts
 │   ├── terrain.ts

@@ -60,6 +60,7 @@ One name per concept. Add a term here before using it in code.
 | get up | going from the ragdoll back into the movement, over key poses | aufstehen | recover, stand up as a term in code (`rise`) |
 | rise | the blend that gets a creature up: from how it lies through key poses | – | recovery animation |
 | key pose | a pose the rise passes through, with the time it takes to reach it | – | keyframe |
+| collider refresh | making new or moved colliders visible to ray casts without moving any body | – | world step, tick |
 | absorb | the body carrying its speed on into the legs after touching down, and coming back like a damped spring | Abfedern | cushion |
 | lowering | bending body nodes coming down one after another after a touch down | Absenken | settle, drop |
 | debug view | drawing of rays, hits and footholds; for the tiger also colliders, body box and legs | Debug-Ansicht | overlay, gizmos |
@@ -304,3 +305,14 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | push off | first part of a leap: forepaws up, the trunk rears, the hind legs still down | Abdrücken | crouch (that is charging) |
 | settle | last part of a leap: the hips come down behind the planted forepaws | Aufsetzen | landing (that is the whole touchdown) |
 | footwork | where and when the paws step | Schrittführung | stepper |
+| body net | triangle net over a skeleton, only the left half stored and the rest its mirror image; generated, later edited | Körpernetz | mesh, skin (that is a look) |
+| bone weight | share with which a point of a body net follows a segment of the skeleton | Knochengewicht | rigging |
+| body editor | page on which the body net of a skeleton animal is shaped | Körper-Editor | character editor, designer |
+| body palette | the few colors the triangles of a body net take | Körperpalette | theme, colors (those of a creature of the kit) |
+| body file | a shaped body net saved as JSON, its points bound to segments by name; the demo takes it | Körperdatei | preset, asset |
+| fit | carrying a body net over to a skeleton of other proportions, along its bones | Anpassen | retarget, scale |
+| preview | the body editor playing a movement with the shaped body | Vorschau | animation mode |
+| part | head, torso or legs of the humanoid, a body net and a body file of its own | Teil | slot, mesh |
+| seam ring | ring of points two parts share; locked, so parts always fit together | Nahtring | edge loop |
+| figure color | skin, hair, eyes or lips of the humanoid: a color of the figure, not of a part, chosen from its shades | Figurfarbe | skin (the look of a creature of the kit) |
+| part variant | another body file of a part, `humanoid-<part>-<variant>.json`; without a variant name it is the base one | Teilvariante | scifi variant (a creature of the kit) |
