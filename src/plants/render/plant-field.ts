@@ -180,9 +180,9 @@ export function* plantFieldSteps(
 
   for (const [shape, organs] of groupOrgans(plants)) {
     const mesh = instances(createOrganGeometry(shape), materials().organs, organs.length);
-    // too small for their shadows to be worth a second draw
-    mesh.castShadow = false;
-    mesh.userData.isShadowless = true;
+    // apart from the broad discs too small for their shadows to be worth a second draw
+    mesh.castShadow = shape === 'disc';
+    mesh.userData.isShadowless = !mesh.castShadow;
     loose.push({ mesh, ranges: rangesOf(plants, (plant) => plant.organs?.filter((organ) => organ.shape === shape).length ?? 0) });
     for (let first = 0; first < organs.length; first += LEAVES_PER_STEP) {
       yield;

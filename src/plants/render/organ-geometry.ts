@@ -93,6 +93,16 @@ const SHAPES: Record<PlantOrgan['shape'], (mesher: Mesher) => void> = {
       }
     }
   },
+  /** a thick fleshy plate on a short neck, lying across its axis */
+  disc: ({ triangle }) => {
+    const corners = 10;
+    for (let side = 0; side < corners; side++) {
+      const [a, b] = [(side / corners) * Math.PI * 2, ((side + 1) / corners) * Math.PI * 2];
+      const [first, second] = [around(a, 0.5, 0.2), around(b, 0.5, 0.2)];
+      triangle(first, second, [0, 0, 0.34]);
+      triangle(second, first, [0, 0, 0], SHADE);
+    }
+  },
   /** rows of scales, each row narrower */
   cone: ({ triangle }) => {
     for (let row = 0; row < 5; row++) {

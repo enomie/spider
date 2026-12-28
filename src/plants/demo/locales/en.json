@@ -58,5 +58,6 @@
   "fruitShape": "Fruit shape",
   "fruitShape.berries": "Berries",
   "fruitShape.round": "Round",
-  "fruitShape.cone": "Cone"
+  "fruitShape.cone": "Cone",
+  "fruitShape.disc": "Disc"
 }
