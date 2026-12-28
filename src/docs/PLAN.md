@@ -15,6 +15,14 @@ Each one ends runnable and tested.
 
 Milestone 3 carries the most risk (edge transitions); it comes before anything that builds on it.
 
+## Ragdoll and getting up
+Built for every creature and skeleton animal (M15, M16; approach in [ARCHITECTURE.md](ARCHITECTURE.md#ragdoll-and-getting-up)).
+Left open:
+- Getting up is blended between poses: hands and feet do not really bear it and can slide or dip into the ground.
+- The parts of a ragdoll pass through each other.
+- A ragdoll steps the physics world itself, so breaking wood that moves at the same time runs too fast.
+- The ragdoll tests are heavy and can time out on a busy machine.
+
 ## Ants and crab
 Ants are mostly data; the crab needed a change in the core.
 

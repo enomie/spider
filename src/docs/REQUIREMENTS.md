@@ -22,6 +22,8 @@ Creatures that are genuinely fast and agile, unlike typical walking robots. Refe
 | M12 | Landing | Feet reach for the ground before touch down, the body absorbs the impact, no snapping |
 | M13 | Perception | Knows each tick what its feet touch, what lies ahead and where it will hit |
 | M14 | Resting | A standing creature comes to rest, also on obstacles |
+| M15 | Going limp | Falls as a ragdoll out of its motion without jerking, joints in their ranges |
+| M16 | Getting up | Gets from lying back to standing without jumping |
 
 ## Creatures
 | ID | Requirement | Done when |
@@ -66,7 +68,7 @@ the debug view, mouse orbits and zooms, dropdown selects the
 creature. Browser shortcuts are blocked while playing, as far as a page may. Bindings: see the keyboard module.
 
 ## Non-goals (first version)
-- No motor-driven physical joints or balance simulation
+- No motor-driven movement or balance simulation; physical joints only in the ragdoll
 - No aerodynamic simulation
 - No creatures pushing or being pushed by dynamic bodies
 - No autonomous AI or pathfinding

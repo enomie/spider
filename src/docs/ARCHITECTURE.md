@@ -70,6 +70,16 @@ to the impact, and the speed along the surface carries on while the move input i
 path of a jump turns it into a fall. Bending body nodes do not touch down with the head: they are lowered one after
 another, their legs riding on them until they are down.
 
+## Ragdoll and getting up
+A creature goes limp by key or after a hard impact. `core/ragdoll.ts` knows no creature: it takes segments, their poses
+and joint ranges, builds Rapier bodies from them and steps the world itself. It turns back a joint that gives way under
+the weight. Its parts do not collide with each other. `core/creature-ragdoll.ts` makes these segments from a creature and
+writes the result back into its pose; while limp the host updates the ragdoll instead of the creature.
+
+`core/rise.ts` gets it up: from how it lies through key poses to the pose the movement goes on from, the parts staying
+joined. It is blended, not simulated. A creature with too few legs stays lying. The skeleton animals use both through
+`animals/core/skeleton-ragdoll.ts` and their own key poses.
+
 ## Wings
 `core/wings.ts` opens, beats and folds wings in the space of the part that carries them, so it does not depend on the
 skeleton. It also times pumping and the wing cases, and unfolds folded joints one after another. A creature opens them in its flight preparation: charging past full power. It takes off when that is complete; an earlier release is a normal jump. `core/flying.ts` moves the
@@ -86,7 +96,7 @@ path breaks it off.
 | Folder | May import | Contents |
 |---|---|---|
 | `src/shared/` | only `shared/` | creature data types, presets, constants |
-| `src/core/` | `shared/`, three.js math, Rapier | skeleton, gait, footholds, perception, leg solver, jump, wings, flying |
+| `src/core/` | `shared/`, three.js math, Rapier | skeleton, gait, footholds, perception, leg solver, jump, wings, flying, ragdoll, getting up |
 | `src/render/creature/` | `shared/`, `core/`, three.js | meshes and materials from creature data; another game copies it with the kit, a test enforces the imports |
 | `src/render/` | `shared/`, three.js | aim marker, debug view, camera, sun and shadows, scenery |
 | `src/app/` | everything | input, browser controls, panels, i18n |
@@ -96,7 +106,7 @@ path breaks it off.
 
 `src/core/`, `src/shared/` and `src/render/creature/` are the parts another game copies; the host passes the sun direction to the drawing. Its single entry point offers: create a creature from data,
 update it with input and time step, jump, read node poses and perception, and shift it when the world moves its origin. It owns no
-resources to dispose.
+resources to dispose; a ragdoll owns bodies in the world and is disposed.
 
 ## Time and threads
 The creature core runs a fixed simulation step with interpolation for drawing, on the main thread. The core holds no DOM or scene access,
