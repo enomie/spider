@@ -6,6 +6,7 @@ src/
 │   │   ├── back.ts
 │   │   ├── body-path.ts
 │   │   ├── body.test.ts
+│   │   ├── chimpanzee.test.ts
 │   │   ├── climb-gait.test.ts
 │   │   ├── digits.test.ts
 │   │   ├── fall.test.ts
@@ -23,6 +24,7 @@ src/
 │   │   ├── running.test.ts
 │   │   ├── skeleton.test.ts
 │   │   ├── skeleton.ts
+│   │   ├── smooth.test.ts
 │   │   ├── spine-chain.ts
 │   │   ├── spine.test.ts
 │   │   ├── tail.test.ts
@@ -33,6 +35,8 @@ src/
 │   │   └── skeleton-visual.ts
 │   ├── shared/
 │   │   ├── animal-motion.ts
+│   │   ├── chimpanzee-motion.ts
+│   │   ├── chimpanzee.ts
 │   │   ├── digits.ts
 │   │   ├── gecko-motion.ts
 │   │   ├── gecko.ts

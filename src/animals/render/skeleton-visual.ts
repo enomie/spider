@@ -16,12 +16,16 @@ const CLAWS = { length: 1.1, width: 0.2 } as const;
 export interface Claw {
   toes: number;
   into: Vector3;
+  /** how far out they are, 0..1 */
+  amount: number;
 }
 
 /** of sticks and joints */
 export interface SkeletonColors {
   bone: number;
   joint: number;
+  /** false for one that grips with fingers and has no claws to show */
+  hasClaws?: boolean;
 }
 
 export function createSkeletonVisual(segments: readonly Segment[], colors: SkeletonColors = { bone: 0xd98b2b, joint: 0x3a2a1c }) {
@@ -57,7 +61,7 @@ export function createSkeletonVisual(segments: readonly Segment[], colors: Skele
   const claw = new MeshStandardNodeMaterial({ color: 0xeae2d0, roughness: 0.4 });
   const claws = new Map(
     segments.flatMap(({ definition }, i) => {
-      if (definition.name !== 'frontToes' && definition.name !== 'hindToes') return [];
+      if (colors.hasClaws === false || (definition.name !== 'frontToes' && definition.name !== 'hindToes')) return [];
       // one claw on the tip of each toe in front of the pad
       const tips = segments.flatMap((s, j) => (/Tips\d+$/.test(s.definition.name) && segments[segments[s.parent]!.parent] === segments[i] ? [j] : []));
       return [[i, tips.map((tip) => ({ tip, cone: add(CLAW, claw) }))] as const];
@@ -72,14 +76,14 @@ export function createSkeletonVisual(segments: readonly Segment[], colors: Skele
       for (const [toes, cones] of claws) {
         const gripping = out.find((c) => c.toes === toes);
         for (const { tip, cone } of cones) {
-          cone.visible = gripping !== undefined;
+          cone.visible = gripping !== undefined && gripping.amount > 0.01;
           if (!gripping) continue;
           const { start, end } = poses[tip]!;
           const thickness = segments[toes]!.definition.thickness[1];
           // from the tip of the toe forward, bent into the surface
           point.subVectors(end, start).normalize().add(gripping.into).normalize();
-          cone.scale.set(thickness * CLAWS.width, thickness * CLAWS.length, thickness * CLAWS.width);
-          cone.position.copy(end).addScaledVector(point, (thickness * CLAWS.length) / 2);
+          cone.scale.set(thickness * CLAWS.width, thickness * CLAWS.length * gripping.amount, thickness * CLAWS.width);
+          cone.position.copy(end).addScaledVector(point, (thickness * CLAWS.length * gripping.amount) / 2);
           cone.quaternion.setFromUnitVectors(UP, point);
         }
       }

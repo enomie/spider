@@ -23,6 +23,8 @@ const ABOVE = 0.15;
 const BELOW = 0.45;
 /** a planted paw further than this from every surface has lost it, meters */
 const LOST = 0.03;
+/** how much of a cycle before its turn a paw may take its step early */
+const EARLY = 0.35;
 /** share of a swing looked ahead for obstacles, and fastest a paw rises over one, meters per second */
 const LOOK_AHEAD = 0.25;
 const RISE = 4;
@@ -83,6 +85,8 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     duration: 0,
     /** how far a swinging paw is raised over what lies in its way */
     over: 0,
+    /** the gait cycle it last stepped in: it steps once in each */
+    stepped: -Infinity,
   }));
   type Leg = (typeof feet)[number];
 
@@ -173,8 +177,12 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     // the others take their turns before it lifts again
     const stance = leg.duration * (isSteep ? (stride.isSprinting ? 1 : 3) : 0.6);
     const ahead = stride.isMoving ? stride.speed * (left + stance / 2) : 0;
-    // late in a swing the paw keeps its foothold
-    if (leg.progress < 0.7 && !find(leg, girdle, ahead, stride.curving, leg.to, leg.toNormal)) {
+    // late in a swing the paw keeps its foothold. Climbing, the body may be waiting for this very paw: a spot out of
+    // reach from where it is now would be torn off at once, and lifted again for ever
+    const isReachable = (): boolean =>
+      find(leg, girdle, ahead, stride.curving, leg.to, leg.toNormal) &&
+      (!isSteep || jointOf(leg, girdle, anchor).distanceTo(leg.to) <= leg.definition.length * REACH);
+    if (leg.progress < 0.7 && !isReachable() && !find(leg, girdle, 0, stride.curving, leg.to, leg.toNormal)) {
       jointOf(leg, girdle, leg.to).addScaledVector(girdle.up, -leg.definition.length * 0.7);
       leg.toNormal.copy(girdle.up);
     }
@@ -182,7 +190,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     before.copy(leg.point);
     const arc = (progress: number, target: Vector3): Vector3 =>
       target.lerpVectors(leg.from, leg.to, MathUtils.smoothstep(progress, 0, 1))
-        .addScaledVector(girdle.up, Math.sin(Math.PI * progress) * stride.gait.stepHeight);
+        .addScaledVector(girdle.up, Math.sin(Math.PI * progress) ** 2 * stride.gait.stepHeight);
     // over an obstacle, not through it: looked for a little ahead, so the paw rises in time
     const soon = arc(Math.min(1, leg.progress + LOOK_AHEAD), next);
     under.copy(soon).addScaledVector(girdle.up, 0.45);
@@ -214,12 +222,23 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
       const girdle = girdleOf(leg);
       const isTorn = jointOf(leg, girdle, anchor).distanceTo(leg.point) > leg.definition.length || !isOnSurface(leg);
       const progress = swingProgress(stride.gait, stride.cycle, stride.phases[i]!);
-      const isDue = !isClimbing && progress !== null && progress < 0.5 && (stride.isMoving || errors[i]! > SETTLE);
+      const turn = Math.floor(stride.cycle - stride.phases[i]!);
+      const isDue = !isClimbing && progress !== null && progress < 0.5 && turn !== leg.stepped && (stride.isMoving || errors[i]! > SETTLE);
       // climbing, a torn paw waits its turn: the body holds still for it
       const isBusy = isClimbing && feet.some((other) => other.isSwinging && !(stride.isSprinting && other.definition.isFront === leg.definition.isFront));
       // a paw with nothing under it cannot wait
-      if (isTorn && (!isBusy || !isOnSurface(leg))) lift(leg, isClimbing ? (stride.isSprinting ? boundTime : time) : 0.12);
-      else if (isDue) lift(leg, (stride.gait.swingFraction * (1 - progress)) / stride.cadence);
+      /** share of the cycle until its own turn comes */
+      const until = turn + 1 - (stride.cycle - stride.phases[i]!);
+      if (isTorn && (!isBusy || !isOnSurface(leg))) {
+        // walking, a leg stretched out just before its turn takes that step early instead of two short ones
+        const isEarly = !isClimbing && stride.isMoving && until < EARLY;
+        if (isEarly) leg.stepped = turn + 1;
+        lift(leg, isClimbing ? (stride.isSprinting ? boundTime : time) : isEarly ? (until + stride.gait.swingFraction) / stride.cadence : 0.12);
+      }
+      else if (isDue) {
+        leg.stepped = turn;
+        lift(leg, (stride.gait.swingFraction * (1 - progress)) / stride.cadence);
+      }
     });
     if (isClimbing && feet.every((leg) => !leg.isSwinging)) {
       const groups = stride.isSprinting ? [[0, 1], [2, 3]] : [[0], [1], [2], [3]];
@@ -243,14 +262,20 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     isHooked(front: Girdle): boolean {
       return front.up.y < STEEP && feet.some((leg) => leg.definition.isFront && !leg.isSwinging && leg.normal.y > 0.9);
     },
-    /** whether going on would tear a paw off a steep surface */
-    isHeld(front: Girdle, rear: Girdle, forward: Vector3): boolean {
-      if (front.up.y >= STEEP && rear.up.y >= STEEP) return false;
-      return feet.some((leg) => {
-        if (leg.isSwinging) return false;
+    /** how far the body can go on before it would tear a paw off a steep surface; on a floor as far as it likes */
+    room(front: Girdle, rear: Girdle, forward: Vector3): number {
+      let room = Infinity;
+      if (front.up.y >= STEEP && rear.up.y >= STEEP) return room;
+      for (const leg of feet) {
+        if (leg.isSwinging) continue;
         jointOf(leg, leg.definition.isFront ? front : rear, anchor).sub(leg.point);
-        return anchor.length() > leg.definition.length && anchor.dot(forward) > 0;
-      });
+        const ahead = anchor.dot(forward);
+        const beyond = anchor.lengthSq() - leg.definition.length ** 2;
+        // where the line ahead leaves the reach of the leg
+        if (beyond > 0) room = ahead > 0 ? 0 : room;
+        else room = Math.min(room, Math.sqrt(ahead * ahead - beyond) - ahead);
+      }
+      return room;
     },
     /** every paw onto its foothold, without a step */
     place(front: Girdle, rear: Girdle): void {

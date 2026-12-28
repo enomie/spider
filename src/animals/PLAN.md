@@ -56,6 +56,9 @@ with the same movement: being small, it moves magnified (`core/magnified.ts`), s
 Its elbows and knees point out to the sides and its trunk winds. Open: flicking pauses, spreading toes, sticking to
 ceilings has not been tried, no debug view for it.
 
+The chimpanzee (`shared/chimpanzee.ts`, `shared/chimpanzee-motion.ts`) walks on its knuckles in diagonal sequence on
+the same movement. Open: climbing with a grip, walking upright, swinging from hand to hand.
+
 The tiger is long against what it walks over, so it does not run on the creature core of the spiders, which carries a
 creature as one point. Floor, walls, ceilings, edges and trunks are still one walk, without a climbing mode. Values:
 `shared/tiger-mover.ts`.

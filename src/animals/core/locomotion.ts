@@ -32,8 +32,12 @@ const UP = new Vector3(0, 1, 0);
 /** longest simulated step, seconds, and the longest frame caught up on */
 const TICK = 1 / 120;
 const MAX_FRAME = 0.1;
-/** most an upper bone of a leg swings per pose, radians: a folded leg would whip around */
-const BONE_SWING = 0.4;
+/** fastest an upper bone of a leg swings, radians per second: a folded leg would whip around */
+const BONE_SWING = 24;
+/** how hard it brakes before a paw it has to wait for, meters per second squared */
+const BRAKE = 3;
+/** seconds the digits take to close around what they hold, and a paw to lie onto a new surface */
+const GRASP_TIME = 0.15;
 /** how far gripping toes turn into the surface, against their length along it */
 const TOE_CURL = 0.7;
 /** share of the back's rounding the hips take up, so the shoulders do not sink with it */
@@ -80,6 +84,8 @@ export interface Paw {
   normal: Vector3;
   /** claws out, holding on around a steep surface */
   isGripping: boolean;
+  /** how far the claws are out, 0..1 */
+  claws: number;
 }
 
 export interface LocomotionOptions {
@@ -143,6 +149,9 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
       get isGripping() {
         return foot.isGripping;
       },
+      get claws() {
+        return grasps[i]!.claws;
+      },
     };
   });
 
@@ -196,7 +205,6 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   let movingSpeed = 0;
   let runSpeed: number = animal.run.speed;
   let cycle = 0;
-  let pending = 0;
   /** 0 walk, 1 trot, 2 gallop, and between; changes no faster than the paws can follow */
   let blend = 0;
   let curving = 0;
@@ -206,6 +214,8 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   /** how far it is gathered, 0..1: unwinds as it springs, not at once */
   let coil = 0;
   const absorber = createAbsorber();
+  /** per paw, eased: how far its digits are closed, 0..1, and the surface it lies on */
+  const grasps = NAMES.map((_, i) => ({ hold: 0, claws: 0, normal: footwork.feet[i]!.normal.clone() }));
   const absorbed = new Vector3();
   let isSprinting = false;
   const velocity = new Vector3();
@@ -400,11 +410,13 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     const flat = isSprinting ? runSpeed : animal.walk.speed;
     const isPulling = isSprinting || footwork.isHooked(path.front);
     const fastest = isSteep ? (isPulling ? animal.mover.climbSprintSpeed : animal.mover.climbSpeed) : flat;
-    const goal = isCharging && !strength ? 0 : strength * fastest;
+    // slower and slower toward where a paw would tear off, so it comes to wait there without a jolt
+    const room = footwork.room(path.front, path.rear, path.front.forward);
+    const goal = Math.min(isCharging && !strength ? 0 : strength * fastest, Math.sqrt(2 * BRAKE * room));
     const most = (isSprinting ? animal.run.acceleration : animal.walk.acceleration * 2) * dt;
-    movingSpeed += MathUtils.clamp(goal - movingSpeed, -most, most);
+    movingSpeed += MathUtils.clamp(goal - movingSpeed, -Math.max(most, BRAKE * dt), most);
     if (isSteep) movingSpeed = Math.min(movingSpeed, fastest);
-    if (!footwork.isHeld(path.front, path.rear, path.front.forward)) path.move(movingSpeed * dt);
+    path.move(Math.min(movingSpeed * dt, room));
     // the held direction goes along with the surface; on the floor it is the world's again
     control.premultiply(carried.clone().invert().premultiply(path.tilt));
     carried.copy(path.tilt);
@@ -441,6 +453,14 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     if (isAirborne) fly(dt);
     else walk(dt, input);
     read();
+    for (const [i, { isSwinging, isGripping, normal }] of footwork.feet.entries()) {
+      const grasp = grasps[i]!;
+      const most = dt / GRASP_TIME;
+      const hold = isSwinging ? 0 : isGripping ? 1 : MathUtils.clamp(1 - normal.y, 0, 1);
+      grasp.hold += MathUtils.clamp(hold - grasp.hold, -most, most);
+      grasp.claws += MathUtils.clamp((isGripping ? 1 : 0) - grasp.claws, -most, most);
+      grasp.normal.lerp(normal, Math.min(1, most)).normalize();
+    }
     const [front, rear] = girdles();
     for (const [end, girdle] of [['front', front], ['rear', rear]] as const) {
       const wanted = Math.atan2(-girdle.forward.dot(up), girdle.forward.dot(forward));
@@ -451,13 +471,12 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   const update = (dt: number, input: MoveInput) => {
     isSprinting = input.isSprinting ?? false;
     if (dt <= 0) return;
-    pending += Math.min(dt, MAX_FRAME);
     elapsed += Math.min(dt, MAX_FRAME);
     age += Math.min(dt, MAX_FRAME);
-    while (pending >= TICK - 1e-9) {
-      step(TICK, input);
-      pending -= TICK;
-    }
+    // all of the frame, in equal steps: kept back, the rest would make frames move unevenly
+    const frame = Math.min(dt, MAX_FRAME);
+    const count = Math.ceil(frame / TICK - 1e-6);
+    for (let i = 0; i < count; i++) step(frame / count, input);
     const share = 1 - Math.exp(-animal.back.ease * dt);
     const before = speed;
     speed += (center.distanceTo(lastCenter) / dt - speed) * Math.min(1, share * 3);
@@ -542,11 +561,12 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   const swung = NAMES.map(() => ({ upper: new Vector3(), lower: new Vector3() }));
   const inverse = new Quaternion();
   const easing = new Quaternion();
-  /** the direction of `bone` in the world, swung on from `held` by `BONE_SWING` at most */
+  /** the direction of `bone` in the world, swung on from `held` no faster than `BONE_SWING` */
   const damp = (held: Vector3, bone: Vector3): Vector3 => {
     const aim = bone.applyQuaternion(inverse.copy(frame).invert()).normalize();
     const angle = held.lengthSq() > 0 ? held.angleTo(aim) : 0;
-    if (angle > BONE_SWING) held.applyQuaternion(easing.setFromUnitVectors(held, aim).slerp(new Quaternion(), 1 - BONE_SWING / angle));
+    const most = BONE_SWING * elapsed;
+    if (angle > most) held.applyQuaternion(easing.setFromUnitVectors(held, aim).slerp(new Quaternion(), 1 - most / angle));
     else held.copy(aim);
     return held.clone().applyQuaternion(frame);
   };
@@ -645,12 +665,12 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
       posedSkeleton[lower] = lay(posedSkeleton[lower]!, knee, hock);
       posedSkeleton[meta] = lay(posedSkeleton[meta]!, hock, foot);
       // toes lie flat on the surface, pointing ahead; gripping, they curl into it
-      const { isGripping, normal } = paw;
+      const { claws, normal } = grasps[NAMES.indexOf(paw.name)]!;
       const along = forward.clone();
       along.addScaledVector(normal, -along.dot(normal));
       if (along.lengthSq() < 1e-6) along.copy(up);
       along.normalize();
-      if (isGripping) along.addScaledVector(normal, -TOE_CURL).normalize();
+      along.addScaledVector(normal, -TOE_CURL * claws).normalize();
       const tip = along.multiplyScalar(segments[toes]!.definition.length).add(foot!);
       posedSkeleton[toes] = lay(posedSkeleton[toes]!, foot!, tip);
     });
@@ -658,7 +678,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     const grip: Record<string, NonNullable<JointAngles[string]>> = {};
     paws.forEach((paw) => {
       const side = paw.name.endsWith('Left') ? 'Left' : 'Right';
-      const steep = paw.isSwinging ? 0 : paw.isGripping ? 1 : MathUtils.clamp(1 - paw.normal.y, 0, 1);
+      const { hold } = grasps[NAMES.indexOf(paw.name)]!;
       const { tips, thumb } = animal.walk.grip;
       const toes = paw.isFront ? 'frontTips' : 'hindTips';
       const thumbs = paw.isFront ? ['thumb', 'thumbTip'] : ['hindThumb', 'hindThumbTip'];
@@ -667,7 +687,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
         ...thumbs.map((name) => [`${name}${side}`, thumb] as const),
       ];
       for (const [id, bend] of own) {
-        grip[id] = add(posed[groupOf(id.replace(/(Left|Right)$/, ''))], { bend: bend * steep });
+        grip[id] = add(posed[groupOf(id.replace(/(Left|Right)$/, ''))], { bend: bend * hold });
       }
     });
     const result = chain.update(computePose(segments, grip, root, swayed, posedSkeleton, digits), elapsed, up);
