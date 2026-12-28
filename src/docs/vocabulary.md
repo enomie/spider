@@ -156,7 +156,7 @@ One name per concept. Add a term here before using it in code.
 | organ | a blossom or a fruit, as data | Blütenstand oder Frucht | |
 | blossom shape | look of a blossom: star, daisy, umbel, catkin | Blütenform | flower type |
 | juice | small balls a burst fruit scatters; a drop that landed lies as a splat | Saft, Klecks | debris, goo |
-| fruit shape | look of a fruit: berries, round, cone | Fruchtform | fruit type |
+| fruit shape | look of a fruit, such as berries, round, cone or pods | Fruchtform | fruit type |
 | plant field | many plants drawn together in shared instances | Pflanzenfeld | forest, patch (the lawn patch) |
 | lignification | stem turning to wood, thick old parts first | Verholzung | |
 | bark | rough brown surface of a woody part, drawn by a shader | Rinde | |

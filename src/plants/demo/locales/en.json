@@ -61,5 +61,6 @@
   "fruitShape.cone": "Cone",
   "fruitShape.orb": "Orb",
   "fruitShape.squat": "Squat orb",
-  "fruitShape.spike": "Spike"
+  "fruitShape.spike": "Spike",
+  "fruitShape.pods": "Pod pair"
 }

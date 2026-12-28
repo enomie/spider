@@ -8,7 +8,7 @@ export type LeafShape = (typeof LEAF_SHAPES)[number];
 export const BLOSSOM_SHAPES = ['star', 'daisy', 'umbel', 'catkin'] as const;
 export type BlossomShape = (typeof BLOSSOM_SHAPES)[number];
 
-export const FRUIT_SHAPES = ['berries', 'round', 'cone', 'orb', 'squat', 'spike'] as const;
+export const FRUIT_SHAPES = ['berries', 'round', 'cone', 'orb', 'squat', 'spike', 'pods'] as const;
 export type FruitShape = (typeof FRUIT_SHAPES)[number];
 
 /** how long the branches of the stem are by height; `free` leaves it to what the stem has left */

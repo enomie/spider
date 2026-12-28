@@ -1,6 +1,6 @@
 import { Line3, Ray, Vector3 } from 'three';
 import type { PlantNode } from './grow';
-import type { PlantOrgan } from './organs';
+import { organCenter, type PlantOrgan } from './organs';
 import type { GrownPlant } from './move';
 
 export interface PlantHit {
@@ -159,9 +159,10 @@ export function hitOrgan(organs: readonly PlantOrgan[], origin: Vector3, directi
   let nearest: OrganHit | null = null;
   for (const organ of organs) {
     const reach = organ.size / 2 + margin;
-    const miss = ray.distanceSqToPoint(organ.position);
+    const center = organCenter(organ);
+    const miss = ray.distanceSqToPoint(center);
     if (miss > reach * reach) continue;
-    const along = organ.position.clone().sub(origin).dot(ray.direction);
+    const along = center.clone().sub(origin).dot(ray.direction);
     if (along < -reach) continue;
     const distance = Math.max(0, along - Math.sqrt(reach * reach - miss));
     if (!nearest || distance < nearest.distance) nearest = { organ, distance, point: ray.at(distance, new Vector3()) };
@@ -171,7 +172,7 @@ export function hitOrgan(organs: readonly PlantOrgan[], origin: Vector3, directi
 
 /** The organs a blast of `radius` around `point` touches. */
 export function organsWithin(organs: readonly PlantOrgan[], point: Vector3, radius: number): PlantOrgan[] {
-  return organs.filter(({ position, size }) => position.distanceTo(point) <= radius + size / 2);
+  return organs.filter((organ) => organCenter(organ).distanceTo(point) <= radius + organ.size / 2);
 }
 
 /** The plant without these organs; the given one stays unchanged. */

@@ -61,5 +61,6 @@
   "fruitShape.cone": "Zapfen",
   "fruitShape.orb": "Leuchtkugel",
   "fruitShape.squat": "Gestauchte Leuchtkugel",
-  "fruitShape.spike": "Dorn"
+  "fruitShape.spike": "Dorn",
+  "fruitShape.pods": "Kapselpaar"
 }
