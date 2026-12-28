@@ -80,7 +80,7 @@ const BACKLIGHT = { color: 0xff7a30, strength: 0.5, ambient: 0.08 };
 
 /** Identifies parts that may share a material. */
 export const decorationKey = ({ marking, shape, backlight, hasRim, tipColor }: Decoration): string =>
-  `${marking ?? ''}/${marking ? shape : ''}/${backlight ?? ''}/${hasRim ? 'rim' : ''}/${tipColor ?? ''}`;
+  `${marking ?? ''}/${shape}/${backlight ?? ''}/${hasRim ? 'rim' : ''}/${tipColor ?? ''}`;
 
 /** The base color with marking and rim drawn on it. */
 export function markedColor(color: number, skin: Skin, decoration: Decoration): Node<'vec3'> {

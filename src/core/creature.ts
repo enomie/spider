@@ -315,7 +315,10 @@ export function createCreature(options: CreatureOptions): Creature {
   /** the body origin: the lead body node, stance height above the surface */
   const position = options.position?.clone() ?? new Vector3();
   // place the creature on the ground next to the wanted position
-  position.y = (surface.groundBelow(position, SPAWN_SEARCH) ?? position.y) + definition.stanceHeight;
+  // from just above first, so a ceiling is not taken for the ground; from higher up for a position inside a hill
+  const ground =
+    surface.groundBelow(position, definition.stanceHeight, SPAWN_SEARCH) ?? surface.groundBelow(position, SPAWN_SEARCH);
+  position.y = (ground ?? position.y) + definition.stanceHeight;
   const up = new Vector3(0, 1, 0);
   const forward = new Vector3(Math.sin(options.heading ?? 0), 0, Math.cos(options.heading ?? 0));
   const orientation = new Quaternion();

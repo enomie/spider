@@ -173,6 +173,7 @@ src/
 │   ├── body-shapes.test.ts
 │   ├── body-shapes.ts
 │   ├── creature-visual.ts
+│   ├── decoration.test.ts
 │   ├── decoration.ts
 │   ├── distance-level.test.ts
 │   ├── distance-level.ts

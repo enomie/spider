@@ -42,3 +42,16 @@ describe('standing creature', () => {
     expect(() => createCreature({ rapier: RAPIER, world, definition: broken })).toThrow(/rest angle/);
   });
 });
+
+describe('spawning below a ceiling', () => {
+  it('stands on the ground at the wanted position, not on top of what hangs over it', () => {
+    const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    world.createCollider(RAPIER.ColliderDesc.cuboid(20, 0.5, 20).setTranslation(0, -0.5, 0));
+    world.createCollider(RAPIER.ColliderDesc.cuboid(20, 0.1, 20).setTranslation(0, 1.4, 0));
+    world.step();
+
+    const creature = createCreature({ rapier: RAPIER, world, definition: WOLF_SPIDER, position: new Vector3() });
+
+    expect(creature.pose.bodyNodes[0]!.y).toBeCloseTo(WOLF_SPIDER.stanceHeight, 2);
+  });
+});

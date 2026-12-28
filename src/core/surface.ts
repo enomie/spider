@@ -100,9 +100,9 @@ export function createSurface(rapier: typeof RAPIER, world: RAPIER.World, scale 
     if (distance > 0 && distance < clearance) to.copy(surfacePoint).addScaledVector(outward, clearance / distance);
   };
 
-  /** height of the ground under a point, searched downwards from `rise` above it; null without ground */
-  const groundBelow = (from: Vector3, rise: number): number | null =>
-    cast(a.copy(from).setY(from.y + rise), b.copy(from).setY(from.y - rise), outward) ? outward.y : null;
+  /** height of the ground under a point, searched from `rise` above it to `depth` below it; null without ground */
+  const groundBelow = (from: Vector3, rise: number, depth = rise): number | null =>
+    cast(a.copy(from).setY(from.y + rise), b.copy(from).setY(from.y - depth), outward) ? outward.y : null;
 
   /** distance from a point to the closest surface; 0 inside a collider */
   const distanceTo = (point: Vector3): number => {
