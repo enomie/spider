@@ -1,7 +1,7 @@
 # spider
 
 Node-based spider and centipede animation kit for three.js and Rapier: fast running, jumping, scrambling over terrain
-and obstacles, walking on walls and ceilings, flying on insect wings. Built to be copied into other games, like `suspension`.
+and obstacles, walking on walls and ceilings, flying on insect wings, going limp as a ragdoll and getting up again. Built to be copied into other games, like `suspension`.
 
 **Status:** all planned milestones: spiders and centipedes built from data and editable live walk and sprint over terrain,
 obstacles, walls and ceilings, jump from a stand or a run, land and fall. A winged
@@ -25,8 +25,8 @@ with collision queries, not motor-driven joints, so speed is not limited by simu
 
 ## Animals
 Vertebrates on their own skeleton live in [src/animals/](src/animals/PLAN.md): a tiger that walks, runs, leaps and
-climbs, a gecko that walks and climbs, and a chimpanzee that walks on its knuckles. They can be posed by sliders. Their
-demo is the page `animals.html`.
+climbs, a gecko that walks and climbs, a chimpanzee that walks on its knuckles, and a humanoid that walks, runs, jumps
+and climbs. They can be posed by sliders, go limp and get up again. Their demo is the page `animals.html`.
 
 ## Plants
 A separate node-based plant system lives in [src/plants/](src/plants/PLAN.md) and depends only on three.js. Its demo is

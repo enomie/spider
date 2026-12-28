@@ -1,7 +1,7 @@
 # spider
 
 Node-basiertes Animationssystem für Spinnen und Tausendfüßer mit three.js und Rapier: schnell laufen, springen,
-über Terrain und Hindernisse krabbeln, an Wänden und Decken gehen, mit Insektenflügeln fliegen. Gemacht, um in andere Spiele kopiert zu werden,
+über Terrain und Hindernisse krabbeln, an Wänden und Decken gehen, mit Insektenflügeln fliegen, als Ragdoll erschlaffen und wieder aufstehen. Gemacht, um in andere Spiele kopiert zu werden,
 so wie `suspension`.
 
 **Stand:** alle geplanten Meilensteine: aus Daten gebaute, live editierbare Spinnen und Tausendfüßer laufen und sprinten
@@ -26,8 +26,8 @@ hängt damit nicht an simulierten Motoren.
 
 ## Wirbeltiere
 Unter [src/animals/](src/animals/PLAN.md) liegen Tiere mit eigenem Skelett: ein Tiger, der geht, läuft, springt und
-klettert, ein Gecko, der geht und klettert, und ein Schimpanse im Knöchelgang. Sie lassen sich mit Reglern posieren.
-Ihre Demo ist die Seite `animals.html`.
+klettert, ein Gecko, der geht und klettert, ein Schimpanse im Knöchelgang und ein Humanoid, der geht, läuft, springt und
+klettert. Sie lassen sich mit Reglern posieren, erschlaffen und stehen wieder auf. Ihre Demo ist die Seite `animals.html`.
 
 ## Pflanzen
 Unter [src/plants/](src/plants/PLAN.md) liegt ein eigenes, nodebasiertes Pflanzensystem, das nur three.js braucht. Seine
