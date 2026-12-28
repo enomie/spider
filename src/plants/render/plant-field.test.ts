@@ -1,4 +1,4 @@
-import { InstancedMesh, Matrix4 } from 'three';
+import { InstancedMesh, Matrix4, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { growPlant, placeLeaves, placeOrgans, PLANT_PRESETS, type PresetName } from '../core';
 import { createPlantField, type FieldPlant } from './plant-field';
@@ -53,6 +53,15 @@ describe('createPlantField', () => {
     const [child, parent] = [index - 1, nodes[index]!.parent - 1];
     expect(read('joint0', child)).toEqual(read('joint1', parent));
     expect(read('segmentStart', child)[3]).toBe(read('segmentAxis', parent)[3]);
+  });
+
+  it('can give a plant without joint balls one ball at its foot', () => {
+    const plants = [{ ...plant('shrub', 1), footBall: 1.5 }, plant('shrub', 2)];
+    const balls = createPlantField(plants, { hasBalls: false }).object.children[0] as unknown as InstancedMesh;
+    const matrix = new Matrix4();
+    balls.getMatrixAt(0, matrix);
+    expect(balls.count).toBe(1);
+    expect(new Vector3().setFromMatrixScale(matrix).x).toBeCloseTo(plants[0]!.nodes[0]!.ballRadius * 1.5);
   });
 
   it('reserves so many instances that the count is not compiled into the shader', () => {

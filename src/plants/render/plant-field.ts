@@ -44,6 +44,8 @@ export interface FieldPlant {
   /** blossoms and fruits */
   organs?: readonly PlantOrgan[];
   bark?: BarkKind;
+  /** without joint balls: one at the foot all the same, as large as this share of the joint ball there */
+  footBall?: number;
 }
 
 /** dissolves a whole field; see `ditherMask` for the values */
@@ -148,9 +150,12 @@ export function* plantFieldSteps(
 
   const sphere = new SphereGeometry(1, sides + 2, sides);
   sphere.deleteAttribute('uv');
+  const footed = hasBalls ? [] : plants.filter((plant) => plant.footBall);
+  const ballCount = hasBalls ? nodeCount : footed.length;
+
   // one interleaved buffer each: WebGPU allows only a few vertex buffers
-  const ballData = instanceData(sphere, nodeCount, { tint: 4, along: 3, barkDark: 4, barkLight: 3 });
-  const balls = hasBalls ? instances(sphere, materials().balls, nodeCount) : null;
+  const ballData = instanceData(sphere, ballCount, { tint: 4, along: 3, barkDark: 4, barkLight: 3 });
+  const balls = ballCount > 0 ? instances(sphere, materials().balls, ballCount) : null;
 
   // a unit cylinder standing on its base; the shader narrows it toward the top
   const cylinder = new CylinderGeometry(1, 1, 1, sides, 1, true).translate(0, 0.5, 0);
@@ -172,7 +177,7 @@ export function* plantFieldSteps(
   const way = new Vector3();
   const direction = new Vector3();
   const start = new Vector3();
-  for (const { nodes, bark = 'brown' } of plants) {
+  for (const { nodes, bark = 'brown', footBall } of plants) {
     const { dark, light, marks, stem = STEM_COLOR, young = YOUNG_COLOR } = BARKS[bark];
     const barkData = [dark.r, dark.g, dark.b, marks, light.r, light.g, light.b];
     const thickest = nodes[0]?.radius ?? 1;
@@ -181,10 +186,12 @@ export function* plantFieldSteps(
     for (const [index, node] of nodes.entries()) {
       if (ball > 0 && ball % NODES_PER_STEP === 0) yield;
       color.copy(young).lerp(stem, Math.sqrt((node.radius - thinnest) / (thickest - thinnest || 1)));
-      const size = node.ballRadius;
-      matrix.makeScale(size, size, size).setPosition(node.position);
-      balls?.setMatrixAt(ball, matrix);
-      ballData(ball++, [color.r * BALL_SHADE, color.g * BALL_SHADE, color.b * BALL_SHADE, node.wood, ridges(size), node.position.y, size, ...barkData]);
+      if (balls && (hasBalls || (index === 0 && footBall))) {
+        const size = node.ballRadius * (hasBalls ? 1 : footBall!);
+        matrix.makeScale(size, size, size).setPosition(node.position);
+        balls.setMatrixAt(ball, matrix);
+        ballData(ball++, [color.r * BALL_SHADE, color.g * BALL_SHADE, color.b * BALL_SHADE, node.wood, ridges(size), node.position.y, size, ...barkData]);
+      }
 
       if (node.parent < 0) continue;
       way.subVectors(node.position, nodes[node.parent]!.position);
@@ -248,7 +255,8 @@ export function* plantFieldSteps(
       if (!plant || index < 0) return;
       const before = plants.slice(0, index);
       const nodes = before.reduce((sum, { nodes }) => sum + nodes.length, 0);
-      if (balls) vanish(balls, nodes, plant.nodes.length);
+      if (balls && hasBalls) vanish(balls, nodes, plant.nodes.length);
+      else if (balls && plant.footBall) vanish(balls, footed.indexOf(plant), 1);
       const first = before.reduce((sum, { nodes }) => sum + Math.max(0, nodes.length - 1), 0);
       const count = Math.max(0, plant.nodes.length - 1);
       vanish(segments, first, count);
