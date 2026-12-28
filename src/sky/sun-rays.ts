@@ -1,8 +1,9 @@
 import { Vector3 } from 'three/webgpu';
 import { atan, cameraPosition, dot, exp, max, positionWorld, sin, smoothstep, time, uniform, vec3 } from 'three/tsl';
+import { setSunFrame } from './sun-frame';
 
 /** angular radius of the real sun disc, radians */
-const SUN_RADIUS = 0.0093;
+export const SUN_RADIUS = 0.0093;
 /** how far a ray reaches, and the glow around the disc, in disc radii */
 const RAY_LENGTH = 3;
 const GLOW_LENGTH = 1.2;
@@ -14,12 +15,15 @@ const WAVES = [
   [19, 3.4],
 ] as const;
 
-/** Light of the short flickering rays and the glow around the sun disc, to be added to the sky. */
+/**
+ * Light of the short flickering rays and the glow around the sun disc, to be added to the sky. The sun may move:
+ * call `update` before drawing.
+ */
 export function sunRays(sunDirection: Vector3, sunSize: number, strength: number) {
-  const side = new Vector3(0, 1, 0).cross(sunDirection).normalize();
-  // straight above, any side will do
-  if (side.lengthSq() === 0) side.set(1, 0, 0);
-  const rise = sunDirection.clone().cross(side);
+  const side = new Vector3();
+  const rise = new Vector3();
+  const update = (): void => setSunFrame(sunDirection, side, rise);
+  update();
 
   const view = positionWorld.sub(cameraPosition).normalize();
   const x = dot(view, uniform(side));
@@ -34,5 +38,5 @@ export function sunRays(sunDirection: Vector3, sunSize: number, strength: number
   const glow = exp(distance.div(-GLOW_LENGTH)).mul(0.5);
   const isAhead = max(dot(view, uniform(sunDirection)), 0).sign();
 
-  return uniform(COLOR).mul(rays.mul(2.5).add(glow)).mul(isAhead).mul(strength);
+  return { light: uniform(COLOR).mul(rays.mul(2.5).add(glow)).mul(isAhead).mul(strength), distance, isAhead, update };
 }

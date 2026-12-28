@@ -128,7 +128,8 @@ How to use it in another game: `src/sky/INTEGRATION.md`.
   (`god-rays.ts`). With the sun out of view the scene is drawn directly.
 - The game sets sun height and direction (`src/render/sun.ts`); light, shadows and fog follow (`stage.ts`).
 
-Known limits: sun rays also shine through clouds; god rays cannot be added to another post-processing chain yet.
+Known limits: the sun rays of the sky also shine through its clouds; god rays cannot be added to another
+post-processing chain yet. `createSunDisc` (`sun-disc.ts`) is the disc with its rays for games with their own sky.
 
 Measured on a desktop Apple GPU with WebGPU, frames rendered back to back:
 - The sky with clouds is the main cost, also when little of it shows. It is drawn last, so covered pixels cost less.

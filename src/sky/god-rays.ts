@@ -1,4 +1,4 @@
-import { RenderPipeline, Vector2, type PerspectiveCamera, type Scene, type Vector3, type WebGPURenderer } from 'three/webgpu';
+import { NodeMaterial, QuadMesh, Vector2, type PerspectiveCamera, type Node, type Scene, type Vector3, type WebGPURenderer } from 'three/webgpu';
 import { Fn, float, interleavedGradientNoise, Loop, pass, rtt, screenCoordinate, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { getSunOnScreen } from './sun-on-screen';
 
@@ -16,17 +16,25 @@ export interface GodRaysOptions {
   renderer: WebGPURenderer;
   scene: Scene;
   camera: PerspectiveCamera;
-  /** unit vector toward the sun */
+  /** unit vector toward the sun; change it in place to move the sun */
   sunDirection: Vector3;
   strength?: number;
+  /**
+   * Share (0..1) of the sky that something without depth covers at a screen position (from the top left), such as
+   * clouds. It casts no rays there.
+   */
+  cover?: (at: Node<'vec2'>) => Node<'float'>;
 }
 
 /**
  * God rays: what still shows of the sky around the sun, smeared away from it at a quarter of the screen size. While
  * the sun is out of view the scene is drawn directly and nothing extra is paid.
+ *
+ * `render` draws like `renderer.render(scene, camera)`, so further layers (a held weapon, an interface) can be drawn
+ * over it in the usual way.
  */
 export function createGodRays(options: GodRaysOptions) {
-  const { renderer, scene, camera, sunDirection, strength = 2.5 } = options;
+  const { renderer, scene, camera, sunDirection, strength = 2.5, cover } = options;
   const center = uniform(new Vector2(0.5, 0.5));
   const aspect = uniform(1);
   const amount = uniform(0);
@@ -38,7 +46,8 @@ export function createGodRays(options: GodRaysOptions) {
 
   const offset = uv().sub(center).mul(vec2(aspect, 1));
   const nearSun = offset.dot(offset).mul(-FOCUS).exp();
-  const mask = rtt(vec4(color.rgb.mul(float(isSky)).mul(nearSun), 1), null, null, { resolutionScale: RESOLUTION });
+  const open = cover ? float(isSky).mul(float(1).sub(cover(uv()))) : float(isSky);
+  const mask = rtt(vec4(color.rgb.mul(open).mul(nearSun), 1), null, null, { resolutionScale: RESOLUTION });
 
   const gather = Fn(() => {
     const step = center.sub(uv()).mul(REACH / SAMPLES);
@@ -55,8 +64,12 @@ export function createGodRays(options: GodRaysOptions) {
   });
   const rays = rtt(gather(), null, null, { resolutionScale: RESOLUTION });
 
-  const pipeline = new RenderPipeline(renderer);
-  pipeline.outputNode = vec4(color.rgb.add(rays.rgb.mul(amount)), 1);
+  // a plain quad, not a render pipeline: tone mapping and whatever a game draws afterwards work as without god rays
+  const material = new NodeMaterial();
+  material.fragmentNode = vec4(color.rgb.add(rays.rgb.mul(amount)), 1);
+  material.depthTest = false;
+  material.depthWrite = false;
+  const quad = new QuadMesh(material);
 
   let isWarm = false;
   return {
@@ -64,7 +77,7 @@ export function createGodRays(options: GodRaysOptions) {
     render(): void {
       camera.updateMatrixWorld();
       const sun = getSunOnScreen(camera, sunDirection);
-      // the first frame always goes through the pipeline, so its shaders do not stall the game later
+      // the first frame always takes the long way, so its shaders do not stall the game later
       if (isWarm && sun.visibility === 0) {
         renderer.render(scene, camera);
         return;
@@ -73,10 +86,10 @@ export function createGodRays(options: GodRaysOptions) {
       center.value.set(sun.x, sun.y);
       aspect.value = camera.aspect;
       amount.value = sun.visibility * strength;
-      pipeline.render();
+      quad.render(renderer);
     },
     dispose(): void {
-      pipeline.dispose();
+      material.dispose();
       scenePass.dispose();
       mask.dispose();
       rays.dispose();

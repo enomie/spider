@@ -276,6 +276,9 @@ src/
 │   ├── INTEGRATION.md
 │   ├── sun-direction.test.ts
 │   ├── sun-direction.ts
+│   ├── sun-disc.ts
+│   ├── sun-frame.test.ts
+│   ├── sun-frame.ts
 │   ├── sun-on-screen.test.ts
 │   ├── sun-on-screen.ts
 │   └── sun-rays.ts

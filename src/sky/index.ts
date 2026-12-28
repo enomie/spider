@@ -5,6 +5,7 @@ import { sunRays } from './sun-rays';
 
 export { createGodRays, type GodRaysOptions } from './god-rays';
 export { getSunDirection } from './sun-direction';
+export { createSunDisc, type SunDiscOptions } from './sun-disc';
 
 /** large enough to enclose the camera wherever a game takes it; the sky is always drawn at the far plane */
 const SIZE = 100000;
@@ -50,7 +51,9 @@ export function createSky(options: SkyOptions) {
   const material = object.material;
   const mapped = toneMapping(ACESFilmicToneMapping, float(exposure), material.colorNode!);
   // added after tone mapping, else the bright sky around the sun swallows them
-  material.colorNode = mapped.add(sunRays(sunDirection, sunSize, rayStrength));
+  const rays = sunRays(sunDirection, sunSize, rayStrength);
+  material.colorNode = mapped.add(rays.light);
+  object.onBeforeRender = () => rays.update();
 
   const around = new Vector2(sunDirection.x, sunDirection.z).normalize();
   const view = positionWorld.sub(cameraPosition).xz.normalize();

@@ -1,6 +1,6 @@
 # Using the sky in another game
 
-Gives you: sky, drifting clouds, sun disc with flickering sun rays, god rays and a matching haze color.
+Gives you: sun disc for your own sky, sky, drifting clouds, sun disc with flickering sun rays, god rays and a matching haze color.
 
 ## What you need
 - `three`, in the version range of this repository's `package.json`.
@@ -66,8 +66,13 @@ the functions there. Finer god ray values (image size, samples, reach) are const
 
 - Options are read once. To change the clouds while the game runs, set the uniforms of `sky.object`
   (`cloudCoverage`, `cloudDensity`, `cloudSpeed`, each with `.value`).
-- The sun cannot move: sun rays, haze and god rays take its direction at creation. For another time of day, dispose
-  both and create them again.
+- To move the sun, change the `sunDirection` vector in place: sun disc, sun rays and god rays follow. The sky's own
+  disc and haze (`createSky`) take the direction at creation.
+
+## Your own sky
+Leave `createSky` out and add `createSunDisc` (options in `sun-disc.ts`) for the sun disc with its rays, together
+with `createGodRays`. Terrain hides the disc; clouds cover it if their render order is higher. Pass their coverage
+as `cover` to `createGodRays`, so they cast no rays.
 
 ## Fitting your game
 | Topic | What to do |
@@ -80,10 +85,11 @@ the functions there. Finer god ray values (image size, samples, reach) are const
 | Shadows | Yours to set up; `src/render/sun.ts` in this repository shows cascaded ones |
 
 ## Limits
-- Sun rays also shine through clouds.
+- The rays around the disc of `createSky` also shine through its clouds.
 - God rays need the sun in or near the view.
 - Whatever writes no depth (transparent things, particles) does not block god rays.
-- God rays draw the scene themselves and cannot be added to a post-processing chain you already have.
+- God rays draw the scene themselves and cannot be added to a post-processing chain you already have. Layers drawn
+  after `render()` with `autoClear` off work.
 
 ## Cost
 The sky with clouds is the main cost, god rays add little. Measured values are not transferable to other devices; see
