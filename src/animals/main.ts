@@ -22,6 +22,8 @@ import { createPhysicsView } from './render/physics-view';
 import { createSkeletonVisual } from './render/skeleton-visual';
 import { GECKO } from './shared/gecko';
 import { GECKO_MAGNIFIED } from './shared/gecko-motion';
+import { CHIMPANZEE } from './shared/chimpanzee';
+import { CHIMPANZEE_MOTION } from './shared/chimpanzee-motion';
 import { createTiger, TIGER } from './shared/tiger';
 import { TIGER_RUN } from './shared/tiger-gaits';
 import { TEST_OBSTACLES } from './world/test-obstacles';
@@ -37,11 +39,10 @@ const GECKO_COLORS = { bone: 0x6d8fa8, joint: 0x2f4456 };
 const PANEL_ANIMALS: Record<AnimalName, PanelAnimal> = {
   tiger: { name: 'tiger', definition: TIGER, isWalking: true, hasDebug: true, hasNeckSegments: true },
   gecko: { name: 'gecko', definition: GECKO, isWalking: true, hasDebug: false, hasNeckSegments: false },
+  chimpanzee: { name: 'chimpanzee', definition: CHIMPANZEE, isWalking: true, hasDebug: true, hasNeckSegments: false },
 };
-/** seconds per simulation step, and the most that are caught up after a pause */
-const TICK = 1 / 60;
-const MAX_TICKS = 5;
-
+/** dark hide, and nails instead of claws */
+const CHIMPANZEE_COLORS = { bone: 0x7a6a60, joint: 0x3a2f2a, hasClaws: false };
 function setDocumentTexts(animal: AnimalName): void {
   document.documentElement.lang = language;
   document.title = t(`animals.${animal}`);
@@ -76,6 +77,8 @@ async function boot(): Promise<void> {
   let animal: AnimalName = 'tiger';
   let gecko: ReturnType<typeof createGecko> | undefined;
   const perch = new Vector3();
+  /** where a walking animal starts, or the last one stood */
+  const lastSpot = new Vector3(0, 0, -0.5);
   const placePerch = () => perch.set(PERCH.x + obstacles.position.x, PERCH.y + groundAt(PERCH.x, PERCH.z), PERCH.z + obstacles.position.z);
   const show = (angles: JointAngles, proportions: Proportions, backMotion = 1, runSpeed: number = TIGER_RUN.speed): void => {
     run = runSpeed;
@@ -99,13 +102,14 @@ async function boot(): Promise<void> {
       return;
     }
     gecko = undefined;
-    const definition = resize(createTiger(proportions.neckSegments), proportions);
+    const isTiger = animal === 'tiger';
+    const definition = resize(isTiger ? createTiger(proportions.neckSegments) : CHIMPANZEE, proportions);
     const segments = buildSkeleton(definition);
-    const at = tiger ? tiger.position : new Vector3(0, 0, -0.5);
+    const at = tiger ? tiger.position : lastSpot;
     visual?.dispose();
-    visual = createSkeletonVisual(segments);
+    visual = createSkeletonVisual(segments, isTiger ? undefined : CHIMPANZEE_COLORS);
     stage.scene.add(visual.root);
-    tiger = createLocomotion({ rapier: RAPIER, world, definition, animal: TIGER_MOTION, segments, position: new Vector3(at.x, groundAt(at.x, at.z), at.z) });
+    tiger = createLocomotion({ rapier: RAPIER, world, definition, animal: isTiger ? TIGER_MOTION : CHIMPANZEE_MOTION, segments, position: new Vector3(at.x, groundAt(at.x, at.z), at.z) });
     tiger.setBackMotion(back);
     tiger.setRunSpeed(run);
     tiger.setDebug(physics.root.visible);
@@ -131,8 +135,12 @@ async function boot(): Promise<void> {
   const pick = (name: AnimalName): PanelAnimal => {
     animal = name;
     posed = {};
+    // the next one starts afresh, where this one stood
+    const stood = tiger?.position.clone();
     physics.root.visible = false;
     marker.mesh.visible = false;
+    if (stood) lastSpot.copy(stood);
+    tiger = undefined;
     show({}, { size: 1, legs: 1, trunk: 1 });
     setDocumentTexts(animal);
     if (gecko) {
@@ -183,10 +191,9 @@ async function boot(): Promise<void> {
   );
 
   let last = performance.now();
-  let pending = 0;
   const focus = new Vector3();
   void stage.renderer.setAnimationLoop((now: number) => {
-    pending = Math.min(pending + Math.max(0, now - last) / 1000, MAX_TICKS * TICK);
+    const dt = Math.max(0, now - last) / 1000;
     last = now;
     const current = walker()!;
     const { x, z } = current.center;
@@ -196,10 +203,10 @@ async function boot(): Promise<void> {
     // ray casts see new colliders only after a step: without it the trees are not there to climb
     world.step();
     const input = keyboard.read(stage.camera);
-    for (; pending >= TICK; pending -= TICK) current.update(TICK, input);
+    current.update(dt, input);
     visual!.update(
       current.pose(posed),
-      current.paws.filter((paw) => paw.isGripping).map((paw) => ({ toes: paw.chain.toes, into: paw.normal.clone().negate() })),
+      current.paws.filter((paw) => paw.claws > 0).map((paw) => ({ toes: paw.chain.toes, into: paw.normal.clone().negate(), amount: paw.claws })),
     );
     if (tiger) physics.update(tiger);
     const target = current.isAirborne ? null : aim.read(stage.camera);
@@ -207,7 +214,7 @@ async function boot(): Promise<void> {
     // the ring as large as suits who is to jump there
     marker.mesh.scale.setScalar(gecko ? 1 / GECKO_MAGNIFIED : 1);
     focus.copy(current.center);
-    if (tiger) focus.y += TARGET.y - TIGER.rootHeight;
+    if (tiger) focus.y += TARGET.y - PANEL_ANIMALS[animal].definition.rootHeight;
     stage.follow(focus);
     terrain.render(stage.renderer, stage.camera);
     stage.render();

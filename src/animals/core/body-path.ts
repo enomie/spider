@@ -136,7 +136,8 @@ export function createBodyPath({ surface, height, length, rounding, stepOver }: 
       }
       if (isAheadFound && found > 1) {
         lean(ground.normalize(), distance / rounding);
-        front.point.addScaledVector(front.up, MathUtils.clamp(height - depth / found, -distance, distance));
+        // at half pace: as fast as the body goes, it would cancel the way ahead where a wall takes over
+        front.point.addScaledVector(front.up, MathUtils.clamp(height - depth / found, -distance / 2, distance / 2));
       } else {
         // past an outer edge: around it, at the same height
         const gap = away(front.point);
@@ -185,6 +186,10 @@ export function createBodyPath({ surface, height, length, rounding, stepOver }: 
     rear.forward.normalize();
   };
 
+  /** the hips as they were before the last move */
+  const held = new Vector3();
+  const heldUp = new Vector3();
+
   /** sets the body down straight, shoulders at `point` */
   const reset = (point: Vector3, up: Vector3, forward: Vector3): void => {
     front.point.copy(point);
@@ -209,11 +214,18 @@ export function createBodyPath({ surface, height, length, rounding, stepOver }: 
     },
     /** moves the shoulders `distance` along the surfaces */
     move(distance: number): void {
+      held.copy(rear.point);
+      heldUp.copy(rear.up);
       for (let rest = distance; rest > 1e-6; rest -= STEP) {
         advance(Math.min(STEP, rest));
         remember();
       }
       follow();
+      // where the trail has a corner the spot on it leaps: the hips go there, but no more than twice as fast as the body
+      rear.point.sub(held).clampLength(0, 2 * distance + 1e-4).add(held);
+      const turned = heldUp.angleTo(rear.up);
+      const most = (2 * distance) / rounding + 1e-3;
+      if (turned > most) rear.up.lerpVectors(heldUp, rear.up, most / turned).normalize();
     },
     /** whether there is still something under the shoulders or the hips */
     isSupported(): boolean {

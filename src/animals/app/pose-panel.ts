@@ -20,7 +20,7 @@ const BACK_RANGE = [0, 2] as const;
 const RUN_RANGE = [1.1, 6] as const;
 
 
-export const ANIMALS = ['tiger', 'gecko'] as const;
+export const ANIMALS = ['tiger', 'gecko', 'chimpanzee'] as const;
 export type AnimalName = (typeof ANIMALS)[number];
 
 /** the animal the panel speaks of */
