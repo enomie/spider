@@ -64,9 +64,9 @@ export function createJuice(groundAt: (x: number, y: number, z: number) => Groun
 
   return {
     root,
-    /** a fruit of `size` bursts at `point`; `along` is the way of what hit it */
-    burst(point: Vector3, size: number, color: Color, along = new Vector3()): void {
-      for (let i = 0; i < DROPS.count; i++) {
+    /** a fruit of `size` bursts at `point`; `along` is the way of what hit it, fewer `drops` when many burst at once */
+    burst(point: Vector3, size: number, color: Color, along = new Vector3(), count: number = DROPS.count): void {
+      for (let i = 0; i < Math.min(DROPS.count, count); i++) {
         const velocity = new Vector3().randomDirection().multiplyScalar(SPEED.out * (0.4 + Math.random() * 0.6))
           .addScaledVector(along, SPEED.along * Math.random());
         velocity.y += SPEED.up * Math.random();
@@ -112,6 +112,8 @@ export function createJuice(groundAt: (x: number, y: number, z: number) => Groun
       draw();
     },
     count: (): number => drops.length,
+    /** most drops there are at once */
+    capacity: MAX_DROPS,
     dispose(): void {
       root.removeFromParent();
       mesh.dispose();
