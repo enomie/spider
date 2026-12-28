@@ -40,9 +40,11 @@ export function hitPlant(nodes: readonly PlantNode[], origin: Vector3, direction
     const from = nodes[parent]!.position;
     const miss = Math.sqrt(ray.distanceSqToSegment(from, position, onRay, onSegment));
     const share = from.distanceTo(onSegment) / Math.max(1e-6, from.distanceTo(position));
-    if (miss > baseRadius + (radius - baseRadius) * share + margin) continue;
-    const distance = onRay.distanceTo(origin);
-    if (!nearest || distance < nearest.distance) nearest = { node, distance, point: onRay.clone() };
+    const reach = baseRadius + (radius - baseRadius) * share + margin;
+    if (miss > reach) continue;
+    // back from the closest pass to where the shot enters the wood
+    const distance = Math.max(0, onRay.distanceTo(origin) - Math.sqrt(reach * reach - miss * miss));
+    if (!nearest || distance < nearest.distance) nearest = { node, distance, point: ray.at(distance, new Vector3()) };
   }
   return nearest;
 }

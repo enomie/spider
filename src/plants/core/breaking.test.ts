@@ -54,6 +54,14 @@ describe('hitPlant', () => {
     expect(hit!.distance).toBeCloseTo(20, 0);
   });
 
+  it('reports the hit on the surface of thick wood, not in its middle', () => {
+    const big = growPlant(PLANT_PRESETS.broadleaf, 3, { point: new Vector3(), up: new Vector3(0, 1, 0), scale: 6 });
+    const middle = big[0]!.position.clone().lerp(big[1]!.position, 0.5);
+    const hit = hitPlant(big.slice(0, 2), middle.clone().add(new Vector3(20, 0, 0)), new Vector3(-1, 0, 0))!;
+    expect(hit.point.distanceTo(middle)).toBeGreaterThan(big[1]!.radius * 0.8);
+    expect(hit.distance).toBeCloseTo(hit.point.distanceTo(middle.clone().add(new Vector3(20, 0, 0))));
+  });
+
   it('misses beside the plant', () => {
     expect(hitPlant(plant.nodes, new Vector3(50, 1, 50), new Vector3(0, 0, 1))).toBeNull();
   });
