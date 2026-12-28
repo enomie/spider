@@ -55,7 +55,7 @@ function petals({ triangle, bead }: Mesher, count: number, spread: number, lift:
   bead([0, 0, 0.54], 0.13, 0.08, HEART, HEART);
 }
 
-const SHAPES: Record<Exclude<PlantOrgan['shape'], 'orb'>, (mesher: Mesher) => void> = {
+const SHAPES: Record<Exclude<PlantOrgan['shape'], 'orb' | 'squat'>, (mesher: Mesher) => void> = {
   star: (mesh) => petals(mesh, 5, 0.85, 0.14),
   daisy: (mesh) => petals(mesh, 11, 0.8, 0.02),
   /** a flat head of small flowers on their own rays */
@@ -114,6 +114,9 @@ const SHAPES: Record<Exclude<PlantOrgan['shape'], 'orb'>, (mesher: Mesher) => vo
   },
 };
 
+/** how much of its height a squat fruit keeps */
+const SQUASH = 0.62;
+
 function createBall(): BufferGeometry {
   // around its fixing point, so a shoot ends in the middle of its ball
   const ball = new SphereGeometry(0.5, 20, 14);
@@ -126,6 +129,8 @@ function createBall(): BufferGeometry {
 export function createOrganGeometry(shape: PlantOrgan['shape']): BufferGeometry {
   // smooth and really round, unlike the others, which are built of flat triangles
   if (shape === 'orb') return createBall();
+  // pressed together along the way it hangs
+  if (shape === 'squat') return createBall().scale(1, 1, SQUASH);
   const mesh = mesher();
   SHAPES[shape](mesh);
   return mesh.build();
