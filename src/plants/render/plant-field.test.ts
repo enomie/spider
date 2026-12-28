@@ -1,4 +1,4 @@
-import { InstancedMesh, Matrix4, Vector3 } from 'three';
+import { InstancedMesh, Matrix4 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { growPlant, placeLeaves, placeOrgans, PLANT_PRESETS, type PresetName } from '../core';
 import { createPlantField, type FieldPlant } from './plant-field';
@@ -40,16 +40,19 @@ describe('createPlantField', () => {
     );
   });
 
-  it('overlaps the segments when there are no balls to hide the kinks', () => {
-    const single = [plant('shrub', 1)];
-    const lengths = (hasBalls: boolean) => {
-      const meshes = createPlantField(single, { hasBalls }).object.children as unknown[] as InstancedMesh[];
-      const segments = meshes[hasBalls ? 1 : 0]!;
-      const matrix = new Matrix4();
-      segments.getMatrixAt(0, matrix);
-      return new Vector3().setFromMatrixScale(matrix).y;
+  it('gives neighbouring segments the same ring at their joint when there are no balls', () => {
+    const single = plant('shrub', 1);
+    const segments = createPlantField([single], { hasBalls: false }).object.children[0] as unknown as InstancedMesh;
+    const read = (name: string, segment: number) => {
+      const attribute = segments.geometry.getAttribute(name);
+      return [attribute.getX(segment), attribute.getY(segment), attribute.getZ(segment), attribute.getW(segment)];
     };
-    expect(lengths(false)).toBeGreaterThan(lengths(true));
+    const { nodes } = single;
+    // segment i ends at node i + 1
+    const index = nodes.findIndex((node) => node.parent > 0 && nodes[node.parent]!.order === node.order);
+    const [child, parent] = [index - 1, nodes[index]!.parent - 1];
+    expect(read('joint0', child)).toEqual(read('joint1', parent));
+    expect(read('segmentStart', child)[3]).toBe(read('segmentAxis', parent)[3]);
   });
 
   it('reserves so many instances that the count is not compiled into the shader', () => {

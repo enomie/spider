@@ -30,14 +30,27 @@ const RELIEF = 0.012;
  * Material of instanced plant parts. Per instance it reads `tint` (green and share of wood), `barkDark` (with the
  * marks in `w`), `barkLight` and `along` (ridges around
  * the part, where it starts and how long it is along the grain). With `isTapered` it also narrows each instance toward
- * its top, around the line given by `segmentStart` and `segmentAxis`.
+ * its top, around the line given by `segmentStart` and `segmentAxis`. With `isJointed` it instead stretches a ring at
+ * `segmentStart` to one at the end of `segmentAxis`: `w` of the two are their radii, `joint0` and `joint1` their turns.
  */
-export function createPlantMaterial({ isTapered }: { isTapered: boolean }): MeshStandardNodeMaterial {
+export function createPlantMaterial(
+  { isTapered, isJointed = false }: { isTapered: boolean; isJointed?: boolean },
+): MeshStandardNodeMaterial {
   const material = new MeshStandardNodeMaterial({ roughness: 0.7 });
   const tint = attribute<'vec4'>('tint', 'vec4');
   const along = attribute<'vec3'>('along', 'vec3');
 
-  if (isTapered) {
+  if (isJointed) {
+    const from = attribute<'vec4'>('segmentStart', 'vec4');
+    const axis = attribute<'vec4'>('segmentAxis', 'vec4');
+    const flat = vec3(positionGeometry.x, 0, positionGeometry.z);
+    const ring = (name: string) => {
+      const turn = attribute<'vec4'>(name, 'vec4');
+      return flat.add(turn.xyz.cross(turn.xyz.cross(flat).add(flat.mul(turn.w))).mul(2));
+    };
+    const around = mix(ring('joint0').mul(from.w), ring('joint1').mul(axis.w), positionGeometry.y);
+    material.positionNode = from.xyz.add(axis.xyz.mul(positionGeometry.y)).add(around);
+  } else if (isTapered) {
     const from = attribute<'vec4'>('segmentStart', 'vec4');
     const axis = attribute<'vec3'>('segmentAxis', 'vec3');
     const centre = from.xyz.add(axis.mul(positionGeometry.y));

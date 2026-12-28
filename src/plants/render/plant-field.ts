@@ -25,8 +25,8 @@ const UP = new Vector3(0, 1, 0);
 const RIDGES_PER_RADIUS = 45;
 const MIN_RIDGES = 2.5;
 const MAX_RIDGES = 9;
-/** without balls, segments reach this far into their neighbours, in radii, so no slit opens at a kink */
-const OVERLAP = 0.6;
+/** without balls, the end of a shoot narrows to this share of its radius */
+const TIP_SHARE = 0.15;
 
 export interface Foliage {
   leaves: readonly PlantLeaf[];
@@ -72,6 +72,7 @@ const createMaterials = () => {
   const all = {
     balls: createPlantMaterial({ isTapered: false }),
     segments: createPlantMaterial({ isTapered: true }),
+    joints: createPlantMaterial({ isTapered: false, isJointed: true }),
     leaves: new MeshStandardNodeMaterial({ roughness: 0.6, vertexColors: true, side: DoubleSide }),
     organs: new MeshStandardNodeMaterial({ roughness: 0.7, vertexColors: true, side: DoubleSide }),
     glow: createGlowMaterial(),
@@ -133,8 +134,11 @@ export function* plantFieldSteps(
   // a unit cylinder standing on its base; the shader narrows it toward the top
   const cylinder = new CylinderGeometry(1, 1, 1, sides, 1, true).translate(0, 0.5, 0);
   cylinder.deleteAttribute('uv');
-  const segmentData = instanceData(cylinder, segmentCount, { tint: 4, along: 3, barkDark: 4, barkLight: 3, segmentStart: 4, segmentAxis: 3 });
-  const segments = instances(cylinder, materials().segments, segmentCount);
+  const segmentData = instanceData(cylinder, segmentCount, {
+    tint: 4, along: 3, barkDark: 4, barkLight: 3, segmentStart: 4,
+    ...(hasBalls ? { segmentAxis: 3 } : { segmentAxis: 4, joint0: 4, joint1: 4 }),
+  });
+  const segments = instances(cylinder, hasBalls ? materials().segments : materials().joints, segmentCount);
 
   const matrix = new Matrix4();
   const turn = new Quaternion();
@@ -152,7 +156,8 @@ export function* plantFieldSteps(
     const barkData = [dark.r, dark.g, dark.b, marks, light.r, light.g, light.b];
     const thickest = nodes[0]?.radius ?? 1;
     const thinnest = nodes.reduce((least, node) => Math.min(least, node.radius), thickest);
-    for (const node of nodes) {
+    const joints = hasBalls ? null : jointsOf(nodes);
+    for (const [index, node] of nodes.entries()) {
       if (ball > 0 && ball % NODES_PER_STEP === 0) yield;
       color.copy(young).lerp(stem, Math.sqrt((node.radius - thinnest) / (thickest - thinnest || 1)));
       const size = node.ballRadius;
@@ -163,20 +168,24 @@ export function* plantFieldSteps(
       if (node.parent < 0) continue;
       way.subVectors(node.position, nodes[node.parent]!.position);
       direction.copy(way).normalize();
-      const overlap = hasBalls ? 0 : OVERLAP;
-      start.copy(nodes[node.parent]!.position).addScaledVector(direction, -node.baseRadius * overlap);
-      way.addScaledVector(direction, (node.baseRadius + node.radius) * overlap);
+      start.copy(nodes[node.parent]!.position);
       const length = way.length();
       turn.setFromUnitVectors(UP, direction);
       matrix.compose(start, turn, scale.set(node.baseRadius, length, node.baseRadius));
       segments.setMatrixAt(segment, matrix);
-      segmentData(segment++, [
-        color.r, color.g, color.b, node.wood,
-        ridges(node.baseRadius), start.y, length,
-        ...barkData,
-        start.x, start.y, start.z, node.radius / node.baseRadius,
-        way.x, way.y, way.z,
-      ]);
+      const values = [color.r, color.g, color.b, node.wood, ridges(node.baseRadius), start.y, length, ...barkData];
+      if (joints) {
+        const { turns, isContinued } = joints;
+        // a shoot goes on with the ring its parent ends in; a branch starts anew inside the stem
+        const goesOn = node.parent > 0 && nodes[node.parent]!.order === node.order;
+        const below = goesOn ? nodes[node.parent]!.radius : node.baseRadius;
+        const top = isContinued.has(index) ? node.radius : node.radius * TIP_SHARE;
+        const first = goesOn ? turns[node.parent]! : turns[index]!;
+        segmentData(segment++, [...values, start.x, start.y, start.z, below, way.x, way.y, way.z, top,
+          ...first.toArray(), ...turns[index]!.toArray()]);
+      } else {
+        segmentData(segment++, [...values, start.x, start.y, start.z, node.radius / node.baseRadius, way.x, way.y, way.z]);
+      }
     }
   }
 
@@ -226,8 +235,10 @@ export function* plantFieldSteps(
       const from = cylinder.getAttribute('segmentStart');
       const axis = cylinder.getAttribute('segmentAxis');
       for (let i = first; i < first + count; i++) {
-        from.setXYZW(i, 0, 0, 0, 1);
+        // the radius of a joint ring is in `w`, the narrowing of a plain segment too
+        from.setXYZW(i, 0, 0, 0, hasBalls ? 1 : 0);
         axis.setXYZ(i, 0, 0, 0);
+        if (!hasBalls) axis.setW(i, 0);
       }
       (from as InterleavedBufferAttribute).data.needsUpdate = true;
       for (const { mesh, ranges } of loose) {
@@ -240,6 +251,24 @@ export function* plantFieldSteps(
       for (const resource of resources) resource.dispose();
     },
   };
+}
+
+/**
+ * The turn of the ring at every node, and which nodes their shoot goes on from. Each ring is turned on from the one
+ * below by the shortest way, so no segment is twisted.
+ */
+function jointsOf(nodes: readonly PlantNode[]) {
+  const turns = [new Quaternion()];
+  const directions = [UP];
+  const isContinued = new Set<number>();
+  for (let index = 1; index < nodes.length; index++) {
+    const { parent, position, order } = nodes[index]!;
+    const direction = position.clone().sub(nodes[parent]!.position).normalize();
+    directions.push(direction);
+    turns.push(new Quaternion().setFromUnitVectors(directions[parent]!, direction).multiply(turns[parent]!));
+    if (nodes[parent]!.order === order) isContinued.add(parent);
+  }
+  return { turns, isContinued };
 }
 
 /** adds named per-instance attributes of the given sizes to a geometry; returns the writer for one instance */
