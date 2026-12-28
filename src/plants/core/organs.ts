@@ -23,7 +23,7 @@ export interface PlantOrgan {
 
 const UP = new Vector3(0, 1, 0);
 /** these pull down with their weight; the others open toward the sky */
-const HANGING = new Set<BlossomShape | FruitShape>(['catkin', 'berries', 'round', 'cone', 'orb', 'squat', 'pods']);
+const HANGING = new Set<BlossomShape | FruitShape>(['catkin', 'berries', 'round', 'cone', 'orb', 'squat']);
 /** chance at a node inside a shoot, as a share of the chance at its tip */
 const INNER_SHARE = 0.35;
 /** how far an organ strays from straight up or down */
@@ -55,7 +55,10 @@ export function placeOrgans(nodes: readonly PlantNode[], { settings, shape }: Pl
       if (chance >= kind.density * (isContinued.has(index) ? INNER_SHARE : 1)) continue;
       const isHanging = HANGING.has(kind.shape);
       const aside = new Vector3(Math.cos(around), 0, Math.sin(around));
-      const direction = UP.clone().multiplyScalar(isHanging ? -1 : 1).addScaledVector(aside, lean * STRAY).normalize();
+      // pods stick out sideways, a little up; the others point straight down or up
+      const direction = kind.shape === 'pods'
+        ? aside.clone().addScaledVector(UP, lean * STRAY).normalize()
+        : UP.clone().multiplyScalar(isHanging ? -1 : 1).addScaledVector(aside, lean * STRAY).normalize();
       const position = node.position.clone().addScaledVector(isHanging ? direction : aside, node.radius);
       const size = kind.length * node.scale * (0.75 + 0.5 * variation);
       if (isHanging && position.y - size < ground) continue;

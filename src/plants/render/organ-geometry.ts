@@ -101,13 +101,13 @@ const SHAPES: Record<Exclude<PlantOrgan['shape'], 'orb' | 'squat'>, (mesher: Mes
       triangle(around(b, 0.09, 0.2), around(a, 0.09, 0.2), [0, 0, 0]);
     }
   },
-  /** two long, thin capsules that part a little from one fixing point */
+  /** two long capsules that part a little from one fixing point */
   pods: ({ triangle }) => {
     /** share of the length, and radius there */
-    const rings: [number, number][] = [[0.08, 0.008], [0.22, 0.036], [0.5, 0.048], [0.82, 0.038], [1, 0]];
+    const rings: [number, number][] = [[0.08, 0.02], [0.22, 0.08], [0.5, 0.105], [0.82, 0.085], [1, 0]];
     for (const side of [-1, 1]) {
       const at = (angle: number, [z, radius]: [number, number]): Point =>
-        [Math.cos(angle) * radius + side * z * 0.13, Math.sin(angle) * radius, side < 0 ? z * 0.86 : z];
+        [Math.cos(angle) * radius + side * z * 0.2, Math.sin(angle) * radius, side < 0 ? z * 0.86 : z];
       triangle([-0.008, 0, 0], [0.008, 0, 0], at(0, rings[0]!), SHADE);
       for (let band = 0; band < rings.length - 1; band++) {
         for (let face = 0; face < 6; face++) {
