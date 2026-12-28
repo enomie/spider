@@ -145,6 +145,9 @@ src/
 │   │   ├── breaking.test.ts
 │   │   ├── breaking.ts
 │   │   ├── colliders.ts
+│   │   ├── falling.test.ts
+│   │   ├── falling.ts
+│   │   ├── fruits.test.ts
 │   │   ├── grow.test.ts
 │   │   ├── grow.ts
 │   │   ├── index.ts
@@ -172,10 +175,14 @@ src/
 │   │   ├── bark.ts
 │   │   ├── fade.ts
 │   │   ├── impostor.ts
+│   │   ├── juice.test.ts
+│   │   ├── juice.ts
 │   │   ├── leaf-geometry.ts
 │   │   ├── organ-geometry.ts
 │   │   ├── plant-field.test.ts
 │   │   ├── plant-field.ts
+│   │   ├── splinters.test.ts
+│   │   ├── splinters.ts
 │   │   ├── translucent-volume.ts
 │   │   └── tufts.ts
 │   ├── BREAKING.md
@@ -283,7 +290,6 @@ src/
 │   ├── plant-climbing.test.ts
 │   ├── plant-colliders.ts
 │   ├── soil-map.ts
-│   ├── splinters.ts
 │   ├── terrain.test.ts
 │   ├── terrain.ts
 │   ├── test-floor.ts

@@ -57,6 +57,8 @@ export interface PlantMesh {
   object: Group;
   /** takes one plant, by its place in the list, out of the drawing; the others stay */
   hide: (plant: number) => void;
+  /** takes one blossom or fruit of a plant out of the drawing; costs no draw call */
+  hideOrgan: (plant: number, organ: PlantOrgan) => void;
   dispose: () => void;
 }
 
@@ -236,11 +238,14 @@ export function* plantFieldSteps(
     }
   }
 
+  /** the instance of every blossom and fruit */
+  const organSpots = new Map<PlantOrgan, { mesh: InstancedMesh; index: number }>();
   for (const [shape, organs] of groupOrgans(plants)) {
     const mesh = instances(createOrganGeometry(shape), organMaterial(shape), organs.length);
     // too small for their shadows to be worth a second draw
     mesh.castShadow = false;
     mesh.userData.isShadowless = true;
+    organs.forEach((organ, index) => organSpots.set(organ, { mesh, index }));
     loose.push({ mesh, ranges: rangesOf(plants, (plant) => plant.organs?.filter((organ) => organ.shape === shape).length ?? 0) });
     for (let first = 0; first < organs.length; first += LEAVES_PER_STEP) {
       yield;
@@ -280,6 +285,10 @@ export function* plantFieldSteps(
         const range = ranges.get(plant);
         if (range) vanish(mesh, range.first, range.count);
       }
+    },
+    hideOrgan: (index, organ) => {
+      const spot = organSpots.get(organ);
+      if (spot && plants[index]?.organs?.includes(organ)) vanish(spot.mesh, spot.index, 1);
     },
     dispose: () => {
       object.removeFromParent();

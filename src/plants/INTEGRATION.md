@@ -101,6 +101,9 @@ A complete tiled forest is host code and not part of the folder: `src/world/fore
 The system has no physics. `woodCapsules(nodes, minRadius)` returns the thick wood as `from`, `to`, `radius`, and
 `capsulePose` says where an engine puts each; `src/world/plant-colliders.ts` shows this for Rapier.
 
+Fruits burst with `hitOrgan` or `organsWithin`, then `removeOrgans`, `hideOrgan` of the field, and `render/juice.ts`
+for the balls they scatter.
+
 To break a plant, `hitPlant(nodes, origin, direction)` finds the segment a shot meets and `breakPlant(plant, node)`
 returns `stump` and `piece` as plants of their own. `damagePlant(plant, node)` counts a hit and says whether the
 segment gives way; `blastPlant` does this for everything an explosion reaches. `createFall` moves a broken piece,
