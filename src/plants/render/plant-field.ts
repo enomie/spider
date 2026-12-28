@@ -1,14 +1,17 @@
 import {
   Color, CylinderGeometry, DoubleSide, Group, InstancedInterleavedBuffer, InstancedMesh,
-  InterleavedBufferAttribute, Matrix4, MeshStandardNodeMaterial, Quaternion, SphereGeometry, Vector3,
+  InterleavedBufferAttribute, Matrix4, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, Quaternion, SphereGeometry, Vector3,
   type BufferGeometry, type Material,
 } from 'three/webgpu';
-import { diffuseColor, normalView, positionViewDirection, positionWorld, sin, time, uniform } from 'three/tsl';
+import {
+  cameraWorldMatrix, diffuseColor, normalView, normalWorld, positionViewDirection, positionWorld, sin, time, uniform, vec3,
+} from 'three/tsl';
 import type { BarkKind, LeafShape, PlantLeaf, PlantNode, PlantOrgan } from '../core';
 import { BARKS, createPlantMaterial } from './bark';
 import { ditherMask } from './fade';
 import { createLeafGeometry } from './leaf-geometry';
 import { createOrganGeometry, ORGAN_AXIS } from './organ-geometry';
+import { seeThrough } from './translucent-volume';
 
 const STEM_COLOR = new Color(0x3f7d2c);
 const YOUNG_COLOR = new Color(0x7fb841);
@@ -65,8 +68,25 @@ function createGlowMaterial(): MeshStandardNodeMaterial {
   return material;
 }
 
-/** shapes drawn with the shining material */
-const GLOWING = new Set<PlantOrgan['shape']>(['orb', 'spike']);
+const organMaterial = (shape: PlantOrgan['shape']): Material =>
+  shape === 'orb' ? materials().orb : shape === 'spike' ? materials().glow : materials().organs;
+
+const ORB_COLORS = { lobes: 0x6a5838, gut: 0x3c3120, light: 0xd8c89c };
+
+/** a glossy ball one can look into, like the body of a harvestman, lit in the same slow waves */
+function createOrbMaterial(): MeshPhysicalNodeMaterial {
+  const material = new MeshPhysicalNodeMaterial({ roughness: 0.5, clearcoat: 0.9, clearcoatRoughness: 0.1 });
+  // a ball looks the same however it is turned, so its normal and the view ray of the world do for its own space
+  const { clear, innards } = seeThrough({
+    surface: normalWorld, ray: positionViewDirection.negate().transformDirection(cameraWorldMatrix), isBody: true,
+    lobeColor: uniform(new Color(ORB_COLORS.lobes)), gutColor: uniform(new Color(ORB_COLORS.gut)),
+  });
+  material.colorNode = vec3(1).mul(clear).add(innards);
+  const wave = sin(time.mul(1.6).add(positionWorld.y.mul(0.5))).mul(0.5).add(0.5);
+  const rim = normalView.dot(positionViewDirection).abs().oneMinus().pow(3);
+  material.emissiveNode = uniform(new Color(ORB_COLORS.light)).mul(clear.mul(wave.mul(0.35).add(0.1)).add(rim.mul(0.25)));
+  return material;
+}
 
 const createMaterials = () => {
   const all = {
@@ -76,6 +96,7 @@ const createMaterials = () => {
     leaves: new MeshStandardNodeMaterial({ roughness: 0.6, vertexColors: true, side: DoubleSide }),
     organs: new MeshStandardNodeMaterial({ roughness: 0.7, vertexColors: true, side: DoubleSide }),
     glow: createGlowMaterial(),
+    orb: createOrbMaterial(),
   };
   // read per object, so fields can dissolve one by one although they share the materials
   const fade = uniform(1).onObjectUpdate(({ object }) => (object?.userData.fade as number | undefined) ?? 1);
@@ -202,7 +223,7 @@ export function* plantFieldSteps(
   }
 
   for (const [shape, organs] of groupOrgans(plants)) {
-    const mesh = instances(createOrganGeometry(shape), GLOWING.has(shape) ? materials().glow : materials().organs, organs.length);
+    const mesh = instances(createOrganGeometry(shape), organMaterial(shape), organs.length);
     // too small for their shadows to be worth a second draw
     mesh.castShadow = false;
     mesh.userData.isShadowless = true;

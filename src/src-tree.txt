@@ -8,6 +8,7 @@ src/
 │   │   ├── body.test.ts
 │   │   ├── chimpanzee.test.ts
 │   │   ├── climb-gait.test.ts
+│   │   ├── climbing.test.ts
 │   │   ├── digits.test.ts
 │   │   ├── fall.test.ts
 │   │   ├── footwork.ts
@@ -175,6 +176,7 @@ src/
 │   │   ├── organ-geometry.ts
 │   │   ├── plant-field.test.ts
 │   │   ├── plant-field.ts
+│   │   ├── translucent-volume.ts
 │   │   └── tufts.ts
 │   ├── BREAKING.md
 │   ├── independence.test.ts

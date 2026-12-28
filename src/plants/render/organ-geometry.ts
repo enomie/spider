@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, IcosahedronGeometry, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Color, SphereGeometry, Vector3 } from 'three';
 import type { PlantOrgan } from '../core';
 
 /** vertex colors are multiplied by the organ's own color: white takes it as it is */
@@ -55,7 +55,7 @@ function petals({ triangle, bead }: Mesher, count: number, spread: number, lift:
   bead([0, 0, 0.54], 0.13, 0.08, HEART, HEART);
 }
 
-const SHAPES: Record<PlantOrgan['shape'], (mesher: Mesher) => void> = {
+const SHAPES: Record<Exclude<PlantOrgan['shape'], 'orb'>, (mesher: Mesher) => void> = {
   star: (mesh) => petals(mesh, 5, 0.85, 0.14),
   daisy: (mesh) => petals(mesh, 11, 0.8, 0.02),
   /** a flat head of small flowers on their own rays */
@@ -93,12 +93,6 @@ const SHAPES: Record<PlantOrgan['shape'], (mesher: Mesher) => void> = {
       }
     }
   },
-  /** a ball of few facets */
-  orb: ({ triangle }) => {
-    const corners = new IcosahedronGeometry(0.5).translate(0, 0, 0.5).getAttribute('position');
-    const at = (index: number): Point => [corners.getX(index), corners.getY(index), corners.getZ(index)];
-    for (let index = 0; index < corners.count; index += 3) triangle(at(index), at(index + 1), at(index + 2));
-  },
   /** a thin thorn with a sharp end */
   spike: ({ triangle }) => {
     for (let side = 0; side < 4; side++) {
@@ -120,8 +114,17 @@ const SHAPES: Record<PlantOrgan['shape'], (mesher: Mesher) => void> = {
   },
 };
 
+function createBall(): BufferGeometry {
+  const ball = new SphereGeometry(0.5, 20, 14).translate(0, 0, 0.5);
+  ball.deleteAttribute('uv');
+  ball.setAttribute('color', new BufferAttribute(new Float32Array(ball.getAttribute('position').count * 3).fill(1), 3));
+  return ball;
+}
+
 /** An organ of length one: fixed at the origin, pointing along +Z. */
 export function createOrganGeometry(shape: PlantOrgan['shape']): BufferGeometry {
+  // smooth and really round, unlike the others, which are built of flat triangles
+  if (shape === 'orb') return createBall();
   const mesh = mesher();
   SHAPES[shape](mesh);
   return mesh.build();
