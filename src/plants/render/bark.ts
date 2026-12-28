@@ -1,7 +1,7 @@
 import { Color, MeshStandardNodeMaterial } from 'three/webgpu';
 import {
   atan, attribute, cos, float, fwidth, mix, mx_noise_float, normalView, positionGeometry, positionLocal, positionView, sin,
-  smoothstep, vec3,
+  smoothstep, transformNormalToView, vec3,
 } from 'three/tsl';
 import type { BarkKind } from '../core';
 
@@ -37,6 +37,7 @@ export function createPlantMaterial(
   { isTapered, isJointed = false }: { isTapered: boolean; isJointed?: boolean },
 ): MeshStandardNodeMaterial {
   const material = new MeshStandardNodeMaterial({ roughness: 0.7 });
+  let surface = normalView;
   const tint = attribute<'vec4'>('tint', 'vec4');
   const along = attribute<'vec3'>('along', 'vec3');
 
@@ -50,6 +51,9 @@ export function createPlantMaterial(
     };
     const around = mix(ring('joint0').mul(from.w), ring('joint1').mul(axis.w), positionGeometry.y);
     material.positionNode = from.xyz.add(axis.xyz.mul(positionGeometry.y)).add(around);
+    // out from the axis of the very rings the shape is made of; the instance matrix would twist it
+    surface = transformNormalToView(mix(ring('joint0'), ring('joint1'), positionGeometry.y).toVarying()).normalize();
+    material.userData.plainNormal = surface;
   } else if (isTapered) {
     const from = attribute<'vec4'>('segmentStart', 'vec4');
     const axis = attribute<'vec3'>('segmentAxis', 'vec3');
@@ -81,10 +85,10 @@ export function createPlantMaterial(
   const relief = height.mul(wood).mul(dark.w.oneMinus()).mul(RELIEF);
   const stepX = positionView.dFdx();
   const stepY = positionView.dFdy();
-  const acrossX = stepY.cross(normalView);
-  const acrossY = normalView.cross(stepX);
+  const acrossX = stepY.cross(surface);
+  const acrossY = surface.cross(stepX);
   const area = stepX.dot(acrossX);
   const slope = area.sign().mul(acrossX.mul(relief.dFdx()).add(acrossY.mul(relief.dFdy())));
-  material.normalNode = area.abs().mul(normalView).sub(slope).normalize();
+  material.normalNode = area.abs().mul(surface).sub(slope).normalize();
   return material;
 }
