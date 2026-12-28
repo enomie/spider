@@ -266,6 +266,8 @@ Terms of `src/animals/`; a tiger is a creature.
 | slide | a joint shifting along its segment, as at the shoulder blade | Verschieben | translation |
 | proportions | size, leg length and trunk length of a skeleton as factors | Proportionen | scale |
 | animal motion | how one skeleton animal moves: its gaits, back, climbing, jump and spine | Bewegungsart | mover, profile |
+| gecko | the small climbing lizard among the skeleton animals, after a tokay gecko | Gecko | lizard |
+| splay | how far a segment is swung out to its side from the body's middle plane | Abspreizen | spread, abduction |
 | girdle | shoulders or hips as a point over the surface, with its own up and way ahead | Gürtel | node, joint |
 | body path | the way the shoulders take over any surface and the hips follow | Körperbahn | mover, controller |
 | trail | samples of the body path behind the shoulders, on which the hips follow | Spur | history, track |

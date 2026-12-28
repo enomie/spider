@@ -30,6 +30,8 @@ export interface SegmentDefinition {
   offset: readonly [number, number, number];
   /** elevation in the rest pose: 0 forward, 90 up, -90 down, 180 back */
   direction: number;
+  /** swung out of the body's middle plane to its own side, as sprawled legs are; negative swings inward */
+  splay?: number;
   length: number;
   /** radius at the joint and at the far end */
   thickness: readonly [number, number];

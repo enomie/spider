@@ -20,15 +20,29 @@ const BACK_RANGE = [0, 2] as const;
 const RUN_RANGE = [1.1, 6] as const;
 
 
+export const ANIMALS = ['tiger', 'gecko'] as const;
+export type AnimalName = (typeof ANIMALS)[number];
+
+/** the animal the panel speaks of */
+export interface PanelAnimal {
+  name: AnimalName;
+  definition: SkeletonDefinition;
+  /** whether it moves yet: without that there is nothing to set about walking */
+  isWalking: boolean;
+  hasNeckSegments: boolean;
+}
+
 export function createPosePanel(
   host: HTMLElement,
-  definition: SkeletonDefinition,
+  first: PanelAnimal,
+  onPick: (name: AnimalName) => PanelAnimal,
   onChange: (angles: JointAngles, proportions: Proportions, backMotion: number, runSpeed: number) => void,
   onDebug: () => void,
 ) {
   const root = document.createElement('div');
   root.className = 'pose-panel';
   host.append(root);
+  let animal = first;
   let angles: Record<string, Record<string, number> | undefined> = {};
   let proportions = { ...DEFAULT_PROPORTIONS };
   let backMotion = 1;
@@ -63,7 +77,24 @@ export function createPosePanel(
 
   /** builds the panel in the current language with the current values */
   const relabel = (): void => {
-    const sizes = (Object.keys(proportions) as (keyof Proportions)[]).map((key) =>
+    const { definition } = animal;
+    const keys = (Object.keys(proportions) as (keyof Proportions)[]).filter((key) => key !== 'neckSegments' || animal.hasNeckSegments);
+    const picks = ANIMALS.map((name) => {
+      const pick = document.createElement('button');
+      pick.type = 'button';
+      pick.textContent = t(`animals.${name}`);
+      pick.setAttribute('aria-pressed', String(name === animal.name));
+      pick.addEventListener('click', () => {
+        pick.blur();
+        if (name === animal.name) return;
+        angles = {};
+        proportions = { ...DEFAULT_PROPORTIONS };
+        animal = onPick(name);
+        relabel();
+      });
+      return pick;
+    });
+    const sizes = keys.map((key) =>
       slider(
         t(`tiger.proportion.${key}`),
         PROPORTIONS[key],
@@ -107,12 +138,17 @@ export function createPosePanel(
       onDebug();
     });
     root.replaceChildren(
-      debug,
+      ...picks,
+      ...(animal.isWalking ? [debug] : []),
       group('tiger.proportions', sizes),
-      group('tiger.walking', [
-        slider(t('tiger.backMotion'), BACK_RANGE, backMotion, (next) => (backMotion = next)),
-        slider(t('tiger.runSpeed'), RUN_RANGE, runSpeed, (next) => (runSpeed = next)),
-      ]),
+      ...(animal.isWalking
+        ? [
+            group('tiger.walking', [
+              slider(t('tiger.backMotion'), BACK_RANGE, backMotion, (next) => (backMotion = next)),
+              slider(t('tiger.runSpeed'), RUN_RANGE, runSpeed, (next) => (runSpeed = next)),
+            ]),
+          ]
+        : []),
       ...[...joints].map(([name, rows]) => group(`tiger.segment.${name}`, rows)),
       reset,
     );

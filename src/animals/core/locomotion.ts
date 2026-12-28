@@ -504,7 +504,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   };
 
   /** bones past the toe joint, posed on top of the laid legs */
-  const digits = new Set(segments.flatMap((s, i) => (/(Tips|[tT]humb(Tip)?)$/.test(s.definition.name) ? [i] : [])));
+  const digits = new Set(segments.flatMap((s, i) => (/((Digit|Tips)\d*|[tT]humb(Tip)?)$/.test(s.definition.name) ? [i] : [])));
   const isLeg = new Set(segments.filter((s) => s.definition.part === 'leg').map((s) => s.definition.name));
 
   const neck = segments.filter((s) => s.definition.part === 'neck').map((s) => s.definition);
@@ -654,11 +654,14 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
       const side = paw.name.endsWith('Left') ? 'Left' : 'Right';
       const steep = paw.isSwinging ? 0 : paw.isGripping ? 1 : MathUtils.clamp(1 - paw.normal.y, 0, 1);
       const { tips, thumb } = animal.walk.grip;
-      const own = paw.isFront
-        ? { [`frontTips${side}`]: tips, [`thumb${side}`]: thumb, [`thumbTip${side}`]: thumb }
-        : { [`hindTips${side}`]: tips, [`hindThumb${side}`]: thumb, [`hindThumbTip${side}`]: thumb };
-      for (const [id, bend] of Object.entries(own)) {
-        grip[id] = add(posed[id.replace(/(Left|Right)$/, '')], { bend: bend * steep });
+      const toes = paw.isFront ? 'frontTips' : 'hindTips';
+      const thumbs = paw.isFront ? ['thumb', 'thumbTip'] : ['hindThumb', 'hindThumbTip'];
+      const own = [
+        ...segments.filter((s) => s.sign === (side === 'Left' ? 1 : -1) && groupOf(s.definition.name) === toes).map((s) => [s.id, tips] as const),
+        ...thumbs.map((name) => [`${name}${side}`, thumb] as const),
+      ];
+      for (const [id, bend] of own) {
+        grip[id] = add(posed[groupOf(id.replace(/(Left|Right)$/, ''))], { bend: bend * steep });
       }
     });
     const result = chain.update(computePose(segments, grip, root, swayed, posedSkeleton, digits), elapsed, up);

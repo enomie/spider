@@ -1,11 +1,11 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
-import { Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createObstacleCourse } from '../../world/obstacle-course';
 import { createTestFloor } from '../../world/test-floor';
 import { TIGER } from '../shared/tiger';
 import { createLocomotion } from './locomotion';
-import { buildSkeleton } from './skeleton';
+import { buildSkeleton, computePose, levelPitch, measureGroundOffset } from './skeleton';
 import { TIGER_MOTION } from '../shared/tiger-motion';
 
 const DT = 1 / 60;
@@ -31,14 +31,29 @@ function walk(lane: number, seconds: number) {
     tiger.update(DT, { x: 0, z: 1 });
     poses = tiger.pose();
     const base = poses[indexOf('frontToesLeft')]!.orientation;
-    if (!tiger.paws[0]!.isSwinging) curl = Math.max(curl, base.angleTo(poses[indexOf('frontTipsLeft')]!.orientation));
+    if (!tiger.paws[0]!.isSwinging) curl = Math.max(curl, base.angleTo(poses[indexOf('frontTips2Left')]!.orientation));
   }
   return { poses, curl };
 }
 
 describe('tiger digits', () => {
-  it('has tips and a thumb of two bones on every paw', () => {
-    for (const id of ['frontTips', 'hindTips', 'thumb', 'thumbTip', 'hindThumb', 'hindThumbTip']) {
+  it('has four toes side by side on every paw', () => {
+    const origin = new Vector3(0, TIGER.rootHeight, 0);
+    const heading = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), levelPitch(segments));
+    const poses = computePose(segments, {}, origin, heading);
+    const lift = measureGroundOffset(segments, poses, () => 0);
+    for (const end of ['front', 'hind']) {
+      for (const side of ['Left', 'Right']) {
+        const tips = [1, 2, 3, 4].map((n) => poses[indexOf(`${end}Tips${n}${side}`)]!.end);
+        for (const tip of tips.slice(1)) expect(tip.distanceTo(tips[tips.indexOf(tip) - 1]!)).toBeGreaterThan(0.015);
+        // on the floor, not in it and not over it
+        for (const tip of tips) expect(Math.abs(tip.y + lift - 0.012)).toBeLessThan(0.012);
+      }
+    }
+  });
+
+  it('has toes and a thumb of two bones on every paw', () => {
+    for (const id of ['frontDigit1', 'frontTips4', 'hindDigit1', 'hindTips4', 'thumb', 'thumbTip', 'hindThumb', 'hindThumbTip']) {
       for (const side of ['Left', 'Right']) expect(indexOf(`${id}${side}`), id).toBeGreaterThanOrEqual(0);
     }
   });
@@ -46,7 +61,7 @@ describe('tiger digits', () => {
   it('keeps the digits on the paw, the thumbs off the ground', () => {
     const { poses } = walk(0, 2);
     for (const side of ['Left', 'Right']) {
-      expect(poses[indexOf(`frontTips${side}`)]!.start.distanceTo(poses[indexOf(`frontToes${side}`)]!.end)).toBeLessThan(0.01);
+      expect(poses[indexOf(`frontDigit2${side}`)]!.start.distanceTo(poses[indexOf(`frontToes${side}`)]!.end)).toBeLessThan(0.04);
       expect(poses[indexOf(`thumbTip${side}`)]!.end.y).toBeGreaterThan(0.01);
       expect(poses[indexOf(`hindThumbTip${side}`)]!.end.y).toBeGreaterThan(0.01);
     }

@@ -51,7 +51,8 @@ code and sliders; the data format must allow a pose editor later.
 
 ## Moving and climbing
 The movement knows no animal: each one hands it a skeleton and its motion (`shared/animal-motion.ts`; the tiger:
-`shared/tiger-motion.ts`). The animal page still shows the tiger only.
+`shared/tiger-motion.ts`). The animal page lets one pick the animal; the gecko (`shared/gecko.ts`) stands and can be
+posed by sliders, it does not move yet.
 
 The tiger is long against what it walks over, so it does not run on the creature core of the spiders, which carries a
 creature as one point. Floor, walls, ceilings, edges and trunks are still one walk, without a climbing mode. Values:
