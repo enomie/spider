@@ -56,7 +56,7 @@ One name per concept. Add a term here before using it in code.
 | touch down | the moment the creature holds the surface again | Aufsetzen | impact as an event |
 | absorb | the body dipping after touch down | Abfedern | cushion |
 | lowering | bending body nodes coming down one after another after a touch down | Absenken | settle, drop |
-| debug view | drawing of rays, hits and footholds | Debug-Ansicht | overlay, gizmos |
+| debug view | drawing of rays, hits and footholds; for the tiger also colliders, body box and legs | Debug-Ansicht | overlay, gizmos |
 | clearance | closest the body node may get to a surface | Abstand | margin, radius |
 | body clearance | keeping drawn body parts and appendages out of surfaces by tilting and lifting them | Bodenfreiheit | collision, unsink |
 | tilt | a body node turning about the joint ahead of it | Neigen | rotate as a term |
@@ -237,9 +237,17 @@ Terms of `src/animals/`; a tiger is a creature.
 |---|---|---|---|
 | skeleton | the segments and joints of a creature as one tree, for animation and ragdoll | Skelett | rig, armature |
 | trunk | pelvis, lower back and chest | Rumpf | torso |
-| spine | the joints from pelvis to skull that shape the back curve | Wirbelsäule | backbone |
+| spine | the joints from skull to tail tip that shape the back curve | Wirbelsäule | backbone |
 | back curve | shape of the spine seen from the side | Rückenlinie | arch |
+| spine bend | shoulders and hips each pitching with their own surface, the back curving between them | Rückenbeugung | flex (the gallop's), hinge |
+| embrace | forelegs reaching further up and out on a steep surface | Umgreifen | hug as a term |
+| claw | curved tip on the toes, out while gripping | Kralle | nail |
 | paw | the foot of a cat: toes and pads | Pfote | hand |
+| digit | a toe, finger or thumb: a base bone and a tip bone | Finger oder Zehe | phalanx |
+| thumb | the inner digit of a paw that closes against the others | Daumen | dewclaw |
+| grip curl | digits closing around what is climbed | Greifen | clench |
+| test bench | a scripted scene that measures where paws and trunk really are | Prüfstand | sandbox |
+| turn spread | paws set wider apart while turning | Kurvenspreizen | lean |
 | shoulder blade | segment that slides on the chest and carries a front leg | Schulterblatt | scapula in code |
 | ball joint | joint that turns about three axes | Kugelgelenk | spherical joint outside Rapier calls |
 | ragdoll | the skeleton driven by physics alone | Ragdoll | puppet |
@@ -255,3 +263,7 @@ Terms of `src/animals/`; a tiger is a creature.
 | hinge | kind of joint that turns about one axis | Scharniergelenk | hinge as a word for any joint |
 | slide | a joint shifting along its segment, as at the shoulder blade | Verschieben | translation |
 | proportions | size, leg length and trunk length of a skeleton as factors | Proportionen | scale |
+| girdle | shoulders or hips as a point over the surface, with its own up and way ahead | Gürtel | node, joint |
+| body path | the way the shoulders take over any surface and the hips follow | Körperbahn | mover, controller |
+| trail | samples of the body path behind the shoulders, on which the hips follow | Spur | history, track |
+| footwork | where and when the paws step | Schrittführung | stepper |

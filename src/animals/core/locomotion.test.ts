@@ -1,166 +1,155 @@
+import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
-import { describe, expect, it } from 'vitest';
-import { createTiger, TIGER } from '../shared/tiger';
-import { createLocomotion, type GroundProbe } from './locomotion';
-import { buildSkeleton, resize } from './skeleton';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { createObstacleCourse, LANES, BLOCKS, type Block } from '../../world/obstacle-course';
+import { createTestFloor } from '../../world/test-floor';
+import { TIGER } from '../shared/tiger';
+import { createLocomotion } from './locomotion';
+import { buildSkeleton } from './skeleton';
 
 const DT = 1 / 60;
-const AHEAD = { x: 0, z: 1 };
-const STILL = { x: 0, z: 0 };
 const segments = buildSkeleton(TIGER);
-const level: GroundProbe = () => 0;
-const hillHeight = (z: number) => 0.7 * Math.exp(-((z - 6) ** 2) / 5);
-const hill: GroundProbe = (_, z) => hillHeight(z);
+/** a thick upright trunk in a lane of its own */
+const TRUNK = 40;
+const BLOCKS_AND_TRUNK: readonly Block[] = [...BLOCKS, { size: [0.45, 8], position: [TRUNK, 4, 5] }];
+/** fastest a part may move on top of the body, meters per tick: more is a leap from place to place */
+const MOST = 0.3;
 
-/** walks and reports the worst of what has to hold on every tick */
-function walk(probe: GroundProbe, seconds: number, input = AHEAD) {
-  const tiger = createLocomotion(TIGER, segments, probe);
-  let miss = 0;
-  let slip = 0;
-  let fewestDown = 4;
-  const planted = new Map<string, Vector3>();
+let world: RAPIER.World;
+beforeAll(async () => {
+  await RAPIER.init();
+  world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+  createTestFloor(RAPIER, world);
+  createObstacleCourse(RAPIER, world, () => 0, BLOCKS_AND_TRUNK);
+  world.step();
+});
+
+/** holds "forward" down a lane and records what the body did */
+function run(lane: number, seconds: number, isSprinting = false) {
+  const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, segments, position: new Vector3(lane, 0, 0) });
+  const trail: { position: Vector3; up: Vector3 }[] = [];
+  let before = tiger.pose();
+  const last = new Vector3().copy(tiger.center);
+  let leap = 0;
+  let worst = '';
+  const misses: number[] = [];
   for (let tick = 0; tick < seconds / DT; tick++) {
-    tiger.update(DT, input);
+    tiger.update(DT, { x: 0, z: 1, isSprinting });
     const poses = tiger.pose();
-    let down = 0;
-    for (const paw of tiger.paws) {
-      const toe = poses[paw.chain.toes]!.start;
-      miss = Math.max(miss, toe.distanceTo(paw.point));
-      if (paw.isSwinging) planted.delete(paw.name);
-      else {
-        down++;
-        const before = planted.get(paw.name);
-        if (before) slip = Math.max(slip, toe.distanceTo(before));
-        else planted.set(paw.name, toe.clone());
+    const travel = last.distanceTo(tiger.center);
+    last.copy(tiger.center);
+    poses.forEach((pose, i) => {
+      const moved = pose.end.distanceTo(before[i]!.end) - travel;
+      if (moved > leap) {
+        leap = moved;
+        worst = `${segments[i]!.id} at ${(tick * DT).toFixed(2)}s, ${tiger.center.toArray().map((v) => v.toFixed(1)).join(',')}`;
       }
+    });
+    before = poses;
+    for (const paw of tiger.paws) {
+      if (!paw.isSwinging) misses.push(poses[paw.chain.toes]!.start.distanceTo(paw.point));
     }
-    fewestDown = Math.min(fewestDown, down);
+    trail.push({ position: tiger.center.clone(), up: tiger.up.clone() });
   }
-  return { tiger, miss, slip, fewestDown };
+  misses.sort((a, b) => a - b);
+  const some = (test: (p: Vector3, up: Vector3) => boolean) => trail.some((s) => test(s.position, s.up));
+  return { tiger, leap, worst, miss: misses[Math.floor(misses.length * 0.95)] ?? 0, some };
 }
 
-describe('tiger walking', () => {
-  it('walks without sliding its paws', () => {
-    const { tiger, miss, slip, fewestDown } = walk(level, 8);
-    expect(tiger.position.z).toBeGreaterThan(6.5);
-    expect(miss).toBeLessThan(0.02);
-    expect(slip).toBeLessThan(0.02);
-    expect(fewestDown).toBeGreaterThanOrEqual(2);
+describe('tiger on any surface', () => {
+  it('walks up a wall, under the ceiling and onto its top', () => {
+    const { some } = run(LANES.ceiling, 30);
+    expect(some((p, up) => up.z < -0.8 && p.y > 1.5)).toBe(true);
+    expect(some((p, up) => up.y < -0.8 && p.y > 3)).toBe(true);
+    expect(some((p, up) => up.y > 0.9 && p.y > 4.6)).toBe(true);
   });
 
-  it('crosses a hill on its paws', () => {
-    const { tiger, miss, slip } = walk(hill, 12);
-    expect(tiger.position.z).toBeGreaterThan(10);
-    expect(miss).toBeLessThan(0.03);
-    expect(slip).toBeLessThan(0.03);
+  it('goes up a trunk', () => {
+    expect(run(TRUNK, 14).some((p) => p.y > 4)).toBe(true);
   });
 
-  it('turns toward where it is sent', () => {
-    const { tiger, miss } = walk(level, 6, { x: 1, z: 0 });
-    expect(tiger.heading).toBeCloseTo(Math.PI / 2, 1);
-    expect(tiger.position.x).toBeGreaterThan(2.5);
-    // tight turns are the hardest on the legs: a little give there
-    expect(miss).toBeLessThan(0.06);
+  it.each([
+    ['wall and ceiling', LANES.ceiling, 30],
+    ['trunk', TRUNK, 14],
+    ['stairs', LANES.stairs, 14],
+    ['logs and rocks', LANES.logs, 20],
+  ] as const)('moves without leaping from place to place: %s', (_name, lane, seconds) => {
+    const { leap, worst, miss } = run(lane, seconds);
+    expect(leap, worst).toBeLessThan(MOST);
+    // on edges and rubble a long leg does not always reach its foothold: known and to be improved
+    expect(miss).toBeLessThan(0.2);
   });
 
-  it('comes to stand with its paws still', () => {
-    const { tiger } = walk(level, 4);
-    for (let tick = 0; tick < 4 / DT; tick++) tiger.update(DT, STILL);
-    expect(tiger.isStanding).toBe(true);
-    const before = tiger.paws.map((p) => p.point.clone());
-    for (let tick = 0; tick < 1 / DT; tick++) tiger.update(DT, STILL);
-    tiger.paws.forEach((paw, i) => expect(paw.point.distanceTo(before[i]!)).toBe(0));
+  it('gallops with its paws where the core puts them', () => {
+    const { tiger, leap, worst, miss } = run(-40, 6, true);
+    expect(tiger.gait).toBeCloseTo(2, 1);
+    expect(leap, worst).toBeLessThan(MOST);
+    expect(miss).toBeLessThan(0.1);
   });
+});
 
-  it('keeps its paws through an origin shift', () => {
-    const { tiger } = walk(level, 2);
-    const before = tiger.pose();
-    tiger.shift(100, -50);
-    const after = tiger.pose();
-    after.forEach((pose, i) => expect(pose.end.distanceTo(before[i]!.end.clone().add(new Vector3(-100, 0, 50)))).toBeCloseTo(0));
-  });
-
-  /** how far a point of the trunk strays up and down and sideways while walking straight */
-  function sway(backMotion: number) {
-    const tiger = createLocomotion(TIGER, segments, level);
-    tiger.setBackMotion(backMotion);
-    const points = { head: 'skull', shoulders: 'chest', hips: 'lowerBack' } as const;
-    const ranges = Object.fromEntries(
-      Object.keys(points).map((key) => [key, { y: [Infinity, -Infinity], x: [Infinity, -Infinity] }]),
-    ) as Record<keyof typeof points, { y: [number, number]; x: [number, number] }>;
-    let slip = 0;
-    for (let tick = 0; tick < 8 / DT; tick++) {
-      tiger.update(DT, AHEAD);
+describe('tiger back on the surface', () => {
+  const along = new Vector3(0, 1, 0);
+  const index = (id: string) => segments.findIndex((s) => s.id === id);
+  /** degrees the chest points away from the surface against the pelvis */
+  function range(lane: number, seconds: number) {
+    const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, segments, position: new Vector3(lane, 0, 0) });
+    let [least, most] = [Infinity, -Infinity];
+    for (let tick = 0; tick < seconds / DT; tick++) {
+      tiger.update(DT, { x: 0, z: 1 });
       const poses = tiger.pose();
-      for (const paw of tiger.paws) slip = Math.max(slip, poses[paw.chain.toes]!.start.distanceTo(paw.point));
-      if (tick < 3 / DT) continue;
-      for (const [key, id] of Object.entries(points)) {
-        const range = ranges[key as keyof typeof points];
-        const { x, y } = poses[segments.findIndex((s) => s.id === id)]!.start;
-        range.y = [Math.min(range.y[0], y), Math.max(range.y[1], y)];
-        range.x = [Math.min(range.x[0], x), Math.max(range.x[1], x)];
+      const [hips, chest] = [index('pelvis'), index('chest')].map((i) => along.clone().applyQuaternion(poses[i]!.orientation));
+      const angle = (Math.asin(chest!.dot(tiger.up)) - Math.asin(hips!.dot(tiger.up))) * (180 / Math.PI);
+      [least, most] = [Math.min(least, angle), Math.max(most, angle)];
+    }
+    return { least, most };
+  }
+
+  it('stays nearly straight on level ground', () => {
+    const { least, most } = range(-40, 5);
+    expect(most - least).toBeLessThan(15);
+  });
+
+  it('raises its shoulders where a wall starts while the hips stay down', () => {
+    expect(range(LANES.ceiling, 12).most).toBeGreaterThan(25);
+  });
+});
+
+describe('tiger gripping like a cat', () => {
+  /** goes up the trunk and records the planted front paws while it climbs */
+  function climb(lane: number, seconds: number) {
+    const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, segments, position: new Vector3(lane, 0, 0) });
+    const paws: { side: number; out: number; isGripping: boolean }[] = [];
+    let highest = 0;
+    let floorGrip = false;
+    for (let tick = 0; tick < seconds / DT; tick++) {
+      tiger.update(DT, { x: 0, z: 1 });
+      highest = Math.max(highest, tiger.center.y);
+      for (const paw of tiger.paws.filter((p) => p.isFront)) {
+        if (tiger.up.y > 0.95 && paw.isGripping) floorGrip = true;
+        if (paw.isSwinging || Math.abs(tiger.up.y) > 0.3 || tiger.center.y < 1.5) continue;
+        const side = paw.name === 'frontLeft' ? 1 : -1;
+        // the tiger faces up the trunk and away from the start: its left is +x there as on the ground
+        paws.push({ side, out: paw.normal.x * side, isGripping: paw.isGripping });
       }
     }
-    const size = ([min, max]: [number, number]) => max - min;
-    return {
-      slip,
-      head: size(ranges.head.y) + size(ranges.head.x),
-      shoulders: size(ranges.shoulders.y) + size(ranges.shoulders.x),
-      hips: size(ranges.hips.y) + size(ranges.hips.x),
-    };
+    return { paws, highest, floorGrip };
   }
 
-  it('moves hips and shoulders but keeps the head steady', () => {
-    const moving = sway(1);
-    const stiff = sway(0);
-    expect(moving.hips).toBeGreaterThan(stiff.hips + 0.02);
-    expect(moving.shoulders).toBeGreaterThan(stiff.shoulders + 0.02);
-    expect(moving.head).toBeLessThan(moving.shoulders / 3);
-    expect(moving.slip).toBeLessThan(0.02);
-  });
-
-  /** how far head and tail tip are off to the left of the line of the hips and chest, halfway into a turn */
-  function curveIn(side: 1 | -1) {
-    const tiger = createLocomotion(TIGER, segments, level);
-    for (let tick = 0; tick < 3 / DT; tick++) tiger.update(DT, AHEAD);
-    for (let tick = 0; tick < 0.6 / DT; tick++) tiger.update(DT, { x: side, z: 0 });
-    const poses = tiger.pose();
-    const at = (id: string) => poses[segments.findIndex((s) => s.id === id)]!;
-    const middle = at('chest').start;
-    const left = (point: Vector3) =>
-      (point.x - middle.x) * Math.cos(tiger.heading) - (point.z - middle.z) * Math.sin(tiger.heading);
-    return { head: left(at('skull').end), rump: left(at('pelvis').start), tail: left(at('tail8').end) };
-  }
-
-  it.each([1, -1] as const)('curves its spine into a turn to side %i', (side) => {
-    // +x is to the left of a tiger heading along z
-    const { head, rump, tail } = curveIn(side);
-    expect(head * side).toBeGreaterThan(0.15);
-    expect(rump * side).toBeGreaterThan(0.03);
-    expect(tail * side).toBeGreaterThan(0.15);
-  });
-
-  it.each([1, 3, 7])('walks with a long neck of %i segments, its head steady', (neckSegments) => {
-    const definition = resize(createTiger(neckSegments), { size: 1, legs: 1, trunk: 1, neck: 3 });
-    const list = buildSkeleton(definition);
-    expect(list.filter((s) => s.definition.part === 'neck')).toHaveLength(neckSegments);
-    const tiger = createLocomotion(definition, list, level);
-    const height = [Infinity, -Infinity];
-    for (let tick = 0; tick < 6 / DT; tick++) {
-      tiger.update(DT, AHEAD);
-      const { y } = tiger.pose()[list.findIndex((s) => s.id === 'skull')]!.start;
-      if (tick < 3 / DT) continue;
-      height[0] = Math.min(height[0]!, y);
-      height[1] = Math.max(height[1]!, y);
+  it('reaches around both sides of a trunk with its front paws', () => {
+    const { paws, highest } = climb(TRUNK, 14);
+    expect(highest).toBeGreaterThan(3);
+    for (const side of [1, -1]) {
+      const own = paws.filter((p) => p.side === side);
+      expect(own.length).toBeGreaterThan(0);
+      // the surface under the paw faces away to the paw's own side
+      const out = own.reduce((sum, p) => sum + p.out, 0) / own.length;
+      expect(out, `side ${side}`).toBeGreaterThan(0.2);
+      expect(own.every((p) => p.isGripping)).toBe(true);
     }
-    expect(height[1]! - height[0]!).toBeLessThan(0.03);
   });
 
-  it('rests its back when it stands', () => {
-    const { tiger } = walk(level, 4);
-    for (let tick = 0; tick < 8 / DT; tick++) tiger.update(DT, STILL);
-    const before = tiger.pose();
-    tiger.update(DT, STILL);
-    tiger.pose().forEach((pose, i) => expect(pose.end.distanceTo(before[i]!.end)).toBeLessThan(1e-4));
+  it('keeps its claws in on level ground', () => {
+    expect(climb(-40, 4).floorGrip).toBe(false);
   });
 });

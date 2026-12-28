@@ -23,7 +23,7 @@ export function jumpPathPoint(path: JumpPath, time: number, out: Vector3): Vecto
  * between its ends; null if there is none.
  */
 export function planJumpPath(
-  surface: Pick<Surface, 'cast' | 'distanceTo'>,
+  surface: Surface,
   from: Vector3,
   to: Vector3,
   maxSpeed: number,

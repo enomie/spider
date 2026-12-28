@@ -7,7 +7,6 @@ import { blockBrowserControls } from '../app/browser-controls';
 import { createAim } from '../app/aim';
 import { createKeyboard } from '../app/keyboard';
 import { createToolbar } from '../app/toolbar';
-import { createSurface } from '../core/surface';
 import { createAimMarker } from '../render/aim-marker';
 import { createStage } from '../render/stage';
 import { GRAVITY } from '../shared/constants';
@@ -18,6 +17,7 @@ import { createTerrain, useTerrain } from '../world/terrain';
 import { createPosePanel } from './app/pose-panel';
 import { createLocomotion } from './core/locomotion';
 import { buildSkeleton, resize, type JointAngles, type Proportions } from './core/skeleton';
+import { createPhysicsView } from './render/physics-view';
 import { createSkeletonVisual } from './render/skeleton-visual';
 import { createTiger, TIGER } from './shared/tiger';
 import { TIGER_RUN } from './shared/tiger-gaits';
@@ -26,10 +26,6 @@ import { TEST_OBSTACLES } from './world/test-obstacles';
 /** first view: from the side, a little ahead */
 const CAMERA = new Vector3(4.2, 1.5, 1.6);
 const TARGET = new Vector3(0, 0.65, 0.25);
-/** the view follows the middle of the body, this far ahead of its root at the hips, meters */
-const MIDDLE = 0.5;
-/** how far below its start the ground is looked for */
-const PROBE_DEPTH = 4;
 /** seconds per simulation step, and the most that are caught up after a pause */
 const TICK = 1 / 60;
 const MAX_TICKS = 5;
@@ -54,12 +50,10 @@ async function boot(): Promise<void> {
   stage.controls.target.copy(TARGET);
   stage.start(groundAt(0, 0));
 
-  const surface = createSurface(RAPIER, world);
-  const hit = new Vector3();
-  /** first surface below, else the terrain itself: beyond the colliders there is only that */
-  const probe = (x: number, z: number, from: number): number =>
-    surface.cast(new Vector3(x, from, z), new Vector3(x, from - PROBE_DEPTH, z), hit) ? hit.y : groundAt(x, z);
   world.step(); // makes the colliders visible to ray casts
+
+  const physics = createPhysicsView(RAPIER, world);
+  stage.scene.add(physics.root);
 
   let visual: ReturnType<typeof createSkeletonVisual> | null = null;
   let tiger: ReturnType<typeof createLocomotion> | undefined;
@@ -82,9 +76,10 @@ async function boot(): Promise<void> {
     visual?.dispose();
     visual = createSkeletonVisual(segments);
     stage.scene.add(visual.root);
-    tiger = createLocomotion(definition, segments, probe, new Vector3(at.x, groundAt(at.x, at.z), at.z), surface);
+    tiger = createLocomotion({ rapier: RAPIER, world, definition, segments, position: new Vector3(at.x, groundAt(at.x, at.z), at.z) });
     tiger.setBackMotion(back);
     tiger.setRunSpeed(run);
+    tiger.setDebug(physics.root.visible);
   };
   show({}, { size: 1, legs: 1, trunk: 1 });
   const walker = () => tiger!;
@@ -97,7 +92,11 @@ async function boot(): Promise<void> {
   });
 
   const hud = document.querySelector<HTMLElement>('#hud')!;
-  const panel = createPosePanel(document.body, TIGER, show);
+  const toggleDebug = () => {
+    physics.root.visible = !physics.root.visible;
+    walker().setDebug(physics.root.visible);
+  };
+  const panel = createPosePanel(document.body, TIGER, show, toggleDebug);
   // a slider that kept the focus would swallow the arrow keys
   document.addEventListener('change', (event) => (event.target as HTMLElement).blur());
   blockBrowserControls(() => true);
@@ -107,6 +106,7 @@ async function boot(): Promise<void> {
   let isSpaceHeld = false;
   const keyboard = createKeyboard(
     {
+      KeyV: toggleDebug,
       Space: () => {
         isSpaceHeld = true;
         walker().charge();
@@ -148,12 +148,14 @@ async function boot(): Promise<void> {
     world.step();
     const input = keyboard.read(stage.camera);
     for (; pending >= TICK; pending -= TICK) walker().update(TICK, input);
-    visual!.update(walker().pose(posed));
+    visual!.update(
+      walker().pose(posed),
+      walker().paws.filter((paw) => paw.isGripping).map((paw) => ({ toes: paw.chain.toes, into: paw.normal.clone().negate() })),
+    );
+    physics.update(walker());
     const target = walker().isAirborne ? null : aim.read(stage.camera);
     marker.update(target, target !== null && walker().canJump(target.point, target.normal));
-    focus.copy(walker().position);
-    focus.x += Math.sin(walker().heading) * MIDDLE;
-    focus.z += Math.cos(walker().heading) * MIDDLE;
+    focus.copy(walker().center);
     focus.y += TARGET.y - TIGER.rootHeight;
     stage.follow(focus);
     terrain.render(stage.renderer, stage.camera);

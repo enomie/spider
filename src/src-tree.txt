@@ -4,26 +4,33 @@ src/
 │   │   └── pose-panel.ts
 │   ├── core/
 │   │   ├── back.ts
-│   │   ├── climbing.test.ts
-│   │   ├── climbing.ts
-│   │   ├── jumping.test.ts
-│   │   ├── jumping.ts
-│   │   ├── leg-ik.ts
+│   │   ├── body-path.ts
+│   │   ├── body.test.ts
+│   │   ├── climb-gait.test.ts
+│   │   ├── digits.test.ts
+│   │   ├── fall.test.ts
+│   │   ├── footwork.ts
+│   │   ├── grasp.test.ts
+│   │   ├── hips.test.ts
 │   │   ├── locomotion.test.ts
 │   │   ├── locomotion.ts
-│   │   ├── obstacles.test.ts
+│   │   ├── paw-contact.test.ts
 │   │   ├── running.test.ts
 │   │   ├── skeleton.test.ts
 │   │   ├── skeleton.ts
-│   │   └── tail.test.ts
+│   │   ├── spine.test.ts
+│   │   ├── test-bench.ts
+│   │   └── turn-spread.test.ts
 │   ├── render/
+│   │   ├── physics-view.ts
 │   │   └── skeleton-visual.ts
 │   ├── shared/
+│   │   ├── digits.ts
 │   │   ├── skeleton-definition.ts
 │   │   ├── tiger-back.ts
-│   │   ├── tiger-climb.ts
 │   │   ├── tiger-gaits.ts
 │   │   ├── tiger-jump.ts
+│   │   ├── tiger-mover.ts
 │   │   ├── tiger-walk.ts
 │   │   └── tiger.ts
 │   ├── world/

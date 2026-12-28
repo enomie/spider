@@ -1,25 +1,75 @@
-/** Standing and walking: moves the body, places the paws and poses the legs to them. */
-import { Euler, Quaternion, Vector3 } from 'three';
+/**
+ * The tiger moving through a world: the body path carries shoulders and hips over any surface, the footwork places the
+ * paws, and this poses the skeleton over both with the gaits and the back of a cat.
+ */
+import type RAPIER from '@dimforge/rapier3d-simd-compat';
+import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
+import type { CreaturePerception } from '../../core/creature';
 import { cadenceFor } from '../../core/gait';
+import { jumpPathPoint, planJumpPath, type JumpPath } from '../../core/jump';
+import { createSurface } from '../../core/surface';
+import { GRAVITY } from '../../shared/constants';
+import { TIGER_BACK } from '../shared/tiger-back';
 import { TIGER_GAITS, TIGER_RUN } from '../shared/tiger-gaits';
+import { TIGER_JUMP } from '../shared/tiger-jump';
+import { TIGER_MOVER } from '../shared/tiger-mover';
 import { TIGER_WALK } from '../shared/tiger-walk';
 import { groupOf, type SkeletonDefinition } from '../shared/skeleton-definition';
-import { TIGER_BACK } from '../shared/tiger-back';
 import { computeBackMotion, computeCurve, computeRunMotion, computeTail } from './back';
-import { TIGER_JUMP } from '../shared/tiger-jump';
-import { planJump, updateJump, type Jump, type Jumper, type Sight } from './jumping';
-import { TIGER_CLIMB } from '../shared/tiger-climb';
-import { clingOrientation, clingPosition, findTrunk, holdOf, updateClimb, type Climb, type Trunk } from './climbing';
-import { findLegChain, solveLegAngles, type LegChain } from './leg-ik';
+import { createBodyPath, createGirdle, type Girdle } from './body-path';
+import { createFootwork, type FootDefinition } from './footwork';
 import { computePose, levelPitch, measureGroundOffset, type JointAngles, type Segment, type SegmentPose } from './skeleton';
 
+export interface MoveInput {
+  /** wanted movement as if on the floor, world x/z, length 0..1 */
+  x: number;
+  z: number;
+  isSprinting?: boolean;
+}
+
 const RADIANS = Math.PI / 180;
-const UP = new Vector3(0, 1, 0);
 const LATERAL = new Vector3(1, 0, 0);
-/** how fast height and pitch follow the ground, per second */
-const SETTLE_RATE = 8;
-const AIM_PASSES = 3;
 const FORWARD = new Vector3(0, 0, 1);
+const UP = new Vector3(0, 1, 0);
+/** longest simulated step, seconds, and the longest frame caught up on */
+const TICK = 1 / 120;
+const MAX_FRAME = 0.1;
+/** rounds in which the neck closes in on holding the head still */
+const AIM_PASSES = 3;
+/** rounds in which the neck bends out of something in the way, and degrees each */
+const AVOID_PASSES = 10;
+const AVOID = 7;
+/** most a tail joint swings out of an obstacle per pose, radians */
+const TAIL_STEP = 0.06;
+/** how far off a surface the tail keeps, meters */
+const TAIL_MARGIN = 0.08;
+/** most an upper bone of a leg swings per pose, radians: a folded leg would whip around */
+const BONE_SWING = 0.4;
+/** how far gripping toes turn into the surface, against their length along it */
+const TOE_CURL = 0.7;
+/** share of the back's rounding the hips take up, so the shoulders do not sink with it */
+const HIP_SHARE = 0.9;
+/** order of the legs: pair by pair, left before right */
+const NAMES = ['frontLeft', 'frontRight', 'hindLeft', 'hindRight'] as const;
+/** a surface leaning further than this (vertical part of its normal) counts as climbed */
+const FLOOR = 0.7;
+/** above this the body counts as on the floor and a held direction means the world's again */
+const LEVEL = 0.95;
+/** jump speed with no charge, as a share of the full one */
+const MIN_POWER = 0.35;
+/** seconds to absorb a landing */
+const ABSORB_TIME = 0.25;
+/** how fast a falling or flying body turns to where it lands, per second */
+const RIGHTING = 8;
+/** fastest shoulders and hips pitch against each other, radians per second */
+const SPINE_SPEED = 3.5;
+
+function findChain(segments: readonly Segment[], side: 'Left' | 'Right', isFront: boolean): Paw['chain'] {
+  const find = (name: string) => segments.findIndex((s) => s.id === `${name}${side}`);
+  return isFront
+    ? { blade: find('shoulderBlade'), upper: find('upperArm'), lower: find('forearm'), meta: find('metacarpus'), toes: find('frontToes') }
+    : { upper: find('thigh'), lower: find('shank'), meta: find('metatarsus'), toes: find('hindToes') };
+}
 
 function add(a: JointAngles[string], b: NonNullable<JointAngles[string]>): NonNullable<JointAngles[string]> {
   const sum = { ...a };
@@ -28,559 +78,343 @@ function add(a: JointAngles[string], b: NonNullable<JointAngles[string]>): NonNu
   }
   return sum;
 }
-/** part of the allowed lag over which the body slows down */
-const EASE = 0.3;
-/** share of the back's rounding the hips take up, so the shoulders do not sink with it */
-const HIP_SHARE = 0.9;
-
-/** height of the ground below a point, looking down from `from`; null where there is none */
-export type GroundProbe = (x: number, z: number, from: number) => number | null;
 
 export interface Paw {
-  name: keyof typeof TIGER_WALK.phases;
-  chain: LegChain;
+  name: (typeof NAMES)[number];
+  /** skeleton indices from the mount down */
+  chain: { blade?: number; upper: number; lower: number; meta: number; toes: number };
   isFront: boolean;
   /** toe joint at rest, in body space: left, forward */
   rest: { x: number; z: number; height: number };
   /** where the toe joint is, world */
   point: Vector3;
-  from: Vector3;
-  to: Vector3;
   isSwinging: boolean;
-  /** 0..1 while swinging */
-  progress: number;
-  /** where the paw lifted, in body space, meters left and forward */
-  lifted: { x: number; z: number };
-  /** where the cycle stood at its phase when last looked */
-  local: number;
+  /** the surface under it */
+  normal: Vector3;
+  /** claws out, holding on around a steep surface */
+  isGripping: boolean;
 }
 
-/** open air: nothing in the way of a jump */
-const OPEN: Sight = { cast: () => false, distanceTo: () => Infinity };
-
-/** where to go, and which way the viewer looks: forward and back are up and down a trunk */
-export interface MoveInput {
-  x: number;
-  z: number;
-  isSprinting?: boolean;
-  facing?: { x: number; z: number };
+export interface LocomotionOptions {
+  rapier: typeof RAPIER;
+  world: RAPIER.World;
+  definition: SkeletonDefinition;
+  segments: readonly Segment[];
+  position?: Vector3;
 }
 
-export function createLocomotion(
-  definition: SkeletonDefinition,
-  segments: readonly Segment[],
-  probe: GroundProbe,
-  start = new Vector3(),
-  sight: Sight = OPEN,
-) {
-  const { gait } = TIGER_WALK;
+export function createLocomotion({ rapier, world, definition, segments, position: start = new Vector3() }: LocomotionOptions) {
   // the rest pose on level ground, root above the origin: all offsets are taken from it
   const pitch = levelPitch(segments);
   const restPose = computePose(segments, {}, new Vector3(0, definition.rootHeight, 0), new Quaternion().setFromAxisAngle(LATERAL, pitch));
-  const rootHeight = definition.rootHeight + measureGroundOffset(segments, restPose, () => 0);
-  const lift = rootHeight - definition.rootHeight;
+  const lift = measureGroundOffset(segments, restPose, () => 0);
+  const rootHeight = definition.rootHeight + lift;
+  /** of the body path over the surface */
+  const height = rootHeight * TIGER_MOVER.stance;
 
-  const paws: Paw[] = (['hindRight', 'frontRight', 'hindLeft', 'frontLeft'] as const).map((name) => {
-    const isFront = name.startsWith('front');
-    const chain = findLegChain(segments, name.endsWith('Left') ? 'Left' : 'Right', isFront);
-    const toe = restPose[chain.toes]!.start;
+  const chains = NAMES.map((name) => findChain(segments, name.endsWith('Left') ? 'Left' : 'Right', name.startsWith('front')));
+  const restAt = (index: number) => restPose[index]!.start.clone().setY(restPose[index]!.start.y + lift);
+  const frontZ = restAt(chains[0]!.toes).z;
+  const hindZ = restAt(chains[2]!.toes).z;
+  const feet = chains.map((chain, i): FootDefinition => {
+    const toe = restAt(chain.toes);
+    const mount = restAt(chain.upper);
+    const girdleZ = i < 2 ? frontZ : hindZ;
     return {
-      name, chain, isFront,
-      rest: { x: toe.x, z: toe.z, height: toe.y + lift },
-      point: new Vector3(), from: new Vector3(), to: new Vector3(),
-      isSwinging: false, progress: 0, lifted: { x: 0, z: 0 }, local: 0,
+      isFront: i < 2,
+      side: i % 2 === 0 ? 1 : -1,
+      rest: { x: toe.x, z: toe.z - girdleZ, height: segments[chain.toes]!.definition.thickness[0] },
+      mount: new Vector3(mount.x, mount.y - TIGER_MOVER.squat - height, mount.z - girdleZ),
+      length: [chain.upper, chain.lower, chain.meta].reduce((sum, bone) => sum + segments[bone]!.definition.length, 0),
     };
   });
-  const average = (isFront: boolean) => paws.filter((p) => p.isFront === isFront).reduce((sum, p) => sum + p.rest.z, 0) / 2;
-  const [frontZ, hindZ] = [average(true), average(false)];
+  /** shoulders and hips from their girdles, the middle of both sides */
+  const [shoulders, hips] = [feet[0]!.mount, feet[2]!.mount].map((mount) => mount.clone().setX(0)) as [Vector3, Vector3];
 
-  const position = new Vector3(start.x, 0, start.z);
+  const surface = createSurface(rapier, world);
+  const path = createBodyPath({ surface, height, length: frontZ - hindZ, rounding: TIGER_MOVER.rounding, stepOver: TIGER_MOVER.stepOver });
+  const footwork = createFootwork(surface, feet, height);
+
+  const ground = surface.groundBelow(start, 2) ?? start.y;
+  path.reset(new Vector3(start.x, ground + height, start.z + (frontZ - hindZ) / 2), UP, FORWARD);
+  footwork.place(path.front, path.rear);
+
+  const paws: Paw[] = NAMES.map((name, i) => {
+    const foot = footwork.feet[i]!;
+    return {
+      name,
+      chain: chains[i]!,
+      isFront: i < 2,
+      rest: { x: feet[i]!.rest.x, z: restAt(chains[i]!.toes).z, height: feet[i]!.rest.height },
+      point: foot.point,
+      normal: foot.normal,
+      get isSwinging() {
+        return foot.isSwinging;
+      },
+      get isGripping() {
+        return foot.isGripping;
+      },
+    };
+  });
+
+  const center = new Vector3();
+  /** of the whole body: from the hips to the shoulders, and away from the surfaces under both */
+  const forward = new Vector3(0, 0, 1);
+  const up = new Vector3(0, 1, 0);
+  const frame = new Quaternion();
+  const position = new Vector3();
   let heading = 0;
-  let speed = 0;
+  const basis = new Matrix4();
+  const side = new Vector3();
+  /** the girdles in the air: rigid with the body */
+  const flying = { front: createGirdle(), rear: createGirdle() };
+  let isAirborne = false;
+  const girdles = (): readonly [Girdle, Girdle] => (isAirborne ? [flying.front, flying.rear] : [path.front, path.rear]);
+
+  const read = () => {
+    const [front, rear] = girdles();
+    center.addVectors(front.point, rear.point).multiplyScalar(0.5);
+    forward.subVectors(front.point, rear.point).normalize();
+    up.addVectors(front.up, rear.up);
+    up.addScaledVector(forward, -up.dot(forward));
+    if (up.lengthSq() < 1e-6) up.copy(rear.up);
+    up.normalize();
+    frame.setFromRotationMatrix(basis.makeBasis(side.crossVectors(up, forward), up, forward));
+    position.copy(center).addScaledVector(up, -TIGER_MOVER.squat);
+    // straight up a wall there is no compass direction: the last one stands
+    if (Math.hypot(forward.x, forward.z) > 0.3) heading = Math.atan2(forward.x, forward.z);
+  };
+  read();
+
+  /** body space of a held direction: turns with every surface taken */
+  const control = new Quaternion();
+  const carried = new Quaternion();
+  let movingSpeed = 0;
+  let runSpeed: number = TIGER_RUN.speed;
   let cycle = 0;
-  let height = 0;
-  let slope = 0;
+  let pending = 0;
+  /** 0 walk, 1 trot, 2 gallop, and between; changes no faster than the paws can follow */
+  let blend = 0;
+  let curving = 0;
+  let unsupported = 0;
+  let isCharging = false;
+  let power = 0;
+  let absorb = 0;
+  let isSprinting = false;
+  const velocity = new Vector3();
+  let flight: { path: JumpPath | null; time: number; up: Vector3; forward: Vector3 } = {
+    path: null, time: 0, up: new Vector3(0, 1, 0), forward: new Vector3(0, 0, 1),
+  };
+  const air = { center: new Vector3(), up: new Vector3(), forward: new Vector3() };
+
+  /** nose down of shoulders and hips against the line between them, radians, eased */
+  const pitched = { front: 0, rear: 0 };
   /** 0 standing, 1 walking, eased */
   let stir = 0;
-  /** 0 walk, 1 trot, 2 gallop, and between */
-  let blend = 0;
-  let runSpeed: number = TIGER_RUN.speed;
   /** degrees per second, eased */
   let turning = 0;
   /** how much the back moves: 0 stiff, 1 as meant */
   let backMotion = 1;
-  const orientation = new Quaternion();
+  let isStanding = true;
+  let speed = 0;
   /** the tail as counterweight, eased: degrees per segment */
   let tail = { swing: 0, lift: 0 };
-  let lastSpeed = 0;
-  const balance = (dt: number, swing: number, lift: number) => {
-    const { most, ease } = TIGER_BACK.counter;
-    const share = 1 - Math.exp(-ease * dt);
-    const clamp = (value: number) => Math.min(most, Math.max(-most, value));
-    tail = { swing: tail.swing + (clamp(swing) - tail.swing) * share, lift: tail.lift + (clamp(lift) - tail.lift) * share };
-  };
+  const orientation = new Quaternion().setFromAxisAngle(LATERAL, pitch);
+  const lastCenter = center.clone();
+  const lastForward = forward.clone();
 
-  const toWorld = (x: number, z: number, at = position, turn = heading) =>
-    new Vector3(x, 0, z).applyAxisAngle(UP, turn).add(new Vector3(at.x, 0, at.z));
-  const middle = (frontZ + hindZ) / 2;
-  /** where a paw rests under a body curved by the turn: fore and hind quarters swung about the middle */
-  const restOf = (paw: Paw) => {
-    const angle = computeCurve(turning * backMotion).bend * RADIANS * (paw.isFront ? 1 : -1);
-    const ahead = paw.rest.z - middle;
-    return {
-      x: paw.rest.x * Math.cos(angle) + ahead * Math.sin(angle),
-      z: middle + ahead * Math.cos(angle) - paw.rest.x * Math.sin(angle),
-    };
-  };
-  /** ground under a point, `fallback` where the probe finds none */
-  const groundUnder = (point: Vector3, fallback: number) => probe(point.x, point.z, fallback + definition.rootHeight) ?? fallback;
-  /** into body space, level */
-  const toBody = (point: Vector3) => {
-    const [x, z] = [point.x - position.x, point.z - position.z];
-    return { x: x * Math.cos(heading) - z * Math.sin(heading), z: x * Math.sin(heading) + z * Math.cos(heading) };
-  };
+  const ramp = (value: number, [from, to]: readonly [number, number]) => MathUtils.smoothstep(value, from, to);
   /** a value of the gaits, blended */
   const mix = (of: (index: number) => number) => {
     const low = Math.min(1, Math.floor(blend));
     return of(low) + (of(low + 1) - of(low)) * (blend - low);
   };
-  const ramp = (value: number, [from, to]: readonly [number, number]) => {
-    const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
-    return t * t * (3 - 2 * t);
-  };
-  /** the foothold of a paw for a body standing at `at`, facing `turn` */
-  const findFoothold = (paw: Paw, at: Vector3, turn: number): Vector3 => {
-    const rest = restOf(paw);
-    const point = toWorld(rest.x, rest.z, at, turn);
-    point.y = groundUnder(point, paw.point.y - paw.rest.height) + paw.rest.height;
-    return point;
-  };
 
-  /** height and pitch of the body over the ground under its paws */
-  const carry = (dt: number) => {
-    const level = (isFront: boolean) =>
-      paws.filter((p) => p.isFront === isFront).reduce((sum, p) => {
-        const ground = p.isSwinging ? p.from.y + (p.to.y - p.from.y) * p.progress : p.point.y;
-        return sum + ground - p.rest.height;
-      }, 0) / 2;
-    const [front, hind] = [level(true), level(false)];
-    const nextSlope = Math.atan2(front - hind, frontZ - hindZ);
-    const nextHeight = hind - ((front - hind) / (frontZ - hindZ)) * hindZ + rootHeight - TIGER_WALK.crouch;
-    const share = dt > 0 ? 1 - Math.exp(-SETTLE_RATE * dt) : 1;
-    height += (nextHeight - height) * share;
-    slope += (nextSlope - slope) * share;
-    position.y = height;
-    orientation.setFromAxisAngle(UP, heading).multiply(new Quaternion().setFromAxisAngle(LATERAL, pitch - slope));
-  };
-
-  for (const paw of paws) {
-    paw.point.copy(toWorld(paw.rest.x, paw.rest.z));
-    paw.point.y = (probe(paw.point.x, paw.point.z, start.y + definition.rootHeight) ?? start.y) + paw.rest.height;
-  }
-  carry(0);
-
-  /** how far the standing paw left furthest behind is from its rest point, level */
-  const lag = () =>
-    Math.max(0, ...paws.filter((p) => !p.isSwinging).map((p) => {
-      const own = restOf(p);
-      const rest = toWorld(own.x, own.z);
-      const [x, z] = [p.point.x - rest.x, p.point.z - rest.z];
-      const ahead = x * Math.sin(heading) + z * Math.cos(heading);
-      // a paw set down ahead is where it should be: only behind and beside count
-      return Math.hypot(Math.min(0, ahead), x * Math.cos(heading) - z * Math.sin(heading));
-    }));
-
-  const move = (dt: number, input: { x: number; z: number; isSprinting?: boolean }) => {
-    const wanted = Math.min(1, Math.hypot(input.x, input.z));
-    // the paws come first: the body may not run away from one that waits for its turn
-    // eased rather than stopped, so the walk does not stutter
-    const maxLag = mix((i) => [TIGER_WALK.maxLag, ...TIGER_RUN.maxLag][i]!);
-    const share = Math.min(1, Math.max(0, (maxLag - lag()) / (maxLag * EASE)));
-    let facing = 1;
-    const before = heading;
-    if (wanted > 0.01) {
-      const away = Math.atan2(Math.sin(Math.atan2(input.x, input.z) - heading), Math.cos(Math.atan2(input.x, input.z) - heading));
-      const step = TIGER_WALK.turnRate * RADIANS * dt;
-      heading += Math.min(step, Math.max(-step, away)) * share;
-      // turns first where the wanted way lies behind
-      facing = Math.max(0.15, Math.cos(away));
+  const setFlying = (): void => {
+    const length = frontZ - hindZ;
+    for (const [girdle, share] of [[flying.front, 0.5], [flying.rear, -0.5]] as const) {
+      girdle.point.copy(air.center).addScaledVector(air.forward, length * share);
+      girdle.up.copy(air.up);
+      girdle.forward.copy(air.forward);
     }
-    const top = input.isSprinting ? runSpeed : TIGER_WALK.speed;
-    const change = (speed > TIGER_WALK.speed || input.isSprinting ? TIGER_RUN.acceleration : TIGER_WALK.acceleration) * dt;
-    speed += Math.min(change, Math.max(-change, wanted * facing * top - speed));
-    blend = ramp(speed, TIGER_RUN.toTrot) + ramp(speed, TIGER_RUN.toGallop);
-    if (speed > 0 && barrier()) speed = 0;
-    position.x += Math.sin(heading) * speed * share * dt;
-    position.z += Math.cos(heading) * speed * share * dt;
-    turning += ((heading - before) / RADIANS / dt - turning) * (1 - Math.exp(-TIGER_BACK.ease * dt));
-    return wanted > 0.01;
   };
 
-  const step = (dt: number, isMoving: boolean) => {
-    const walking = cadenceFor(gait, Math.min(speed, TIGER_WALK.speed));
-    const cadence = mix((i) => (i ? TIGER_GAITS[i]!.cadence : walking));
-    const swingFraction = mix((i) => TIGER_GAITS[i]!.swingFraction);
-    const stepHeight = mix((i) => TIGER_GAITS[i]!.stepHeight);
-    const isUnsettled = paws.some(
-      (p) => p.isSwinging || p.point.distanceTo(findFoothold(p, position, heading)) > TIGER_WALK.settleDistance,
-    );
-    const isWalking = isMoving || speed > 0.02 || isUnsettled;
-    if (isWalking) cycle += cadence * dt;
-    const swingTime = swingFraction / cadence;
-    const stanceTime = (1 - swingFraction) / cadence;
-    for (const paw of paws) {
-      const phase = mix((i) => TIGER_GAITS[i]!.phases[paw.name]);
-      const local = (((cycle - phase) % 1) + 1) % 1;
-      // due as the cycle passes its phase
-      const isDue = isWalking && local < 0.5 && (paw.local >= 0.5 || (speed < 0.02 && local < swingFraction));
-      paw.local = local;
-      if (!paw.isSwinging) {
-        const isWorth = speed > 0.02 || paw.point.distanceTo(findFoothold(paw, position, heading)) > TIGER_WALK.settleDistance / 2;
-        if (!isDue || !isWorth) continue;
-        paw.isSwinging = true;
-        paw.progress = 0;
-        paw.from.copy(paw.point);
-        paw.lifted = toBody(paw.point);
+  const takeOff = (jump: JumpPath | null, landingUp: Vector3, travel: Vector3): void => {
+    air.center.copy(center);
+    air.up.copy(up);
+    air.forward.copy(forward);
+    flight = { path: jump, time: 0, up: landingUp.clone(), forward: travel.clone() };
+    isAirborne = true;
+    setFlying();
+  };
+
+  /** holds a surface again, its normal `normal`, facing along `travel` */
+  const land = (point: Vector3, normal: Vector3, travel: Vector3): void => {
+    const along = travel.clone().addScaledVector(normal, -travel.dot(normal));
+    if (along.lengthSq() < 1e-4) along.copy(forward).addScaledVector(normal, -forward.dot(normal));
+    if (along.lengthSq() < 1e-4) along.set(0, 0, 1).addScaledVector(normal, -normal.z);
+    along.normalize();
+    const shoulderPoint = point.clone().addScaledVector(along, (frontZ - hindZ) / 2);
+    path.reset(shoulderPoint, normal, along);
+    path.tilt.setFromUnitVectors(UP, normal);
+    control.copy(path.tilt);
+    carried.copy(path.tilt);
+    isAirborne = false;
+    unsupported = 0;
+    absorb = ABSORB_TIME;
+    footwork.place(path.front, path.rear);
+  };
+
+  const fly = (dt: number): void => {
+    flight.time += dt;
+    const jump = flight.path;
+    if (jump) {
+      const share = Math.min(1, flight.time / jump.duration);
+      jumpPathPoint(jump, share * jump.duration, air.center);
+    } else {
+      velocity.y -= GRAVITY * dt;
+      air.center.addScaledVector(velocity, dt);
+    }
+    const turn = 1 - Math.exp(-RIGHTING * dt);
+    air.up.lerp(flight.up, turn).normalize();
+    air.forward.lerp(flight.forward, turn).addScaledVector(air.up, -air.forward.dot(air.up)).normalize();
+    setFlying();
+    footwork.tuck(flying.front, flying.rear, turn * 2);
+    if (jump) {
+      if (flight.time >= jump.duration) {
+        const at = jumpPathPoint(jump, jump.duration, new Vector3());
+        land(at, flight.up, flight.forward);
       }
-      // a swing runs its own time, so a changing gait cannot make a paw jump
-      paw.progress = Math.min(1, paw.progress + dt / swingTime);
-      const { progress } = paw;
-      const eased = progress * progress * (3 - 2 * progress);
-      // carried with the body: it lands half a stance ahead of its rest point
-      const rest = restOf(paw);
-      const land = rest.z + (speed * stanceTime) / 2;
-      const point = toWorld(
-        paw.lifted.x + (rest.x - paw.lifted.x) * eased,
-        paw.lifted.z + (land - paw.lifted.z) * eased,
-      );
-      const ground = groundUnder(point, paw.from.y - paw.rest.height) + paw.rest.height;
-      paw.to.copy(point).setY(ground);
-      paw.point.copy(point).setY(paw.from.y + (ground - paw.from.y) * eased + Math.sin(Math.PI * progress) * stepHeight);
-      if (progress >= 1) {
-        paw.isSwinging = false;
-        paw.progress = 0;
-        paw.point.copy(paw.to);
-      }
-    }
-    return isWalking;
-  };
-
-  let isStanding = true;
-
-  /** set while the jump key is held: 0..1 of the full power */
-  let power: number | null = null;
-  let jump: Jump | null = null;
-  /** of the last landing: seconds since, and how deep it goes */
-  let landed = { time: Infinity, depth: 0 };
-  const jumper: Jumper = {
-    paws, position, height: rootHeight, middle: (frontZ + hindZ) / 2, sight,
-    groundAt: (x, z, from) => probe(x, z, from + definition.rootHeight) ?? from,
-  };
-  /** how far the body is lowered, crouching or absorbing a landing */
-  /** how far it has gathered itself for a jump: only as far as it stands, walking legs cannot fold that deep */
-  const gathering = () => (power ?? 0) * (1 - stir);
-  const measureDip = () => {
-    const { time, depth } = landed;
-    const { absorb, crouch } = TIGER_JUMP;
-    const landing = time < absorb.time ? depth * Math.sin(Math.PI * Math.sqrt(time / absorb.time)) : 0;
-    return { crouch: gathering() * crouch, landing };
-  };
-
-  /**
-   * The jump to the aim, else as far toward it as it can, else straight ahead: the key always makes it jump where there
-   * is room at all. However short the key was held, it takes the power the jump needs.
-   */
-  const planAnyJump = (target: Vector3 | null): Jump | null => {
-    const exact = target && planJump(jumper, heading, target, 1, speed);
-    if (exact) return exact;
-    const [near, far] = TIGER_JUMP.distance;
-    const x = position.x + Math.sin(heading) * jumper.middle;
-    const z = position.z + Math.cos(heading) * jumper.middle;
-    const toward = target ? Math.atan2(target.x - x, target.z - z) : heading;
-    const wanted = target ? Math.hypot(target.x - x, target.z - z) : TIGER_JUMP.unaimed;
-    const reach = Math.min(far, Math.max(near, wanted));
-    for (const share of [0.98, 0.75, 0.5, 0.3]) {
-      const distance = Math.max(near + 0.05, reach * share);
-      const [px, pz] = [x + Math.sin(toward) * distance, z + Math.cos(toward) * distance];
-      const jumpThere = planJump(jumper, heading, new Vector3(px, jumper.groundAt(px, pz, position.y - rootHeight), pz), 1, speed);
-      if (jumpThere) return jumpThere;
-    }
-    return null;
-  };
-
-  const isLeg = new Set(segments.filter((s) => s.definition.part === 'leg').map((s) => s.definition.name));
-  /** set while on a trunk */
-  let climb: Climb | null = null;
-  /** a passage between ground, wall and top: body and paws blended from where they are to where they will be */
-  interface End {
-    position: Vector3;
-    turn: Quaternion;
-    paws: Vector3[];
-  }
-  interface How {
-    time: number;
-    /** height of the leap; without one the paws move one after the other */
-    arc?: number;
-  }
-  let passage: (How & { elapsed: number; from: End; to: End; done: () => void }) | null = null;
-
-  const pass = (to: End, how: How, done: () => void) => {
-    const from = { position: position.clone(), turn: orientation.clone(), paws: paws.map((p) => p.point.clone()) };
-    passage = { ...how, elapsed: 0, from, to, done };
-    for (const paw of paws) Object.assign(paw, { isSwinging: how.arc !== undefined, progress: 0 });
-  };
-
-  const smoothed = (t: number) => {
-    const c = Math.min(1, Math.max(0, t));
-    return c * c * (3 - 2 * c);
-  };
-
-  const travel = (dt: number) => {
-    const { from, to, time, arc, done } = passage!;
-    passage!.elapsed += dt;
-    const share = Math.min(1, passage!.elapsed / time);
-    const lift = (arc ?? 0) * Math.sin(Math.PI * share);
-    position.lerpVectors(from.position, to.position, smoothed(share)).y += lift;
-    orientation.slerpQuaternions(from.turn, to.turn, smoothed(share));
-    const { order, clear } = TIGER_CLIMB.step;
-    paws.forEach((paw, i) => {
-      const [start, end] = [from.paws[i]!, to.paws[i]!];
-      if (arc !== undefined) {
-        paw.point.lerpVectors(start, end, smoothed(share)).y += lift;
-        return;
-      }
-      // each in its own turn, the others hold
-      const progress = share * order.length - order.indexOf(paw.name);
-      const isMoving = progress > 0 && progress < 1 && start.distanceTo(end) > 0.02;
-      paw.isSwinging = isMoving;
-      paw.progress = isMoving ? progress : 0;
-      const t = smoothed(progress);
-      paw.point.lerpVectors(start, end, t);
-      // up first and then over an edge, out first and then down
-      const rise = end.y > start.y ? 1 - (1 - t) ** 3 : t ** 3;
-      paw.point.y = start.y + (end.y - start.y) * rise + clear * Math.sin(Math.PI * t);
-    });
-    if (share < 1) return;
-    passage = null;
-    for (const paw of paws) paw.isSwinging = false;
-    done();
-  };
-
-  /** the trunk the tiger can leap at, aiming at `point` on a surface facing `normal` */
-  const reachableTrunk = (point: Vector3, normal: Vector3): { trunk: Trunk; height: number } | null => {
-    if (jump || climb || passage) return null;
-    const trunk = findTrunk(sight, point, normal);
-    if (!trunk || Math.hypot(point.x - position.x, point.z - position.z) > TIGER_CLIMB.reach + jumper.middle) return null;
-    const ground = position.y - rootHeight;
-    const [low, high] = TIGER_CLIMB.grip;
-    const height = ground + Math.min(high, Math.max(low, point.y - ground - 0.5));
-    const there = findTrunk(sight, point.clone().setY(height + 0.5), trunk.out);
-    return there && { trunk: there, height };
-  };
-
-  const mount = ({ trunk, height }: { trunk: Trunk; height: number }, how: How = TIGER_CLIMB.mount) => {
-    speed = 0;
-    const to = { position: clingPosition(trunk, height), turn: clingOrientation(trunk), paws: paws.map((p) => holdOf(trunk, p, height)) };
-    pass(to, how, () => {
-      climb = { trunk, height, cycle: 0, lifted: paws.map((p) => p.point.clone()) };
-    });
-  };
-
-  /** where the paws rest for a body standing with its hips at `spot`, facing `turn`, on ground about as high as `level` */
-  const placesAt = (spot: Vector3, turn: number, level: number) =>
-    paws.map((paw) => {
-      const point = toWorld(paw.rest.x, paw.rest.z, spot, turn);
-      point.y = groundUnder(point, level) + paw.rest.height;
-      return point;
-    });
-
-  /** passes over to standing at `spot` */
-  const standAt = (spot: Vector3, turn: number, places: Vector3[], how: How) => {
-    climb = null;
-    speed = 0;
-    pass({ position: spot, turn: new Quaternion().setFromAxisAngle(UP, turn), paws: places }, how, () => {
-      heading = turn;
-      height = position.y;
-      slope = 0;
-      stir = 0;
-      turning = 0;
-      for (const paw of paws) paw.local = 0.5;
-      if ((how.arc ?? 0) > 0.2) landed = { time: 0, depth: TIGER_JUMP.absorb.most * 0.6 };
-    });
-  };
-
-  /**
-   * Over an edge onto ground at `level`, going `inward`, one paw after the other; false where there is not room for all
-   * four. Upward the front paws reach over first while the body rears against the face.
-   */
-  const goOver = (edge: Vector3, inward: Vector3, level: number): boolean => {
-    const { over, step } = TIGER_CLIMB;
-    const spot = edge.clone().addScaledVector(inward, over.distance).setY(level + rootHeight - TIGER_WALK.crouch);
-    const turn = Math.atan2(inward.x, inward.z);
-    const places = placesAt(spot, turn, level);
-    if (places.some((point, i) => Math.abs(point.y - paws[i]!.rest.height - level) > 0.25)) return false;
-    if (level + rootHeight < position.y + 0.1) {
-      standAt(spot, turn, places, { time: step.down });
-      return true;
-    }
-    climb = null;
-    speed = 0;
-    const reared = {
-      position: edge.clone().addScaledVector(inward, -0.45).setY(Math.max(position.y, level - 0.4)),
-      turn: new Quaternion().setFromAxisAngle(UP, turn).multiply(new Quaternion().setFromAxisAngle(LATERAL, -step.lean * RADIANS)),
-      paws: paws.map((paw, i) => (paw.isFront ? places[i]!.clone().addScaledVector(inward, -0.6) : paw.point.clone())),
-    };
-    pass(reared, { time: step.rear }, () => standAt(spot, turn, places, { time: step.over }));
-    return true;
-  };
-
-  /** height of the top behind a face, seen from `above`; null where the face goes on higher */
-  const topBehind = (point: Vector3, out: Vector3, above: number): number | null => {
-    const from = point.clone().addScaledVector(out, -0.25).setY(above);
-    const hit = new Vector3();
-    return sight.cast(from, from.clone().setY(above - 4), hit) ? hit.y : null;
-  };
-
-  /** what bars the way ahead, above what a step takes */
-  const barrier = (): { point: Vector3; normal: Vector3; ground: number } | null => {
-    const { heights, side, ahead } = TIGER_CLIMB.way;
-    const forward = new Vector3(Math.sin(heading), 0, Math.cos(heading));
-    const left = new Vector3(forward.z, 0, -forward.x);
-    const ground = position.y - rootHeight + TIGER_WALK.crouch;
-    for (const above of heights) {
-      const hits = [0, -side, side].flatMap((aside) => {
-        const from = position.clone().addScaledVector(left, aside).setY(ground + above);
-        const point = new Vector3();
-        const normal = new Vector3();
-        const isHit = sight.cast(from, from.clone().addScaledVector(forward, frontZ + ahead), point, normal);
-        return isHit && normal.dot(forward) < -0.5 ? [{ point, normal, ground }] : [];
-      });
-      // a single twig is no wall
-      if (hits.length > 1) return hits[0]!;
-    }
-    return null;
-  };
-
-  /** walking into something tall it goes up it, walking over a high edge it hops down; true if it did */
-  const meetTerrain = (input: MoveInput): boolean => {
-    const forward = new Vector3(Math.sin(heading), 0, Math.cos(heading));
-    if (input.x * forward.x + input.z * forward.z < 0.5) return false;
-    const { way } = TIGER_CLIMB;
-    const met = barrier();
-    if (met) {
-      const out = met.normal.clone().setY(0).normalize();
-      const { step, wallGrip } = TIGER_CLIMB;
-      const top = topBehind(met.point, out, met.ground + step.direct);
-      if (top !== null) return goOver(met.point, out.clone().negate(), top);
-      const height = met.ground + wallGrip;
-      const trunk = findTrunk(sight, met.point.clone().setY(height + 0.4), out);
-      if (trunk) mount({ trunk, height }, { time: step.mount });
-      return trunk !== null;
-    }
-    const ground = position.y - rootHeight + TIGER_WALK.crouch;
-    const edge = position.clone().addScaledVector(forward, frontZ + way.ahead);
-    const below = probe(edge.x, edge.z, position.y);
-    if (below === null || ground - below < way.drop) return false;
-    return goOver(position.clone().addScaledVector(forward, frontZ), forward, below);
-  };
-
-  /** down to stand on the ground, the hips `distance` from the bark, facing `turn` */
-  const leave = (trunk: Trunk, distance: number, isTurned: boolean, how: { time: number; arc: number }) => {
-    const spot = trunk.axis.clone().addScaledVector(trunk.out, trunk.radius + distance);
-    const turn = isTurned ? Math.atan2(trunk.out.x, trunk.out.z) : Math.atan2(-trunk.out.x, -trunk.out.z);
-    const ground = probe(spot.x, spot.z, climb!.height + definition.rootHeight) ?? trunk.axis.y;
-    spot.y = ground + rootHeight - TIGER_WALK.crouch;
-    standAt(spot, turn, placesAt(spot, turn, ground), how);
-  };
-
-  const jumpOff = () => leave(climb!.trunk, TIGER_CLIMB.leapOff.distance, true, TIGER_CLIMB.leapOff);
-
-  const scale = (dt: number, input: MoveInput) => {
-    // up: pushing into the wood, or forward as the camera sees it
-    const toward = climb!.trunk.out;
-    const into = -(input.x * toward.x + input.z * toward.z);
-    const look = input.facing ?? { x: -toward.x, z: -toward.z };
-    const ahead = input.x * look.x + input.z * look.z;
-    const way = into > 0.5 || ahead > 0.5 ? 1 : into < -0.5 || ahead < -0.5 ? -1 : 0;
-    if (!updateClimb(climb!, paws, sight, way, dt)) {
-      jumpOff();
       return;
     }
-    // the top of the wall is within reach: over it
-    if (way > 0 && climb!.trunk.radius === TIGER_CLIMB.wall.radius) {
-      const { trunk } = climb!;
-      const face = trunk.axis.clone().addScaledVector(trunk.out, trunk.radius);
-      const top = topBehind(face, trunk.out, climb!.height + TIGER_CLIMB.step.within);
-      if (top !== null && goOver(face.setY(top), trunk.out.clone().negate(), top)) return;
-    }
-    position.copy(clingPosition(climb!.trunk, climb!.height));
-    orientation.copy(clingOrientation(climb!.trunk));
-    const { axis, out, radius } = climb!.trunk;
-    heading = Math.atan2(-out.x, -out.z);
-    // hind paws at the ground: it steps off backwards
-    const foot = probe(axis.x + out.x * (radius + 0.3), axis.z + out.z * (radius + 0.3), climb!.height + 0.5);
-    if (way <= 0 && foot !== null && climb!.height - foot < TIGER_CLIMB.grip[0] * 0.5) {
-      leave(climb!.trunk, TIGER_CLIMB.stepBack, false, TIGER_CLIMB.dismount);
+    const below = surface.groundBelow(air.center, height);
+    if (velocity.y <= 0 && below !== null && air.center.y - below <= height) {
+      land(air.center.clone().setY(below + height), UP, velocity.clone());
     }
   };
 
-  /** on the trunk and on the way there and back: legs reach for their paws, nothing else moves the back */
-  const poseFree = (posed: JointAngles): SegmentPose[] => {
-    const moved: Record<string, NonNullable<JointAngles[string]>> = {};
-    for (const { definition: { name } } of segments) {
-      const own = posed[name] ?? posed[groupOf(name)];
-      if (own && !isLeg.has(name)) moved[name] = { ...own };
+  const wanted = new Vector3();
+  const cross = new Vector3();
+  const walk = (dt: number, input: MoveInput): void => {
+    const strength = Math.min(1, Math.hypot(input.x, input.z));
+    const { front } = path;
+    wanted.set(input.x, 0, input.z).applyQuaternion(control);
+    wanted.addScaledVector(front.up, -wanted.dot(front.up));
+    let turned = 0;
+    if (strength > 0 && wanted.lengthSq() > 1e-6) {
+      const difference = Math.atan2(cross.crossVectors(front.forward, wanted).dot(front.up), front.forward.dot(wanted));
+      const most = TIGER_MOVER.turnRate * RADIANS * dt;
+      turned = MathUtils.clamp(difference, -most, most);
+      path.turn(turned);
     }
-    // looks up the trunk past its own shoulders
-    for (const { name } of neck) moved[name] = add(moved[name], { bend: -20 / neck.length });
-    for (const [name, own] of Object.entries(computeTail(tail.swing, tail.lift))) moved[name] = add(moved[name], own);
-    const unposed = computePose(segments, moved, position, orientation);
-    const angles: Record<string, NonNullable<JointAngles[string]>> = {};
-    for (const paw of paws) {
-      const goal = { target: paw.point.clone(), blade: 0, slide: 0, ...TIGER_CLIMB.fold[paw.isFront ? 'front' : 'hind'] };
-      for (let pass = 0; pass < AIM_PASSES; pass++) {
-        solveLegAngles(segments, unposed, paw.chain, goal, angles);
-        if (pass === AIM_PASSES - 1) break;
-        goal.target.add(paw.point).sub(computeChain(unposed, paw.chain, angles, position, orientation));
-      }
+    curving += (Math.min(1, Math.abs(turned) / (TIGER_MOVER.turnRate * RADIANS * dt)) - curving) * Math.min(1, 6 * dt);
+    // the shoulders set the pace: once they are over a ledge it walks on
+    const isSteep = path.front.up.y < FLOOR;
+    const flat = isSprinting ? runSpeed : TIGER_WALK.speed;
+    const isPulling = isSprinting || footwork.isHooked(path.front);
+    const fastest = isSteep ? (isPulling ? TIGER_MOVER.climbSprintSpeed : TIGER_MOVER.climbSpeed) : flat;
+    const goal = isCharging && !strength ? 0 : strength * fastest;
+    const most = (isSprinting ? TIGER_RUN.acceleration : TIGER_WALK.acceleration * 2) * dt;
+    movingSpeed += MathUtils.clamp(goal - movingSpeed, -most, most);
+    if (isSteep) movingSpeed = Math.min(movingSpeed, fastest);
+    if (!footwork.isHeld(path.front, path.rear, path.front.forward)) path.move(movingSpeed * dt);
+    // the held direction goes along with the surface; on the floor it is the world's again
+    control.premultiply(carried.clone().invert().premultiply(path.tilt));
+    carried.copy(path.tilt);
+    if (path.front.up.y > LEVEL) control.slerp(new Quaternion(), 1 - Math.exp(-6 * dt));
+
+    const phases = NAMES.map((name) => mix((i) => TIGER_GAITS[i]!.phases[name]));
+    const gait = {
+      ...TIGER_WALK.gait,
+      swingFraction: mix((i) => TIGER_GAITS[i]!.swingFraction),
+      stepHeight: mix((i) => TIGER_GAITS[i]!.stepHeight),
+      maxStride: TIGER_MOVER.maxStride,
+    };
+    const isMoving = movingSpeed > 0.02 || Math.abs(turned) > 1e-3;
+    const cadence = cadenceFor(gait, movingSpeed);
+    if (isMoving || footwork.feet.some((foot) => foot.isSwinging)) cycle += cadence * dt;
+    footwork.update(dt, path.front, path.rear, {
+      cycle, phases, gait, cadence, speed: movingSpeed, isMoving, isSprinting, curving,
+    });
+
+    unsupported = path.isSupported() ? 0 : unsupported + dt;
+    if (unsupported > TIGER_MOVER.fallAfter) {
+      velocity.copy(forward).multiplyScalar(movingSpeed * 0.3);
+      takeOff(null, UP, forward.clone().setY(0).lengthSq() > 0.01 ? forward.clone().setY(0).normalize() : up.clone().negate().setY(0).normalize());
     }
-    return computePose(segments, { ...moved, ...angles }, position, orientation);
   };
 
-  const fly = (dt: number, isHeld: boolean, isSprinting: boolean) => {
-    const { heading: turned, pitch: nose, impact } = updateJump(jumper, jump!, dt);
-    heading = turned;
-    balance(dt, 0, (nose / RADIANS) * TIGER_BACK.counter.pitch);
-    orientation.setFromAxisAngle(UP, heading).multiply(new Quaternion().setFromAxisAngle(LATERAL, pitch + nose));
-    stir = 0;
-    turning = 0;
-    if (!impact) return;
-    const { perSpeed, most } = TIGER_JUMP.absorb;
-    jump = null;
-    landed = { time: 0, depth: Math.min(most, impact.falling * perSpeed) };
-    // runs on only while the way is held; settles from where the flight left the body
-    speed = isHeld ? Math.min(impact.level, isSprinting ? runSpeed : TIGER_WALK.speed) : 0;
-    blend = ramp(speed, TIGER_RUN.toTrot) + ramp(speed, TIGER_RUN.toGallop);
-    // straight into its stride
-    stir = isHeld ? 1 : 0;
-    height = position.y;
-    slope = 0;
-    for (const paw of paws) paw.local = 0.5;
+  const step = (dt: number, input: MoveInput): void => {
+    const wantedGait = ramp(movingSpeed, TIGER_RUN.toTrot) + ramp(movingSpeed, TIGER_RUN.toGallop);
+    blend += MathUtils.clamp(wantedGait - blend, -TIGER_RUN.shift * dt, TIGER_RUN.shift * dt);
+    absorb = Math.max(0, absorb - dt);
+    if (isCharging) power = Math.min(1, power + dt / TIGER_JUMP.chargeTime);
+    if (isAirborne) fly(dt);
+    else walk(dt, input);
+    read();
+    const [front, rear] = girdles();
+    for (const [end, girdle] of [['front', front], ['rear', rear]] as const) {
+      const wanted = Math.atan2(-girdle.forward.dot(up), girdle.forward.dot(forward));
+      pitched[end] += MathUtils.clamp(wanted - pitched[end], -SPINE_SPEED * dt, SPINE_SPEED * dt);
+    }
   };
 
-  /** where the toe joint of one leg ends up with these angles */
-  const computeChain = (unposed: readonly SegmentPose[], chain: LegChain, angles: JointAngles, root: Vector3, turn: Quaternion): Vector3 => {
-    const own = new Set([chain.blade, chain.upper, chain.lower, chain.meta, chain.toes]);
-    const leg = segments.map((s, i) => (own.has(i) ? angles[s.id] : undefined));
-    return computePose(segments, Object.fromEntries(segments.flatMap((s, i) => (leg[i] ? [[s.id, leg[i]]] : []))), root, turn, unposed, own)[chain.toes]!.start;
+  const update = (dt: number, input: MoveInput) => {
+    isSprinting = input.isSprinting ?? false;
+    if (dt <= 0) return;
+    pending += Math.min(dt, MAX_FRAME);
+    while (pending >= TICK - 1e-9) {
+      step(TICK, input);
+      pending -= TICK;
+    }
+    const share = 1 - Math.exp(-TIGER_BACK.ease * dt);
+    const before = speed;
+    speed += (center.distanceTo(lastCenter) / dt - speed) * Math.min(1, share * 3);
+    const turned = Math.atan2(new Vector3().crossVectors(lastForward, forward).dot(up), lastForward.dot(forward));
+    turning += (turned / RADIANS / dt - turning) * share;
+    lastCenter.copy(center);
+    lastForward.copy(forward);
+    isStanding = speed < 0.05 && !paws.some((paw) => paw.isSwinging);
+    stir += ((isStanding ? 0 : 1) - stir) * share;
+    const { most, ease, swing, brake } = TIGER_BACK.counter;
+    const eased = 1 - Math.exp(-ease * dt);
+    const clamp = (value: number) => Math.min(most, Math.max(-most, value));
+    const pull = turning * RADIANS * Math.max(0, speed - TIGER_WALK.speed);
+    tail = {
+      swing: tail.swing + (clamp(pull * swing) - tail.swing) * eased,
+      lift: tail.lift + (clamp(((before - speed) / dt) * brake) - tail.lift) * eased,
+    };
   };
 
-  /** 0 to 1 and back over the stance of a paw */
-  const stanceArc = (name: Paw['name']) => {
-    const swingFraction = mix((i) => TIGER_GAITS[i]!.swingFraction);
-    const since = (((cycle - mix((i) => TIGER_GAITS[i]!.phases[name]) - swingFraction) % 1) + 1) % 1;
-    return since < 1 - swingFraction ? Math.sin((Math.PI * since) / (1 - swingFraction)) : 0;
+  const jumpTo = (point: Vector3, normal: Vector3, share: number): JumpPath | null => {
+    if (isAirborne) return null;
+    const target = point.clone().addScaledVector(normal, height);
+    const most = (isSprinting ? TIGER_MOVER.sprintJumpSpeed : TIGER_MOVER.jumpSpeed) * MathUtils.lerp(MIN_POWER, 1, share);
+    return planJumpPath(surface, center, target, most + movingSpeed, height * 0.65);
   };
+
+  const release = (target: { point: Vector3; normal: Vector3 } | null): void => {
+    if (!isCharging) return;
+    const share = power;
+    isCharging = false;
+    power = 0;
+    if (isAirborne) return;
+    const jump = target && jumpTo(target.point, target.normal, share);
+    if (jump) {
+      takeOff(jump, target.normal, jump.velocity.clone().setY(0).normalize());
+      return;
+    }
+    // no target in reach: a leap ahead as far as it carries
+    const most = (isSprinting ? TIGER_MOVER.sprintJumpSpeed : TIGER_MOVER.jumpSpeed) * MathUtils.lerp(MIN_POWER, 1, share);
+    const toward = target ? target.point.clone().sub(center) : forward.clone();
+    toward.addScaledVector(up, -toward.dot(up)).normalize();
+    velocity.copy(toward).multiplyScalar(movingSpeed).add(toward.clone().add(up).setLength(most * 0.75));
+    takeOff(null, UP, toward.clone().setY(0).normalize());
+  };
+
+  /** bones past the toe joint, posed on top of the laid legs */
+  const digits = new Set(segments.flatMap((s, i) => (/(Tips|[tT]humb(Tip)?)$/.test(s.definition.name) ? [i] : [])));
+  const isLeg = new Set(segments.filter((s) => s.definition.part === 'leg').map((s) => s.definition.name));
 
   const neck = segments.filter((s) => s.definition.part === 'neck').map((s) => s.definition);
   const skull = segments.findIndex((s) => s.id === 'skull');
@@ -591,11 +425,12 @@ export function createLocomotion(
     for (let pass = 0; pass < AIM_PASSES; pass++) {
       const got = computePose(segments, moved, root, turn)[skull]!;
       const off = got.start.clone().sub(wanted.start);
-      const left = off.x * Math.cos(heading) - off.z * Math.sin(heading);
+      const left = off.dot(LATERAL.clone().applyQuaternion(frame));
+      const above = off.dot(up);
       // every segment of the neck takes its share
       for (const { name } of neck) {
         moved[name] = add(moved[name], {
-          bend: Math.atan(off.y / reach) / RADIANS / neck.length,
+          bend: Math.atan(above / reach) / RADIANS / neck.length,
           side: Math.atan(left / reach) / RADIANS / neck.length,
         });
       }
@@ -607,9 +442,124 @@ export function createLocomotion(
     moved.skull = add(moved.skull, { bend: euler.x / RADIANS, twist: euler.y / RADIANS, side: euler.z / RADIANS });
   };
 
-  /** joint angles that hold the paws where they are */
+  /** bends the neck until neither it nor the head is inside anything */
+  const headParts = segments.flatMap((s, i) => (s.definition.part === 'head' || s.definition.part === 'neck' ? [i] : []));
+  const probe = new Vector3();
+  const off = new Vector3();
+  /** how deep the worst of head and neck is in something, the way out into `way` */
+  const sunk = (poses: readonly SegmentPose[], way: Vector3): number => {
+    let worst = 0;
+    for (const i of headParts) {
+      const { thickness } = segments[i]!.definition;
+      for (const [share, radius] of [[0.5, thickness[0]], [1, thickness[1]]] as const) {
+        probe.lerpVectors(poses[i]!.start, poses[i]!.end, share);
+        const hit = world.projectPoint(probe, false);
+        if (!hit) continue;
+        off.set(probe.x - hit.point.x, probe.y - hit.point.y, probe.z - hit.point.z);
+        const distance = off.length();
+        const depth = hit.isInside ? radius + distance : radius - distance;
+        if (depth > worst && distance > 1e-6) {
+          worst = depth;
+          way.copy(off).multiplyScalar(hit.isInside ? -1 / distance : 1 / distance);
+        }
+      }
+    }
+    return worst;
+  };
+  const way = new Vector3();
+  const headAt = new Vector3();
+  const tailParts = segments.flatMap((s, i) => (s.definition.part === 'tail' ? [i] : []));
+  const still = new Quaternion();
+  /** where it is put down, the tail is out of everything at once */
+  let isFirstPose = true;
+  const tailTurns = tailParts.map(() => new Quaternion());
+  /** turns the tail from joint `n` to its tip */
+  const swingTail = (poses: SegmentPose[], n: number, turn: Quaternion): void => {
+    const pivot = poses[tailParts[n]!]!.start.clone();
+    for (const j of tailParts.slice(n)) {
+      const own = poses[j]!;
+      for (const point of [own.start, own.end]) point.sub(pivot).applyQuaternion(turn).add(pivot);
+      own.orientation.premultiply(turn);
+    }
+  };
+  /** swings the joints of the tail out of anything it hangs in, from the root down, easing in and out */
+  const clearTail = (poses: SegmentPose[]): void => {
+    for (const [n, i] of tailParts.entries()) {
+      const pose = poses[i]!;
+      // kept off a little further than it touches, so it gives way early and gently
+      const radius = segments[i]!.definition.thickness[1] + TAIL_MARGIN;
+      const turn = tailTurns[n]!;
+      turn.rotateTowards(still, TAIL_STEP / 3);
+      swingTail(poses, n, turn);
+      const hit = world.projectPoint(pose.end, false);
+      if (!hit) continue;
+      off.set(pose.end.x - hit.point.x, pose.end.y - hit.point.y, pose.end.z - hit.point.z);
+      const distance = off.length();
+      if ((!hit.isInside && distance >= radius) || distance < 1e-6) continue;
+      off.multiplyScalar((hit.isInside ? -(distance + radius) : radius - distance) / distance);
+      const along = probe.subVectors(pose.end, pose.start).normalize();
+      const aim = off.add(pose.end).sub(pose.start).normalize();
+      const more = new Quaternion().rotateTowards(new Quaternion().setFromUnitVectors(along, aim), isFirstPose ? Math.PI : TAIL_STEP);
+      turn.premultiply(more);
+      swingTail(poses, n, more);
+    }
+    isFirstPose = false;
+  };
+  const avoid = (moved: Record<string, NonNullable<JointAngles[string]>>, root: Vector3, turn: Quaternion): void => {
+    /** decided once, or it goes up and down in turns */
+    let over = 0;
+    for (let pass = 0; pass < AVOID_PASSES; pass++) {
+      const poses = computePose(segments, moved, root, turn);
+      if (sunk(poses, way) < 0.005) return;
+      headAt.copy(poses[headParts.at(-1)!]!.start);
+      const lateral = way.dot(side.crossVectors(up, forward));
+      const above = way.dot(up);
+      // what is straight ahead is passed above, unless it reaches up there as well: then below
+      const isAhead = Math.abs(above) < 0.3 && Math.abs(lateral) < 0.5;
+      if (isAhead && over === 0) over = surface.distanceTo(probe.copy(headAt).addScaledVector(up, 0.3)) > 0.15 ? 1 : -1;
+      const rise = over || above;
+      for (const { name } of neck) {
+        moved[name] = add(moved[name], { bend: (-rise * AVOID) / neck.length, side: (-lateral * AVOID) / neck.length });
+      }
+      moved.skull = add(moved.skull, { bend: (-rise * AVOID) / 2, side: (-lateral * AVOID) / 2 });
+    }
+  };
+
+  /** lays a skeleton segment from `start` to `end`, keeping its turn about itself */
+  const lay = (pose: SegmentPose, start: Vector3, end: Vector3): SegmentPose => {
+    const along = new Vector3(0, 1, 0).applyQuaternion(pose.orientation);
+    const turn = new Quaternion().setFromUnitVectors(along, new Vector3().subVectors(end, start).normalize());
+    return { start: start.clone(), end: end.clone(), orientation: turn.multiply(pose.orientation) };
+  };
+
+  /**
+   * Knee and hock of a leg from `hip` toward `target` with bones of `first` and `second` length, the knee on the side
+   * `elbow` points to.
+   */
+  const bendLeg = (hip: Vector3, target: Vector3, elbow: Vector3, first: number, second: number): [Vector3, Vector3] => {
+    const way = target.clone().sub(hip);
+    const distance = MathUtils.clamp(way.length(), Math.abs(first - second) + 1e-3, (first + second) * 0.999);
+    way.normalize();
+    const out = elbow.addScaledVector(way, -elbow.dot(way)).normalize();
+    const along = (first ** 2 - second ** 2 + distance ** 2) / (2 * distance);
+    const knee = hip.clone().addScaledVector(way, along).addScaledVector(out, Math.sqrt(Math.max(0, first ** 2 - along ** 2)));
+    return [knee, hip.clone().addScaledVector(way, distance)];
+  };
+
+  /** where the two upper bones of each leg pointed last, in body space */
+  const swung = NAMES.map(() => ({ upper: new Vector3(), lower: new Vector3() }));
+  const inverse = new Quaternion();
+  const easing = new Quaternion();
+  /** the direction of `bone` in the world, swung on from `held` by `BONE_SWING` at most */
+  const damp = (held: Vector3, bone: Vector3): Vector3 => {
+    const aim = bone.applyQuaternion(inverse.copy(frame).invert()).normalize();
+    const angle = held.lengthSq() > 0 ? held.angleTo(aim) : 0;
+    if (angle > BONE_SWING) held.applyQuaternion(easing.setFromUnitVectors(held, aim).slerp(new Quaternion(), 1 - BONE_SWING / angle));
+    else held.copy(aim);
+    return held.clone().applyQuaternion(frame);
+  };
+  /** the skeleton over the core: trunk, head and tail move as a cat's, the legs hang on it and reach for the core's paws */
   const pose = (posed: JointAngles = {}): SegmentPose[] => {
-    if (climb || passage) return poseFree(posed);
     // what is set for a chain holds for each of its segments
     const body = Object.fromEntries(
       segments.flatMap(({ definition: { name } }) => {
@@ -621,19 +571,27 @@ export function createLocomotion(
     const motion = computeBackMotion(cycle, (walkShare * stir * backMotion) / (1 + Math.abs(turning) / TIGER_BACK.turnCalm));
     const curve = computeCurve(turning * backMotion);
     const run = computeRunMotion(cycle, blend);
-    const dip = measureDip();
-    const root = position.clone().setY(position.y + motion.rise + run.rise * stir - dip.crouch - dip.landing);
-    // rounded while it gathers itself and as it takes the landing
-    const gathered = gathering() * TIGER_JUMP.bend.crouch + dip.landing * TIGER_JUMP.bend.dip;
-    const swayed = orientation.clone()
+    const [front, rear] = girdles();
+    const limit = TIGER_MOVER.spineBend * RADIANS;
+    const hipPitch = MathUtils.clamp(pitched.rear, -limit, limit);
+    const bend = MathUtils.clamp(pitched.front - hipPitch, -2 * limit, 2 * limit) / RADIANS / 2;
+    // rounded while it gathers itself
+    const power01 = isCharging ? 1 - (1 - power) ** 2 : 0;
+    const gathered = power01 * TIGER_JUMP.crouchBend;
+    const swayed = frame.clone()
+      .multiply(new Quaternion().setFromAxisAngle(LATERAL, hipPitch))
+      .multiply(orientation)
       .multiply(new Quaternion().setFromAxisAngle(UP, (motion.yaw + curve.yaw) * -RADIANS))
       .multiply(new Quaternion().setFromAxisAngle(FORWARD, motion.roll * RADIANS))
       .multiply(new Quaternion().setFromAxisAngle(LATERAL, (run.pitch * backMotion - gathered * HIP_SHARE) * RADIANS));
     const moved: Record<string, NonNullable<JointAngles[string]>> = {};
     for (const [name, own] of Object.entries(body)) moved[name] = { ...own };
     for (const [name, own] of Object.entries(motion.angles)) moved[name] = add(moved[name], own);
-    for (const [name, own] of Object.entries(computeTail(tail.swing, tail.lift))) moved[name] = add(moved[name], own);
+    for (const [name, own] of Object.entries(computeTail(tail.swing, tail.lift + power01 * TIGER_JUMP.tailLift))) moved[name] = add(moved[name], own);
     for (const [name, own] of Object.entries(run.angles)) moved[name] = add(moved[name], { bend: own.bend * backMotion });
+    // the tail is the end of the spine: it carries the curve of the back on
+    const flex = (run.angles.lowerBack.bend * backMotion + gathered) * TIGER_BACK.tail.follow;
+    for (let i = 1; i <= TIGER_BACK.tail.followSegments; i++) moved[`tail${i}`] = add(moved[`tail${i}`], { bend: flex });
     // the head is held steady about where the curved spine puts it
     const still: Record<string, NonNullable<JointAngles[string]>> = {};
     for (const [name, own] of Object.entries(body)) still[name] = { ...own };
@@ -646,63 +604,109 @@ export function createLocomotion(
         moved[name] = add(moved[name], part);
       }
     }
-    const curved = orientation.clone().multiply(new Quaternion().setFromAxisAngle(UP, curve.yaw * -RADIANS));
-    for (const [name, share] of [['lowerBack', 1], ['chest', 0.5], ['tail1', -1]] as const) {
+    // the back bends from the hips to the shoulders
+    for (const name of ['lowerBack', 'chest']) {
+      const part = { bend };
+      still[name] = add(still[name], part);
+      moved[name] = add(moved[name], part);
+    }
+    const curved = frame.clone().multiply(new Quaternion().setFromAxisAngle(LATERAL, hipPitch)).multiply(orientation).multiply(new Quaternion().setFromAxisAngle(UP, curve.yaw * -RADIANS));
+    for (const [name, share] of [['lowerBack', 1], ['chest', 0.5]] as const) {
       moved[name] = add(moved[name], { bend: gathered * share });
     }
+    // the hips sit on their girdle, the trunk points at the shoulders over theirs
+    const jointAt = (girdle: Girdle, mount: Vector3) =>
+      new Vector3(mount.x, mount.y, mount.z)
+        .applyMatrix4(basis.makeBasis(side.crossVectors(girdle.up, girdle.forward), girdle.up, girdle.forward))
+        .add(girdle.point);
+    const hipGoal = jointAt(rear, hips);
+    const shoulderGoal = jointAt(front, shoulders);
+    const trial = computePose(segments, moved, new Vector3(), swayed);
+    const middleOf = (pose: readonly SegmentPose[], i: number) => pose[chains[i]!.upper]!.start.clone().add(pose[chains[i + 1]!.upper]!.start).multiplyScalar(0.5);
+    const hipNow = middleOf(trial, 2);
+    const align = new Quaternion().setFromUnitVectors(middleOf(trial, 0).sub(hipNow).normalize(), shoulderGoal.sub(hipGoal).normalize());
+    swayed.premultiply(align);
+    curved.premultiply(align);
+    // a dip as it gathers itself and lands, and the bounce of the gait
+    const dip = height * TIGER_JUMP.crouchDepth * Math.max(power01, Math.sin(Math.PI * (absorb / ABSORB_TIME)) * 0.6);
+    const root = hipGoal.clone().sub(hipNow.applyQuaternion(align)).addScaledVector(up, (motion.rise + run.rise * stir) - dip);
     steadyHead(moved, still, curved, root, swayed);
-    const unposed = computePose(segments, moved, root, swayed);
-    const angles: Record<string, NonNullable<JointAngles[string]>> = {};
-    const lifts: Record<string, number> = {};
-    for (const paw of paws) {
-      // the blade comes up over the back while its leg carries
-      if (paw.isFront) lifts[paw.name] = paw.isSwinging ? 0 : TIGER_BACK.bladeLift * stir * backMotion * stanceArc(paw.name);
-    }
-    const back = new Vector3(-Math.sin(heading), 0, -Math.cos(heading));
-    for (const paw of paws) {
-      const curl = TIGER_WALK.swingCurl[paw.isFront ? 'front' : 'hind'];
-      const fold = paw.isSwinging ? Math.sin(Math.PI * paw.progress) : 0;
-      const own = restOf(paw);
-      const rest = toWorld(own.x, own.z);
-      const behind = back.dot(new Vector3(paw.point.x - rest.x, 0, paw.point.z - rest.z));
-      // toes stay level whatever the trunk does
-      const lean = -slope / RADIANS;
-      const goal = {
-        target: paw.point.clone(),
-        blade: behind * TIGER_WALK.blade.turn,
-        slide: -behind * TIGER_WALK.blade.slide - (lifts[paw.name] ?? 0),
-        meta: curl.meta * fold + behind * TIGER_WALK.heelLift - lean,
-        toes: curl.toes * fold - lean,
-      };
-      // the solver takes the leg as flat: aim again by what is left over
-      for (let pass = 0; pass < AIM_PASSES; pass++) {
-        solveLegAngles(segments, unposed, paw.chain, goal, angles);
-        if (pass === AIM_PASSES - 1) break;
-        const toe = computeChain(unposed, paw.chain, angles, root, swayed);
-        goal.target.add(paw.point).sub(toe);
-      }
-      // a standing tiger can still be posed by hand
-      if (!isStanding) continue;
+    avoid(moved, root, swayed);
+    const posedSkeleton = computePose(segments, moved, root, swayed);
+    paws.forEach((paw) => {
       const { blade, upper, lower, meta, toes } = paw.chain;
-      for (const index of [blade, upper, lower, meta, toes].filter((i) => i !== undefined)) {
-        const { id, definition: { name } } = segments[index]!;
-        const extra = posed[name];
-        if (!extra) continue;
-        const own = angles[id] ?? {};
-        angles[id] = {
-          bend: (own.bend ?? 0) + (extra.bend ?? 0),
-          twist: extra.twist ?? 0,
-          side: (own.side ?? 0) + (extra.side ?? 0),
-          slide: (own.slide ?? 0) + (extra.slide ?? 0),
-        };
+      // the shoulder blade swings toward the paw without stretching
+      if (blade !== undefined) {
+        const { start: withers, end } = posedSkeleton[blade]!;
+        const mount = posedSkeleton[upper]!.start;
+        const tip = mount.clone().lerp(paw.point, 0.1).sub(withers).setLength(withers.distanceTo(end)).add(withers);
+        posedSkeleton[blade] = lay(posedSkeleton[blade]!, withers, tip);
       }
-    }
-    return computePose(segments, { ...moved, ...angles }, root, swayed);
+      const hip = blade === undefined ? posedSkeleton[upper]!.start : posedSkeleton[blade]!.end;
+      const [first, second, last] = [upper, lower, meta].map((bone) => segments[bone]!.definition.length) as [number, number, number];
+      const restOf = (from: number, to: Vector3) => to.clone().sub(restPose[from]!.start).applyQuaternion(frame);
+      // wrist or hock stands over the toes as at rest, unless the leg cannot reach that far
+      const ankle = restOf(meta, restPose[meta]!.end).negate().add(paw.point);
+      const reach = (first + second) * 0.99;
+      if (ankle.distanceTo(hip) > reach) {
+        ankle.sub(hip).setLength(reach).add(hip);
+        ankle.sub(paw.point).setLength(last).add(paw.point);
+      }
+      // the knee stays on the side it has at rest, however far the leg spreads
+      // elbows point back and knees ahead, in the plane along the body, however far the leg spreads
+      const pole = LATERAL.clone().applyQuaternion(frame).cross(ankle.clone().sub(hip)).multiplyScalar(paw.isFront ? 1 : -1);
+      const [bent, reached] = bendLeg(hip, ankle, pole, first, second);
+      const own = swung[NAMES.indexOf(paw.name)]!;
+      const knee = damp(own.upper, bent.clone().sub(hip)).multiplyScalar(first).add(hip);
+      const hock = damp(own.lower, reached.sub(bent)).multiplyScalar(second).add(knee);
+      const foot = paw.point.clone().sub(hock).setLength(last).add(hock);
+      posedSkeleton[upper] = lay(posedSkeleton[upper]!, hip, knee);
+      posedSkeleton[lower] = lay(posedSkeleton[lower]!, knee, hock);
+      posedSkeleton[meta] = lay(posedSkeleton[meta]!, hock, foot);
+      // toes lie flat on the surface, pointing ahead; gripping, they curl into it
+      const { isGripping, normal } = paw;
+      const along = forward.clone();
+      along.addScaledVector(normal, -along.dot(normal));
+      if (along.lengthSq() < 1e-6) along.copy(up);
+      along.normalize();
+      if (isGripping) along.addScaledVector(normal, -TOE_CURL).normalize();
+      const tip = along.multiplyScalar(segments[toes]!.definition.length).add(foot!);
+      posedSkeleton[toes] = lay(posedSkeleton[toes]!, foot!, tip);
+    });
+    // flat on the floor; the steeper the surface, the tighter they close
+    const grip: Record<string, NonNullable<JointAngles[string]>> = {};
+    paws.forEach((paw) => {
+      const side = paw.name.endsWith('Left') ? 'Left' : 'Right';
+      const steep = paw.isSwinging ? 0 : paw.isGripping ? 1 : MathUtils.clamp(1 - paw.normal.y, 0, 1);
+      const { tips, thumb } = TIGER_WALK.grip;
+      const own = paw.isFront
+        ? { [`frontTips${side}`]: tips, [`thumb${side}`]: thumb, [`thumbTip${side}`]: thumb }
+        : { [`hindTips${side}`]: tips, [`hindThumb${side}`]: thumb, [`hindThumbTip${side}`]: thumb };
+      for (const [id, bend] of Object.entries(own)) {
+        grip[id] = add(posed[id.replace(/(Left|Right)$/, '')], { bend: bend * steep });
+      }
+    });
+    const result = computePose(segments, grip, root, swayed, posedSkeleton, digits);
+    clearTail(result);
+    return result;
+  };
+
+  const perception: CreaturePerception = {
+    feet: paws.map((paw) => ({ isTouching: true, point: paw.point, normal: paw.normal, foothold: paw.point })),
+    body: { distance: Infinity },
+    ahead: null,
+    impact: null,
+    rays: [],
   };
 
   return {
     paws: paws as readonly Paw[],
+    /** the trunk, at the height the legs carry it */
     position: position as Readonly<Vector3>,
+    /** the middle of the body */
+    center: center as Readonly<Vector3>,
+    /** away from the surfaces it holds */
+    up: up as Readonly<Vector3>,
     get heading() {
       return heading;
     },
@@ -710,6 +714,29 @@ export function createLocomotion(
       return isStanding;
     },
     pose,
+    /** nose down of the front and the rear half of the back against the surfaces, radians */
+    get spine(): readonly [number, number] {
+      const [front, rear] = girdles();
+      const surfaceUp = front.up.clone().add(rear.up).normalize();
+      const slope = -Math.asin(MathUtils.clamp(forward.dot(surfaceUp), -1, 1));
+      const half = (pitched.front - pitched.rear) / 2;
+      return [slope + half, slope - half];
+    },
+    /** what the movement has of the tiger, for the debug view */
+    get physics() {
+      return {
+        body: { position: center, orientation: frame, size: [0.42, 0.42, frontZ - hindZ] as const },
+        legs: paws.map((paw, i) => {
+          const [front, rear] = girdles();
+          const girdle = i < 2 ? front : rear;
+          return [girdle.point, paw.point];
+        }),
+        perception,
+      };
+    },
+    setDebug(isOn: boolean): void {
+      surface.record(isOn ? perception.rays : null);
+    },
     setBackMotion(amount: number): void {
       backMotion = amount;
     },
@@ -725,78 +752,34 @@ export function createLocomotion(
       runSpeed = value;
     },
     get isAirborne() {
-      return jump !== null || passage !== null;
+      return isAirborne;
     },
     get isClimbing() {
-      return climb !== null;
-    },
-    /** how far the body is lowered after a landing, meters */
-    get dip() {
-      return measureDip().landing;
+      return !isAirborne && up.y < FLOOR;
     },
     /** holds the jump key: builds up power */
     charge(): void {
-      if (!jump && !passage) power ??= 0;
+      if (!isAirborne) isCharging = true;
     },
     cancelCharge(): void {
-      power = null;
+      isCharging = false;
+      power = 0;
     },
-    canJump(target: Vector3, normal?: Vector3): boolean {
-      if (climb || passage) return false;
-      if (normal && findTrunk(sight, target, normal)) return reachableTrunk(target, normal) !== null;
-      return !jump && planJump(jumper, heading, target, power ?? 1, speed) !== null;
+    canJump(point: Vector3, normal: Vector3): boolean {
+      return jumpTo(point, normal, isCharging ? power : 1) !== null;
     },
-    /** lets go of the jump key: jumps to `target` if it can get there */
-    release(target: Vector3 | null = null, normal?: Vector3): boolean {
-      const held = power;
-      power = null;
-      if (jump || passage || held === null) return false;
-      if (climb) {
-        jumpOff();
-        return true;
-      }
-      const wood = target && normal ? reachableTrunk(target, normal) : null;
-      if (wood) {
-        mount(wood);
-        return true;
-      }
-      jump = planAnyJump(target);
-      return jump !== null;
+    /** lets go of the jump key: jumps onto the target, or as far toward it as it can */
+    release(point?: Vector3 | null, normal?: Vector3): void {
+      release(point && normal ? { point, normal } : null);
     },
-    update(dt: number, input: MoveInput): void {
-      if (power !== null) power = Math.min(1, power + dt / TIGER_JUMP.chargeTime);
-      landed.time += dt;
-      if (passage) {
-        travel(dt);
-        return;
-      }
-      if (climb) {
-        scale(dt, input);
-        return;
-      }
-      if (jump) {
-        fly(dt, Math.hypot(input.x, input.z) > 0.01, input.isSprinting === true);
-        return;
-      }
-      if (power === null && meetTerrain(input)) return;
-      const isMoving = move(dt, input);
-      const braking = dt > 0 ? (lastSpeed - speed) / dt : 0;
-      lastSpeed = speed;
-      const pull = turning * RADIANS * Math.max(0, speed - TIGER_WALK.speed);
-      balance(dt, pull * TIGER_BACK.counter.swing, braking * TIGER_BACK.counter.brake);
-      isStanding = !step(dt, isMoving);
-      stir += ((isStanding ? 0 : 1) - stir) * (1 - Math.exp(-TIGER_BACK.ease * dt));
-      carry(dt);
-    },
+    update,
     /** the floating origin moved by (x, z) */
     shift(x: number, z: number): void {
-      const planned = jump ? [jump.from, jump.path.from, ...jump.lifted, ...jump.landing] : [];
-      const ways = passage ? [passage.from, passage.to].flatMap((end) => [end.position, ...end.paws]) : [];
-      const wood = climb ? [climb.trunk.axis, ...climb.lifted] : [];
-      for (const point of [position, ...ways, ...wood, ...planned, ...paws.flatMap((p) => [p.point, p.from, p.to])]) {
-        point.x -= x;
-        point.z -= z;
-      }
+      path.shift(x, z);
+      footwork.shift(x, z);
+      lastCenter.x -= x;
+      lastCenter.z -= z;
+      read();
     },
   };
 }

@@ -24,6 +24,7 @@ export function createPosePanel(
   host: HTMLElement,
   definition: SkeletonDefinition,
   onChange: (angles: JointAngles, proportions: Proportions, backMotion: number, runSpeed: number) => void,
+  onDebug: () => void,
 ) {
   const root = document.createElement('div');
   root.className = 'pose-panel';
@@ -98,7 +99,15 @@ export function createPosePanel(
       relabel();
       onChange(angles, proportions, backMotion, runSpeed);
     });
+    const debug = document.createElement('button');
+    debug.type = 'button';
+    debug.textContent = t('tiger.debugView');
+    debug.addEventListener('click', () => {
+      debug.blur();
+      onDebug();
+    });
     root.replaceChildren(
+      debug,
       group('tiger.proportions', sizes),
       group('tiger.walking', [
         slider(t('tiger.backMotion'), BACK_RANGE, backMotion, (next) => (backMotion = next)),

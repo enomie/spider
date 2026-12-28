@@ -78,3 +78,21 @@ describe('tiger skeleton', () => {
     expect(poses[indexOf('chest')]!.start.distanceTo(back.end)).toBeCloseTo(0);
   });
 });
+
+describe('tiger tail', () => {
+  const tail = segments.filter((s) => s.definition.part === 'tail').map((s) => s.definition);
+  const pelvis = segments[indexOf('pelvis')]!.definition;
+
+  it('leaves the pelvis in line with the spine', () => {
+    // 180 is straight back along a level pelvis
+    expect(Math.abs(tail[0]!.direction - 180)).toBeLessThan(15);
+    expect(tail[0]!.thickness[0]).toBeGreaterThan(pelvis.thickness[0] * 0.6);
+  });
+
+  it('curves and tapers without a kink', () => {
+    for (let i = 1; i < tail.length; i++) {
+      expect(Math.abs(tail[i]!.direction - tail[i - 1]!.direction)).toBeLessThanOrEqual(20);
+      expect(tail[i]!.thickness[0]).toBeCloseTo(tail[i - 1]!.thickness[1]);
+    }
+  });
+});

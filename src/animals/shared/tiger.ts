@@ -2,6 +2,7 @@
  * The tiger, sized like a large male. Overall size, skull length, tail length and mass follow the ranges in
  * ../REFERENCES.md. Segment lengths, thicknesses, masses per segment and joint ranges are estimates.
  */
+import { createDigit } from './digits';
 import type { SegmentDefinition, SkeletonDefinition } from './skeleton-definition';
 
 export const TAIL_SEGMENTS = 8;
@@ -9,15 +10,16 @@ export const NECK_SEGMENTS = 3;
 const NECK = { length: 0.28, thickness: [0.13, 0.11], mass: 14, direction: 35, arch: 20 } as const;
 
 const tail: SegmentDefinition[] = Array.from({ length: TAIL_SEGMENTS }, (_, i) => {
-  const thickness = (index: number) => 0.055 - (0.03 * index) / TAIL_SEGMENTS;
+  // starts nearly as thick as the rump it continues, thins out quickly and then slowly
+  const thickness = (index: number) => 0.03 + 0.08 * (1 - index / TAIL_SEGMENTS) ** 2;
   return {
     name: `tail${i + 1}`,
     parent: i ? `tail${i}` : 'pelvis',
     part: 'tail',
     at: i ? 1 : 0,
     offset: [0, 0, 0],
-    // hangs down behind the rump and turns up again toward the tip
-    direction: [215, 232, 244, 250, 240, 222, 200, 180][i]!,
+    // carries the line of the spine on, sinks and turns up again toward the tip
+    direction: [188, 200, 214, 228, 230, 220, 204, 186][i]!,
     length: 0.12,
     thickness: [thickness(i), thickness(i + 1)],
     mass: 0.4,
@@ -97,11 +99,15 @@ export const createTiger = (neckSegments: number = NECK_SEGMENTS): SkeletonDefin
       direction: -70, length: 0.12, thickness: [0.048, 0.042], mass: 0.9, isSeverable: true,
       joint: { kind: 'hinge', bend: [-25, 100] },
     },
-    {
-      name: 'frontToes', parent: 'metacarpus', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0],
-      direction: 0, length: 0.09, thickness: [0.048, 0.035], mass: 0.6, isSeverable: true,
-      joint: { kind: 'hinge', bend: [-70, 70] },
-    },
+    ...createDigit({
+      name: 'frontToes', tipName: 'frontTips', parent: 'metacarpus', at: 1, offset: [0, 0, 0], direction: 0,
+      length: [0.05, 0.04], thickness: [0.048, 0.042, 0.033], mass: 0.6,
+    }),
+    // on the inside and higher up: it never touches the ground
+    ...createDigit({
+      name: 'thumb', tipName: 'thumbTip', parent: 'metacarpus', at: 0.45, offset: [-0.05, 0, 0.01], direction: -35,
+      length: [0.035, 0.03], thickness: [0.022, 0.018, 0.012], mass: 0.1,
+    }),
     {
       name: 'thigh', parent: 'pelvis', part: 'leg', isMirrored: true, at: 0.3, offset: [0.13, 0, 0],
       direction: -60, length: 0.4, thickness: [0.13, 0.07], mass: 9, isSeverable: true,
@@ -117,11 +123,15 @@ export const createTiger = (neckSegments: number = NECK_SEGMENTS): SkeletonDefin
       direction: -82, length: 0.17, thickness: [0.044, 0.04], mass: 1.2, isSeverable: true,
       joint: { kind: 'hinge', bend: [-90, 40] },
     },
-    {
-      name: 'hindToes', parent: 'metatarsus', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0],
-      direction: 0, length: 0.09, thickness: [0.046, 0.035], mass: 0.6, isSeverable: true,
-      joint: { kind: 'hinge', bend: [-70, 70] },
-    },
+    ...createDigit({
+      name: 'hindToes', tipName: 'hindTips', parent: 'metatarsus', at: 1, offset: [0, 0, 0], direction: 0,
+      length: [0.05, 0.04], thickness: [0.046, 0.042, 0.033], mass: 0.6,
+    }),
+    // a real tiger has none: asked for, so hind paws can grip like front paws
+    ...createDigit({
+      name: 'hindThumb', tipName: 'hindThumbTip', parent: 'metatarsus', at: 0.45, offset: [-0.05, 0, 0.01], direction: -35,
+      length: [0.035, 0.03], thickness: [0.022, 0.018, 0.012], mass: 0.1,
+    }),
     ...tail,
   ],
 });

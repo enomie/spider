@@ -20,8 +20,8 @@ export const TIGER_RUN = {
   /** speeds over which walk turns into trot and trot into gallop, meters per second */
   toTrot: [1.4, 2.4],
   toGallop: [3.4, 4.8],
-  /** how far behind its rest point a paw may be left in trot and gallop before the body waits, meters */
-  maxLag: [0.45, 0.7],
+  /** fastest change from one gait to the next, gaits per second */
+  shift: 1.5,
   /** rise of the body in the moments with no paw down, meters, and the point of the cycle of the highest one */
   bounce: { trot: 0.035, trotAt: 0.04, gallop: 0.09, gallopAt: 0.645 },
   /** degrees the gallop rounds the back when the legs gather and hollows it when they stretch */

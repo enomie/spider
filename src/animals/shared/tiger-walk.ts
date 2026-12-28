@@ -16,15 +16,9 @@ export const TIGER_WALK = {
   speed: 1.1,
   /** meters per second squared */
   acceleration: 2.5,
-  /** degrees per second */
-  turnRate: 80,
-  /** how much lower than at rest the body is carried, meters: room for the legs to reach */
-  crouch: 0.06,
-  /** a standing paw further from its rest point than this takes a step, meters */
-  settleDistance: 0.1,
-  /** the body waits, neither moving nor turning on, while a standing paw is further from its rest point, meters */
-  maxLag: 0.205,
   /** degrees the lower leg and the toes fold back at the height of a swing */
+  /** degrees the digits close around what the tiger climbs: finger tips, and the thumb against them */
+  grip: { tips: 55, thumb: 40 },
   swingCurl: { front: { meta: 55, toes: 80 }, hind: { meta: -20, toes: 45 } },
   /** degrees a lower leg tips forward per meter its paw is behind the rest point: the heel comes off the ground */
   heelLift: 90,
