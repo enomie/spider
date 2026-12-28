@@ -19,9 +19,9 @@ plant node, in a copy of the plant.
 ## Who does what
 | Part | Task |
 |---|---|
-| `core/` | find the plant segment a shot hits, keep the damage, split a plant into stump and broken piece |
-| `render/` | draw both parts from the same data |
-| host | shooting, falling, effects, colliders |
+| `core/` | find the plant segment a shot or blast hits, keep the damage, split a plant into stump and broken piece, let the piece fall, pose the colliders of wood |
+| `render/` | draw both parts from the same data, splinters |
+| host | shooting, physics engine, ground, effects |
 
 The system stays free of physics and of imports beyond `three`, see [PLAN.md](PLAN.md).
 
@@ -33,8 +33,9 @@ The system stays free of physics and of imports beyond `three`, see [PLAN.md](PL
 - Thickness stays as grown; a stump does not get thinner.
 
 ## In the host
-- **Falling:** the broken piece turns about the break, then settles on the ground. No full rigid body at first.
-- **Colliders:** built anew for stump and fallen piece with `woodCapsules`.
+- **Falling:** `createFall` turns the broken piece about the break and settles it on the ground the host reports. No full
+  rigid body. A resting piece can be baked into a plant of its own with `turnPlant`, so it shares a field with others.
+- **Colliders:** built anew for stump and fallen piece with `woodCapsules` and `capsulePose`.
 - **Creatures:** one holding on to a broken piece loses its hold and falls.
 - **Forest:** a damaged plant leaves the shared tile field and gets its own.
 - **Middle and far distance:** a damaged plant is taken out of the shared field and the impostors, so its own field is
@@ -60,3 +61,4 @@ Each one ends runnable and tested.
 - Damage stays until healed or the page is reloaded; every damaged plant costs a field of its own.
 - Wood does not bend or sway before it breaks.
 - A broken piece does not break again.
+- A broken end of a shoot is marked (`isCut`), so jointed drawing keeps it thick.

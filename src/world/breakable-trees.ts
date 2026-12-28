@@ -1,22 +1,23 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Group, Vector3 } from 'three';
-import { breakPlant, damagePlant, hitPlant, movePlant, placeLeaves, placeOrgans, woodCapsules, type Capsule, type GrownPlant, type PlantNode } from '../plants/core';
+import { breakPlant, createFall, damagePlant, hitPlant, movePlant, turnPlant, placeLeaves, placeOrgans, woodCapsules, type Capsule, type GrownPlant, type PlantNode } from '../plants/core';
 import { createPlantField, type FieldPlant } from '../plants/render/plant-field';
 import { GRAVITY } from '../shared/constants';
 import { createPlantColliders } from './plant-colliders';
-import { createSplinters } from './splinters';
+import { createSplinters } from '../plants/render/splinters';
 import { growTree, MIN_WOOD_RADIUS, TREES, type Tree } from './tree';
 
 /** how much wider than grown the wood can be hit */
 const MARGIN = 0.05;
-/** how fast a broken piece starts to turn, radians per second, and what speeds it up */
-const TOPPLE = { start: 0.25, pull: 2.5 };
-/** turn a piece makes at least, radians */
-const LEAST_TURN = 0.2;
 /** chips that fly from a hit, and from the hit that breaks */
 const CHIPS = { hit: 6, break: 24 };
 
 export type Look = Pick<FieldPlant, 'bark'> & { shape: NonNullable<FieldPlant['foliage']>['shape']; droop: number };
+
+/** a jagged end and the node it sits on */
+type End = ReturnType<ReturnType<typeof createSplinters>['end']> & { on: Vector3 };
+
+const woodOf = (nodes: readonly PlantNode[]) => nodes.filter((node) => node.radius >= MIN_WOOD_RADIUS);
 
 interface Standing {
   plant: GrownPlant;
@@ -46,7 +47,7 @@ export interface TreeHit {
  */
 export function createBreakableTrees(rapier: typeof RAPIER, world: RAPIER.World, groundAt: (x: number, z: number) => number) {
   const root = new Group();
-  const splinters = createSplinters(groundAt);
+  const splinters = createSplinters(groundAt, { gravity: GRAVITY });
   root.add(splinters.root);
 
   const draw = ({ nodes, leaves, organs = [] }: GrownPlant, { bark, shape, droop }: Look) =>
@@ -64,10 +65,9 @@ export function createBreakableTrees(rapier: typeof RAPIER, world: RAPIER.World,
     );
 
   /** `ends` are the jagged ends earlier breaks have left on this tree */
-  const stand = (plant: GrownPlant, look: Look, ends: Group[] = []): Standing & { ends: Group[] } => {
+  const stand = (plant: GrownPlant, look: Look, ends: End[] = []): Standing & { ends: End[] } => {
     const mesh = draw(plant, look);
     root.add(mesh.object);
-    for (const end of ends) root.add(end);
     const colliders = solidify(plant.nodes);
     return {
       plant,
@@ -76,77 +76,51 @@ export function createBreakableTrees(rapier: typeof RAPIER, world: RAPIER.World,
       dispose: () => {
         mesh.dispose();
         colliders.dispose();
-        for (const end of ends) end.removeFromParent();
       },
     };
   };
 
   const fell = ({ nodes, leaves, organs }: GrownPlant, look: Look, shotAlong: Vector3) => {
-    const mesh = draw({ nodes, leaves, organs: organs ?? [] }, look);
+    const piece = { nodes, leaves, organs: organs ?? [] };
+    const mesh = draw(piece, look);
     const start = nodes[0]!.position;
+    const fall = createFall(nodes, {
+      groundAt: (x, z) => groundAt(x + root.position.x, z + root.position.z),
+      push: shotAlong,
+      gravity: GRAVITY,
+      minRadius: MIN_WOOD_RADIUS,
+    });
     // turns about the break
     const pivot = new Group();
     pivot.position.copy(start);
     mesh.object.position.copy(start).negate();
     pivot.add(mesh.object);
-    // the jagged end of the piece turns with it
-    pivot.add(splinters.end(new Vector3(), start.clone().sub(nodes[1]!.position), nodes[0]!.radius));
     root.add(pivot);
+    // the jagged end of the piece turns with it
+    const splintered = createSplinters(groundAt, { gravity: GRAVITY });
+    splintered.end(new Vector3(), start.clone().sub(nodes[1]!.position), nodes[0]!.radius);
+    pivot.add(splintered.root);
 
-    // falls to the side its weight is on; a straight stem falls away from the shot
-    const weight = nodes.reduce((sum, node) => sum.addScaledVector(node.position, node.radius ** 2), new Vector3());
-    weight.divideScalar(nodes.reduce((sum, node) => sum + node.radius ** 2, 0)).sub(start);
-    const aside = new Vector3(weight.x, 0, weight.z);
-    if (aside.length() < 0.2 * weight.length()) aside.set(shotAlong.x, 0, shotAlong.z);
-    if (aside.lengthSq() < 1e-6) aside.set(1, 0, 0);
-    aside.normalize();
-    const axis = new Vector3(aside.z, 0, -aside.x);
-    const end = Math.max(LEAST_TURN, Math.PI / 2 - Math.atan2(weight.dot(aside), weight.y));
-
-    // it lies on its thick wood; twigs may sink into the ground
-    const thick = nodes.filter((node) => node.radius >= MIN_WOOD_RADIUS);
-    const support = thick.length > 1 ? thick : nodes;
-    const point = new Vector3();
-    const placed = (node: PlantNode) => point.copy(node.position).sub(start).applyQuaternion(pivot.quaternion).add(pivot.position);
-    const clearance = () =>
-      Math.min(
-        ...support.map((node) => {
-          const { x, y, z } = placed(node);
-          return y - node.radius - groundAt(x + root.position.x, z + root.position.z);
-        }),
-      );
-
-    let angle = 0;
-    let turnSpeed = TOPPLE.start;
-    let fallSpeed = 0;
     let colliders: ReturnType<typeof solidify> | null = null;
 
     return {
       pivot,
       get isResting(): boolean {
-        return colliders !== null;
+        return fall.isResting;
       },
-      highest: () => Math.max(...support.map((node) => placed(node).y)),
-      lowest: () => Math.min(...support.map((node) => placed(node).y)),
+      highest: () => Math.max(...woodOf(nodes).map((node) => fall.place(node.position).y)),
+      lowest: () => Math.min(...woodOf(nodes).map((node) => fall.place(node.position).y)),
       update(dt: number): boolean {
-        if (colliders) return false;
-        turnSpeed += TOPPLE.pull * Math.sin(Math.max(angle, LEAST_TURN)) * dt;
-        angle = Math.min(end, angle + turnSpeed * dt);
-        pivot.quaternion.setFromAxisAngle(axis, angle);
-        fallSpeed += GRAVITY * dt;
-        pivot.position.y -= fallSpeed * dt;
-        const above = clearance();
-        if (above <= 0) {
-          pivot.position.y -= above;
-          fallSpeed = 0;
-        }
-        if (angle < end || above > 0) return false;
-        pivot.updateMatrix();
-        colliders = solidify(nodes.map((node) => ({ ...node, position: placed(node).clone() })));
-        return true;
+        if (fall.isResting) return false;
+        const hasLanded = fall.update(dt);
+        pivot.position.copy(fall.position);
+        pivot.quaternion.copy(fall.turn);
+        if (hasLanded) colliders = solidify(turnPlant(piece, fall.about, fall.turn, fall.position).nodes);
+        return hasLanded;
       },
       dispose(): void {
         mesh.dispose();
+        splintered.dispose();
         pivot.removeFromParent();
         colliders?.dispose();
       },
@@ -195,9 +169,13 @@ export function createBreakableTrees(rapier: typeof RAPIER, world: RAPIER.World,
             const parts = isBroken ? breakPlant(plant, hit.node) : null;
             if (!parts) return null;
             const from = plant.nodes[parent]!.position;
-            const end = splinters.end(from, position.clone().sub(from), baseRadius);
+            const end = { ...splinters.end(from, position.clone().sub(from), baseRadius), on: from };
             // the ends on wood that stays stay with it
-            const ends = tree.ends.filter((other) => parts.stump.nodes.some((node) => node.position.distanceTo(other.position) < 1e-3));
+            const ends = tree.ends.filter((other) => {
+              if (parts.stump.nodes.some((node) => node.position === other.on)) return true;
+              other.remove();
+              return false;
+            });
             tree.dispose();
             standing[index] = stand(parts.stump, tree.look, [...ends, end]);
             fallen.push(fell(parts.piece, tree.look, direction));

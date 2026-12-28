@@ -216,7 +216,7 @@ export function* plantFieldSteps(
         // a shoot goes on with the ring its parent ends in; a branch starts anew inside the stem
         const goesOn = node.parent > 0 && nodes[node.parent]!.order === node.order;
         const below = goesOn ? nodes[node.parent]!.radius : node.baseRadius;
-        const top = isContinued.has(index) ? node.radius : node.radius * TIP_SHARE;
+        const top = isContinued.has(index) || node.isCut ? node.radius : node.radius * TIP_SHARE;
         const first = goesOn ? turns[node.parent]! : turns[index]!;
         segmentData(segment++, [...values, start.x, start.y, start.z, below, way.x, way.y, way.z, top,
           ...first.toArray(), ...turns[index]!.toArray()]);

@@ -228,6 +228,8 @@ Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `re
 | broken piece | what came off a plant: a plant of its own | Bruchstück | severed piece (of a leg), debris |
 | plant stump | what stays of a plant after a break | Pflanzenstumpf | rest |
 | durability | how many hits a plant segment takes before it breaks | Haltbarkeit | health, hit points |
+| fall | how a broken piece topples about the break and settles on the ground | Sturz | topple animation |
+| blast | hits on everything of a plant that an explosion reaches | Sprengung | explosion damage |
 | splinter | chip or jagged end of light wood where a shot or a break opened it | Splitter | shard, debris |
 
 ## Skeleton animals

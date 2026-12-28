@@ -98,12 +98,14 @@ A complete tiled forest is host code and not part of the folder: `src/world/fore
 `forest-far.ts`. Copy and adapt it if you want the same.
 
 ## Collision and gameplay
-The system has no physics. `woodCapsules(nodes, minRadius)` returns the thick wood as `from`, `to`, `radius`; turn
-those into colliders of your engine. `src/world/plant-colliders.ts` shows this for Rapier.
+The system has no physics. `woodCapsules(nodes, minRadius)` returns the thick wood as `from`, `to`, `radius`, and
+`capsulePose` says where an engine puts each; `src/world/plant-colliders.ts` shows this for Rapier.
 
 To break a plant, `hitPlant(nodes, origin, direction)` finds the segment a shot meets and `breakPlant(plant, node)`
 returns `stump` and `piece` as plants of their own. `damagePlant(plant, node)` counts a hit and says whether the
-segment gives way; see [BREAKING.md](BREAKING.md).
+segment gives way; `blastPlant` does this for everything an explosion reaches. `createFall` moves a broken piece,
+`turnPlant` bakes it where it came to rest, and `render/splinters.ts` draws jagged ends and chips; see
+[BREAKING.md](BREAKING.md).
 
 For gameplay, read the data: `placeOrgans` returns every blossom and fruit with position, size and shape. Picking a
 fruit means removing it from that list and building the field again, so keep such plants in a small field of their own.

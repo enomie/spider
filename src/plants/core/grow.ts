@@ -21,6 +21,8 @@ export interface PlantNode {
   leafDirections: Vector3[];
   /** shots the segment below has taken */
   hits?: number;
+  /** the shoot was broken off here */
+  isCut?: boolean;
 }
 
 /** where the host puts the plant */

@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { breakPlant, damagePlant, durabilityOf, growPlant, hitPlant, movePlant, placeLeaves, placeOrgans, PLANT_PRESETS, thinPlant, type GrownPlant, type PlantNode } from '.';
+import { blastPlant, breakPlant, damagePlant, durabilityOf, growPlant, hitPlant, movePlant, placeLeaves, placeOrgans, PLANT_PRESETS, thinPlant, type GrownPlant, type PlantNode } from '.';
 
 const definition = {
   ...PLANT_PRESETS.shrub,
@@ -126,5 +126,39 @@ describe('breakPlant', () => {
     expect(breakPlant(plant, 1)!.stump.nodes.length).toBeGreaterThanOrEqual(1);
     expect(breakPlant(plant, 0)).toBeNull();
     expect(breakPlant(plant, plant.nodes.length)).toBeNull();
+  });
+});
+
+describe('blasting a plant', () => {
+  const nodes = growPlant(PLANT_PRESETS.broadleaf, 3);
+  const plant: GrownPlant = { nodes, leaves: placeLeaves(nodes, PLANT_PRESETS.broadleaf, 3), organs: [] };
+  const low = nodes.findIndex((node) => node.order === 0 && node.position.y > 0.8);
+
+  it('leaves a plant out of reach alone', () => {
+    const { stump, breaks } = blastPlant(plant, new Vector3(100, 0, 0), 2, 20);
+    expect(stump).toBe(plant);
+    expect(breaks).toHaveLength(0);
+  });
+
+  it('breaks what it reaches at the lowest place and counts no more than the hits given', () => {
+    const { stump, breaks } = blastPlant(plant, nodes[low]!.position, 0.3, 1000);
+    expect(breaks.length).toBeGreaterThan(0);
+    expect(stump.nodes.every((node) => node.position.y < nodes[low]!.position.y + 0.5)).toBe(true);
+    expect(stump.nodes.length + breaks.reduce((sum, { piece }) => sum + piece.nodes.length - 1, 0)).toBe(nodes.length);
+    const big = growPlant(PLANT_PRESETS.broadleaf, 3, { point: new Vector3(), up: new Vector3(0, 1, 0), scale: 6 });
+    const weak = blastPlant({ nodes: big, leaves: [] }, big[1]!.position, 0.01, 1);
+    expect(weak.breaks).toHaveLength(0);
+    expect(weak.stump.nodes.some((node) => node.hits === 1)).toBe(true);
+  });
+});
+
+describe('a broken end', () => {
+  it('is marked as cut where a shoot goes on no further, so it stays thick', () => {
+    const nodes = growPlant(PLANT_PRESETS.broadleaf, 3);
+    const at = nodes.findIndex((node) => node.order === 0 && node.parent > 1);
+    const { stump, piece } = breakPlant({ nodes, leaves: [] }, at)!;
+    const end = stump.nodes.find((node) => node.position === nodes[nodes[at]!.parent]!.position)!;
+    expect(end.isCut).toBe(true);
+    expect(piece.nodes.some((node) => node.isCut)).toBe(false);
   });
 });
