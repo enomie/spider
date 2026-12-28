@@ -2,7 +2,7 @@ import {
   Box3, BufferGeometry, Color, DirectionalLight, DoubleSide, Float32BufferAttribute, HemisphereLight, MeshStandardNodeMaterial,
   OrthographicCamera, RenderTarget, Scene, Vector3, type Node, type WebGPURenderer,
 } from 'three/webgpu';
-import { attribute, normalLocal, texture, transformNormalToView, uv, vec2 } from 'three/tsl';
+import { attribute, materialColor, normalLocal, texture, transformNormalToView, uv, vec2 } from 'three/tsl';
 import { movePlant } from '../core';
 import { ditherMask } from './fade';
 import { createPlantField, type FieldPlant } from './plant-field';
@@ -81,8 +81,10 @@ function photograph(renderer: WebGPURenderer, target: RenderTarget, draw: () => 
 
 /** the look of the pictures; lit as if facing the sky of the plant, from both sides alike */
 function pictureMaterial(map: RenderTarget['texture'], at?: Node<'vec2'>): MeshStandardNodeMaterial {
-  const material = new MeshStandardNodeMaterial({ map, alphaTest: CUT, side: DoubleSide, roughness: 1 });
-  if (at) material.colorNode = texture(map, at);
+  const material = new MeshStandardNodeMaterial({ alphaTest: CUT, side: DoubleSide, roughness: 1 });
+  // an own place in the map replaces the look-up of the material, but keeps its color
+  if (at) material.colorNode = texture(map, at).mul(materialColor);
+  else material.map = map;
   material.color.setScalar(PICTURE_SHADE);
   material.normalNode = transformNormalToView(normalLocal.toVarying()).normalize();
   return material;
