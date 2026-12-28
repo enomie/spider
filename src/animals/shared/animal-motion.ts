@@ -52,6 +52,8 @@ export interface BackSettings {
 
 export interface MoverSettings {
   stance: number;
+  /** elbows and knees out to the sides and up, as a lizard's, not back and ahead under the body */
+  isSprawled?: boolean;
   squat: number;
   turnRate: number;
   rounding: number;

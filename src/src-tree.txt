@@ -10,12 +10,15 @@ src/
 │   │   ├── digits.test.ts
 │   │   ├── fall.test.ts
 │   │   ├── footwork.ts
+│   │   ├── gecko-walk.test.ts
+│   │   ├── gecko-walker.ts
 │   │   ├── gecko.test.ts
 │   │   ├── grasp.test.ts
 │   │   ├── hips.test.ts
 │   │   ├── leap.test.ts
 │   │   ├── locomotion.test.ts
 │   │   ├── locomotion.ts
+│   │   ├── magnified.ts
 │   │   ├── paw-contact.test.ts
 │   │   ├── running.test.ts
 │   │   ├── skeleton.test.ts
@@ -31,6 +34,7 @@ src/
 │   ├── shared/
 │   │   ├── animal-motion.ts
 │   │   ├── digits.ts
+│   │   ├── gecko-motion.ts
 │   │   ├── gecko.ts
 │   │   ├── skeleton-definition.ts
 │   │   ├── tiger-back.ts

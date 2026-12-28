@@ -1,7 +1,7 @@
 import '../style.css';
 import './style.css';
 import RAPIER from '@dimforge/rapier3d-simd-compat';
-import { Quaternion, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { language, t } from '../app/i18n';
 import { blockBrowserControls } from '../app/browser-controls';
 import { createAim } from '../app/aim';
@@ -15,11 +15,13 @@ import { createMeadow } from '../world/meadow';
 import { createObstacleCourse } from '../world/obstacle-course';
 import { createTerrain, useTerrain } from '../world/terrain';
 import { createPosePanel, type AnimalName, type PanelAnimal } from './app/pose-panel';
+import { createGecko } from './core/gecko-walker';
 import { createLocomotion } from './core/locomotion';
-import { buildSkeleton, computePose, levelPitch, measureGroundOffset, resize, type JointAngles, type Proportions } from './core/skeleton';
+import { buildSkeleton, resize, type JointAngles, type Proportions } from './core/skeleton';
 import { createPhysicsView } from './render/physics-view';
 import { createSkeletonVisual } from './render/skeleton-visual';
 import { GECKO } from './shared/gecko';
+import { GECKO_MAGNIFIED } from './shared/gecko-motion';
 import { createTiger, TIGER } from './shared/tiger';
 import { TIGER_RUN } from './shared/tiger-gaits';
 import { TEST_OBSTACLES } from './world/test-obstacles';
@@ -33,8 +35,8 @@ const PERCH = new Vector3(4, 0.8, 4);
 const CLOSE_UP = new Vector3(0.42, 0.22, 0.2);
 const GECKO_COLORS = { bone: 0x6d8fa8, joint: 0x2f4456 };
 const PANEL_ANIMALS: Record<AnimalName, PanelAnimal> = {
-  tiger: { name: 'tiger', definition: TIGER, isWalking: true, hasNeckSegments: true },
-  gecko: { name: 'gecko', definition: GECKO, isWalking: false, hasNeckSegments: false },
+  tiger: { name: 'tiger', definition: TIGER, isWalking: true, hasDebug: true, hasNeckSegments: true },
+  gecko: { name: 'gecko', definition: GECKO, isWalking: true, hasDebug: false, hasNeckSegments: false },
 };
 /** seconds per simulation step, and the most that are caught up after a pause */
 const TICK = 1 / 60;
@@ -72,39 +74,31 @@ async function boot(): Promise<void> {
   let back = 1;
   let run: number = TIGER_RUN.speed;
   let animal: AnimalName = 'tiger';
-  /** of an animal that does not move yet: its skeleton, and where it stands */
-  let standing: { segments: ReturnType<typeof buildSkeleton>; rootHeight: number; pitch: number } | null = null;
+  let gecko: ReturnType<typeof createGecko> | undefined;
   const perch = new Vector3();
   const placePerch = () => perch.set(PERCH.x + obstacles.position.x, PERCH.y + groundAt(PERCH.x, PERCH.z), PERCH.z + obstacles.position.z);
-  const standingPose = () => {
-    const { segments, rootHeight, pitch } = standing!;
-    const origin = new Vector3(perch.x, perch.y + rootHeight, perch.z);
-    const poses = computePose(segments, posed, origin, new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), pitch));
-    const lift = measureGroundOffset(segments, poses, () => perch.y);
-    for (const pose of poses) for (const point of [pose.start, pose.end]) point.y += lift;
-    return poses;
-  };
   const show = (angles: JointAngles, proportions: Proportions, backMotion = 1, runSpeed: number = TIGER_RUN.speed): void => {
     run = runSpeed;
     tiger?.setRunSpeed(run);
     posed = angles;
     back = backMotion;
     tiger?.setBackMotion(back);
+    gecko?.setBackMotion(back);
     // only new proportions need new shapes and a new walk
     const shape = JSON.stringify([animal, proportions]);
     if (shown === shape) return;
     shown = shape;
     if (animal === 'gecko') {
-      const definition = resize(GECKO, proportions);
-      const segments = buildSkeleton(definition);
-      standing = { segments, rootHeight: definition.rootHeight, pitch: levelPitch(segments) };
+      const at = gecko ? gecko.center.clone() : placePerch().clone();
+      gecko = createGecko(RAPIER, world, at, proportions);
+      gecko.setBackMotion(back);
       visual?.dispose();
-      visual = createSkeletonVisual(segments, GECKO_COLORS);
+      visual = createSkeletonVisual(gecko.segments, GECKO_COLORS);
       stage.scene.add(visual.root);
       tiger = undefined;
       return;
     }
-    standing = null;
+    gecko = undefined;
     const definition = resize(createTiger(proportions.neckSegments), proportions);
     const segments = buildSkeleton(definition);
     const at = tiger ? tiger.position : new Vector3(0, 0, -0.5);
@@ -117,7 +111,8 @@ async function boot(): Promise<void> {
     tiger.setDebug(physics.root.visible);
   };
   show({}, { size: 1, legs: 1, trunk: 1 });
-  const walker = () => tiger;
+  /** the animal on the stage */
+  const walker = () => tiger ?? gecko;
   terrain.onShift((dx, dz) => {
     walker()?.shift(dx, dz);
     // the terrain moves their colliders
@@ -128,9 +123,9 @@ async function boot(): Promise<void> {
 
   const hud = document.querySelector<HTMLElement>('#hud')!;
   const toggleDebug = () => {
-    if (!walker()) return;
+    if (!tiger) return;
     physics.root.visible = !physics.root.visible;
-    walker()!.setDebug(physics.root.visible);
+    tiger.setDebug(physics.root.visible);
   };
   /** takes the chosen animal onto the stage and the camera to it */
   const pick = (name: AnimalName): PanelAnimal => {
@@ -140,12 +135,11 @@ async function boot(): Promise<void> {
     marker.mesh.visible = false;
     show({}, { size: 1, legs: 1, trunk: 1 });
     setDocumentTexts(animal);
-    if (standing) {
-      placePerch();
-      stage.controls.target.copy(perch).y += standing.rootHeight;
+    if (gecko) {
+      stage.controls.target.copy(gecko.center);
       stage.camera.position.copy(stage.controls.target).add(CLOSE_UP);
     } else {
-      stage.controls.target.copy(walker()!.center);
+      stage.controls.target.copy(tiger!.center);
       stage.camera.position.copy(stage.controls.target).add(CAMERA).sub(TARGET);
     }
     return PANEL_ANIMALS[name];
@@ -194,31 +188,26 @@ async function boot(): Promise<void> {
   void stage.renderer.setAnimationLoop((now: number) => {
     pending = Math.min(pending + Math.max(0, now - last) / 1000, MAX_TICKS * TICK);
     last = now;
-    const tiger = walker();
-    if (standing) placePerch();
-    const { x, z } = tiger ? tiger.position : perch;
+    const current = walker()!;
+    const { x, z } = current.center;
     forest.update(x, z);
     meadow.update(x, z);
     terrain.update(x, z);
     // ray casts see new colliders only after a step: without it the trees are not there to climb
     world.step();
     const input = keyboard.read(stage.camera);
-    if (tiger) {
-      for (; pending >= TICK; pending -= TICK) tiger.update(TICK, input);
-      visual!.update(
-        tiger.pose(posed),
-        tiger.paws.filter((paw) => paw.isGripping).map((paw) => ({ toes: paw.chain.toes, into: paw.normal.clone().negate() })),
-      );
-      physics.update(tiger);
-      const target = tiger.isAirborne ? null : aim.read(stage.camera);
-      marker.update(target, target !== null && tiger.canJump(target.point, target.normal));
-      focus.copy(tiger.center);
-      focus.y += TARGET.y - TIGER.rootHeight;
-    } else {
-      pending = 0;
-      visual!.update(standingPose());
-      focus.copy(perch).y += standing!.rootHeight;
-    }
+    for (; pending >= TICK; pending -= TICK) current.update(TICK, input);
+    visual!.update(
+      current.pose(posed),
+      current.paws.filter((paw) => paw.isGripping).map((paw) => ({ toes: paw.chain.toes, into: paw.normal.clone().negate() })),
+    );
+    if (tiger) physics.update(tiger);
+    const target = current.isAirborne ? null : aim.read(stage.camera);
+    marker.update(target, target !== null && current.canJump(target.point, target.normal));
+    // the ring as large as suits who is to jump there
+    marker.mesh.scale.setScalar(gecko ? 1 / GECKO_MAGNIFIED : 1);
+    focus.copy(current.center);
+    if (tiger) focus.y += TARGET.y - TIGER.rootHeight;
     stage.follow(focus);
     terrain.render(stage.renderer, stage.camera);
     stage.render();

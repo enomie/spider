@@ -29,6 +29,7 @@ export interface PanelAnimal {
   definition: SkeletonDefinition;
   /** whether it moves yet: without that there is nothing to set about walking */
   isWalking: boolean;
+  hasDebug: boolean;
   hasNeckSegments: boolean;
 }
 
@@ -139,7 +140,7 @@ export function createPosePanel(
     });
     root.replaceChildren(
       ...picks,
-      ...(animal.isWalking ? [debug] : []),
+      ...(animal.hasDebug ? [debug] : []),
       group('tiger.proportions', sizes),
       ...(animal.isWalking
         ? [

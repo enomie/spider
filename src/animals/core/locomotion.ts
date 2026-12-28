@@ -504,7 +504,10 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   };
 
   /** bones past the toe joint, posed on top of the laid legs */
-  const digits = new Set(segments.flatMap((s, i) => (/((Digit|Tips)\d*|[tT]humb(Tip)?)$/.test(s.definition.name) ? [i] : [])));
+  const laid = new Set(chains.flatMap(({ blade, upper, lower, meta, toes }) => [blade, upper, lower, meta, toes]));
+  const metas = new Set(chains.map((chain) => chain.meta));
+  const isOnFoot = (i: number): boolean => i >= 0 && (metas.has(i) || isOnFoot(segments[i]!.parent));
+  const digits = new Set(segments.flatMap((s, i) => (!laid.has(i) && isOnFoot(s.parent) ? [i] : [])));
   const isLeg = new Set(segments.filter((s) => s.definition.part === 'leg').map((s) => s.definition.name));
 
   const neck = segments.filter((s) => s.definition.part === 'neck').map((s) => s.definition);
@@ -629,7 +632,10 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
       }
       // the knee stays on the side it has at rest, however far the leg spreads
       // elbows point back and knees ahead, in the plane along the body, however far the leg spreads
-      const pole = LATERAL.clone().applyQuaternion(frame).cross(ankle.clone().sub(hip)).multiplyScalar(paw.isFront ? 1 : -1);
+      const lateral = LATERAL.clone().applyQuaternion(frame);
+      const pole = animal.mover.isSprawled
+        ? lateral.multiplyScalar(paw.name.endsWith('Left') ? 1 : -1).addScaledVector(up, 0.8)
+        : lateral.cross(ankle.clone().sub(hip)).multiplyScalar(paw.isFront ? 1 : -1);
       const [bent, reached] = bendLeg(hip, ankle, pole, first, second);
       const own = swung[NAMES.indexOf(paw.name)]!;
       const knee = damp(own.upper, bent.clone().sub(hip)).multiplyScalar(first).add(hip);
