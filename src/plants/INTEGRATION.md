@@ -55,6 +55,12 @@ rose.settings.fruitDensity = 0;
 Fields and ranges: `core/plant-definition.ts`. Presets: `core/presets.ts`. To find values by eye, run `plants.html`
 in this repository. Blossoms or fruits only grow if `shape` gives them a length.
 
+## Other looks
+- `shape.isFruitAtTips` keeps fruits to the ends of the shoots; `shape.stemGirth` makes the foot of the stem stouter.
+- The fruit shapes `orb`, `squat` and `spike` glow; the first two can be looked into.
+- With `hasBalls: false` neighbouring segments share their rings; `footBall` of a plant keeps one ball at its foot.
+- `stemMaterials()` returns what all stems are drawn with, for a host that gives its wood a look of its own.
+
 ## Many plants
 - **One field, many plants.** Pass them all to one `createPlantField`; they share draw calls. A field is culled as a
   whole, so for a large world use one field per map tile.
