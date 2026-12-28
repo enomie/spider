@@ -15,10 +15,12 @@ const SHRINK = 0.35;
 const MAX_DROPS = 220;
 
 const UP = new Vector3(0, 1, 0);
+/** how much of what lies behind a drop is hidden */
+const OPACITY = 0.75;
 
 /** lit and glossy like the fruits, with some of their glow, brighter towards the rim: that keeps them round */
 function createJuiceMaterial(): MeshStandardNodeMaterial {
-  const material = new MeshStandardNodeMaterial({ roughness: 0.15 });
+  const material = new MeshStandardNodeMaterial({ roughness: 0.15, transparent: true, opacity: OPACITY });
   const rim = normalView.dot(positionViewDirection).abs().oneMinus().pow(2);
   material.emissiveNode = diffuseColor.rgb.mul(rim.mul(0.6).add(0.1));
   return material;
