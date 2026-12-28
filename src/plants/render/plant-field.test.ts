@@ -1,4 +1,4 @@
-import { InstancedMesh, Matrix4, Vector3 } from 'three';
+import { InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { growPlant, placeLeaves, placeOrgans, PLANT_PRESETS, type PresetName } from '../core';
 import { createPlantField, type FieldPlant } from './plant-field';
@@ -55,12 +55,38 @@ describe('createPlantField', () => {
     expect(read('segmentStart', child)[3]).toBe(read('segmentAxis', parent)[3]);
   });
 
-  it('can share the rings and still have a ball at every joint, with shoot ends left thick', () => {
+  it('shares the rings and still has a ball at every joint, with shoot ends left thick', () => {
     const single = plant('shrub', 1);
-    const [balls, segments] = createPlantField([single], { isJointed: true }).object.children as unknown[] as InstancedMesh[];
+    const [balls, segments] = createPlantField([single], {}).object.children as unknown[] as InstancedMesh[];
     expect(balls!.count).toBe(single.nodes.length);
     const tip = single.nodes.length - 1;
     expect(segments!.geometry.getAttribute('segmentAxis').getW(tip - 1)).toBeCloseTo(single.nodes[tip]!.radius);
+  });
+
+  it('builds every ball flush with the ring its stem ends in', () => {
+    const single = plant('shrub', 1);
+    for (const node of single.nodes) node.ballRadius = node.radius * 0.8;
+    const [balls, segments] = createPlantField([single], {}).object.children as unknown[] as InstancedMesh[];
+    const vertices = (mesh: InstancedMesh) => {
+      const position = mesh.geometry.getAttribute('position');
+      return Array.from({ length: position.count }, (_, i) => new Vector3().fromBufferAttribute(position, i));
+    };
+    const rim = vertices(segments!).filter((vertex) => vertex.y === 1);
+    const equator = vertices(balls!).filter((vertex) => Math.abs(vertex.y) < 1e-6);
+    for (const corner of rim) {
+      expect(Math.min(...equator.map((vertex) => vertex.distanceTo(new Vector3(corner.x, 0, corner.z))))).toBeLessThan(1e-6);
+    }
+    const index = single.nodes.length - 1;
+    const matrix = new Matrix4();
+    balls!.getMatrixAt(index, matrix);
+    const position = new Vector3();
+    const turn = new Quaternion();
+    const scale = new Vector3();
+    matrix.decompose(position, turn, scale);
+    const joint = segments!.geometry.getAttribute('joint1');
+    const ring = new Quaternion(joint.getX(index - 1), joint.getY(index - 1), joint.getZ(index - 1), joint.getW(index - 1));
+    expect(turn.angleTo(ring)).toBeLessThan(1e-3);
+    expect(scale.x).toBeCloseTo(single.nodes[index]!.radius);
   });
 
   it('can give a plant without joint balls one ball at its foot', () => {

@@ -1,6 +1,6 @@
 import { Color, MeshStandardNodeMaterial } from 'three/webgpu';
 import {
-  atan, attribute, cos, float, fwidth, mix, mx_noise_float, normalView, positionGeometry, positionLocal, positionView, sin,
+  atan, attribute, cos, float, fwidth, mix, mx_noise_float, normalView, positionGeometry, positionView, sin,
   smoothstep, transformNormalToView, vec3,
 } from 'three/tsl';
 import type { BarkKind } from '../core';
@@ -30,13 +30,10 @@ const RELIEF = 0.012;
 /**
  * Material of instanced plant parts. Per instance it reads `tint` (green and share of wood), `barkDark` (with the
  * marks in `w`), `barkLight` and `along` (ridges around
- * the part, where it starts and how long it is along the grain). With `isTapered` it also narrows each instance toward
- * its top, around the line given by `segmentStart` and `segmentAxis`. With `isJointed` it instead stretches a ring at
+ * the part, where it starts and how long it is along the grain). With `isJointed` it stretches a ring at
  * `segmentStart` to one at the end of `segmentAxis`: `w` of the two are their radii, `joint0` and `joint1` their turns.
  */
-export function createPlantMaterial(
-  { isTapered, isJointed = false }: { isTapered: boolean; isJointed?: boolean },
-): MeshStandardNodeMaterial {
+export function createPlantMaterial({ isJointed = false }: { isJointed?: boolean } = {}): MeshStandardNodeMaterial {
   const material = new MeshStandardNodeMaterial({ roughness: 0.7 });
   let surface = normalView;
   const tint = attribute<'vec4'>('tint', 'vec4');
@@ -55,12 +52,6 @@ export function createPlantMaterial(
     // out from the axis of the very rings the shape is made of; the instance matrix would twist it
     surface = transformNormalToView(mix(ring('joint0'), ring('joint1'), positionGeometry.y).toVarying()).normalize();
     material.userData.plainNormal = surface;
-  } else if (isTapered) {
-    const from = attribute<'vec4'>('segmentStart', 'vec4');
-    const axis = attribute<'vec3'>('segmentAxis', 'vec3');
-    const centre = from.xyz.add(axis.mul(positionGeometry.y));
-    // `segmentStart.w` is the top radius relative to the base radius the instance matrix already has
-    material.positionNode = mix(positionLocal, centre, positionGeometry.y.mul(float(1).sub(from.w)));
   }
 
   // ring coordinates make the pattern seamless around the stem and stretched along it

@@ -201,7 +201,8 @@ function applyThickness(nodes: PlantNode[], { settings, shape }: PlantDefinition
     node.radius = sums[index]! ** (1 / PIPE_EXPONENT);
     if (node.parent >= 0) sums[node.parent]! += sums[index]!;
   }
-  const knot = settings.ballSize * (1 + GNARL_KNOT * settings.gnarl);
+  // gnarl only thickens knots that already stand out
+  const knot = 1 + (settings.ballSize - 1) * (1 + GNARL_KNOT * settings.gnarl);
   // the stem only, fading out toward its top
   const foot = nodes[0]!.radius;
   for (const node of nodes) {

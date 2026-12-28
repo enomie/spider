@@ -93,9 +93,8 @@ function createOrbMaterial(): MeshPhysicalNodeMaterial {
 
 const createMaterials = () => {
   const all = {
-    balls: createPlantMaterial({ isTapered: false }),
-    segments: createPlantMaterial({ isTapered: true }),
-    joints: createPlantMaterial({ isTapered: false, isJointed: true }),
+    balls: createPlantMaterial(),
+    segments: createPlantMaterial({ isJointed: true }),
     leaves: new MeshStandardNodeMaterial({ roughness: 0.6, vertexColors: true, side: DoubleSide }),
     organs: new MeshStandardNodeMaterial({ roughness: 0.7, vertexColors: true, side: DoubleSide }),
     glow: createGlowMaterial(),
@@ -112,8 +111,8 @@ const materials = () => (shared ??= createMaterials());
 
 /** what the stems of all fields are drawn with, for a host that gives its wood a look of its own */
 export function stemMaterials(): MeshStandardNodeMaterial[] {
-  const { balls, segments, joints } = materials();
-  return [balls, segments, joints];
+  const { balls, segments } = materials();
+  return [balls, segments];
 }
 
 /**
@@ -129,8 +128,6 @@ export function createPlantField(plants: readonly FieldPlant[], options: FieldOp
 
 export interface FieldOptions {
   hasBalls?: boolean;
-  /** segments share their rings, so stems are smooth; the default without balls */
-  isJointed?: boolean;
   sides?: number;
 }
 
@@ -141,7 +138,7 @@ const LEAVES_PER_STEP = 600;
 /** `createPlantField` in pieces, for a host that builds while it keeps drawing; the last step returns the field. */
 export function* plantFieldSteps(
   plants: readonly FieldPlant[],
-  { hasBalls = true, isJointed = !hasBalls, sides = SIDES }: FieldOptions = {},
+  { hasBalls = true, sides = SIDES }: FieldOptions = {},
 ): Generator<void, PlantMesh> {
   const object = new Group();
   const resources: { dispose: () => void }[] = [];
@@ -157,7 +154,8 @@ export function* plantFieldSteps(
   const nodeCount = plants.reduce((sum, plant) => sum + plant.nodes.length, 0);
   const segmentCount = plants.reduce((sum, plant) => sum + Math.max(0, plant.nodes.length - 1), 0);
 
-  const sphere = new SphereGeometry(1, sides + 2, sides);
+  // the corners of the stem rings, and always a ring of them around the middle
+  const sphere = new SphereGeometry(1, sides, sides + (sides % 2)).rotateY(Math.PI / 2);
   sphere.deleteAttribute('uv');
   const footed = hasBalls ? [] : plants.filter((plant) => plant.footBall);
   const ballCount = hasBalls ? nodeCount : footed.length;
@@ -166,14 +164,14 @@ export function* plantFieldSteps(
   const ballData = instanceData(sphere, ballCount, { tint: 4, along: 3, barkDark: 4, barkLight: 3 });
   const balls = ballCount > 0 ? instances(sphere, materials().balls, ballCount) : null;
 
-  // a unit cylinder standing on its base; the shader narrows it toward the top
+  // a unit cylinder standing on its base; the shader stretches it from one ring to the next
   const cylinder = new CylinderGeometry(1, 1, 1, sides, 1, true).translate(0, 0.5, 0);
   cylinder.deleteAttribute('uv');
   const segmentData = instanceData(cylinder, segmentCount, {
     tint: 4, along: 3, barkDark: 4, barkLight: 3, segmentStart: 4,
-    ...(isJointed ? { segmentAxis: 4, joint0: 4, joint1: 4 } : { segmentAxis: 3 }),
+    segmentAxis: 4, joint0: 4, joint1: 4,
   });
-  const segments = instances(cylinder, isJointed ? materials().joints : materials().segments, segmentCount);
+  const segments = instances(cylinder, materials().segments, segmentCount);
 
   const matrix = new Matrix4();
   const turn = new Quaternion();
@@ -191,15 +189,17 @@ export function* plantFieldSteps(
     const barkData = [dark.r, dark.g, dark.b, marks, light.r, light.g, light.b];
     const thickest = nodes[0]?.radius ?? 1;
     const thinnest = nodes.reduce((least, node) => Math.min(least, node.radius), thickest);
-    const joints = isJointed ? jointsOf(nodes) : null;
+    const { turns, isContinued } = jointsOf(nodes);
     for (const [index, node] of nodes.entries()) {
       if (ball > 0 && ball % NODES_PER_STEP === 0) yield;
       color.copy(young).lerp(stem, Math.sqrt((node.radius - thinnest) / (thickest - thinnest || 1)));
       if (balls && (hasBalls || (index === 0 && footBall))) {
-        const size = node.ballRadius * (hasBalls ? 1 : footBall!);
-        matrix.makeScale(size, size, size).setPosition(node.position);
-        balls.setMatrixAt(ball, matrix);
-        ballData(ball++, [color.r * BALL_SHADE, color.g * BALL_SHADE, color.b * BALL_SHADE, node.wood, ridges(size / node.scale), node.position.y / node.scale, size / node.scale, ...barkData]);
+        // flush with the ring the stem ends in, unless the ball is asked to stand out as a knot
+        const size = hasBalls ? Math.max(node.radius, node.ballRadius) : node.ballRadius * footBall!;
+        balls.setMatrixAt(ball, matrix.compose(node.position, turns[index]!, scale.setScalar(size)));
+        const shade = size > node.radius ? BALL_SHADE : 1;
+        ballData(ball++, [color.r * shade, color.g * shade, color.b * shade, node.wood,
+          ridges((node.baseRadius || node.radius) / node.scale), node.position.y / node.scale, size / node.scale, ...barkData]);
       }
 
       if (node.parent < 0) continue;
@@ -213,19 +213,14 @@ export function* plantFieldSteps(
       // the bark pattern grows with the plant, so a large one is not covered in grain too fine to see
       const values = [color.r, color.g, color.b, node.wood, ridges(node.baseRadius / node.scale), start.y / node.scale,
         length / node.scale, ...barkData];
-      if (joints) {
-        const { turns, isContinued } = joints;
-        // a shoot goes on with the ring its parent ends in; a branch starts anew inside the stem
-        const goesOn = node.parent > 0 && nodes[node.parent]!.order === node.order;
-        const below = goesOn ? nodes[node.parent]!.radius : node.baseRadius;
-        // a ball or a broken end closes a shoot as it is; without either it runs to a point
-        const top = hasBalls || isContinued.has(index) || node.isCut ? node.radius : node.radius * TIP_SHARE;
-        const first = goesOn ? turns[node.parent]! : turns[index]!;
-        segmentData(segment++, [...values, start.x, start.y, start.z, below, way.x, way.y, way.z, top,
-          ...first.toArray(), ...turns[index]!.toArray()]);
-      } else {
-        segmentData(segment++, [...values, start.x, start.y, start.z, node.radius / node.baseRadius, way.x, way.y, way.z]);
-      }
+      // a shoot goes on with the ring its parent ends in; a branch starts anew inside the stem
+      const goesOn = node.parent > 0 && nodes[node.parent]!.order === node.order;
+      const below = goesOn ? nodes[node.parent]!.radius : node.baseRadius;
+      // a ball or a broken end closes a shoot as it is; without either it runs to a point
+      const top = hasBalls || isContinued.has(index) || node.isCut ? node.radius : node.radius * TIP_SHARE;
+      const first = goesOn ? turns[node.parent]! : turns[index]!;
+      segmentData(segment++, [...values, start.x, start.y, start.z, below, way.x, way.y, way.z, top,
+        ...first.toArray(), ...turns[index]!.toArray()]);
     }
   }
 
@@ -272,14 +267,13 @@ export function* plantFieldSteps(
       const first = before.reduce((sum, { nodes }) => sum + Math.max(0, nodes.length - 1), 0);
       const count = Math.max(0, plant.nodes.length - 1);
       vanish(segments, first, count);
-      // the shader narrows segments toward a line of their own, which has to vanish with them
+      // the shader places segments between rings of their own, which have to vanish with them
       const from = cylinder.getAttribute('segmentStart');
       const axis = cylinder.getAttribute('segmentAxis');
       for (let i = first; i < first + count; i++) {
-        // the radius of a joint ring is in `w`, the narrowing of a plain segment too
-        from.setXYZW(i, 0, 0, 0, isJointed ? 0 : 1);
-        axis.setXYZ(i, 0, 0, 0);
-        if (isJointed) axis.setW(i, 0);
+        // the radius of a ring is in `w`
+        from.setXYZW(i, 0, 0, 0, 0);
+        axis.setXYZW(i, 0, 0, 0, 0);
       }
       (from as InterleavedBufferAttribute).data.needsUpdate = true;
       for (const { mesh, ranges } of loose) {
