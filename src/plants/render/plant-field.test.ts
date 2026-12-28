@@ -55,6 +55,14 @@ describe('createPlantField', () => {
     expect(read('segmentStart', child)[3]).toBe(read('segmentAxis', parent)[3]);
   });
 
+  it('can share the rings and still have a ball at every joint, with shoot ends left thick', () => {
+    const single = plant('shrub', 1);
+    const [balls, segments] = createPlantField([single], { isJointed: true }).object.children as unknown[] as InstancedMesh[];
+    expect(balls!.count).toBe(single.nodes.length);
+    const tip = single.nodes.length - 1;
+    expect(segments!.geometry.getAttribute('segmentAxis').getW(tip - 1)).toBeCloseTo(single.nodes[tip]!.radius);
+  });
+
   it('can give a plant without joint balls one ball at its foot', () => {
     const plants = [{ ...plant('shrub', 1), footBall: 1.5 }, plant('shrub', 2)];
     const balls = createPlantField(plants, { hasBalls: false }).object.children[0] as unknown as InstancedMesh;

@@ -129,6 +129,8 @@ export function createPlantField(plants: readonly FieldPlant[], options: FieldOp
 
 export interface FieldOptions {
   hasBalls?: boolean;
+  /** segments share their rings, so stems are smooth; the default without balls */
+  isJointed?: boolean;
   sides?: number;
 }
 
@@ -139,7 +141,7 @@ const LEAVES_PER_STEP = 600;
 /** `createPlantField` in pieces, for a host that builds while it keeps drawing; the last step returns the field. */
 export function* plantFieldSteps(
   plants: readonly FieldPlant[],
-  { hasBalls = true, sides = SIDES }: FieldOptions = {},
+  { hasBalls = true, isJointed = !hasBalls, sides = SIDES }: FieldOptions = {},
 ): Generator<void, PlantMesh> {
   const object = new Group();
   const resources: { dispose: () => void }[] = [];
@@ -169,9 +171,9 @@ export function* plantFieldSteps(
   cylinder.deleteAttribute('uv');
   const segmentData = instanceData(cylinder, segmentCount, {
     tint: 4, along: 3, barkDark: 4, barkLight: 3, segmentStart: 4,
-    ...(hasBalls ? { segmentAxis: 3 } : { segmentAxis: 4, joint0: 4, joint1: 4 }),
+    ...(isJointed ? { segmentAxis: 4, joint0: 4, joint1: 4 } : { segmentAxis: 3 }),
   });
-  const segments = instances(cylinder, hasBalls ? materials().segments : materials().joints, segmentCount);
+  const segments = instances(cylinder, isJointed ? materials().joints : materials().segments, segmentCount);
 
   const matrix = new Matrix4();
   const turn = new Quaternion();
@@ -189,7 +191,7 @@ export function* plantFieldSteps(
     const barkData = [dark.r, dark.g, dark.b, marks, light.r, light.g, light.b];
     const thickest = nodes[0]?.radius ?? 1;
     const thinnest = nodes.reduce((least, node) => Math.min(least, node.radius), thickest);
-    const joints = hasBalls ? null : jointsOf(nodes);
+    const joints = isJointed ? jointsOf(nodes) : null;
     for (const [index, node] of nodes.entries()) {
       if (ball > 0 && ball % NODES_PER_STEP === 0) yield;
       color.copy(young).lerp(stem, Math.sqrt((node.radius - thinnest) / (thickest - thinnest || 1)));
@@ -216,7 +218,8 @@ export function* plantFieldSteps(
         // a shoot goes on with the ring its parent ends in; a branch starts anew inside the stem
         const goesOn = node.parent > 0 && nodes[node.parent]!.order === node.order;
         const below = goesOn ? nodes[node.parent]!.radius : node.baseRadius;
-        const top = isContinued.has(index) || node.isCut ? node.radius : node.radius * TIP_SHARE;
+        // a ball or a broken end closes a shoot as it is; without either it runs to a point
+        const top = hasBalls || isContinued.has(index) || node.isCut ? node.radius : node.radius * TIP_SHARE;
         const first = goesOn ? turns[node.parent]! : turns[index]!;
         segmentData(segment++, [...values, start.x, start.y, start.z, below, way.x, way.y, way.z, top,
           ...first.toArray(), ...turns[index]!.toArray()]);
@@ -274,9 +277,9 @@ export function* plantFieldSteps(
       const axis = cylinder.getAttribute('segmentAxis');
       for (let i = first; i < first + count; i++) {
         // the radius of a joint ring is in `w`, the narrowing of a plain segment too
-        from.setXYZW(i, 0, 0, 0, hasBalls ? 1 : 0);
+        from.setXYZW(i, 0, 0, 0, isJointed ? 0 : 1);
         axis.setXYZ(i, 0, 0, 0);
-        if (!hasBalls) axis.setW(i, 0);
+        if (isJointed) axis.setW(i, 0);
       }
       (from as InterleavedBufferAttribute).data.needsUpdate = true;
       for (const { mesh, ranges } of loose) {
