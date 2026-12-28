@@ -53,7 +53,7 @@ export interface PlantSettings {
   fruitSize: number;
 }
 
-export type BarkKind = 'brown' | 'birch' | 'pine' | 'rust' | 'violet';
+export type BarkKind = 'brown' | 'birch' | 'pine' | 'rust' | 'violet' | 'slate';
 
 /** fixed traits of a preset */
 export interface PlantShape {
