@@ -41,6 +41,9 @@ export const CHIMPANZEE_MOTION: AnimalMotion = {
   mover: {
     stance: 0.92,
     squat: 0.03,
+    // chest close to the wood, knees wide
+    climbClearance: 0.22,
+    climbSprawl: 0.85,
     turnRate: 150,
     rounding: 0.35,
     stepOver: 0.35,

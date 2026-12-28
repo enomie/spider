@@ -6,6 +6,9 @@ export const TIGER_MOVER = {
   stance: 0.8,
   /** how much lower than the path the legs carry the trunk: bent legs have room to reach */
   squat: 0.1,
+  /** climbing it presses itself to the surface, its legs a little out */
+  climbClearance: 0.42,
+  climbSprawl: 0.35,
   /** degrees per second */
   turnRate: 140,
   /** radius of the turn from one surface up onto another: large enough that the head stays clear of a wall */
