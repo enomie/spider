@@ -93,7 +93,7 @@ export function computeCurve({ curve }: BackSettings, tailCount: number, turning
 }
 
 /** a fixed scatter 0..1 for each whole number: irregular, yet the same every run */
-const scatter = (n: number) => Math.abs(Math.sin(n * 91.7) * 43758.5) % 1;
+export const scatter = (n: number) => Math.abs(Math.sin(n * 91.7) * 43758.5) % 1;
 
 /** the tail of a standing animal `time` seconds on: a slow wave, and now and then a flick of the tip */
 export function computeIdleTail({ idle }: BackSettings, tailCount: number, time: number, amount: number) {

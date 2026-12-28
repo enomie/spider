@@ -27,6 +27,8 @@ const LOST = 0.03;
 const EARLY = 0.35;
 /** share of a swing looked ahead for obstacles, and fastest a paw rises over one, meters per second */
 const LOOK_AHEAD = 0.25;
+/** shares of a swing looked at by one that clears all of it */
+const CLEARING = [-0.12, -0.06, 0, 0.06, 0.12, 0.18, 0.25, 0.32];
 const RISE = 4;
 /** fastest a swinging paw moves on top of twice the body speed, meters per second */
 const PAW_SPEED = 9;
@@ -68,16 +70,23 @@ export interface Stride {
   isSprinting: boolean;
   /** 0..1, how tight the curve is, and how much of its spread the speed calls for */
   curving: number;
+  /** seconds a foot stands between two swings, to place it that far ahead; else as suits four legs */
+  stance?: number;
+  /** look all along the next part of a swing, not at one spot of it, for what a foot has to get over */
+  isClearing?: boolean;
 }
+
+/** what the footwork needs to know of how an animal moves */
+export type FootworkSettings = Pick<MoverSettings, 'climb' | 'climbClearance' | 'embrace' | 'turnSpread'>;
 
 /** how far a girdle is from standing on level ground, 0..1 */
 export const steepness = (up: Vector3): number => MathUtils.smoothstep(1 - up.y, 0.2, 1);
 
 /** height of a shoulder or hip from its girdle: climbing, it comes down close to the surface */
-export const mountHeight = (mount: Vector3, up: Vector3, height: number, mover: MoverSettings): number =>
+export const mountHeight = (mount: Vector3, up: Vector3, height: number, mover: Pick<MoverSettings, 'climbClearance'>): number =>
   MathUtils.lerp(mount.y, mover.climbClearance - height, steepness(up));
 
-export function createFootwork(surface: Surface, definitions: readonly FootDefinition[], height: number, mover: MoverSettings) {
+export function createFootwork(surface: Surface, definitions: readonly FootDefinition[], height: number, mover: FootworkSettings) {
   const feet = definitions.map((definition) => ({
     definition,
     point: new Vector3(),
@@ -182,7 +191,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     const left = (1 - leg.progress) * leg.duration;
     const isSteep = girdle.up.y < STEEP;
     // the others take their turns before it lifts again
-    const stance = leg.duration * (isSteep ? (stride.isSprinting ? 1 : 3) : 0.6);
+    const stance = stride.stance ?? leg.duration * (isSteep ? (stride.isSprinting ? 1 : 3) : 0.6);
     const ahead = stride.isMoving ? stride.speed * (left + stance / 2) : 0;
     // late in a swing the paw keeps its foothold. Climbing, the body may be waiting for this very paw: a spot out of
     // reach from where it is now would be torn off at once, and lifted again for ever
@@ -199,9 +208,13 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
       target.lerpVectors(leg.from, leg.to, MathUtils.smoothstep(progress, 0, 1))
         .addScaledVector(girdle.up, Math.sin(Math.PI * progress) ** 2 * stride.gait.stepHeight);
     // over an obstacle, not through it: looked for a little ahead, so the paw rises in time
-    const soon = arc(Math.min(1, leg.progress + LOOK_AHEAD), next);
-    under.copy(soon).addScaledVector(girdle.up, 0.45);
-    const needed = surface.cast(under, soon, hit) ? hit.sub(soon).dot(girdle.up) + radius : 0;
+    /** how far the arc has to be raised to pass over what is under it `further` on */
+    const over = (further: number): number => {
+      const soon = arc(Math.min(1, leg.progress + further), next);
+      under.copy(soon).addScaledVector(girdle.up, 0.45);
+      return surface.cast(under, soon, hit) ? hit.sub(soon).dot(girdle.up) + radius : 0;
+    };
+    const needed = stride.isClearing ? Math.max(...CLEARING.map(over)) : over(LOOK_AHEAD);
     leg.over += MathUtils.clamp(needed - leg.over, -RISE * dt, RISE * dt);
     arc(leg.progress, leg.point).addScaledVector(girdle.up, leg.over * Math.min(1, 4 * (1 - leg.progress)));
     const distance = surface.awayFrom(leg.point, out);

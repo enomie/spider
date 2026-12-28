@@ -273,6 +273,14 @@ Terms of `src/animals/`; a skeleton animal is a creature.
 | gecko | the small climbing lizard among the skeleton animals, after a tokay gecko | Gecko | lizard |
 | splay | how far a segment is swung out to its side from the body's middle plane | Abspreizen | spread, abduction |
 | chimpanzee | the ape among the skeleton animals | Schimpanse | ape, monkey |
+| humanoid | the upright two-legged figure among the skeleton animals | Humanoide | human, character, NPC |
+| upright walking | the humanoid's walk on two feet | aufrechter Gang | biped gait |
+| foot roll | a foot rocking from its heel onto its ball while it steps | Abrollen | heel-toe as a term |
+| mantle | the humanoid pulling itself up over a ledge by its hands | Hochziehen | pull up as a term in code |
+| vault over | mantling a thin wall and dropping down behind it | Überklettern | jump over |
+| wall climbing | the humanoid going up, down and along a high face by hands and feet | Wandklettern | free climbing in code |
+| hold | the spot on a face a hand or foot rests on | Griff | grip (the grasp) |
+| ledge | the top edge of a face that can be mantled | Kante | lip |
 | knuckle walking | an ape's walk on all fours, the hands resting on the middle of the curled fingers | Knöchelgang | fist walking |
 | magnified | a small animal moved in a world blown up until its legs are as long as a big one's, and shown scaled back | vergrößert | scaled world |
 | sprawled | legs held out to the sides, elbows and knees up, as a lizard's | gespreizt | |

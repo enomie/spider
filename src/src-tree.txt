@@ -16,8 +16,17 @@ src/
 │   │   ├── gecko-walker.ts
 │   │   ├── gecko.test.ts
 │   │   ├── grasp.test.ts
+│   │   ├── grasp.ts
 │   │   ├── hips.test.ts
+│   │   ├── humanoid-idle.test.ts
+│   │   ├── humanoid-jumping.test.ts
+│   │   ├── humanoid-mantle.test.ts
+│   │   ├── humanoid-running.test.ts
+│   │   ├── humanoid-terrain.test.ts
+│   │   ├── humanoid.test.ts
+│   │   ├── leap-wall.test.ts
 │   │   ├── leap.test.ts
+│   │   ├── limbs.ts
 │   │   ├── locomotion.test.ts
 │   │   ├── locomotion.ts
 │   │   ├── magnified.ts
@@ -30,7 +39,12 @@ src/
 │   │   ├── spine.test.ts
 │   │   ├── tail.test.ts
 │   │   ├── test-bench.ts
-│   │   └── turn-spread.test.ts
+│   │   ├── turn-spread.test.ts
+│   │   ├── upright-climb.ts
+│   │   ├── upright-idle.ts
+│   │   ├── upright-leap.ts
+│   │   ├── upright-mantle.ts
+│   │   └── upright.ts
 │   ├── render/
 │   │   ├── physics-view.ts
 │   │   └── skeleton-visual.ts
@@ -41,6 +55,8 @@ src/
 │   │   ├── digits.ts
 │   │   ├── gecko-motion.ts
 │   │   ├── gecko.ts
+│   │   ├── humanoid-motion.ts
+│   │   ├── humanoid.ts
 │   │   ├── skeleton-definition.ts
 │   │   ├── tiger-back.ts
 │   │   ├── tiger-gaits.ts

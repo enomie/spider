@@ -20,14 +20,14 @@ const BACK_RANGE = [0, 2] as const;
 const RUN_RANGE = [1.1, 6] as const;
 
 
-export const ANIMALS = ['tiger', 'gecko', 'chimpanzee'] as const;
+export const ANIMALS = ['tiger', 'gecko', 'chimpanzee', 'humanoid'] as const;
 export type AnimalName = (typeof ANIMALS)[number];
 
 /** the animal the panel speaks of */
 export interface PanelAnimal {
   name: AnimalName;
   definition: SkeletonDefinition;
-  /** whether it moves yet: without that there is nothing to set about walking */
+  /** whether there is anything to set about how it walks */
   isWalking: boolean;
   hasDebug: boolean;
   hasNeckSegments: boolean;
@@ -74,6 +74,12 @@ export function createPosePanel(
     details.addEventListener('toggle', () => (details.open ? open.add(key) : open.delete(key)));
     details.append(Object.assign(document.createElement('summary'), { textContent: t(key) }), ...rows);
     return details;
+  };
+
+  /** an animal's own name for a part, if it has one, before the common one */
+  const segmentKey = (name: string): string => {
+    const own = `${animal.name}.segment.${name}`;
+    return t(own) === own ? `tiger.segment.${name}` : own;
   };
 
   /** builds the panel in the current language with the current values */
@@ -150,7 +156,7 @@ export function createPosePanel(
             ]),
           ]
         : []),
-      ...[...joints].map(([name, rows]) => group(`tiger.segment.${name}`, rows)),
+      ...[...joints].map(([name, rows]) => group(segmentKey(name), rows)),
       reset,
     );
   };
