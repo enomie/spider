@@ -5,7 +5,7 @@
  */
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
-import { nodeThicknesses, type CreatureDefinition } from '../shared/creature-definition';
+import { nodeThicknesses, type CreatureDefinition, TIP_LENGTH } from '../shared/creature-definition';
 import { expandAppendages } from './appendage';
 import { balanceOf } from './balance';
 import type { CreaturePose } from './creature';
@@ -168,6 +168,36 @@ export function createCreatureRagdoll({ rapier, world, definition, pose, before,
     return addChain(chain, nodeThicknesses(chain.definition), bodyNode, (of) => of.appendages[i]!.points, chain.segments.length);
   });
 
+  // large tips touch the ground too; they ride on the end of their arm, or on the body with an arm that does, and
+  // weigh next to nothing, so the creature falls as it did. They come last, after what getting up moves
+  const limbCount = segments.length;
+  chains.forEach(({ definition: appendage, segments: own }, i) => {
+    const { tip, fingers, bodyNode } = appendage;
+    if (tip !== 'pincer' && tip !== 'stinger' && tip !== 'blade') return;
+    const length = own.at(-1)!.thickness * (fingers?.length ?? TIP_LENGTH[tip]);
+    const end = nodeThicknesses({ ...appendage, segments: own }).at(-1)!;
+    // one capsule around both fingers of a pincer, a slimmer one along a single point
+    const radius = tip === 'pincer' ? end : end / 2;
+    add(
+      {
+        parent: appendages[i]?.at(-1) ?? bodyNode,
+        isCarried: true,
+        isTip: true,
+        length,
+        thickness: [radius, radius],
+        mass: whole * LEAST_MASS,
+        frame: new Quaternion(),
+        joint: { isHinge: true, bend: NONE, twist: NONE, side: NONE },
+      },
+      (of) => {
+        const points = of.appendages[i]!.points;
+        const along = points.at(-1)!.clone().sub(points.at(-2)!).normalize();
+        const start = points.at(-1)!.clone();
+        return { start, end: start.clone().addScaledVector(along, length), orientation: new Quaternion().setFromUnitVectors(UP, along) };
+      },
+    );
+  });
+
   /** what rides on a body node: its place in that node, taken once */
   const ride = (node: number) => {
     const back = pose.bodyOrientations[node]!.clone().invert();
@@ -263,11 +293,11 @@ export function createCreatureRagdoll({ rapier, world, definition, pose, before,
       const reach = Math.max(...definition.legs.map((leg) => leg.segments.reduce((sum, { length }) => sum + length, 0)));
       const pace = Math.max(1, Math.sqrt(reach / QUICK_REACH));
       const rise = createRise({
-        segments,
-        from,
+        segments: segments.slice(0, limbCount),
+        from: from.slice(0, limbCount),
         keys: [
-          { poses: toPoses(lieOnBelly(standing, ground)), duration: ROLL * pace },
-          { poses: toPoses(standing), duration: PUSH * pace },
+          { poses: toPoses(lieOnBelly(standing, ground)).slice(0, limbCount), duration: ROLL * pace },
+          { poses: toPoses(standing).slice(0, limbCount), duration: PUSH * pace },
         ],
         ground,
         delays,

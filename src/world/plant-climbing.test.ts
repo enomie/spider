@@ -2,6 +2,7 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createCreature, PRESETS, TICK, type CreatureDefinition } from '../core';
+import { atModelSize, LIVING_SCALE, scaleCreature } from '../shared/creature-scale';
 import { woodCapsules } from '../plants/core';
 import { createPlantColliders } from './plant-colliders';
 import { createTestFloor } from './test-floor';
@@ -23,7 +24,10 @@ function climb(definition: CreatureDefinition, tree: Tree): number {
   return highest;
 }
 
-const creatures = PRESETS.map((definition) => [definition.id, definition] as const);
+// the warrior and the sci-fi harvestman are giants: they climb here at the size of the living creatures
+const creatures = PRESETS.map(
+  (definition) => [definition.id, ['scifiWarrior', 'scifiHarvestman'].includes(definition.id) ? scaleCreature(atModelSize(definition), LIVING_SCALE) : definition] as const,
+);
 
 describe('creatures on a tree', () => {
   beforeAll(async () => {

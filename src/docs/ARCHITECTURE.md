@@ -104,7 +104,7 @@ path breaks it off.
 | `src/animals/` | everything of the kit | skeleton animals and their page: definitions, movement, drawing |
 | `src/world/` | `shared/`, three.js, Rapier | adopted terrain (`suspension/`), its wiring, obstacle course, test floor |
 
-`src/core/`, `src/shared/` and `src/render/creature/` are the parts another game copies; the host passes the sun direction to the drawing. Its single entry point offers: create a creature from data,
+`src/core/`, `src/shared/` and `src/render/creature/` are the parts another game copies; the host passes the sun direction to the drawing, and optionally one instance pool for several creatures. Its single entry point offers: create a creature from data,
 update it with input and time step, jump, read node poses and perception, and shift it when the world moves its origin. It owns no
 resources to dispose; a ragdoll owns bodies in the world and is disposed.
 

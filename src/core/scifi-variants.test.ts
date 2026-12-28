@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { atModelSize, LIVING_SCALE, scaleCreature } from '../shared/creature-scale';
 import { validateDefinition, type CreatureDefinition } from '../shared/creature-definition';
 import { HARVESTMAN, PRESETS, SCIFI_HARVESTMAN, SCIFI_SCORPION, SCORPION } from '../shared/presets';
 
@@ -11,16 +12,19 @@ const skeletonOf = ({ stanceHeight, body, legs, gait, movement }: CreatureDefini
   movement,
 });
 
+const rounded = (value: unknown): unknown => JSON.parse(JSON.stringify(value, (_key, v) => (typeof v === 'number' ? Number(v.toFixed(6)) : v)));
+
 describe.each([
   [SCIFI_SCORPION, SCORPION],
-  [SCIFI_HARVESTMAN, HARVESTMAN],
+  // the sci-fi harvestman is a giant: compared at the size of the original
+  [scaleCreature(atModelSize(SCIFI_HARVESTMAN), LIVING_SCALE), HARVESTMAN],
 ])('$id', (variant, original) => {
   it('is a buildable preset of its own that walks like the original', () => {
-    expect(PRESETS).toContain(variant);
+    expect(PRESETS.map(({ id }) => id)).toContain(variant.id);
     expect(PRESETS).toContain(original);
     expect(variant.id).not.toBe(original.id);
     expect(validateDefinition(variant)).toEqual([]);
-    expect(skeletonOf(variant)).toEqual(skeletonOf(original));
+    expect(rounded(skeletonOf(variant))).toEqual(rounded(skeletonOf(original)));
   });
 
   it('wears opaque armor', () => {
@@ -29,9 +33,9 @@ describe.each([
   });
 });
 
-describe('glass eyes', () => {
+describe('orb eyes', () => {
   it('are worn by the harvestman variant only', () => {
-    expect(SCIFI_HARVESTMAN.eyeGlass).toBeDefined();
-    expect(HARVESTMAN.eyeGlass).toBeUndefined();
+    expect(SCIFI_HARVESTMAN.eyeOrb).toBeDefined();
+    expect(HARVESTMAN.eyeOrb).toBeUndefined();
   });
 });

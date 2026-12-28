@@ -1,4 +1,6 @@
 import { BufferAttribute, BufferGeometry, Color, SphereGeometry, Vector3 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createDropGeometry } from './drop-geometry';
 import type { PlantOrgan } from '../core';
 
 /** vertex colors are multiplied by the organ's own color: white takes it as it is */
@@ -55,7 +57,7 @@ function petals({ triangle, bead }: Mesher, count: number, spread: number, lift:
   bead([0, 0, 0.54], 0.13, 0.08, HEART, HEART);
 }
 
-const SHAPES: Record<Exclude<PlantOrgan['shape'], 'orb' | 'squat'>, (mesher: Mesher) => void> = {
+const SHAPES: Record<Exclude<PlantOrgan['shape'], 'orb' | 'squat' | 'pods'>, (mesher: Mesher) => void> = {
   star: (mesh) => petals(mesh, 5, 0.85, 0.14),
   daisy: (mesh) => petals(mesh, 11, 0.8, 0.02),
   /** a flat head of small flowers on their own rays */
@@ -101,23 +103,6 @@ const SHAPES: Record<Exclude<PlantOrgan['shape'], 'orb' | 'squat'>, (mesher: Mes
       triangle(around(b, 0.09, 0.2), around(a, 0.09, 0.2), [0, 0, 0]);
     }
   },
-  /** two long capsules that part a little from one fixing point */
-  pods: ({ triangle }) => {
-    /** share of the length, and radius there */
-    const rings: [number, number][] = [[0.08, 0.02], [0.22, 0.08], [0.5, 0.105], [0.82, 0.085], [1, 0]];
-    for (const side of [-1, 1]) {
-      const at = (angle: number, [z, radius]: [number, number]): Point =>
-        [Math.cos(angle) * radius + side * z * 0.2, Math.sin(angle) * radius, side < 0 ? z * 0.86 : z];
-      triangle([-0.008, 0, 0], [0.008, 0, 0], at(0, rings[0]!), SHADE);
-      for (let band = 0; band < rings.length - 1; band++) {
-        for (let face = 0; face < 6; face++) {
-          const [a, b] = [face * 1.047, (face + 1) * 1.047];
-          triangle(at(a, rings[band]!), at(b, rings[band]!), at(b, rings[band + 1]!));
-          triangle(at(a, rings[band]!), at(b, rings[band + 1]!), at(a, rings[band + 1]!));
-        }
-      }
-    }
-  },
   /** rows of scales, each row narrower */
   cone: ({ triangle }) => {
     for (let row = 0; row < 5; row++) {
@@ -134,12 +119,35 @@ const SHAPES: Record<Exclude<PlantOrgan['shape'], 'orb' | 'squat'>, (mesher: Mes
 /** how much of its height a squat fruit keeps */
 const SQUASH = 0.62;
 
+/** radius of a pod's bulb and its corners and rings, as few as still read as round */
+const POD_RADIUS = 0.13;
+const POD_DETAIL = { radial: 10, bulbRings: 3, shaftRings: 8 };
+
+/** white vertex colors: the instance alone colors the organ */
+function paintPlain(geometry: BufferGeometry): BufferGeometry {
+  geometry.setAttribute('color', new BufferAttribute(new Float32Array(geometry.getAttribute('position').count * 3).fill(1), 3));
+  return geometry;
+}
+
+/** two drops that part a little from one fixing point, their round bulbs at the shoot */
+function createPodPair(): BufferGeometry {
+  const reach = 1 - POD_RADIUS;
+  const drops = [-1, 1].map((side) =>
+    createDropGeometry({ ratio: reach / POD_RADIUS, flat: 0 }, POD_DETAIL)
+      .scale(POD_RADIUS, reach, POD_RADIUS)
+      .translate(0, POD_RADIUS, 0)
+      .rotateX(Math.PI / 2)
+      // one a little shorter than the other
+      .scale(1, 1, side < 0 ? 0.86 : 1)
+      .rotateY(side * Math.atan(0.2)));
+  return paintPlain(mergeGeometries(drops));
+}
+
 function createBall(): BufferGeometry {
   // around its fixing point, so a shoot ends in the middle of its ball
   const ball = new SphereGeometry(0.5, 20, 14);
   ball.deleteAttribute('uv');
-  ball.setAttribute('color', new BufferAttribute(new Float32Array(ball.getAttribute('position').count * 3).fill(1), 3));
-  return ball;
+  return paintPlain(ball);
 }
 
 /** An organ of length one: fixed at the origin, pointing along +Z. */
@@ -148,6 +156,7 @@ export function createOrganGeometry(shape: PlantOrgan['shape']): BufferGeometry 
   if (shape === 'orb') return createBall();
   // pressed together along the way it hangs
   if (shape === 'squat') return createBall().scale(1, 1, SQUASH);
+  if (shape === 'pods') return createPodPair();
   const mesh = mesher();
   SHAPES[shape](mesh);
   return mesh.build();

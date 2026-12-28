@@ -39,7 +39,7 @@ export function toSciFiHarvestman(harvestman: CreatureDefinition): CreatureDefin
         colors: { body: 0x74190f, legs: 0x17110e, joints: 0x0b0807, marking: 0xcf932c },
         legs: harvestman.legs.map((leg) => ({ ...leg, tipThickness: 0.001 })),
         eyes: harvestman.eyes!.map((eye) => ({ ...eye, radius: eye.radius * 1.6 })),
-        eyeGlass: 0x18b45a,
+        eyeOrb: 0xe6d6a6,
         bandSpacing: 2.2,
       },
       'lacquer',
@@ -102,6 +102,9 @@ const jaws: AppendageDefinition = {
   tipThickness: 0.046,
 };
 
+/** brings the highest point, the raised blades, to about six meters */
+const WARRIOR_SCALE = 5.33;
+
 export const SCIFI_WARRIOR: CreatureDefinition = scaleCreature(withSkin(
   {
     id: 'scifiWarrior',
@@ -111,11 +114,12 @@ export const SCIFI_WARRIOR: CreatureDefinition = scaleCreature(withSkin(
     mottling: { dark: 0x0c0908, light: 0xd9a862 },
     body: [
       { size: [0.62, 0.44, 0.8], spacing: 0, shape: 'crest' },
-      { size: [0.44, 0.34, 0.62], spacing: 0.6, shape: 'plate' },
+      { size: [0.44, 0.34, 0.62], spacing: 0.6, shape: 'gaster' },
     ],
     // four walking legs, diagonal pairs take turns
     legs: [warriorLeg(0.08, 48, [0, 0.5]), warriorLeg(-0.12, 128, [0.5, 0])],
     appendages: [bladeArms, jaws],
+    eyeOrb: 0xb0486e,
     eyes: [
       { at: [0.45, 0.2], radius: 0.038 },
       { at: [-0.45, 0.2], radius: 0.038 },
@@ -124,7 +128,7 @@ export const SCIFI_WARRIOR: CreatureDefinition = scaleCreature(withSkin(
     movement: { speed: 4, sprintSpeed: 9, acceleration: 45, turnRate: 420, jumpSpeed: 8, sprintJumpSpeed: 11, chargeTime: 0.7 },
   },
   'lacquer',
-), LIVING_SCALE);
+), WARRIOR_SCALE);
 
 /** thick pillar legs with high knees */
 const tankerSegments: readonly SegmentDefinition[] = [
@@ -151,7 +155,7 @@ const tankerJaws: AppendageDefinition = {
   tipThickness: 0.07,
 };
 
-/** written at its own size, then grown: it towers over the warrior */
+/** written at its own size, then grown */
 const TANKER_SCALE = 1.3;
 
 export const SCIFI_TANKER: CreatureDefinition = scaleCreature(withSkin(
@@ -173,7 +177,7 @@ export const SCIFI_TANKER: CreatureDefinition = scaleCreature(withSkin(
     // too thick for light to come through
     backlight: 0,
     appendages: [tankerJaws],
-    eyeGlass: 0x18b45a,
+    eyeOrb: 0x5b86d6,
     eyes: [
       { at: [0.55, 0.3], radius: 0.11 },
       { at: [-0.55, 0.3], radius: 0.11 },

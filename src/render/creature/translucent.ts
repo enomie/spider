@@ -3,7 +3,7 @@
  * Both are computed in the geometry's own space, where a body node is a unit sphere and a segment close to a unit
  * cylinder along y, so no baked maps are needed and it follows every movement.
  */
-import { Vector3, Color, MeshPhysicalNodeMaterial, type Texture } from 'three/webgpu';
+import { Vector3, Color, MeshPhysicalNodeMaterial, type Node, type Texture } from 'three/webgpu';
 import {
   cameraPosition,
   cameraViewMatrix,
@@ -36,6 +36,10 @@ export function createTranslucentMaterial(
   environment: Texture,
   decoration: Decoration,
   sunDirection: Vector3,
+  /** the camera in the space of the unit geometry; instanced parts know their place only per instance */
+  partCamera?: Node<'vec3'>,
+  /** the surface in meters, for markings */
+  measured?: Node<'vec3'>,
 ): MeshPhysicalNodeMaterial {
   const isBody = decoration.shape === 'body';
   const { pigment, luster, tissue: tissueColor, innards: innardsColor, light } = decoration.translucency ?? DEFAULTS;
@@ -46,16 +50,16 @@ export function createTranslucentMaterial(
     clearcoatRoughness: between(SURFACE.clearcoatRoughness),
     envMap: environment,
   });
-  const camera = modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz;
+  const camera = partCamera ?? modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz;
   const ray = positionGeometry.sub(camera).normalize() as unknown as Vec3;
 
   const lobeColor = uniform(new Color(innardsColor ?? COLORS.lobes));
   const gutColor = uniform(innardsColor === undefined ? new Color(COLORS.gut) : new Color(innardsColor).multiplyScalar(GUT_SHADE));
   const { clear, innards } = seeThrough({ surface: positionGeometry, ray, isBody, lobeColor, gutColor });
 
-  const tissue = mix(uniform(new Color(tissueColor ?? COLORS.tissue)), markedColor(color, 'translucent', decoration), isBody ? pigment : pigment + (1 - pigment) * SEGMENT_PIGMENT);
+  const tissue = mix(uniform(new Color(tissueColor ?? COLORS.tissue)), markedColor(color, 'translucent', decoration, measured), isBody ? pigment : pigment + (1 - pigment) * SEGMENT_PIGMENT);
   material.colorNode = tissue.mul(clear).add(innards);
-  const relief = reliefNormal(normalView, decoration);
+  const relief = reliefNormal(normalView, decoration, measured);
   if (relief) material.normalNode = material.clearcoatNormalNode = relief;
 
   const sun = cameraViewMatrix.mul(vec4(uniform(sunDirection), 0)).xyz.normalize();

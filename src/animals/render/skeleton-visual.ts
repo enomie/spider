@@ -1,5 +1,7 @@
 /** The skeleton as sticks and balls: a ball of the joint's thickness at every joint, tapered sticks between. */
-import { ConeGeometry, CylinderGeometry, Group, Mesh, MeshStandardNodeMaterial, SphereGeometry, Vector3 } from 'three/webgpu';
+import { CylinderGeometry, Group, Matrix4, Mesh, MeshStandardNodeMaterial, Object3D, SphereGeometry, Vector3 } from 'three/webgpu';
+import { CLAW_SHAPE, dropShape } from '../../render/creature/drop-geometry';
+import { createInstancePool } from '../../render/creature/instance-pool';
 import type { Segment, SegmentPose } from '../core/skeleton';
 
 const BALL = new SphereGeometry(1, 16, 12);
@@ -8,9 +10,9 @@ const STICK = 0.55;
 /** size of a pupil against its eyeball */
 const PUPIL = 0.5;
 const UP = new Vector3(0, 1, 0);
-const CLAW = new ConeGeometry(1, 1, 6);
 /** against the thickness of the paw: length and thickness of a claw */
 const CLAWS = { length: 1.1, width: 0.2 } as const;
+const CLAW_LOOK = { skin: 'chitin', color: 0xeae2d0, roughness: 0.4 } as const;
 
 /** the claws of one paw: where its toes end, and the direction into the surface */
 export interface Claw {
@@ -40,7 +42,7 @@ export function createSkeletonVisual(
   const root = new Group();
   const bone = new MeshStandardNodeMaterial({ color: colors.bone, roughness: 0.7 });
   const joint = new MeshStandardNodeMaterial({ color: colors.joint, roughness: 0.6 });
-  const add = (geometry: SphereGeometry | CylinderGeometry | ConeGeometry, material: MeshStandardNodeMaterial): Mesh => {
+  const add = (geometry: SphereGeometry | CylinderGeometry, material: MeshStandardNodeMaterial): Mesh => {
     const mesh = new Mesh(geometry, material);
     mesh.castShadow = mesh.receiveShadow = true;
     root.add(mesh);
@@ -66,33 +68,44 @@ export function createSkeletonVisual(
     return { stick, start, end };
   });
 
-  const claw = new MeshStandardNodeMaterial({ color: 0xeae2d0, roughness: 0.4 });
+  // claws are matte chitin, so the sun of the pool has nothing to shine through
+  const pool = createInstancePool(UP);
+  root.add(pool.root);
   const claws = new Map(
     segments.flatMap(({ definition }, i) => {
       if (colors.hasClaws === false || (definition.name !== 'frontToes' && definition.name !== 'hindToes')) return [];
       // one claw on the tip of each toe in front of the pad
       const tips = segments.flatMap((s, j) => (/Tips\d+$/.test(s.definition.name) && segments[segments[s.parent]!.parent] === segments[i] ? [j] : []));
-      return [[i, tips.map((tip) => ({ tip, cone: add(CLAW, claw) }))] as const];
+      const shape = dropShape({ ...CLAW_SHAPE, ratio: CLAWS.length / CLAWS.width });
+      return [[i, tips.map((tip) => ({ tip, drop: pool.take(shape, CLAW_LOOK) }))] as const];
     }),
   );
   const point = new Vector3();
+  const hook = new Vector3();
+  const lateral = new Vector3();
+  const basis = new Matrix4();
+  const place = new Object3D();
 
   return {
     root,
     /** `out` names the paws whose claws are out; every other paw has them drawn in */
     update(poses: readonly SegmentPose[], out: readonly Claw[] = []): void {
-      for (const [toes, cones] of claws) {
+      for (const [toes, tips] of claws) {
         const gripping = out.find((c) => c.toes === toes);
-        for (const { tip, cone } of cones) {
-          cone.visible = gripping !== undefined && gripping.amount > 0.01;
-          if (!gripping) continue;
+        for (const { tip, drop } of tips) {
+          if (!gripping || gripping.amount <= 0.01) {
+            drop.hide();
+            continue;
+          }
           const { start, end } = poses[tip]!;
           const thickness = segments[toes]!.definition.thickness[1];
           // from the tip of the toe forward, bent into the surface
           point.subVectors(end, start).normalize().add(gripping.into).normalize();
-          cone.scale.set(thickness * CLAWS.width, thickness * CLAWS.length * gripping.amount, thickness * CLAWS.width);
-          cone.position.copy(end).addScaledVector(point, (thickness * CLAWS.length * gripping.amount) / 2);
-          cone.quaternion.setFromUnitVectors(UP, point);
+          hook.copy(gripping.into).projectOnPlane(point).normalize();
+          place.quaternion.setFromRotationMatrix(basis.makeBasis(lateral.crossVectors(point, hook), point, hook));
+          place.scale.set(thickness * CLAWS.width, thickness * CLAWS.length * gripping.amount, thickness * CLAWS.width);
+          place.position.copy(end);
+          drop.set(place);
         }
       }
       parts.forEach(({ stick, start, end }, i) => {
@@ -105,7 +118,7 @@ export function createSkeletonVisual(
     },
     dispose(): void {
       for (const { stick } of parts) stick.geometry.dispose();
-      claw.dispose();
+      pool.dispose();
       iris.dispose();
       pupil.dispose();
       bone.dispose();

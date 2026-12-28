@@ -82,10 +82,16 @@ export const decorationKey = ({ marking, shape, backlight, hasRim, tipColor }: D
   `${marking ?? ''}/${shape}/${backlight ?? ''}/${hasRim ? 'rim' : ''}/${tipColor ?? ''}`;
 
 /** The base color with marking and rim drawn on it. */
-export function markedColor(color: number, skin: Skin, decoration: Decoration): Node<'vec3'> {
-  let drawn = drawnColor(color, skin, decoration);
+export function markedColor(
+  color: number,
+  skin: Skin,
+  decoration: Decoration,
+  /** the surface in meters; instanced parts know their size only per instance */
+  measured: Node<'vec3'> = positionGeometry.mul(modelScale),
+): Node<'vec3'> {
+  let drawn = drawnColor(color, skin, decoration, measured);
   if (decoration.tipColor !== undefined) {
-    const toward = smoothstep(float(0.02), float(0.4), positionGeometry.y);
+    const toward = smoothstep(float(0.52), float(0.9), positionGeometry.y);
     drawn = mix(drawn, uniform(new Color(decoration.tipColor)), toward) as unknown as Node<'vec3'>;
   }
   if (!decoration.hasRim) return drawn;
@@ -146,9 +152,13 @@ function seamRelief(shape: PartShape, scale: number): { share: Node<'float'>; sl
 }
 
 /** The normal with the relief of a marking pressed into it; null for a marking that is only paint. */
-export function reliefNormal(normal: Node<'vec3'>, { marking, shape, scale = 1 }: Decoration): Node<'vec3'> | null {
+export function reliefNormal(
+  normal: Node<'vec3'>,
+  { marking, shape, scale = 1 }: Decoration,
+  measured: Node<'vec3'> = positionGeometry.mul(modelScale),
+): Node<'vec3'> | null {
   if (marking === 'granules') {
-    const tip = mx_noise_vec3(positionGeometry.mul(modelScale).div(scale).mul(GRANULES.frequency)).mul(GRANULES.depth);
+    const tip = mx_noise_vec3(measured.div(scale).mul(GRANULES.frequency)).mul(GRANULES.depth);
     return normal.add(tip).normalize() as unknown as Node<'vec3'>;
   }
   if (marking !== 'seams') return null;
@@ -158,10 +168,15 @@ export function reliefNormal(normal: Node<'vec3'>, { marking, shape, scale = 1 }
 }
 
 /** The marking is measured in meters, so it fits parts of any scale. */
-function drawnColor(color: number, skin: Skin, { marking, shape, markColor, bandSpacing = 1, scale = 1 }: Decoration): Node<'vec3'> {
+function drawnColor(
+  color: number,
+  skin: Skin,
+  { marking, shape, markColor, bandSpacing = 1, scale = 1 }: Decoration,
+  measured: Node<'vec3'>,
+): Node<'vec3'> {
   const base = uniform(new Color(color));
   if (!marking) return base as unknown as Node<'vec3'>;
-  const place = positionGeometry.mul(modelScale).div(scale);
+  const place = measured.div(scale);
   const ragged = mx_noise_float(place.mul(EDGE.frequency)).mul(EDGE.size);
   const isAbove = positionGeometry.y.greaterThan(0);
   const across = place.x.add(ragged).abs();
@@ -207,9 +222,14 @@ function drawnColor(color: number, skin: Skin, { marking, shape, markColor, band
  * Breaks a color up into blotches of two sizes, with darker flanks, a paler belly and uneven rings on the legs.
  * Fixed to the part, so it does not swim.
  */
-export function mottledColor(base: Node<'vec3'>, { mottling, shape, scale = 1 }: Decoration): Node<'vec3'> {
+export function mottledColor(
+  base: Node<'vec3'>,
+  { mottling, shape, scale = 1 }: Decoration,
+  /** the surface in meters; instanced parts know their size only per instance */
+  measured: Node<'vec3'> = positionGeometry.mul(modelScale),
+): Node<'vec3'> {
   if (!mottling) return base;
-  const place = positionGeometry.mul(modelScale).div(scale);
+  const place = measured.div(scale);
   const dark = uniform(new Color(mottling.dark));
   const light = uniform(new Color(mottling.light));
   const coarse = mx_noise_float(place.mul(MOTTLE.coarse));

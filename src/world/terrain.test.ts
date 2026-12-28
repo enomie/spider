@@ -41,7 +41,8 @@ describe('on the terrain', () => {
   // across the spawn area, and into the steep test hill at the back
   it.each(PRESETS.map((p) => [p.id, p] as const))('%s runs across it without sinking in or flying off', (_id, preset) => {
     const { creature, run } = setUp(preset, 87, 130);
-    const { lowest, highest } = run(8);
+    // a giant takes longer to get going
+    const { lowest, highest } = run(8 * Math.max(1, Math.sqrt(preset.scale!) / 2));
     expect(creature.pose.bodyNodes[0]!.z).toBeGreaterThan(130 + 20 * Math.sqrt(preset.scale!));
     expect(lowest).toBeGreaterThan(preset.stanceHeight * 0.4);
     expect(highest).toBeLessThan(preset.stanceHeight * 3);
