@@ -23,6 +23,11 @@ A creature is data: a chain of body nodes, legs attached to them, each leg a cha
 The kit places the feet on whatever surface is there and derives the body pose from them. Movement is animation
 with collision queries, not motor-driven joints, so speed is not limited by simulated motors.
 
+## Animals
+Vertebrates on their own skeleton live in [src/animals/](src/animals/PLAN.md): a tiger that walks, runs, leaps and
+climbs, a gecko that walks and climbs, and a chimpanzee that walks on its knuckles. They can be posed by sliders. Their
+demo is the page `animals.html`.
+
 ## Plants
 A separate node-based plant system lives in [src/plants/](src/plants/PLAN.md) and depends only on three.js. Its demo is
 the page `plants.html`.
@@ -37,6 +42,8 @@ the page `plants.html`.
 | [src/docs/PLAN.md](src/docs/PLAN.md) | Milestones, decisions, known limits, open questions |
 | [src/docs/IMPROVEMENTS.md](src/docs/IMPROVEMENTS.md) | Improvements after the milestones and what is left of them |
 | [src/docs/vocabulary.md](src/docs/vocabulary.md) | One name per concept |
+| [src/docs/RENDERING.md](src/docs/RENDERING.md) | How the scene is drawn |
+| [src/animals/PLAN.md](src/animals/PLAN.md) | The skeleton animals: state, movement, open points |
 
 `prototype/` holds an earlier single-file experiment; it is reference only.
 

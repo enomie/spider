@@ -41,6 +41,12 @@ Body nodes are rigid, or bending: a bending node follows the trail of the lead n
 Appendages are not solved and do not probe: they hold the rest pose of their joints and sway around it
 (`core/appendage.ts`).
 
+## Skeleton animals
+The steps above are the creature core, which carries a creature as one point. Vertebrates are long against what they
+walk over and have their own movement on a skeleton (`src/animals/`), sharing surface queries, gait timing and jump
+paths with the core. It draws each frame as long as the frame lasts, in equal steps. See
+[animals/PLAN.md](../animals/PLAN.md).
+
 ## Modes
 | Mode | Meaning | Leaves when |
 |---|---|---|
@@ -84,6 +90,7 @@ path breaks it off.
 | `src/render/` | `shared/`, three.js | aim marker, debug view, camera, sun and shadows, scenery |
 | `src/app/` | everything | input, browser controls, panels, i18n |
 | `src/sky/` | three.js | sky, clouds, sun rays, god rays |
+| `src/animals/` | everything of the kit | skeleton animals and their page: definitions, movement, drawing |
 | `src/world/` | `shared/`, three.js, Rapier | adopted terrain (`suspension/`), its wiring, obstacle course, test floor |
 
 `src/core/`, `src/shared/` and `src/render/creature/` are the parts another game copies; the host passes the sun direction to the drawing. Its single entry point offers: create a creature from data,
@@ -91,7 +98,7 @@ update it with input and time step, jump, read node poses and perception, and sh
 resources to dispose.
 
 ## Time and threads
-Fixed simulation step with interpolation for drawing, on the main thread. The core holds no DOM or scene access,
+The creature core runs a fixed simulation step with interpolation for drawing, on the main thread. The core holds no DOM or scene access,
 so moving it into a worker later stays possible.
 
 ## Terrain
