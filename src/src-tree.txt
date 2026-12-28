@@ -1,6 +1,49 @@
 src/
 ├── animals/
-│   └── PLAN.md
+│   ├── app/
+│   │   └── pose-panel.ts
+│   ├── core/
+│   │   ├── back.ts
+│   │   ├── body-path.ts
+│   │   ├── body.test.ts
+│   │   ├── climb-gait.test.ts
+│   │   ├── digits.test.ts
+│   │   ├── fall.test.ts
+│   │   ├── footwork.ts
+│   │   ├── grasp.test.ts
+│   │   ├── hips.test.ts
+│   │   ├── leap.test.ts
+│   │   ├── locomotion.test.ts
+│   │   ├── locomotion.ts
+│   │   ├── paw-contact.test.ts
+│   │   ├── running.test.ts
+│   │   ├── skeleton.test.ts
+│   │   ├── skeleton.ts
+│   │   ├── spine-chain.ts
+│   │   ├── spine.test.ts
+│   │   ├── tail.test.ts
+│   │   ├── test-bench.ts
+│   │   └── turn-spread.test.ts
+│   ├── render/
+│   │   ├── physics-view.ts
+│   │   └── skeleton-visual.ts
+│   ├── shared/
+│   │   ├── digits.ts
+│   │   ├── skeleton-definition.ts
+│   │   ├── tiger-back.ts
+│   │   ├── tiger-gaits.ts
+│   │   ├── tiger-jump.ts
+│   │   ├── tiger-mover.ts
+│   │   ├── tiger-spine.ts
+│   │   ├── tiger-walk.ts
+│   │   └── tiger.ts
+│   ├── world/
+│   │   └── test-obstacles.ts
+│   ├── ball-joint.test.ts
+│   ├── main.ts
+│   ├── PLAN.md
+│   ├── REFERENCES.md
+│   └── style.css
 ├── app/
 │   ├── locales/
 │   │   ├── de.json
@@ -16,6 +59,7 @@ src/
 │   ├── shooting.ts
 │   └── toolbar.ts
 ├── core/
+│   ├── absorber.ts
 │   ├── ants.test.ts
 │   ├── appendage.ts
 │   ├── approach.ts

@@ -54,9 +54,9 @@ One name per concept. Add a term here before using it in code.
 | push off | the legs stretching at take-off | Absprung | launch |
 | prepare | the last part of a jump: the legs reach for their footholds | Vorbereiten | brace |
 | touch down | the moment the creature holds the surface again | Aufsetzen | impact as an event |
-| absorb | the body dipping after touch down | Abfedern | cushion |
+| absorb | the body carrying its speed on into the legs after touching down, and coming back like a damped spring | Abfedern | cushion |
 | lowering | bending body nodes coming down one after another after a touch down | Absenken | settle, drop |
-| debug view | drawing of rays, hits and footholds | Debug-Ansicht | overlay, gizmos |
+| debug view | drawing of rays, hits and footholds; for the tiger also colliders, body box and legs | Debug-Ansicht | overlay, gizmos |
 | clearance | closest the body node may get to a surface | Abstand | margin, radius |
 | body clearance | keeping drawn body parts and appendages out of surfaces by tilting and lifting them | Bodenfreiheit | collision, unsink |
 | tilt | a body node turning about the joint ahead of it | Neigen | rotate as a term |
@@ -228,3 +228,47 @@ Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `re
 | plant stump | what stays of a plant after a break | Pflanzenstumpf | rest |
 | durability | how many hits a plant segment takes before it breaks | Haltbarkeit | health, hit points |
 | splinter | chip or jagged end of light wood where a shot or a break opened it | Splitter | shard, debris |
+
+## Tiger
+
+Terms of `src/animals/`; a tiger is a creature.
+
+| Term | Meaning | German (UI) | Do not use |
+|---|---|---|---|
+| skeleton | the segments and joints of a creature as one tree, for animation and ragdoll | Skelett | rig, armature |
+| trunk | pelvis, lower back and chest | Rumpf | torso |
+| spine | the joints from skull to tail tip that shape the back curve | Wirbelsäule | backbone |
+| back curve | shape of the spine seen from the side | Rückenlinie | arch |
+| spine bend | shoulders and hips each pitching with their own surface, the back curving between them | Rückenbeugung | flex (the gallop's), hinge |
+| embrace | forelegs reaching further up and out on a steep surface | Umgreifen | hug as a term |
+| claw | curved tip on the toes, out while gripping | Kralle | nail |
+| paw | the foot of a cat: toes and pads | Pfote | hand |
+| digit | a toe, finger or thumb: a base bone and a tip bone | Finger oder Zehe | phalanx |
+| thumb | the inner digit of a paw that closes against the others | Daumen | dewclaw |
+| grip curl | digits closing around what is climbed | Greifen | clench |
+| test bench | a scripted scene that measures where paws and trunk really are | Prüfstand | sandbox |
+| turn spread | paws set wider apart while turning | Kurvenspreizen | lean |
+| shoulder blade | segment that slides on the chest and carries a front leg | Schulterblatt | scapula in code |
+| ball joint | joint that turns about three axes | Kugelgelenk | spherical joint outside Rapier calls |
+| ragdoll | the skeleton driven by physics alone | Ragdoll | puppet |
+| motion layer | one of the stacked sources of movement | Bewegungsebene | track, channel |
+| locomotion | motion layer that places the paws | Fortbewegung | movement system |
+| posture | motion layer that shapes back, height, head and tail | Körperhaltung | pose (node positions), style |
+| walk | gait with at least two paws down | Schritt | |
+| trot | gait moving diagonal pairs | Trab | |
+| gallop | fastest gait | Galopp | run |
+| aerial phase | part of a gait with no paw down | Flugphase | flight, suspension |
+| lower jaw | segment on the skull that opens the mouth; its joint turns about one axis | Unterkiefer | mandible (that is the ant), jaw alone |
+| ear | segment standing up from the skull on each side; posed and animated, not part of the ragdoll | Ohr | |
+| eye | short segment on each side of the skull, drawn as eyeball and pupil; posed and animated, not part of the ragdoll | Auge | |
+| skull | segment of the head that carries the lower jaw | Schädel | |
+| hinge | kind of joint that turns about one axis | Scharniergelenk | hinge as a word for any joint |
+| slide | a joint shifting along its segment, as at the shoulder blade | Verschieben | translation |
+| proportions | size, leg length and trunk length of a skeleton as factors | Proportionen | scale |
+| girdle | shoulders or hips as a point over the surface, with its own up and way ahead | Gürtel | node, joint |
+| body path | the way the shoulders take over any surface and the hips follow | Körperbahn | mover, controller |
+| trail | samples of the body path behind the shoulders, on which the hips follow | Spur | history, track |
+| spine chain | the segments from the trunk out to the nose and to the tail tip, each following its parent and giving way to obstacles | Wirbelkette | body chain (that is the kit's trailing body) |
+| push off | first part of a leap: forepaws up, the trunk rears, the hind legs still down | Abdrücken | crouch (that is charging) |
+| settle | last part of a leap: the hips come down behind the planted forepaws | Aufsetzen | landing (that is the whole touchdown) |
+| footwork | where and when the paws step | Schrittführung | stepper |

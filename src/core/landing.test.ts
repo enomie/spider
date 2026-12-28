@@ -75,6 +75,23 @@ describe('landing', () => {
     expectSmooth(creature, watch(creature));
   });
 
+  it('carries its speed into the ground and takes it up over the legs', () => {
+    const creature = create(3, -10);
+    creature.jump(v(3, 0, -4), UP);
+    const at = creature.pose.bodyNodes[0]!.clone();
+    const moves: Vector3[] = [];
+    let touch = 0;
+    for (let tick = 0; tick < 480; tick++) {
+      creature.update(TICK);
+      moves.push(creature.pose.bodyNodes[0]!.clone().sub(at));
+      at.copy(creature.pose.bodyNodes[0]!);
+      if (!touch && creature.mode === 'attached') touch = tick;
+    }
+    const coming = moves[touch - 1]!.length();
+    const changes = moves.slice(touch - 2, touch + 4).map((m, i) => m.distanceTo(moves[touch - 3 + i]!));
+    expect(Math.max(...changes)).toBeLessThan(coming * 0.35);
+  });
+
   it('reaches for the ground before touching it', () => {
     const creature = create(3, -10);
     creature.jump(v(3, 0, -4), UP);
