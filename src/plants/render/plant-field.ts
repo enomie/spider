@@ -71,7 +71,7 @@ function createGlowMaterial(): MeshStandardNodeMaterial {
 const organMaterial = (shape: PlantOrgan['shape']): Material =>
   shape === 'orb' ? materials().orb : shape === 'spike' ? materials().glow : materials().organs;
 
-const ORB_COLORS = { lobes: 0x6a5838, gut: 0x3c3120, light: 0xd8c89c };
+const ORB_COLORS = { lobes: 0xa8956a, gut: 0x857250, light: 0xd8c89c };
 
 /** a glossy ball one can look into, like the body of a harvestman, lit in the same slow waves */
 function createOrbMaterial(): MeshPhysicalNodeMaterial {
@@ -84,7 +84,7 @@ function createOrbMaterial(): MeshPhysicalNodeMaterial {
   material.colorNode = vec3(1).mul(clear).add(innards);
   const wave = sin(time.mul(1.6).add(positionWorld.y.mul(0.5))).mul(0.5).add(0.5);
   const rim = normalView.dot(positionViewDirection).abs().oneMinus().pow(3);
-  material.emissiveNode = uniform(new Color(ORB_COLORS.light)).mul(clear.mul(wave.mul(0.35).add(0.1)).add(rim.mul(0.25)));
+  material.emissiveNode = uniform(new Color(ORB_COLORS.light)).mul(clear.mul(wave.mul(0.4).add(0.3)).add(rim.mul(0.3)));
   return material;
 }
 
