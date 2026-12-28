@@ -62,9 +62,12 @@ export interface PlantMesh {
   dispose: () => void;
 }
 
+/** how much of what lies behind a fruit is hidden */
+const FRUIT_OPACITY = 0.8;
+
 /** fruits that shine from within, in slow waves that run through a plant */
 function createGlowMaterial(): MeshStandardNodeMaterial {
-  const material = new MeshStandardNodeMaterial({ roughness: 0.4, vertexColors: true });
+  const material = new MeshStandardNodeMaterial({ roughness: 0.4, vertexColors: true, transparent: true, opacity: FRUIT_OPACITY });
   const wave = sin(time.mul(1.6).add(positionWorld.y.mul(0.5)).add(positionWorld.x.mul(0.3))).mul(0.5).add(0.5);
   // brightest where the eye looks straight into the fruit
   const core = normalView.dot(positionViewDirection).abs();
@@ -79,7 +82,9 @@ const ORB_COLORS = { lobes: 0xa8956a, gut: 0x857250 };
 
 /** a glossy ball one can look into, like the body of a harvestman, lit in the same slow waves */
 function createOrbMaterial(): MeshPhysicalNodeMaterial {
-  const material = new MeshPhysicalNodeMaterial({ roughness: 0.5, clearcoat: 0.9, clearcoatRoughness: 0.1 });
+  const material = new MeshPhysicalNodeMaterial({
+    roughness: 0.5, clearcoat: 0.9, clearcoatRoughness: 0.1, transparent: true, opacity: FRUIT_OPACITY,
+  });
   // a ball looks the same however it is turned, so its normal and the view ray of the world do for its own space
   const { clear, innards } = seeThrough({
     surface: normalWorld, ray: positionViewDirection.negate().transformDirection(cameraWorldMatrix), isBody: true,
