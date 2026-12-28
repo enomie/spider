@@ -18,6 +18,7 @@ src/
 │   │   ├── running.test.ts
 │   │   ├── skeleton.test.ts
 │   │   ├── skeleton.ts
+│   │   ├── spine-chain.ts
 │   │   ├── spine.test.ts
 │   │   ├── test-bench.ts
 │   │   └── turn-spread.test.ts
@@ -31,6 +32,7 @@ src/
 │   │   ├── tiger-gaits.ts
 │   │   ├── tiger-jump.ts
 │   │   ├── tiger-mover.ts
+│   │   ├── tiger-spine.ts
 │   │   ├── tiger-walk.ts
 │   │   └── tiger.ts
 │   ├── world/

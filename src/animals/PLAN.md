@@ -56,7 +56,9 @@ creature as one point. Floor, walls, ceilings, edges and trunks are still one wa
   edges; the hips follow their trail. What is low it walks over, what is high and broad it climbs.
 - `core/footwork.ts`: a planted paw is within reach and has a surface under it; on steep surfaces one paw at a time, a
   pair when fast.
-- `core/locomotion.ts`: the skeleton over both; head, neck and tail give way to whatever they would pass into.
+- `core/locomotion.ts`: the skeleton over both.
+- `core/spine-chain.ts`: neck, head and tail hang on the trunk at their posed angles and give way to obstacles. It knows
+  nothing of the tiger, so later animals (humanoid, ape, gecko) can use it (`shared/tiger-spine.ts`).
 
 Open:
 - Grasping branches and reaching for holds on purpose.
@@ -85,7 +87,7 @@ After milestone 4 we decide whether the approach holds before going on.
 - The gallop footfall is not checked against a source; the flight path is a smooth wave, not a ballistic arc.
 - On a trunk the body stays upright however the wood leans.
 - Forest branches thick enough to carry it are few and high up.
-- The tail gives way slowly and can dip into an obstacle for a moment.
+- The tail keeps off obstacles by its own margin only; it has no weight and does not swing on by itself.
 
 ## Testing
 `core/test-bench.ts` measures where paws, trunk and head really are. Obstacles to jump onto and climb stand ahead of

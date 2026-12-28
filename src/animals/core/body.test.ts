@@ -1,5 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TEST_OBSTACLES } from '../world/test-obstacles';
+import { TIGER } from '../shared/tiger';
+import { buildSkeleton } from './skeleton';
 import { createBench, type Sample } from './test-bench';
 
 let run: Awaited<ReturnType<typeof createBench>>;
@@ -27,5 +29,12 @@ describe('tiger body against the world', () => {
     expect(Math.max(...samples.map((s) => s.center.y))).toBeLessThan(0.9);
     expect(samples.at(-1)!.center.z).toBeGreaterThan(4.3);
     expect(Math.max(...samples.map((s) => s.paws.filter((p) => !p.isSwinging && p.gap > 0.08).length))).toBeLessThan(1);
+  });
+
+  it('carries its head level while walking', () => {
+    const skull = buildSkeleton(TIGER).findIndex((s) => s.id === 'skull');
+    const samples = run({ from: [10, 0], toward: [0, 1], walk: 6, rest: 0 }).slice(180);
+    const heights = samples.map((s) => s.poses[skull]!.end.y - s.center.y);
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(0.05);
   });
 });

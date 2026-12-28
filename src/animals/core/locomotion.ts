@@ -3,7 +3,7 @@
  * paws, and this poses the skeleton over both with the gaits and the back of a cat.
  */
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
-import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
+import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import type { CreaturePerception } from '../../core/creature';
 import { cadenceFor } from '../../core/gait';
 import { jumpPathPoint, planJumpPath, type JumpPath } from '../../core/jump';
@@ -13,11 +13,13 @@ import { TIGER_BACK } from '../shared/tiger-back';
 import { TIGER_GAITS, TIGER_RUN } from '../shared/tiger-gaits';
 import { TIGER_JUMP } from '../shared/tiger-jump';
 import { TIGER_MOVER } from '../shared/tiger-mover';
+import { TIGER_SPINE } from '../shared/tiger-spine';
 import { TIGER_WALK } from '../shared/tiger-walk';
 import { groupOf, type SkeletonDefinition } from '../shared/skeleton-definition';
 import { computeBackMotion, computeCurve, computeRunMotion, computeTail } from './back';
 import { createBodyPath, createGirdle, type Girdle } from './body-path';
 import { createFootwork, type FootDefinition } from './footwork';
+import { createSpineChain } from './spine-chain';
 import { computePose, levelPitch, measureGroundOffset, type JointAngles, type Segment, type SegmentPose } from './skeleton';
 
 export interface MoveInput {
@@ -34,15 +36,6 @@ const UP = new Vector3(0, 1, 0);
 /** longest simulated step, seconds, and the longest frame caught up on */
 const TICK = 1 / 120;
 const MAX_FRAME = 0.1;
-/** rounds in which the neck closes in on holding the head still */
-const AIM_PASSES = 3;
-/** rounds in which the neck bends out of something in the way, and degrees each */
-const AVOID_PASSES = 10;
-const AVOID = 7;
-/** most a tail joint swings out of an obstacle per pose, radians */
-const TAIL_STEP = 0.06;
-/** how far off a surface the tail keeps, meters */
-const TAIL_MARGIN = 0.08;
 /** most an upper bone of a leg swings per pose, radians: a folded leg would whip around */
 const BONE_SWING = 0.4;
 /** how far gripping toes turn into the surface, against their length along it */
@@ -363,6 +356,7 @@ export function createLocomotion({ rapier, world, definition, segments, position
     isSprinting = input.isSprinting ?? false;
     if (dt <= 0) return;
     pending += Math.min(dt, MAX_FRAME);
+    elapsed += Math.min(dt, MAX_FRAME);
     while (pending >= TICK - 1e-9) {
       step(TICK, input);
       pending -= TICK;
@@ -417,113 +411,9 @@ export function createLocomotion({ rapier, world, definition, segments, position
   const isLeg = new Set(segments.filter((s) => s.definition.part === 'leg').map((s) => s.definition.name));
 
   const neck = segments.filter((s) => s.definition.part === 'neck').map((s) => s.definition);
-  const skull = segments.findIndex((s) => s.id === 'skull');
-  /** turns neck and skull against the trunk, so the head stays where and how it would be with a still back */
-  const steadyHead = (moved: Record<string, NonNullable<JointAngles[string]>>, still: JointAngles, stillTurn: Quaternion, root: Vector3, turn: Quaternion) => {
-    const wanted = computePose(segments, still, position, stillTurn)[skull]!;
-    const reach = neck.reduce((sum, { length, direction }) => sum + length * Math.cos(direction * RADIANS), 0);
-    for (let pass = 0; pass < AIM_PASSES; pass++) {
-      const got = computePose(segments, moved, root, turn)[skull]!;
-      const off = got.start.clone().sub(wanted.start);
-      const left = off.dot(LATERAL.clone().applyQuaternion(frame));
-      const above = off.dot(up);
-      // every segment of the neck takes its share
-      for (const { name } of neck) {
-        moved[name] = add(moved[name], {
-          bend: Math.atan(above / reach) / RADIANS / neck.length,
-          side: Math.atan(left / reach) / RADIANS / neck.length,
-        });
-      }
-    }
-    // and the skull keeps looking the same way
-    const got = computePose(segments, moved, root, turn)[skull]!;
-    const error = got.orientation.clone().invert().multiply(wanted.orientation);
-    const euler = new Euler().setFromQuaternion(error, 'XZY');
-    moved.skull = add(moved.skull, { bend: euler.x / RADIANS, twist: euler.y / RADIANS, side: euler.z / RADIANS });
-  };
-
-  /** bends the neck until neither it nor the head is inside anything */
-  const headParts = segments.flatMap((s, i) => (s.definition.part === 'head' || s.definition.part === 'neck' ? [i] : []));
-  const probe = new Vector3();
-  const off = new Vector3();
-  /** how deep the worst of head and neck is in something, the way out into `way` */
-  const sunk = (poses: readonly SegmentPose[], way: Vector3): number => {
-    let worst = 0;
-    for (const i of headParts) {
-      const { thickness } = segments[i]!.definition;
-      for (const [share, radius] of [[0.5, thickness[0]], [1, thickness[1]]] as const) {
-        probe.lerpVectors(poses[i]!.start, poses[i]!.end, share);
-        const hit = world.projectPoint(probe, false);
-        if (!hit) continue;
-        off.set(probe.x - hit.point.x, probe.y - hit.point.y, probe.z - hit.point.z);
-        const distance = off.length();
-        const depth = hit.isInside ? radius + distance : radius - distance;
-        if (depth > worst && distance > 1e-6) {
-          worst = depth;
-          way.copy(off).multiplyScalar(hit.isInside ? -1 / distance : 1 / distance);
-        }
-      }
-    }
-    return worst;
-  };
-  const way = new Vector3();
-  const headAt = new Vector3();
-  const tailParts = segments.flatMap((s, i) => (s.definition.part === 'tail' ? [i] : []));
-  const still = new Quaternion();
-  /** where it is put down, the tail is out of everything at once */
-  let isFirstPose = true;
-  const tailTurns = tailParts.map(() => new Quaternion());
-  /** turns the tail from joint `n` to its tip */
-  const swingTail = (poses: SegmentPose[], n: number, turn: Quaternion): void => {
-    const pivot = poses[tailParts[n]!]!.start.clone();
-    for (const j of tailParts.slice(n)) {
-      const own = poses[j]!;
-      for (const point of [own.start, own.end]) point.sub(pivot).applyQuaternion(turn).add(pivot);
-      own.orientation.premultiply(turn);
-    }
-  };
-  /** swings the joints of the tail out of anything it hangs in, from the root down, easing in and out */
-  const clearTail = (poses: SegmentPose[]): void => {
-    for (const [n, i] of tailParts.entries()) {
-      const pose = poses[i]!;
-      // kept off a little further than it touches, so it gives way early and gently
-      const radius = segments[i]!.definition.thickness[1] + TAIL_MARGIN;
-      const turn = tailTurns[n]!;
-      turn.rotateTowards(still, TAIL_STEP / 3);
-      swingTail(poses, n, turn);
-      const hit = world.projectPoint(pose.end, false);
-      if (!hit) continue;
-      off.set(pose.end.x - hit.point.x, pose.end.y - hit.point.y, pose.end.z - hit.point.z);
-      const distance = off.length();
-      if ((!hit.isInside && distance >= radius) || distance < 1e-6) continue;
-      off.multiplyScalar((hit.isInside ? -(distance + radius) : radius - distance) / distance);
-      const along = probe.subVectors(pose.end, pose.start).normalize();
-      const aim = off.add(pose.end).sub(pose.start).normalize();
-      const more = new Quaternion().rotateTowards(new Quaternion().setFromUnitVectors(along, aim), isFirstPose ? Math.PI : TAIL_STEP);
-      turn.premultiply(more);
-      swingTail(poses, n, more);
-    }
-    isFirstPose = false;
-  };
-  const avoid = (moved: Record<string, NonNullable<JointAngles[string]>>, root: Vector3, turn: Quaternion): void => {
-    /** decided once, or it goes up and down in turns */
-    let over = 0;
-    for (let pass = 0; pass < AVOID_PASSES; pass++) {
-      const poses = computePose(segments, moved, root, turn);
-      if (sunk(poses, way) < 0.005) return;
-      headAt.copy(poses[headParts.at(-1)!]!.start);
-      const lateral = way.dot(side.crossVectors(up, forward));
-      const above = way.dot(up);
-      // what is straight ahead is passed above, unless it reaches up there as well: then below
-      const isAhead = Math.abs(above) < 0.3 && Math.abs(lateral) < 0.5;
-      if (isAhead && over === 0) over = surface.distanceTo(probe.copy(headAt).addScaledVector(up, 0.3)) > 0.15 ? 1 : -1;
-      const rise = over || above;
-      for (const { name } of neck) {
-        moved[name] = add(moved[name], { bend: (-rise * AVOID) / neck.length, side: (-lateral * AVOID) / neck.length });
-      }
-      moved.skull = add(moved.skull, { bend: (-rise * AVOID) / 2, side: (-lateral * AVOID) / 2 });
-    }
-  };
+  const chain = createSpineChain(segments, new Set(['neck', 'head', 'tail']), world, TIGER_SPINE);
+  /** simulated since the last pose, seconds */
+  let elapsed = 0;
 
   /** lays a skeleton segment from `start` to `end`, keeping its turn about itself */
   const lay = (pose: SegmentPose, start: Vector3, end: Vector3): SegmentPose => {
@@ -592,25 +482,13 @@ export function createLocomotion({ rapier, world, definition, segments, position
     // the tail is the end of the spine: it carries the curve of the back on
     const flex = (run.angles.lowerBack.bend * backMotion + gathered) * TIGER_BACK.tail.follow;
     for (let i = 1; i <= TIGER_BACK.tail.followSegments; i++) moved[`tail${i}`] = add(moved[`tail${i}`], { bend: flex });
-    // the head is held steady about where the curved spine puts it
-    const still: Record<string, NonNullable<JointAngles[string]>> = {};
-    for (const [name, own] of Object.entries(body)) still[name] = { ...own };
-    for (const [chain, own] of Object.entries(curve.angles)) {
+    for (const [name, own] of Object.entries(curve.angles)) {
       // the neck shares its bend among its segments
-      const names = chain === 'neck' ? neck.map((s) => s.name) : [chain];
-      for (const name of names) {
-        const part = { side: own.side / names.length };
-        still[name] = add(still[name], part);
-        moved[name] = add(moved[name], part);
-      }
+      const names = name === 'neck' ? neck.map((s) => s.name) : [name];
+      for (const each of names) moved[each] = add(moved[each], { side: own.side / names.length });
     }
     // the back bends from the hips to the shoulders
-    for (const name of ['lowerBack', 'chest']) {
-      const part = { bend };
-      still[name] = add(still[name], part);
-      moved[name] = add(moved[name], part);
-    }
-    const curved = frame.clone().multiply(new Quaternion().setFromAxisAngle(LATERAL, hipPitch)).multiply(orientation).multiply(new Quaternion().setFromAxisAngle(UP, curve.yaw * -RADIANS));
+    for (const name of ['lowerBack', 'chest']) moved[name] = add(moved[name], { bend });
     for (const [name, share] of [['lowerBack', 1], ['chest', 0.5]] as const) {
       moved[name] = add(moved[name], { bend: gathered * share });
     }
@@ -626,12 +504,9 @@ export function createLocomotion({ rapier, world, definition, segments, position
     const hipNow = middleOf(trial, 2);
     const align = new Quaternion().setFromUnitVectors(middleOf(trial, 0).sub(hipNow).normalize(), shoulderGoal.sub(hipGoal).normalize());
     swayed.premultiply(align);
-    curved.premultiply(align);
     // a dip as it gathers itself and lands, and the bounce of the gait
     const dip = height * TIGER_JUMP.crouchDepth * Math.max(power01, Math.sin(Math.PI * (absorb / ABSORB_TIME)) * 0.6);
     const root = hipGoal.clone().sub(hipNow.applyQuaternion(align)).addScaledVector(up, (motion.rise + run.rise * stir) - dip);
-    steadyHead(moved, still, curved, root, swayed);
-    avoid(moved, root, swayed);
     const posedSkeleton = computePose(segments, moved, root, swayed);
     paws.forEach((paw) => {
       const { blade, upper, lower, meta, toes } = paw.chain;
@@ -686,8 +561,8 @@ export function createLocomotion({ rapier, world, definition, segments, position
         grip[id] = add(posed[id.replace(/(Left|Right)$/, '')], { bend: bend * steep });
       }
     });
-    const result = computePose(segments, grip, root, swayed, posedSkeleton, digits);
-    clearTail(result);
+    const result = chain.update(computePose(segments, grip, root, swayed, posedSkeleton, digits), elapsed, up);
+    elapsed = 0;
     return result;
   };
 

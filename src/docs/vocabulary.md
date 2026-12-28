@@ -266,4 +266,5 @@ Terms of `src/animals/`; a tiger is a creature.
 | girdle | shoulders or hips as a point over the surface, with its own up and way ahead | Gürtel | node, joint |
 | body path | the way the shoulders take over any surface and the hips follow | Körperbahn | mover, controller |
 | trail | samples of the body path behind the shoulders, on which the hips follow | Spur | history, track |
+| spine chain | the segments from the trunk out to the nose and to the tail tip, each following its parent and giving way to obstacles | Wirbelkette | body chain (that is the kit's trailing body) |
 | footwork | where and when the paws step | Schrittführung | stepper |
