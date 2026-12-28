@@ -1,4 +1,5 @@
-import { Color, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, SphereGeometry, Vector3 } from 'three';
+import { Color, Group, InstancedMesh, Matrix4, MeshStandardNodeMaterial, Quaternion, SphereGeometry, Vector3 } from 'three/webgpu';
+import { diffuseColor, normalView, positionViewDirection } from 'three/tsl';
 
 /** balls a burst fruit scatters, and their size as a share of the fruit's */
 const DROPS = { count: 11, size: { from: 0.09, to: 0.24 } };
@@ -14,6 +15,14 @@ const SHRINK = 0.35;
 const MAX_DROPS = 220;
 
 const UP = new Vector3(0, 1, 0);
+
+/** lit and glossy like the fruits, with some of their glow, brighter towards the rim: that keeps them round */
+function createJuiceMaterial(): MeshStandardNodeMaterial {
+  const material = new MeshStandardNodeMaterial({ roughness: 0.15 });
+  const rim = normalView.dot(positionViewDirection).abs().oneMinus().pow(2);
+  material.emissiveNode = diffuseColor.rgb.mul(rim.mul(0.6).add(0.1));
+  return material;
+}
 
 export interface Ground {
   height: number;
@@ -33,8 +42,8 @@ interface Drop {
 /** Juice of burst fruits: small balls that fly, land as splats and vanish; all of them are one mesh, gone when empty. */
 export function createJuice(groundAt: (x: number, y: number, z: number) => Ground | null, { gravity }: { gravity: number }) {
   const root = new Group();
-  const geometry = new SphereGeometry(0.5, 8, 6);
-  const material = new MeshBasicMaterial();
+  const geometry = new SphereGeometry(0.5, 12, 8);
+  const material = createJuiceMaterial();
   const mesh = new InstancedMesh(geometry, material, MAX_DROPS);
   // there before the first draw, so the shader is built with colors
   mesh.setColorAt(0, new Color());
