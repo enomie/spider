@@ -1214,7 +1214,8 @@ export function createCreature(options: CreatureOptions): Creature {
         .lerp(leg.liftoff, 1 - blend)
         .applyQuaternion(node.orientation);
       state.foot.copy(leg.rest).applyQuaternion(node.orientation).add(node.position).add(offset);
-      state.foot.addScaledVector(node.up, Math.sin(Math.PI * t) * stepHeight);
+      // squared: it leaves the ground and comes down onto it at no speed
+      state.foot.addScaledVector(node.up, Math.sin(Math.PI * t) ** 2 * stepHeight);
       leg.isLate = progress === null && leg.swingEnd.distanceTo(leg.foothold) > SETTLE_DISTANCE * scale;
       if (progress === null && !leg.isLate) {
         state.foot.copy(leg.swingEnd);

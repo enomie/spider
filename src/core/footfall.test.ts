@@ -9,6 +9,32 @@ import { createCreature, TICK } from './creature';
 /** further than a foot moves in one tick by swinging; beyond it the foot visibly jumps */
 const MOST_PER_TICK = 0.45;
 
+describe('a step', () => {
+  it('leaves the ground and comes down onto it without a jerk', async () => {
+    await RAPIER.init();
+    const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    createTestFloor(RAPIER, world);
+    world.step();
+    const creature = createCreature({ rapier: RAPIER, world, definition: WOLF_SPIDER, position: new Vector3() });
+    const heights = creature.pose.legs.map(() => [] as number[]);
+    for (let tick = 0; tick < 300; tick++) {
+      creature.update(TICK, { x: 0, z: 0.4 });
+      creature.pose.legs.forEach((leg, i) => heights[i]!.push(leg.foot.y));
+    }
+    // how much of the whole lift a foot covers in its first and last tick off the ground
+    const shares = heights.flatMap((ys) => {
+      const ground = Math.min(...ys);
+      const top = Math.max(...ys) - ground;
+      return ys.flatMap((y, i) => {
+        const isOff = (v: number) => v - ground > top * 0.001;
+        return i > 30 && isOff(y) !== isOff(ys[i - 1]!) ? [Math.abs(y - ys[i - 1]!) / top] : [];
+      });
+    });
+    expect(shares.length).toBeGreaterThan(20);
+    expect(shares.reduce((a, b) => a + b) / shares.length).toBeLessThan(0.08);
+  });
+});
+
 describe('footfall on obstacles', () => {
   let world: RAPIER.World;
   beforeAll(async () => {
