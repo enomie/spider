@@ -57,6 +57,22 @@ One furry creature on a desktop machine with WebGPU, frames rendered back to bac
 - Plates and shields have a dark rear edge, so overlapping parts read apart.
 - A pincer has a closed hand with two curved fingers, the outer one opening now and then; a stinger is a hooked point.
 
+## Drop tips
+- Claws, fangs, stingers, blades and pincer fingers are one shape: a closed drop (`drop-geometry.ts`). Its attach point is
+  the middle of the round bulb, so the bulb closes the end it sits on, however the tip turns.
+- The instance pool (`instance-pool.ts`) draws all tips of the same shape and look as one instanced mesh, and the joint
+  balls likewise. Leg and appendage segments are pooled too, except those with seams. The shells of furry
+  joint balls and segments are one instanced mesh per creature, surface and size (`fur.ts`);
+  translucent instances get their place as attributes. Creatures that are given the same pool share them; without one, each
+  draws its own.
+- The grain of an instanced part is measured with the size of its instance, so it stays on the part.
+- In the ragdoll, stingers, pincer fingers and blades have a collider of their own (`src/core/creature-ragdoll.ts`).
+- The toe claws of the skeleton animals come from the same pool (`src/animals/render/skeleton-visual.ts`).
+
+## Orb eyes
+- A definition with `eyeOrb` has glowing balls for eyes, drawn like the fruits of the plant system but opaque; they
+  come from the instance pool (`skin-materials.ts`).
+
 ## Relief
 - Shape that changes the outline is part of the geometry (`body-shapes.ts`): plates, gaster rings, folds and eye mound of the turret, teeth and
   mounds of the carapace.

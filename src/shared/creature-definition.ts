@@ -100,6 +100,9 @@ export interface AppendageDefinition {
   color?: number;
 }
 
+/** length of a finger or stinger point, in thicknesses of the last segment */
+export const TIP_LENGTH = { pincer: 4.2, stinger: 3.4, fang: 2, forcipule: 3, mandible: 2.4, blade: 9 } as const;
+
 /** tip thickness of a chain that names none, as a share of its last segment */
 const TIP_SHARE = 0.5;
 
@@ -295,6 +298,8 @@ export interface CreatureDefinition {
   jointSize?: number;
   /** 0xrrggbb of the gem in faceted glass eyes; left out = dark wet eyes */
   eyeGlass?: number;
+  /** 0xrrggbb of eyes that are glowing balls one can look into, like the fruits of a tree */
+  eyeOrb?: number;
   /** eyes are lenses of dark coated glass */
   hasLenses?: boolean;
   /** light shining through every part, as a factor; left out = only thin parts, at 1 */

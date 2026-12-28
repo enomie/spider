@@ -103,6 +103,7 @@ One name per concept. Add a term here before using it in code.
 | scale | upright flat node of an ant's waist | Schuppe | petiole in code |
 | gaster | the big rear node of an ant | Hinterleib der Ameise | abdomen in code for ants |
 | drop tip | closed, pointed drop with a round bulb at its attach point; the one shape for claws, fangs, stingers, blades, pincer fingers and the pod fruits of plants | Tropfenspitze | cone, hook mesh, spike |
+| instance pool | draws repeated parts of one shape and look as one instanced mesh, for any number of creatures | – | drop pool, part pool |
 | claws | two small hooks drawn at a foot | Krallen | tarsus |
 | fur | skin of many short hairs | Fell | hair, pelt |
 | translucent | skin that shows the innards beneath it and lets light through thin places | durchscheinend | subsurface, glass |
@@ -141,6 +142,7 @@ One name per concept. Add a term here before using it in code.
 | threat | a standing creature raising its pincers at something close | Drohhaltung | attack, aggression |
 | turret | body shape of the harvestman: folds across the back and a mound that carries the eyes | Augenhügel | ocularium in code |
 | granules | marking of a grainy surface, felt by the light only | Körnung | noise, grain as a term |
+| orb eye | glowing ball one can look into, drawn like a fruit of the trees, opaque | Kugelauge | fruit eye |
 | lens | eye made of dark coated glass | Linse | camera, sensor |
 | plant | anything grown by the plant system in `src/plants/` | Pflanze | tree as a generic term, flora |
 | plant node | a ball of a plant, where segments meet and buds sit | Knoten | joint (that rotates) |

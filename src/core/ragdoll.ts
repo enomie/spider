@@ -20,6 +20,8 @@ export interface RagdollSegment {
   parent: number;
   /** rides rigidly on its parent */
   isCarried?: boolean;
+  /** a point sticking out past the end of a limb: the joints that carry it are not turned back by hand */
+  isTip?: boolean;
   length: number;
   /** radius at the joint and at the far end */
   thickness: readonly [number, number];
@@ -215,13 +217,22 @@ export function createRagdoll({ rapier, world, segments, poses, before, dt = 0, 
     return [...new Set([...below].map((i) => rides[i]!.body))];
   });
 
+  /** joints that carry a tip: turned back by hand, the tip would be pushed into the ground again and again */
+  const isTipped = hanging.map((_, index) =>
+    segments.some((segment, i) => {
+      if (!segment.isTip) return false;
+      for (let at = i; at >= 0; at = segments[at]!.parent) if (at === joints[index]!.child) return true;
+      return false;
+    }),
+  );
+
   /**
    * Thin limbs under a heavy body give way, Rapier's limits being soft: a hinge far beyond its range is turned back
    * with all that hangs on it.
    */
   const correct = (): void => {
     joints.forEach((held, index) => {
-      if (!held.isHinge) return;
+      if (!held.isHinge || isTipped[index]) return;
       const { joint, ranges } = held;
       const angle = turnOf(held)[0];
       const [min, max] = ranges[0]!;

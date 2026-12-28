@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { validateDefinition } from '../shared/creature-definition';
 import { PRESETS } from '../shared/presets';
+import { atModelSize, LIVING_SCALE } from '../shared/creature-scale';
 import { SCIFI_TANKER, SCIFI_WARRIOR } from '../shared/scifi-bugs';
 import { createObstacleCourse, LANES } from '../world/obstacle-course';
 import { createTestFloor } from '../world/test-floor';
@@ -27,7 +28,7 @@ describe('scifi tanker', () => {
     expect(PRESETS).toContain(SCIFI_TANKER);
     expect(validateDefinition(SCIFI_TANKER)).toEqual([]);
     expect(SCIFI_TANKER.legs).toHaveLength(3);
-    expect(SCIFI_TANKER.stanceHeight).toBeGreaterThan(2 * SCIFI_WARRIOR.stanceHeight);
+    expect(atModelSize(SCIFI_TANKER).stanceHeight * SCALE).toBeGreaterThan(2 * atModelSize(SCIFI_WARRIOR).stanceHeight * LIVING_SCALE);
   });
 
   // on open ground: the obstacle course is built for creatures of model size

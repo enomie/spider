@@ -108,6 +108,7 @@ src/
 │   ├── climbing.test.ts
 │   ├── cockchafer.test.ts
 │   ├── crab.test.ts
+│   ├── creature-ragdoll-tips.test.ts
 │   ├── creature-ragdoll.test.ts
 │   ├── creature-ragdoll.ts
 │   ├── creature.test.ts
@@ -201,9 +202,9 @@ src/
 │   │   └── style.css
 │   ├── render/
 │   │   ├── bark.ts
+│   │   ├── drop-geometry.ts
 │   │   ├── fade.ts
 │   │   ├── impostor.ts
-│   │   ├── drop-geometry.ts
 │   │   ├── juice.test.ts
 │   │   ├── juice.ts
 │   │   ├── leaf-geometry.ts
@@ -232,8 +233,11 @@ src/
 │   │   ├── drop-geometry.ts
 │   │   ├── environment-map.test.ts
 │   │   ├── environment-map.ts
+│   │   ├── fur.test.ts
 │   │   ├── fur.ts
 │   │   ├── independence.test.ts
+│   │   ├── instance-pool.test.ts
+│   │   ├── instance-pool.ts
 │   │   ├── skin-materials.ts
 │   │   ├── translucent.ts
 │   │   └── wing-visual.ts
@@ -260,6 +264,7 @@ src/
 │   ├── creature-scale.ts
 │   ├── dragonfly.ts
 │   ├── metal-spider.ts
+│   ├── orb-eyes.test.ts
 │   ├── presets.ts
 │   ├── scifi-bugs.ts
 │   └── thickness.test.ts

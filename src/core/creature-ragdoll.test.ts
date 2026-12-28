@@ -9,6 +9,9 @@ import { createCreatureRagdoll, snapshotPose } from './creature-ragdoll';
 const FRAME = 1 / 60;
 const DEGREES = Math.PI / 180;
 
+/** falling and getting up take longer the bigger the creature is */
+const slowness = (scale = 1) => Math.max(1, Math.sqrt(scale));
+
 const createWorld = () => {
   const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   createTestFloor(RAPIER, world);
@@ -38,7 +41,7 @@ describe.each(PRESETS.map((definition) => [definition.id, definition] as const))
     ragdoll.update(1 / 240);
     // no further than it was walking anyway
     expect(furthest()).toBeLessThan(moved / 4 + height * 0.05);
-    for (let i = 0; i < 360; i++) ragdoll.update(FRAME);
+    for (let i = 0; i < 360 * slowness(definition.scale); i++) ragdoll.update(FRAME);
     expect(ragdoll.speed).toBeLessThan(0.3);
     expect(ragdoll.excess / DEGREES).toBeLessThan(10);
     const lying = points(snapshotPose(creature.pose));
@@ -67,7 +70,7 @@ describe.each(PRESETS.map((definition) => [definition.id, definition] as const))
     for (const p of [...rolled.bodyNodes, ...rolled.legs.flatMap((l) => l.points), ...rolled.appendages.flatMap((a) => a.points)]) turn(p);
     for (const q of rolled.bodyOrientations) q.premultiply(over);
     const ragdoll = createCreatureRagdoll({ rapier: RAPIER, world, definition, pose: rolled });
-    for (let i = 0; i < 300; i++) ragdoll.update(FRAME);
+    for (let i = 0; i < 300 * slowness(definition.scale); i++) ragdoll.update(FRAME);
     expect(ragdoll.canGetUp).toBe(true);
     const getUp = ragdoll.takeLying();
     ragdoll.dispose();
@@ -76,7 +79,7 @@ describe.each(PRESETS.map((definition) => [definition.id, definition] as const))
     const standing = points(snapshotPose(fresh.pose));
     const rise = getUp(fresh.pose, 0);
     let last = points(snapshotPose(fresh.pose));
-    for (let i = 0; i < 900 && !rise.isDone; i++) {
+    for (let i = 0; i < 900 * slowness(definition.scale) && !rise.isDone; i++) {
       rise.update(FRAME);
       const next = points(snapshotPose(fresh.pose));
       expect(Math.max(...next.map((p, j) => p.distanceTo(last[j]!)))).toBeLessThan(reach * 0.2);
