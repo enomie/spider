@@ -203,9 +203,11 @@ src/
 │   │   ├── bark.ts
 │   │   ├── fade.ts
 │   │   ├── impostor.ts
+│   │   ├── drop-geometry.ts
 │   │   ├── juice.test.ts
 │   │   ├── juice.ts
 │   │   ├── leaf-geometry.ts
+│   │   ├── organ-geometry.test.ts
 │   │   ├── organ-geometry.ts
 │   │   ├── plant-field.test.ts
 │   │   ├── plant-field.ts
