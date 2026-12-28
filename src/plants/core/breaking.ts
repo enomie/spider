@@ -1,5 +1,6 @@
 import { Line3, Ray, Vector3 } from 'three';
 import type { PlantNode } from './grow';
+import type { PlantOrgan } from './organs';
 import type { GrownPlant } from './move';
 
 export interface PlantHit {
@@ -143,4 +144,37 @@ export function blastPlant(
     breaks.push({ piece: parts.piece, from, node });
   }
   return { stump, breaks };
+}
+
+export interface OrganHit {
+  organ: PlantOrgan;
+  /** along the shot */
+  distance: number;
+  point: Vector3;
+}
+
+/** The first round fruit a shot meets, or null: a ball around its fixing point. `margin` widens it. */
+export function hitOrgan(organs: readonly PlantOrgan[], origin: Vector3, direction: Vector3, margin = 0): OrganHit | null {
+  const ray = new Ray(origin, direction.clone().normalize());
+  let nearest: OrganHit | null = null;
+  for (const organ of organs) {
+    const reach = organ.size / 2 + margin;
+    const miss = ray.distanceSqToPoint(organ.position);
+    if (miss > reach * reach) continue;
+    const along = organ.position.clone().sub(origin).dot(ray.direction);
+    if (along < -reach) continue;
+    const distance = Math.max(0, along - Math.sqrt(reach * reach - miss));
+    if (!nearest || distance < nearest.distance) nearest = { organ, distance, point: ray.at(distance, new Vector3()) };
+  }
+  return nearest;
+}
+
+/** The organs a blast of `radius` around `point` touches. */
+export function organsWithin(organs: readonly PlantOrgan[], point: Vector3, radius: number): PlantOrgan[] {
+  return organs.filter(({ position, size }) => position.distanceTo(point) <= radius + size / 2);
+}
+
+/** The plant without these organs; the given one stays unchanged. */
+export function removeOrgans(plant: GrownPlant, gone: readonly PlantOrgan[]): GrownPlant {
+  return { ...plant, organs: (plant.organs ?? []).filter((organ) => !gone.includes(organ)) };
 }
