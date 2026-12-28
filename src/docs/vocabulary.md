@@ -267,4 +267,6 @@ Terms of `src/animals/`; a tiger is a creature.
 | body path | the way the shoulders take over any surface and the hips follow | Körperbahn | mover, controller |
 | trail | samples of the body path behind the shoulders, on which the hips follow | Spur | history, track |
 | spine chain | the segments from the trunk out to the nose and to the tail tip, each following its parent and giving way to obstacles | Wirbelkette | body chain (that is the kit's trailing body) |
+| push off | first part of a leap: forepaws up, the trunk rears, the hind legs still down | Abdrücken | crouch (that is charging) |
+| settle | last part of a leap: the hips come down behind the planted forepaws | Aufsetzen | landing (that is the whole touchdown) |
 | footwork | where and when the paws step | Schrittführung | stepper |

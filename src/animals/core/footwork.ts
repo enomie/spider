@@ -261,17 +261,35 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
         else jointOf(leg, girdle, leg.point).addScaledVector(girdle.up, -leg.definition.length * 0.7);
       }
     },
-    /** in the air: the paws drawn up under the body */
-    tuck(front: Girdle, rear: Girdle, share: number): void {
+    /**
+     * In the air, the fore or hind paws: `reach` 0 as they come off the ground, 1 as they stretch for the landing.
+     */
+    tuck(girdle: Girdle, isFront: boolean, share: number, reach: number): void {
       for (const leg of feet) {
-        const girdle = leg.definition.isFront ? front : rear;
-        jointOf(leg, girdle, wanted).addScaledVector(girdle.up, -leg.definition.length * 0.6);
-        wanted.addScaledVector(girdle.forward, leg.definition.isFront ? 0.15 : -0.15);
-        leg.point.lerp(wanted, share);
+        if (leg.definition.isFront !== isFront) continue;
+        const down = isFront ? MathUtils.lerp(0.45, 0.85, reach) : MathUtils.lerp(0.85, 0.55, reach);
+        const ahead = isFront ? MathUtils.lerp(0.1, 0.35, reach) : MathUtils.lerp(-0.4, 0.1, reach);
+        jointOf(leg, girdle, wanted).addScaledVector(girdle.up, -leg.definition.length * down);
+        leg.point.lerp(wanted.addScaledVector(girdle.forward, ahead), share);
         leg.normal.copy(girdle.up);
         leg.isSwinging = true;
         leg.isGripping = false;
         leg.progress = 1;
+      }
+    },
+    /** touching down: one forepaw now, the other `second` seconds on, the hind paws `hind` seconds on */
+    land(front: Girdle, rear: Girdle, second: number, hind: number): void {
+      for (const [i, leg] of feet.entries()) {
+        const { isFront } = leg.definition;
+        const girdle = isFront ? front : rear;
+        if (i > 0) {
+          lift(leg, isFront ? second : hind);
+          if (find(leg, girdle, 0, 0, leg.to, leg.toNormal)) continue;
+          jointOf(leg, girdle, leg.to).addScaledVector(girdle.up, -leg.definition.length * 0.7);
+        } else {
+          leg.isSwinging = false;
+          if (find(leg, girdle, 0, 0, leg.to, leg.toNormal)) plant(leg);
+        }
       }
     },
     shift(x: number, z: number): void {

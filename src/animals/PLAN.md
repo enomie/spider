@@ -60,6 +60,9 @@ creature as one point. Floor, walls, ceilings, edges and trunks are still one wa
 - `core/spine-chain.ts`: neck, head and tail hang on the trunk at their posed angles and give way to obstacles. It knows
   nothing of the tiger, so later animals (humanoid, ape, gecko) can use it (`shared/tiger-spine.ts`).
 
+A leap off a floor goes in order: push off with the forepaws up first, flight with the nose following it, forepaws down
+first, then the hind paws (`shared/tiger-jump.ts`). Leaps off walls have no push off.
+
 Open:
 - Grasping branches and reaching for holds on purpose.
 - The chest, belly and legs are not tested against obstacles.

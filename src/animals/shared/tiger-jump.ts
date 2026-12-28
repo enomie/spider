@@ -9,4 +9,15 @@ export const TIGER_JUMP = {
   tailLift: 9,
   /** degrees the back rounds while it gathers itself */
   crouchBend: 12,
+  /** seconds the forepaws are up before the hind legs leave the ground, and how far the trunk rears, radians */
+  pushTime: 0.18,
+  rearUp: 0.45,
+  /** most the hips move while the hind paws are still down, meters */
+  drive: 0.8,
+  /** nose down on landing on a floor, radians, taken on over the last seconds of the flight */
+  landPitch: 0.4,
+  reachTime: 0.18,
+  /** seconds after the first forepaw until the other one and the hind paws are down */
+  secondPawTime: 0.04,
+  hindTime: 0.15,
 } as const;

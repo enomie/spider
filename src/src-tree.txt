@@ -12,6 +12,7 @@ src/
 │   │   ├── footwork.ts
 │   │   ├── grasp.test.ts
 │   │   ├── hips.test.ts
+│   │   ├── leap.test.ts
 │   │   ├── locomotion.test.ts
 │   │   ├── locomotion.ts
 │   │   ├── paw-contact.test.ts
