@@ -24,6 +24,8 @@ import { isMostlyOnWood } from '../world/losing-hold';
 import type { Actor, ActorContext, Place } from './actor';
 import { ANIMAL_DEFINITIONS, type AnimalName } from './animals';
 import { loadHumanoidBody, loadTigerBody } from './body-library';
+import { loadFigureColors } from './figure-colors';
+import { loadPartChoice } from './part-variants';
 import { createLimpState, type LimpBody } from './limp-state';
 
 /** from the side, a little ahead */
@@ -53,6 +55,8 @@ export const DEFAULT_POSE: PoseSettings = { angles: {}, proportions: { size: 1, 
 
 export interface AnimalActor extends Actor {
   configure(next: PoseSettings): void;
+  /** built anew where it stands, in the parts chosen by now */
+  dress(): void;
 }
 
 export function createAnimalActor({ rapier, world, scene, groundAt }: ActorContext, name: AnimalName, start: Place): AnimalActor {
@@ -93,8 +97,9 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       const isHumanoid = name === 'humanoid';
       // the humanoid's parts stand on the ground of their bind pose, the tiger's net hangs around the origin
       const bind = computePose(segments, isHumanoid ? HUMANOID_BIND : {}, new Vector3(0, isHumanoid ? HUMANOID.rootHeight * proportions.size * proportions.legs : 0, 0));
-      const load = isHumanoid ? loadHumanoidBody : loadTigerBody;
-      skin = createBodyVisual(mirrorBodyNet(load({ segments, poses: bind }), segments), bind);
+      const target = { segments, poses: bind };
+      const net = isHumanoid ? loadHumanoidBody(target, loadPartChoice()) : loadTigerBody(target);
+      skin = createBodyVisual(mirrorBodyNet(net, segments), bind, loadFigureColors());
       scene.add(skin.root);
     }
     const view = {
@@ -210,6 +215,9 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       // the middle of the trunk, so the view does not jump as it goes limp
       if (limp.isLimp) return { point: focus.copy(poses[1]!.start) };
       return { point: focus.copy(body.walker.center) };
+    },
+    dress() {
+      rebuild(place());
     },
     configure(next) {
       const isNewShape = JSON.stringify(next.proportions) !== JSON.stringify(settings.proportions);

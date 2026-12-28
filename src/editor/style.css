@@ -10,3 +10,5 @@ p { position: fixed; left: 12px; bottom: 0; }
 .bar [role='group']:not([hidden]) { display: flex; gap: 6px; }
 .bar .swatch { width: 24px; height: 24px; border: 2px solid #555; border-radius: 50%; }
 .bar .swatch[aria-pressed='true'] { border-color: #fff; }
+.own { top: auto; bottom: 48px; }
+.bar.own[hidden], .bar [hidden] { display: none; }

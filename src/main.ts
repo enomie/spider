@@ -11,6 +11,7 @@ import { createCreaturePanel } from './app/creature-panel';
 import { createCreaturePicker } from './app/creature-picker';
 import { language, t } from './app/i18n';
 import { createKeyboard } from './app/keyboard';
+import { createPartPicker } from './app/part-picker';
 import { createPauseMenu } from './app/pause-menu';
 import { createPosePanel } from './app/pose-panel';
 import { createShooting } from './app/shooting';
@@ -94,7 +95,10 @@ async function boot(): Promise<void> {
     stage.camera.position.copy(point).add(view);
   };
 
+  let dress: (() => void) | undefined;
   const pick = (id: string): void => {
+    parts.show(id === 'humanoid');
+    dress = undefined;
     const back = shownId === 'gecko' ? beforeGecko : undefined;
     if (id === 'gecko') beforeGecko = actor?.place();
     shownId = id;
@@ -103,6 +107,7 @@ async function boot(): Promise<void> {
       const spot = id === 'gecko' ? { position: new Vector3(PERCH.x + course.position.x, PERCH.y + groundAt(PERCH.x, PERCH.z), PERCH.z + course.position.z), heading: 0 } : back;
       let animal: ReturnType<typeof createAnimalActor>;
       replace((place) => (animal = createAnimalActor(context, id, place)), spot);
+      dress = () => animal.dress();
       const posing = createPosePanel(id, (settings) => animal.configure(settings), renderPanel);
       content = () => posing.content();
     } else {
@@ -117,6 +122,8 @@ async function boot(): Promise<void> {
   };
 
   const picker = createCreaturePicker(hud, pick);
+  // after the creature picker, as they stand on the page
+  const parts = createPartPicker(hud, () => dress?.());
   pick(PRESETS[0]!.id);
   view = actor!.view;
 
@@ -145,6 +152,7 @@ async function boot(): Promise<void> {
     () => {
       setDocumentTexts();
       picker.relabel();
+      parts.relabel();
       renderPanel();
       menu.relabel();
     },

@@ -1,7 +1,8 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { mirrorBodyNet } from '../core/skeleton/body-net';
-import { bindHumanoid, HUMANOID_PARTS, loadHumanoidBody, loadPartBody } from './body-library';
+import { bindHumanoid, loadHumanoidBody, loadPartBody } from './body-library';
+import { BASE_CHOICE, HUMANOID_PARTS } from './part-variants';
 
 const bind = bindHumanoid();
 const net = loadHumanoidBody(bind);
@@ -46,5 +47,11 @@ describe('seam rings', () => {
     const locked = HUMANOID_PARTS.flatMap((part) => loadPartBody(part, bind).points.filter((point) => point.isLocked));
     expect(locked.length).toBeGreaterThan(20);
     for (const { p } of locked) expect(locked.filter((other) => other.p.join() === p.join()).length).toBeGreaterThan(1);
+  });
+});
+
+describe('a variant without a file', () => {
+  it('gives way to the base part', () => {
+    expect(loadHumanoidBody(bind, { ...BASE_CHOICE, head: 'nobody' }).points.length).toBe(net.points.length);
   });
 });

@@ -1,8 +1,8 @@
 /** The bar of the body editor: what is edited and shown, tools and colors, saving and loading. */
-import { HUMANOID_PARTS, type HumanoidPart } from '../app/body-library';
 import { t } from '../app/i18n';
+import { HUMANOID_PARTS, type HumanoidPart } from '../app/part-variants';
 import type { MeshEditTool } from '../mesh-edit/mesh-edit-session';
-import { BODY_COLORS, BODY_PALETTE, type BodyColor } from '../shared/skeleton/body-palette';
+import { BODY_COLORS, FIGURE_COLOR_NAMES, FIGURE_SHADES, hexOf, isFigureColor, type BodyColor, type FigureColor, type FigureColors } from '../shared/skeleton/body-palette';
 import { MOVEMENTS, type Movement } from './preview';
 import { FIGURES, type Figure } from './subjects';
 
@@ -27,7 +27,11 @@ export interface PanelSession {
 }
 
 export interface PanelActions {
-  choose(figure: Figure, part: HumanoidPart): void;
+  choose(figure: Figure, part: HumanoidPart, variant?: string): void;
+  variants(part: HumanoidPart): string[];
+  variantOf(part: HumanoidPart): string;
+  figureColors(): FigureColors;
+  setFigureColor(name: FigureColor, shade: number): void;
   /** none shows the shape to edit */
   show(movement: Movement | undefined): void;
   pause(isPaused: boolean): void;
@@ -78,20 +82,42 @@ export function createPanel(host: HTMLElement, session: () => PanelSession, acti
   colors.setAttribute('role', 'group');
   colors.setAttribute('aria-label', t('editor.colors'));
   let brush: BodyColor = 'black';
-  const swatches = BODY_COLORS.map((color) => {
+  const css = (hex: number) => `#${hex.toString(16).padStart(6, '0')}`;
+  const createSwatch = (host: HTMLElement, name: string, onClick: () => void): HTMLButtonElement => {
     const swatch = document.createElement('button');
     swatch.type = 'button';
     swatch.className = 'swatch';
-    swatch.style.background = `#${BODY_PALETTE[color].toString(16).padStart(6, '0')}`;
-    swatch.title = t(`editor.color.${color}`);
-    swatch.setAttribute('aria-label', swatch.title);
+    swatch.title = name;
+    swatch.setAttribute('aria-label', name);
     swatch.addEventListener('click', () => {
-      brush = color;
-      session().setBrush(color);
+      onClick();
       sync();
     });
-    colors.append(swatch);
+    host.append(swatch);
+    return swatch;
+  };
+  const swatches = BODY_COLORS.map((color) => {
+    const swatch = createSwatch(colors, t(`editor.color.${color}`), () => {
+      brush = color;
+      session().setBrush(color);
+    });
     return [color, swatch] as const;
+  });
+
+  // the humanoid's own colors, each from its shades
+  const own = document.createElement('div');
+  own.className = 'bar own';
+  const shades = FIGURE_COLOR_NAMES.flatMap((name) => {
+    const group = document.createElement('span');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', t(`editor.color.${name}`));
+    group.append(t(`editor.color.${name}`));
+    own.append(group);
+    return FIGURE_SHADES[name].map((shade, i) => {
+      const swatch = createSwatch(group, `${t(`editor.color.${name}`)} ${i + 1}`, () => actions.setFigureColor(name, shade));
+      swatch.style.background = css(shade);
+      return [name, shade, swatch] as const;
+    });
   });
 
   const select = (key: string, ids: readonly string[]): HTMLSelectElement => {
@@ -110,10 +136,24 @@ export function createPanel(host: HTMLElement, session: () => PanelSession, acti
     });
   }
 
+  const variant = document.createElement('select');
+  variant.setAttribute('aria-label', t('editor.variant'));
+  variant.addEventListener('change', () => {
+    variant.blur();
+    actions.choose(figure.value as Figure, part.value as HumanoidPart, variant.value);
+    sync();
+  });
+
   const view = document.createElement('select');
   view.setAttribute('aria-label', t('editor.view'));
   view.add(new Option(t('editor.view.shape'), ''));
-  for (const id of MOVEMENTS) view.add(new Option(t(`editor.view.${id}`), id));
+  let listed: Figure | undefined;
+  /** each figure has its own movements */
+  const listMovements = (of: Figure): void => {
+    if (of === listed) return;
+    listed = of;
+    view.replaceChildren(new Option(t('editor.view.shape'), ''), ...MOVEMENTS[of].map((id) => new Option(t(`editor.view.${id}`), id)));
+  };
   let isPaused = false;
   const pause = button('editor.pause', () => {
     isPaused = !isPaused;
@@ -142,22 +182,33 @@ export function createPanel(host: HTMLElement, session: () => PanelSession, acti
   const load = button('editor.load', () => file.click());
 
   const tools = [tool, soft, colors, deletePoint, flipEdge, clearSelection, undo, redo, focus, save, load];
-  bar.append(figure, part, view, pause, ...tools, file);
-  host.append(bar, note);
+  bar.append(figure, part, variant, view, pause, ...tools, file);
+  host.append(bar, own, note);
 
   function sync(): void {
     const state = session().state();
     // adding a point switches back to moving by itself
     tool.value = state.tool;
+    listMovements(figure.value as Figure);
     const isShaping = view.value === '';
     for (const element of tools) element.hidden = !isShaping;
     pause.hidden = isShaping;
     part.hidden = figure.value !== 'humanoid' || !isShaping;
-    // the movements are those of the tiger so far
-    view.hidden = figure.value !== 'tiger';
+    variant.hidden = part.hidden;
+    const current = part.value as HumanoidPart;
+    variant.replaceChildren(...actions.variants(current).map((name) => new Option(name || t('editor.variant.base'), name)));
+    variant.value = actions.variantOf(current);
     figure.hidden = !isShaping;
     pause.textContent = t(isPaused ? 'editor.resume' : 'editor.pause');
-    for (const [color, swatch] of swatches) swatch.setAttribute('aria-pressed', String(color === brush));
+    const isHumanoid = figure.value === 'humanoid';
+    const chosen = actions.figureColors();
+    for (const [color, swatch] of swatches) {
+      swatch.hidden = isFigureColor(color) && !isHumanoid;
+      swatch.style.background = css(hexOf(color, chosen));
+      swatch.setAttribute('aria-pressed', String(color === brush));
+    }
+    own.hidden = !isHumanoid || !isShaping;
+    for (const [name, shade, swatch] of shades) swatch.setAttribute('aria-pressed', String(chosen[name] === shade));
     if (!isShaping) {
       note.textContent = t('editor.note.preview');
       return;

@@ -4,18 +4,19 @@ import {
   DirectionalLight, GridHelper, Group, HemisphereLight, PerspectiveCamera, Scene, Timer, Vector3, WebGPURenderer,
 } from 'three/webgpu';
 import { language, t } from '../app/i18n';
-import type { HumanoidPart } from '../app/body-library';
+import { partFileName, toVariantName, type HumanoidPart } from '../app/part-variants';
+import { loadFigureColors, saveFigureColors } from '../app/figure-colors';
 import { parseBodyFile, writeBodyFile } from '../core/skeleton/body-file';
 import type { BodyNet, BodyNetPoint, BodyTriangle } from '../core/skeleton/body-net';
 import { createMeshEditSession } from '../mesh-edit/mesh-edit-session';
 import { createSkeletonVisual, TIGER_FLUSH_JOINTS } from '../render/skeleton/skeleton-visual';
-import type { BodyColor } from '../shared/skeleton/body-palette';
+import type { BodyColor, FigureColor } from '../shared/skeleton/body-palette';
 import { createBodyNetRules } from './body-net-rules';
 import { createNetMesh } from './net-mesh';
 import { paintBodyNet } from './paint';
 import { createPanel } from './panel';
 import { createPreview, type Movement } from './preview';
-import { createSubjects, subjectName, type Figure, type Subject } from './subjects';
+import { createSubjects, type Figure, type Subject } from './subjects';
 import './style.css';
 
 const host = document.getElementById('app')!;
@@ -24,6 +25,8 @@ document.title = t('editor.title');
 
 const subjects = createSubjects();
 let subject = subjects[0]!;
+/** the variant each part was last looked at in */
+const variants: Record<HumanoidPart, string> = { head: '', torso: '', legs: '' };
 
 const renderer = new WebGPURenderer({ antialias: true });
 renderer.setPixelRatio(window.devicePixelRatio);
@@ -44,17 +47,18 @@ scene.add(new HemisphereLight(0xffffff, 0x555566, 1.6), sun, grid, floor, anchor
 
 const body = createNetMesh();
 anchor.add(body.mesh);
-const draw = (): void => body.draw(subject.net);
+let figureColors = loadFigureColors();
+const draw = (): void => body.draw(subject.net, figureColors);
 /** what else belongs to the figure: the other parts seen through, and the tiger's eyes */
 let around: { dispose(): void }[] = [];
 
 const showSubject = (): void => {
   for (const item of around) item.dispose();
   around = subjects
-    .filter((other) => other !== subject && other.figure === subject.figure)
+    .filter((other) => other.part !== subject.part && other.figure === subject.figure && other.variant === variants[other.part!])
     .map((other) => {
       const ghost = createNetMesh(true);
-      ghost.draw(other.net);
+      ghost.draw(other.net, figureColors);
       anchor.add(ghost.mesh);
       return ghost;
     });
@@ -67,6 +71,17 @@ const showSubject = (): void => {
     around.push(eyes);
   }
   draw();
+};
+
+/** several nets as one */
+const joinNets = (nets: readonly BodyNet[]): BodyNet => {
+  let base = 0;
+  const triangles = nets.flatMap((net) => {
+    const shifted = net.triangles.map(([a, b, c, color]) => [a + base, b + base, c + base, color] as const);
+    base += net.points.length;
+    return shifted;
+  });
+  return { points: nets.flatMap((net) => net.points), triangles };
 };
 
 const heightsOf = (items: readonly Subject[]): number[] => items.flatMap((item) => item.net.points.map(({ p }) => p[1]));
@@ -97,7 +112,9 @@ const show = async (movement: Movement | undefined): Promise<void> => {
     shapeView.target.copy(controls.target);
   }
   wanted = movement;
-  const next = movement && (await createPreview(subject.net, subject.bind, movement));
+  // the humanoid moves as a whole, in the parts last looked at, saved or not
+  const worn = subject.figure === 'tiger' ? [subject] : subjects.filter((item) => item.part && item.variant === variants[item.part]);
+  const next = movement && (await createPreview(subject.figure, joinNets(worn.map((item) => item.net)), subject.bind, movement, figureColors));
   if (wanted !== movement) {
     next?.dispose();
     return;
@@ -111,7 +128,8 @@ const show = async (movement: Movement | undefined): Promise<void> => {
     scene.add(preview.root);
     preview.update(0);
     controls.target.copy(preview.center);
-    camera.position.copy(preview.center).add(new Vector3(4.5, 1.2, 0.5));
+    // from the side; a wall is looked at from behind the one climbing it, so it does not cover them
+    camera.position.copy(preview.center).add(movement === 'climb' ? new Vector3(3.2, 1.2, -3.6) : new Vector3(4.5, 1.2, 0.5));
   } else {
     camera.position.copy(shapeView.position);
     controls.target.copy(shapeView.target);
@@ -121,9 +139,16 @@ const show = async (movement: Movement | undefined): Promise<void> => {
 };
 
 const save = (): void => {
+  let name = subject.of;
+  if (subject.part) {
+    // under another name it is a further variant of the part
+    const typed = window.prompt(t('editor.variant.ask'), subject.variant);
+    if (typed === null) return;
+    name = partFileName(subject.part, toVariantName(typed));
+  }
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([writeBodyFile(subject.net, subject.bind.segments, subject.name)], { type: 'application/json' }));
-  link.download = `${subject.name}.json`;
+  link.href = URL.createObjectURL(new Blob([writeBodyFile(subject.net, subject.bind.segments, subject.of)], { type: 'application/json' }));
+  link.download = `${name}.json`;
   link.click();
   URL.revokeObjectURL(link.href);
   subject.saved = subject.net;
@@ -133,7 +158,7 @@ const load = async (file: File): Promise<void> => {
   const target = subject;
   if (target.net !== target.saved && !window.confirm(t('editor.discard'))) return;
   try {
-    target.net = target.saved = parseBodyFile(await file.text(), target.bind.segments, target.name);
+    target.net = target.saved = parseBodyFile(await file.text(), target.bind.segments, target.of);
   } catch (error) {
     console.error(error);
     window.alert(t('editor.loadFailed'));
@@ -143,8 +168,9 @@ const load = async (file: File): Promise<void> => {
   session.forget(() => true, true);
 };
 
-const choose = (figure: Figure, part: HumanoidPart): void => {
-  const next = subjects.find((other) => other.name === subjectName(figure, part))!;
+const choose = (figure: Figure, part: HumanoidPart, variant = variants[part]): void => {
+  variants[part] = variant;
+  const next = subjects.find((other) => other.figure === figure && (figure === 'tiger' || (other.part === part && other.variant === variant)))!;
   if (next === subject) return;
   if (preview) void show(undefined);
   subject = next;
@@ -158,6 +184,16 @@ const choose = (figure: Figure, part: HumanoidPart): void => {
 // the panel asks for the session only once it is used
 const panel = createPanel(host, () => session, {
   choose,
+  variants: (part: HumanoidPart) => subjects.filter((other) => other.part === part).map((other) => other.variant),
+  variantOf: (part: HumanoidPart) => variants[part],
+  figureColors: () => figureColors,
+  setFigureColor: (name: FigureColor, shade: number) => {
+    figureColors = { ...figureColors, [name]: shade };
+    saveFigureColors(figureColors);
+    // the other parts wear them too; the selection stays
+    showSubject();
+    session.refresh();
+  },
   show: (movement) => void show(movement),
   pause: (next) => {
     isPaused = next;

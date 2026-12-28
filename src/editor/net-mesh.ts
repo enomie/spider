@@ -1,7 +1,7 @@
 /** A body net drawn in the editor: both halves, unbound, in the colors of its triangles. */
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, MeshStandardNodeMaterial } from 'three/webgpu';
 import type { BodyNet } from '../core/skeleton/body-net';
-import { BODY_PALETTE } from '../shared/skeleton/body-palette';
+import { hexOf, type FigureColors } from '../shared/skeleton/body-palette';
 import { netPositions } from './net-geometry';
 
 /** how solid the parts not being edited are */
@@ -17,7 +17,7 @@ export function createNetMesh(isSeenThrough = false) {
   return {
     mesh,
     /** the same number of triangles rewrites the geometry, else it is replaced */
-    draw(net: BodyNet): void {
+    draw(net: BodyNet, figure: FigureColors): void {
       const positions = netPositions(net);
       const current = mesh.geometry.getAttribute('position') as BufferAttribute | undefined;
       if (current?.array.length === positions.length) {
@@ -31,7 +31,7 @@ export function createNetMesh(isSeenThrough = false) {
         'color',
         new Float32BufferAttribute(
           net.triangles.flatMap(([, , , name]) => {
-            color.setHex(BODY_PALETTE[name]);
+            color.setHex(hexOf(name, figure));
             // both faces of a stored triangle, three corners each
             return Array.from({ length: 6 }, () => [color.r, color.g, color.b]).flat();
           }),

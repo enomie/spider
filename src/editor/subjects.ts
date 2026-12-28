@@ -1,5 +1,6 @@
 /** What the body editor can shape: the tiger as one net, and each part of the humanoid. */
-import { bindHumanoid, bindTiger, HUMANOID_PARTS, loadPartBody, loadTigerBody, type HumanoidPart } from '../app/body-library';
+import { bindHumanoid, bindTiger, listVariants, loadPartBody, loadTigerBody } from '../app/body-library';
+import { HUMANOID_PARTS, partFileName, type HumanoidPart } from '../app/part-variants';
 import type { BindSkeleton } from '../core/skeleton/body-fit';
 import type { BodyNet } from '../core/skeleton/body-net';
 
@@ -10,24 +11,27 @@ export interface Subject {
   figure: Figure;
   /** none where the figure is one net */
   part?: HumanoidPart;
-  /** what its body file is named after */
-  name: string;
+  /** of a part; empty is the base one */
+  variant: string;
+  /** what its body file says it is the body of */
+  of: string;
   bind: BindSkeleton;
   net: BodyNet;
   /** the net as last saved or loaded */
   saved: BodyNet;
 }
 
-export const subjectName = (figure: Figure, part: HumanoidPart): string => (figure === 'tiger' ? 'tiger' : `humanoid-${part}`);
-
 export function createSubjects(): Subject[] {
-  const create = (figure: Figure, bind: BindSkeleton, net: BodyNet, part?: HumanoidPart): Subject => ({
-    figure, part, name: subjectName(figure, part ?? 'head'), bind, net, saved: net,
-  });
   const tiger = bindTiger();
   const humanoid = bindHumanoid();
+  const tigerNet = loadTigerBody(tiger);
   return [
-    create('tiger', tiger, loadTigerBody(tiger)),
-    ...HUMANOID_PARTS.map((part) => create('humanoid', humanoid, loadPartBody(part, humanoid), part)),
+    { figure: 'tiger', variant: '', of: 'tiger', bind: tiger, net: tigerNet, saved: tigerNet },
+    ...HUMANOID_PARTS.flatMap((part) =>
+      listVariants(part).map((variant): Subject => {
+        const net = loadPartBody(part, humanoid, variant);
+        return { figure: 'humanoid', part, variant, of: partFileName(part, ''), bind: humanoid, net, saved: net };
+      }),
+    ),
   ];
 }

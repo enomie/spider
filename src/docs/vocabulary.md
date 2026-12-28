@@ -314,3 +314,5 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | preview | the body editor playing a movement with the shaped body | Vorschau | animation mode |
 | part | head, torso or legs of the humanoid, a body net and a body file of its own | Teil | slot, mesh |
 | seam ring | ring of points two parts share; locked, so parts always fit together | Nahtring | edge loop |
+| figure color | skin, hair, eyes or lips of the humanoid: a color of the figure, not of a part, chosen from its shades | Figurfarbe | skin (the look of a creature of the kit) |
+| part variant | another body file of a part, `humanoid-<part>-<variant>.json`; without a variant name it is the base one | Teilvariante | scifi variant (a creature of the kit) |

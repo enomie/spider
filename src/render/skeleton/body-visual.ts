@@ -2,18 +2,18 @@
 import { Bone, BufferGeometry, Color, Float32BufferAttribute, Matrix4, MeshStandardNodeMaterial, Skeleton, SkinnedMesh, Uint16BufferAttribute, Vector3 } from 'three/webgpu';
 import type { BodyNet } from '../../core/skeleton/body-net';
 import type { SegmentPose } from '../../core/skeleton/skeleton';
-import { BODY_PALETTE } from '../../shared/skeleton/body-palette';
+import { DEFAULT_FIGURE_COLORS, hexOf, type FigureColors } from '../../shared/skeleton/body-palette';
 
 const ONE = new Vector3(1, 1, 1);
 
 /** `net` is the whole body, both halves, made in the pose `bind` */
-export function createBodyVisual(net: BodyNet, bind: readonly SegmentPose[]) {
+export function createBodyVisual(net: BodyNet, bind: readonly SegmentPose[], figure: FigureColors = DEFAULT_FIGURE_COLORS) {
   const corners = net.triangles.flatMap(([a, b, c]) => [a, b, c]);
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(corners.flatMap((i) => [...net.points[i]!.p]), 3));
   const color = new Color();
   const colors = net.triangles.flatMap(([, , , name]) => {
-    color.setHex(BODY_PALETTE[name]);
+    color.setHex(hexOf(name, figure));
     return Array.from({ length: 3 }, () => [color.r, color.g, color.b]).flat();
   });
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));

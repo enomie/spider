@@ -14,10 +14,15 @@ src/
 │   ├── creature-panel.test.ts
 │   ├── creature-panel.ts
 │   ├── creature-picker.ts
+│   ├── figure-colors.test.ts
+│   ├── figure-colors.ts
 │   ├── i18n.test.ts
 │   ├── i18n.ts
 │   ├── keyboard.ts
 │   ├── limp-state.ts
+│   ├── part-picker.ts
+│   ├── part-variants.test.ts
+│   ├── part-variants.ts
 │   ├── pause-menu.ts
 │   ├── pose-panel.ts
 │   ├── shooting.ts
@@ -159,6 +164,7 @@ src/
 │   ├── paint.test.ts
 │   ├── paint.ts
 │   ├── panel.ts
+│   ├── preview.test.ts
 │   ├── preview.ts
 │   ├── style.css
 │   └── subjects.ts

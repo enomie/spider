@@ -187,5 +187,10 @@
   "editor.part": "Teil",
   "editor.part.head": "Kopf",
   "editor.part.torso": "Oberteil",
-  "editor.part.legs": "Unterteil"
+  "editor.part.legs": "Unterteil",
+  "editor.variant": "Variante",
+  "editor.variant.base": "Grundform",
+  "editor.variant.ask": "Name der Variante (leer für die Grundform):",
+  "editor.view.run": "Laufen",
+  "editor.view.jump": "Springen"
 }
