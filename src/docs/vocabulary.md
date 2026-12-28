@@ -54,7 +54,7 @@ One name per concept. Add a term here before using it in code.
 | push off | the legs stretching at take-off | Absprung | launch |
 | prepare | the last part of a jump: the legs reach for their footholds | Vorbereiten | brace |
 | touch down | the moment the creature holds the surface again | Aufsetzen | impact as an event |
-| absorb | the body dipping after touch down | Abfedern | cushion |
+| absorb | the body carrying its speed on into the legs after touching down, and coming back like a damped spring | Abfedern | cushion |
 | lowering | bending body nodes coming down one after another after a touch down | Absenken | settle, drop |
 | debug view | drawing of rays, hits and footholds; for the tiger also colliders, body box and legs | Debug-Ansicht | overlay, gizmos |
 | clearance | closest the body node may get to a surface | Abstand | margin, radius |

@@ -20,4 +20,6 @@ export const TIGER_JUMP = {
   /** seconds after the first forepaw until the other one and the hind paws are down */
   secondPawTime: 0.04,
   hindTime: 0.15,
+  /** seconds after touching down to the deepest point, at most */
+  absorbTime: 0.09,
 } as const;

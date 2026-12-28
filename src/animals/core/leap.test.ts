@@ -85,4 +85,14 @@ describe('tiger leaping', () => {
       expect(Math.max(...changes)).toBeLessThan(0.04);
     }
   });
+
+  it('comes down into its legs without a break in the frame', () => {
+    const touch = first((t) => t.isFrontDown, first((t) => !t.isFrontDown && !t.isHindDown));
+    for (const part of ['chest', 'hips'] as const) {
+      const run = ticks.slice(touch - 4, touch + 14);
+      const moves = run.slice(1).map((t, i) => t[part].clone().sub(run[i]![part]));
+      const changes = moves.slice(1).map((m, i) => m.distanceTo(moves[i]!));
+      expect(Math.max(...changes)).toBeLessThan(0.045);
+    }
+  });
 });

@@ -6,6 +6,7 @@ import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import type { CreaturePerception } from '../../core/creature';
 import { cadenceFor } from '../../core/gait';
+import { createAbsorber } from '../../core/absorber';
 import { jumpPathPoint, planJumpPath, type JumpPath } from '../../core/jump';
 import { createSurface } from '../../core/surface';
 import { GRAVITY } from '../../shared/constants';
@@ -50,8 +51,6 @@ const FLOOR = 0.7;
 const LEVEL = 0.95;
 /** jump speed with no charge, as a share of the full one */
 const MIN_POWER = 0.35;
-/** seconds to absorb a landing */
-const ABSORB_TIME = 0.25;
 /** how fast a falling or flying body turns to where it lands, per second */
 const RIGHTING = 8;
 /** fastest shoulders and hips pitch against each other, radians per second */
@@ -162,19 +161,23 @@ export function createLocomotion({ rapier, world, definition, segments, position
   /** the girdles in the air: rigid with the body */
   const flying = { front: createGirdle(), rear: createGirdle() };
   let isAirborne = false;
-  /** after a leap the hips are still up and come down behind the shoulders */
-  let settle: { time: number; height: number } | null = null;
-  const settling = createGirdle();
+  /** how far the girdles were from the ground's when it touched down: given up while the hind legs come down */
+  const touched = [createGirdle(), createGirdle()] as const;
+  const settling = [createGirdle(), createGirdle()] as const;
+  let settle: number | null = null;
   const girdles = (): readonly [Girdle, Girdle] => {
     if (isAirborne) return [flying.front, flying.rear];
-    if (!settle) return [path.front, path.rear];
-    const left = 1 - MathUtils.smoothstep(settle.time / TIGER_JUMP.hindTime, 0, 1);
-    settling.point.copy(path.rear.point).addScaledVector(path.rear.up, settle.height * left);
-    settling.up.copy(path.rear.up);
-    settling.forward.copy(path.rear.forward);
-    return [path.front, settling];
+    if (settle === null) return [path.front, path.rear];
+    const left = 1 - MathUtils.smoothstep(settle / TIGER_JUMP.hindTime, 0, 1);
+    for (const [i, ground] of [path.front, path.rear].entries()) {
+      const shown = settling[i]!;
+      const before = touched[i]!;
+      shown.point.copy(ground.point).addScaledVector(before.point, left);
+      shown.up.copy(ground.up).lerp(before.up, left).normalize();
+      shown.forward.copy(ground.forward).lerp(before.forward, left).normalize();
+    }
+    return settling;
   };
-
   const read = () => {
     const [front, rear] = girdles();
     center.addVectors(front.point, rear.point).multiplyScalar(0.5);
@@ -205,7 +208,8 @@ export function createLocomotion({ rapier, world, definition, segments, position
   let power = 0;
   /** how far it is gathered, 0..1: unwinds as it springs, not at once */
   let coil = 0;
-  let absorb = 0;
+  const absorber = createAbsorber();
+  const absorbed = new Vector3();
   let isSprinting = false;
   const velocity = new Vector3();
   let flight: { path: JumpPath | null; time: number; up: Vector3; forward: Vector3; push: number } = {
@@ -264,6 +268,7 @@ export function createLocomotion({ rapier, world, definition, segments, position
     flight = { path: jump, time: 0, up: landingUp.clone(), forward: travel.clone(), push };
     offset.set(0, 0, 0);
     settle = null;
+    absorber.release();
     isAirborne = true;
     setFlying();
     if (push > 0) {
@@ -273,7 +278,7 @@ export function createLocomotion({ rapier, world, definition, segments, position
   };
 
   /** holds a surface again, its normal `normal`, facing along `travel` */
-  const land = (point: Vector3, normal: Vector3, travel: Vector3, raised = 0): void => {
+  const land = (point: Vector3, normal: Vector3, travel: Vector3, arrival: Vector3): void => {
     const along = travel.clone().addScaledVector(normal, -travel.dot(normal));
     if (along.lengthSq() < 1e-4) along.copy(forward).addScaledVector(normal, -forward.dot(normal));
     if (along.lengthSq() < 1e-4) along.set(0, 0, 1).addScaledVector(normal, -normal.z);
@@ -285,8 +290,15 @@ export function createLocomotion({ rapier, world, definition, segments, position
     carried.copy(path.tilt);
     isAirborne = false;
     unsupported = 0;
-    absorb = ABSORB_TIME;
-    settle = { time: 0, height: raised };
+    // what it does not run on with, the legs take up
+    absorber.hit(arrival.clone().addScaledVector(along, -movingSpeed), height * TIGER_JUMP.crouchDepth, TIGER_JUMP.absorbTime);
+    for (const [i, air] of [flying.front, flying.rear].entries()) {
+      const ground = i === 0 ? path.front : path.rear;
+      touched[i]!.point.subVectors(air.point, ground.point);
+      touched[i]!.up.copy(air.up);
+      touched[i]!.forward.copy(air.forward);
+    }
+    settle = 0;
     footwork.land(path.front, path.rear, TIGER_JUMP.secondPawTime, TIGER_JUMP.hindTime);
   };
 
@@ -360,13 +372,14 @@ export function createLocomotion({ rapier, world, definition, segments, position
     if (jump) {
       if (flight.time >= jump.duration) {
         const at = jumpPathPoint(jump, jump.duration, new Vector3());
-        land(at, flight.up, flight.forward, isDiving ? dive : 0);
+        const arrival = jump.velocity.clone().setY(jump.velocity.y - GRAVITY * jump.duration);
+        land(at, flight.up, flight.forward, arrival);
       }
       return;
     }
     const below = surface.groundBelow(air.center, height);
     if (velocity.y <= 0 && below !== null && air.center.y - below <= height) {
-      land(air.center.clone().setY(below + height), UP, velocity.clone());
+      land(air.center.clone().setY(below + height), UP, velocity.clone(), velocity);
     }
   };
 
@@ -424,10 +437,10 @@ export function createLocomotion({ rapier, world, definition, segments, position
   const step = (dt: number, input: MoveInput): void => {
     const wantedGait = ramp(movingSpeed, TIGER_RUN.toTrot) + ramp(movingSpeed, TIGER_RUN.toGallop);
     blend += MathUtils.clamp(wantedGait - blend, -TIGER_RUN.shift * dt, TIGER_RUN.shift * dt);
-    absorb = Math.max(0, absorb - dt);
+    absorber.step(dt);
     if (isCharging) power = Math.min(1, power + dt / TIGER_JUMP.chargeTime);
     coil = isCharging ? 1 - (1 - power) ** 2 : Math.max(0, coil - dt / TIGER_JUMP.pushTime);
-    if (settle && (settle.time += dt) >= TIGER_JUMP.hindTime) settle = null;
+    if (settle !== null && (settle += dt) >= TIGER_JUMP.hindTime) settle = null;
     if (isAirborne) fly(dt);
     else walk(dt, input);
     read();
@@ -590,8 +603,9 @@ export function createLocomotion({ rapier, world, definition, segments, position
     const align = new Quaternion().setFromUnitVectors(middleOf(trial, 0).sub(hipNow).normalize(), shoulderGoal.sub(hipGoal).normalize());
     swayed.premultiply(align);
     // a dip as it gathers itself and lands, and the bounce of the gait
-    const dip = height * TIGER_JUMP.crouchDepth * Math.max(coil, Math.sin(Math.PI * (absorb / ABSORB_TIME)) * 0.6);
-    const root = hipGoal.clone().sub(hipNow.applyQuaternion(align)).addScaledVector(up, (motion.rise + run.rise * stir) - dip);
+    const dip = height * TIGER_JUMP.crouchDepth * coil;
+    absorber.offset(absorbed);
+    const root = hipGoal.clone().sub(hipNow.applyQuaternion(align)).addScaledVector(up, (motion.rise + run.rise * stir) - dip).add(absorbed);
     const posedSkeleton = computePose(segments, moved, root, swayed);
     paws.forEach((paw) => {
       const { blade, upper, lower, meta, toes } = paw.chain;

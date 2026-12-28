@@ -58,6 +58,7 @@ src/
 │   ├── shooting.ts
 │   └── toolbar.ts
 ├── core/
+│   ├── absorber.ts
 │   ├── ants.test.ts
 │   ├── appendage.ts
 │   ├── approach.ts

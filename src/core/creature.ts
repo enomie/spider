@@ -5,6 +5,7 @@ import { GRAVITY } from '../shared/constants';
 import { computeAppendagePoints, expandAppendages } from './appendage';
 import { planApproach, type Approach } from './approach';
 import { balanceOf, canHold } from './balance';
+import { createAbsorber } from './absorber';
 import { createBodyChain, type Frame } from './body-chain';
 import { createBodyClearance } from './body-clearance';
 import { createFlying } from './flying';
@@ -63,8 +64,8 @@ const MIN_POWER = 0.35;
 const CROUCH_DEPTH = 0.6;
 /** how far the nose lifts at full charge, radians */
 const CROUCH_LEAN = 0.22;
-/** how long the body takes to absorb a soft and a hard landing, seconds */
-const ABSORB_TIME = [0.15, 0.35] as const;
+/** seconds to the deepest point of a soft and a hard landing, at most */
+const ABSORB_TIME = [0.04, 0.09] as const;
 /** seconds before touch down in which the legs reach for their footholds */
 const PREPARE_TIME = 0.22;
 /** share of that time after which the leading legs are down; the others follow */
@@ -632,9 +633,8 @@ export function createCreature(options: CreatureOptions): Creature {
   let isCharging = false;
   let power = 0;
   const chargeToward = new Vector3();
-  let absorb = 0;
-  let absorbTime: number = ABSORB_TIME[0];
-  let impact = 0;
+  const absorber = createAbsorber();
+  const absorbed = new Vector3();
   /** latest move input, so a landing knows whether to run on */
   let isSteered = false;
   let isSprinting = false;
@@ -766,7 +766,7 @@ export function createCreature(options: CreatureOptions): Creature {
     turnSpeed = 0;
     isCharging = false;
     power = 0;
-    absorb = 0;
+    absorber.release();
     hasLandingFeet = false;
     legs.forEach((leg, i) => takeOffFeet[i]!.copy(leg.state.foot));
     for (const leg of legs) {
@@ -834,13 +834,15 @@ export function createCreature(options: CreatureOptions): Creature {
   /** holds the surface again; feet that reached their foothold stay there, `speed` is the impact along the normal */
   const land = (speed: number, travel: Vector3): void => {
     mode = 'attached';
-    impact = Math.min(1, speed / (HARD_LANDING * pace));
-    absorbTime = MathUtils.lerp(...ABSORB_TIME, impact);
-    absorb = absorbTime;
+    const impact = Math.min(1, speed / (HARD_LANDING * pace));
     // the speed along the surface carries into running, as long as the creature is steered
     velocity.copy(travel).addScaledVector(up, -travel.dot(up));
     if (isSteered) velocity.clampLength(0, isSprinting ? movement.sprintSpeed : movement.speed);
     else velocity.set(0, 0, 0);
+    // what it does not run on with, the legs take up
+    const lost = travel.clone().sub(velocity);
+    lost.addScaledVector(up, -speed - lost.dot(up));
+    absorber.hit(lost, definition.stanceHeight * CROUCH_DEPTH, MathUtils.lerp(...ABSORB_TIME, impact));
     unrest();
     chain.lower();
     legs.forEach((leg, i) => {
@@ -1251,8 +1253,8 @@ export function createCreature(options: CreatureOptions): Creature {
     threat += ((isThreatened ? 1 : 0) - threat) * Math.min(1, THREAT_RATE * TICK);
     // ease in, so the body sinks quickly and then tenses the last bit
     const crouch = isCharging ? 1 - (1 - power) ** 2 : 0;
-    const landing = absorb > 0 ? Math.sin(Math.PI * (1 - absorb / absorbTime)) * impact : 0;
-    const dip = definition.stanceHeight * CROUCH_DEPTH * Math.max(crouch, landing);
+    const dip = definition.stanceHeight * CROUCH_DEPTH * crouch;
+    absorber.offset(absorbed);
     const share = 1 - Math.exp(-SAG_RATE * TICK);
     const isHeld = mode === 'attached';
     // lying, the belly of the lead node rests on the ground
@@ -1273,7 +1275,7 @@ export function createCreature(options: CreatureOptions): Creature {
       } else {
         current.bodyNodes[i]!.copy(node.position);
       }
-      current.bodyNodes[i]!.addScaledVector(node.up, -dip - sag.drop * definition.stanceHeight);
+      current.bodyNodes[i]!.addScaledVector(node.up, -dip - sag.drop * definition.stanceHeight).add(absorbed);
     });
     gazeToward();
     clearance.solve(
@@ -1349,7 +1351,7 @@ export function createCreature(options: CreatureOptions): Creature {
       perception.rays.length = 0;
       age += TICK;
       surface.record(isDebug ? perception.rays : null);
-      absorb = Math.max(0, absorb - TICK);
+      absorber.step(TICK);
       if (mode === 'airborne') {
         fly();
         perception.impact = null;
