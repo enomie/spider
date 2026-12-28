@@ -283,6 +283,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     offset.set(0, 0, 0);
     settle = null;
     absorber.release();
+    curving = 0;
     isAirborne = true;
     setFlying();
     if (push > 0) {
@@ -411,7 +412,9 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
       turned = MathUtils.clamp(difference, -most, most);
       path.turn(turned);
     }
-    curving += (Math.min(1, Math.abs(turned) / (animal.mover.turnRate * RADIANS * dt)) - curving) * Math.min(1, 6 * dt);
+    // landing, the paws come down narrow: the curve takes them out only once all are down
+    const tightness = settle === null ? Math.min(1, Math.abs(turned) / (animal.mover.turnRate * RADIANS * dt)) : 0;
+    curving += (tightness - curving) * Math.min(1, 6 * dt);
     // the shoulders set the pace: once they are over a ledge it walks on
     const isSteep = path.front.up.y < FLOOR;
     const flat = isSprinting ? runSpeed : animal.walk.speed;
@@ -440,7 +443,8 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     const cadence = cadenceFor(gait, movingSpeed);
     if (isMoving || footwork.feet.some((foot) => foot.isSwinging)) cycle += cadence * dt;
     footwork.update(dt, path.front, path.rear, {
-      cycle, phases, gait, cadence, speed: movingSpeed, isMoving, isSprinting, curving,
+      cycle, phases, gait, cadence, speed: movingSpeed, isMoving, isSprinting,
+      curving: curving * MathUtils.lerp(animal.mover.turnSpread.still, 1, ramp(movingSpeed, [0, animal.mover.turnSpread.fullSpeed])),
     });
 
     unsupported = path.isSupported() ? 0 : unsupported + dt;

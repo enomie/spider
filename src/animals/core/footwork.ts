@@ -66,7 +66,7 @@ export interface Stride {
   speed: number;
   isMoving: boolean;
   isSprinting: boolean;
-  /** 0..1, how tight the curve is */
+  /** 0..1, how tight the curve is, and how much of its spread the speed calls for */
   curving: number;
 }
 
@@ -127,7 +127,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
   const find = (leg: Leg, girdle: Girdle, ahead: number, curving: number, point: Vector3, away: Vector3): boolean => {
     const { rest, isFront, side: hand, length } = leg.definition;
     const isSteep = girdle.up.y < STEEP;
-    const spread = isSteep && isFront ? mover.embrace.width : isSteep ? 0 : mover.turnSpread * curving;
+    const spread = isSteep && isFront ? mover.embrace.width : isSteep ? 0 : (isFront ? mover.turnSpread.front : mover.turnSpread.rear) * curving;
     const reachAhead = isSteep && isFront ? mover.embrace.ahead : 0;
     side.crossVectors(girdle.up, girdle.forward);
     base.copy(girdle.point)

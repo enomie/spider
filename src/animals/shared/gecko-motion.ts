@@ -53,7 +53,7 @@ export const GECKO_MOTION: AnimalMotion = {
     rounding: 0.25,
     stepOver: 0.2,
     spineBend: 30,
-    turnSpread: 0.08,
+    turnSpread: { front: 0.08, rear: 0.08, still: 1, fullSpeed: 1 },
     embrace: { ahead: 0, width: 0 },
     climb: { time: 0.12, boundTime: 0.1, slack: 0.08 },
     climbSpeed: 1.2,

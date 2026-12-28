@@ -17,8 +17,8 @@ export const TIGER_MOVER = {
   stepOver: 0.36,
   /** how far shoulders may pitch against hips at each joint of the back, degrees */
   spineBend: 30,
-  /** how much further out each paw is set in a tight curve */
-  turnSpread: 0.22,
+  /** the forepaws lead a curve, the hindquarters stay narrow; it braces itself out the faster it runs */
+  turnSpread: { front: 0.22, rear: 0.11, still: 0.35, fullSpeed: 1.4 },
   /** on a steep surface the forelegs reach this much further up and out around it */
   embrace: { ahead: 0.08, width: 0.16 },
   /** climbing like a cat: a paw at a time, a pair when sprinting; seconds of a swing */

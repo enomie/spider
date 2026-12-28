@@ -62,7 +62,11 @@ export interface MoverSettings {
   rounding: number;
   stepOver: number;
   spineBend: number;
-  turnSpread: number;
+  /**
+   * How much further out each fore and hind paw is set in a tight curve, meters; the share of it at a standstill, and
+   * the speed from which it is all of it, meters per second.
+   */
+  turnSpread: { front: number; rear: number; still: number; fullSpeed: number };
   embrace: { ahead: number; width: number };
   climb: { time: number; boundTime: number; slack: number };
   climbSpeed: number;
