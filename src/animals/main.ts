@@ -22,6 +22,7 @@ import { createSkeletonVisual } from './render/skeleton-visual';
 import { createTiger, TIGER } from './shared/tiger';
 import { TIGER_RUN } from './shared/tiger-gaits';
 import { TEST_OBSTACLES } from './world/test-obstacles';
+import { TIGER_MOTION } from './shared/tiger-motion';
 
 /** first view: from the side, a little ahead */
 const CAMERA = new Vector3(4.2, 1.5, 1.6);
@@ -76,7 +77,7 @@ async function boot(): Promise<void> {
     visual?.dispose();
     visual = createSkeletonVisual(segments);
     stage.scene.add(visual.root);
-    tiger = createLocomotion({ rapier: RAPIER, world, definition, segments, position: new Vector3(at.x, groundAt(at.x, at.z), at.z) });
+    tiger = createLocomotion({ rapier: RAPIER, world, definition, animal: TIGER_MOTION, segments, position: new Vector3(at.x, groundAt(at.x, at.z), at.z) });
     tiger.setBackMotion(back);
     tiger.setRunSpeed(run);
     tiger.setDebug(physics.root.visible);

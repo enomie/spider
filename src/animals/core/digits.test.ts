@@ -6,6 +6,7 @@ import { createTestFloor } from '../../world/test-floor';
 import { TIGER } from '../shared/tiger';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton } from './skeleton';
+import { TIGER_MOTION } from '../shared/tiger-motion';
 
 const DT = 1 / 60;
 const segments = buildSkeleton(TIGER);
@@ -23,7 +24,7 @@ beforeAll(async () => {
 
 /** walks forward and returns the poses at the end, and the most the front tips of the left paw were bent, radians */
 function walk(lane: number, seconds: number) {
-  const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, segments, position: new Vector3(lane, 0, 0) });
+  const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, animal: TIGER_MOTION, segments, position: new Vector3(lane, 0, 0) });
   let curl = 0;
   let poses = tiger.pose();
   for (let tick = 0; tick < seconds / DT; tick++) {

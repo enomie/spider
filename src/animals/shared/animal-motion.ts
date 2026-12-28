@@ -1,0 +1,95 @@
+/**
+ * How an animal with a skeleton moves: everything the movement needs to know about it besides the skeleton. Its
+ * segments go by the shared vertebrate names (pelvis, lowerBack, chest, neck, skull, tail, and those of the legs).
+ */
+import type { GaitDefinition } from '../../shared/creature-definition';
+import type { SpineSettings } from '../core/spine-chain';
+
+export type PawName = 'frontLeft' | 'frontRight' | 'hindLeft' | 'hindRight';
+type Phases = Readonly<Record<PawName, number>>;
+
+export interface WalkSettings {
+  gait: GaitDefinition;
+  /** share of the cycle at which each paw lifts */
+  phases: Phases;
+  /** meters per second, and per second squared */
+  speed: number;
+  acceleration: number;
+  /** degrees the digits close around what it climbs */
+  grip: { tips: number; thumb: number };
+}
+
+export interface GaitSettings {
+  phases: Phases;
+  swingFraction: number;
+  stepHeight: number;
+}
+
+export interface RunSettings {
+  speed: number;
+  acceleration: number;
+  /** speeds over which walk turns into trot and trot into gallop, meters per second */
+  toTrot: readonly [number, number];
+  toGallop: readonly [number, number];
+  /** fastest change from one gait to the next, gaits per second */
+  shift: number;
+  bounce: { trot: number; trotAt: number; gallop: number; gallopAt: number };
+  flex: { lowerBack: number; chest: number; pelvis: number };
+}
+
+/** how the back, neck and tail move; see the values of an animal for what each one is */
+export interface BackSettings {
+  hips: { rise: number; roll: number; turn: number };
+  shoulders: { bend: number; roll: number; turn: number };
+  arch: number;
+  curve: { back: number; neck: number; skull: number; tail: number };
+  tail: { sway: number; lag: number; follow: number; followSegments: number };
+  counter: { swing: number; brake: number; most: number; ease: number };
+  idle: { sway: number; period: number; twitch: number; every: number; lasts: number; flicks: number };
+  turnCalm: number;
+  ease: number;
+}
+
+export interface MoverSettings {
+  stance: number;
+  squat: number;
+  turnRate: number;
+  rounding: number;
+  stepOver: number;
+  spineBend: number;
+  turnSpread: number;
+  embrace: { ahead: number; width: number };
+  climb: { time: number; boundTime: number; slack: number };
+  climbSpeed: number;
+  climbSprintSpeed: number;
+  jumpSpeed: number;
+  sprintJumpSpeed: number;
+  maxStride: number;
+  fallAfter: number;
+}
+
+export interface JumpSettings {
+  chargeTime: number;
+  crouchDepth: number;
+  tailLift: number;
+  crouchBend: number;
+  pushTime: number;
+  rearUp: number;
+  drive: number;
+  landPitch: number;
+  reachTime: number;
+  secondPawTime: number;
+  hindTime: number;
+  absorbTime: number;
+}
+
+export interface AnimalMotion {
+  walk: WalkSettings;
+  /** walk, trot and gallop */
+  gaits: readonly [GaitSettings, GaitSettings, GaitSettings];
+  run: RunSettings;
+  back: BackSettings;
+  mover: MoverSettings;
+  jump: JumpSettings;
+  spine: SpineSettings;
+}

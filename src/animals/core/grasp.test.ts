@@ -6,6 +6,7 @@ import { createTestFloor } from '../../world/test-floor';
 import { TIGER } from '../shared/tiger';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton } from './skeleton';
+import { TIGER_MOTION } from '../shared/tiger-motion';
 
 const TICK = 1 / 60;
 const segments = buildSkeleton(TIGER);
@@ -22,7 +23,7 @@ beforeAll(async () => {
 });
 
 function walk(start: Vector3, seconds: number) {
-  const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, segments, position: start });
+  const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, animal: TIGER_MOTION, segments, position: start });
   const held: Vector3[] = [];
   let top = 0;
   for (let tick = 0; tick < (seconds + 1) / TICK; tick++) {

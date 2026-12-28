@@ -9,6 +9,7 @@ import { createTestFloor } from '../../world/test-floor';
 import { TIGER } from '../shared/tiger';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton, type SegmentPose } from './skeleton';
+import { TIGER_MOTION } from '../shared/tiger-motion';
 
 export const TICK = 1 / 60;
 /** a standing paw further than this from any surface is in the air, meters */
@@ -61,7 +62,7 @@ export async function createBench(blocks: readonly Block[]) {
   };
 
   return ({ from, toward, walk, rest, isSprinting }: Stage): Sample[] => {
-    const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, segments, position: new Vector3(from[0], 0, from[1]) });
+    const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, animal: TIGER_MOTION, segments, position: new Vector3(from[0], 0, from[1]) });
     const length = Math.hypot(...toward) || 1;
     const samples: Sample[] = [];
     for (let tick = 0; tick < (walk + rest) / TICK; tick++) {

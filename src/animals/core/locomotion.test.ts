@@ -6,6 +6,7 @@ import { createTestFloor } from '../../world/test-floor';
 import { TIGER } from '../shared/tiger';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton } from './skeleton';
+import { TIGER_MOTION } from '../shared/tiger-motion';
 
 const DT = 1 / 60;
 const segments = buildSkeleton(TIGER);
@@ -26,7 +27,7 @@ beforeAll(async () => {
 
 /** holds "forward" down a lane and records what the body did */
 function run(lane: number, seconds: number, isSprinting = false) {
-  const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, segments, position: new Vector3(lane, 0, 0) });
+  const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, animal: TIGER_MOTION, segments, position: new Vector3(lane, 0, 0) });
   const trail: { position: Vector3; up: Vector3 }[] = [];
   let before = tiger.pose();
   const last = new Vector3().copy(tiger.center);
@@ -93,7 +94,7 @@ describe('tiger back on the surface', () => {
   const index = (id: string) => segments.findIndex((s) => s.id === id);
   /** degrees the chest points away from the surface against the pelvis */
   function range(lane: number, seconds: number) {
-    const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, segments, position: new Vector3(lane, 0, 0) });
+    const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, animal: TIGER_MOTION, segments, position: new Vector3(lane, 0, 0) });
     let [least, most] = [Infinity, -Infinity];
     for (let tick = 0; tick < seconds / DT; tick++) {
       tiger.update(DT, { x: 0, z: 1 });
@@ -118,7 +119,7 @@ describe('tiger back on the surface', () => {
 describe('tiger gripping like a cat', () => {
   /** goes up the trunk and records the planted front paws while it climbs */
   function climb(lane: number, seconds: number) {
-    const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, segments, position: new Vector3(lane, 0, 0) });
+    const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, animal: TIGER_MOTION, segments, position: new Vector3(lane, 0, 0) });
     const paws: { side: number; out: number; isGripping: boolean }[] = [];
     let highest = 0;
     let floorGrip = false;

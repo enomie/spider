@@ -5,6 +5,7 @@ import { createTestFloor } from '../../world/test-floor';
 import { TIGER } from '../shared/tiger';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton } from './skeleton';
+import { TIGER_MOTION } from '../shared/tiger-motion';
 
 const segments = buildSkeleton(TIGER);
 const at = (id: string) => segments.findIndex((s) => s.id === id);
@@ -26,7 +27,7 @@ beforeAll(async () => {
   const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   createTestFloor(RAPIER, world);
   world.step();
-  const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, segments });
+  const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, animal: TIGER_MOTION, segments });
   const sample = (): Tick => {
     const poses = tiger.pose();
     const chest = poses[at('chest')]!.end;
