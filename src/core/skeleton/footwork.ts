@@ -244,8 +244,8 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
       }
     },
     /**
-     * The paws are where the limbs of a body that got up are, on the level, without a step; from there they walk on. With
-     * two feet these are its hind limbs.
+     * The paws are where the limbs of a body that got up are, touching the ground or not; from there they step to their
+     * places. With two feet these are its hind limbs.
      */
     takeOver(ends: readonly LimbEnd[]): void {
       const isFourFooted = definitions.some((d) => d.isFront) && definitions.some((d) => !d.isFront);
@@ -253,7 +253,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
         const { isFront, side: hand } = leg.definition;
         const end = ends.find((each) => each.side === hand && each.isFront === (isFourFooted && isFront));
         if (!end) continue;
-        leg.point.setX(end.point.x).setZ(end.point.z);
+        leg.point.copy(end.point);
         leg.foothold.copy(leg.point);
         leg.swingEnd.copy(leg.point);
         leg.isSwinging = false;

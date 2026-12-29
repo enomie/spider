@@ -11,6 +11,7 @@ import { MAX_FRAME, TICK } from '../../shared/constants';
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import type { SkeletonDefinition } from '../../shared/skeleton/skeleton-definition';
 import { createBodyFrame } from './body-frame';
+import { createCarried } from './carried';
 import { createBodyMotion } from './body-motion';
 import { createBodyPath } from './body-path';
 import { createFlight } from './flight';
@@ -20,7 +21,7 @@ import { FLOOR, UP } from './locomotion-axes';
 import { airLimits } from '../air-body';
 import { toRagdollSegments } from './skeleton-ragdoll';
 import { createRig, NAMES, type Paw } from './rig';
-import type { Segment } from './skeleton';
+import type { JointAngles, Segment, SegmentPose } from './skeleton';
 import { createSkeletonPose } from './skeleton-pose';
 import { createWalk } from './walk';
 import { moveToward } from '../math';
@@ -98,6 +99,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   /** a fall or a leap with no aim ended harder than it can take */
   const impact = createImpact(animal.mover.limpSpeed ?? Infinity);
   const idle = createIdle(animal.idle);
+  const carried = createCarried(segments);
   let lookAt: Vector3 | null = null;
   const flight = createFlight({ animal, rig, surface, path, footwork, body, state, charge, absorber, impact,
     limits: airLimits(toRagdollSegments(segments), segments.flatMap((s, i) => (s.definition.part === 'trunk' ? [i] : []))),
@@ -120,7 +122,6 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     else {
       walk(dt, input);
       flight.finishTurn(dt);
-      path.rise(dt);
       flight.pushOff();
     }
     body.read();
@@ -143,6 +144,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     state.isSprinting = input.isSprinting ?? false;
     if (dt <= 0) return;
     skeleton.advance(Math.min(dt, MAX_FRAME));
+    carried.advance(Math.min(dt, MAX_FRAME));
     // all of the frame, in equal steps: kept back, the rest would make frames move unevenly
     const frame = Math.min(dt, MAX_FRAME);
     const count = Math.ceil(frame / TICK - 1e-6);
@@ -174,7 +176,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     get isStanding() {
       return movement.isStanding;
     },
-    pose: skeleton.pose,
+    pose: (posed?: JointAngles) => carried.pose(skeleton.pose(posed)),
     /** whether it has hit something hard enough to go limp since last asked */
     takeImpact: (): boolean => impact.take(),
     /** nose down of the front and the rear half of the back against the surfaces, radians */
@@ -238,10 +240,9 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     look(point: Vector3 | null): void {
       lookAt = point;
     },
-    /** from where it got up: the paws where they are, the body as low as it is, to rise on them */
-    takeOver(ends: Parameters<typeof footwork.takeOver>[0], hips: number): void {
-      footwork.takeOver(ends);
-      path.sink(path.rear.point.y - hips);
+    /** goes on from the pose a body got up to: the paws where they are */
+    takeOver(stood: readonly SegmentPose[]): void {
+      footwork.takeOver(carried.takeOver(stood));
       body.read();
     },
     /** the floating origin moved by (x, z) */
@@ -250,6 +251,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
       footwork.shift(x, z);
       movement.shift(x, z);
       flight.shift(x, z);
+      carried.shift(x, z);
       body.read();
     },
   };

@@ -67,7 +67,7 @@ One name per concept. Add a term here before using it in code.
 | get up | a ragdoll getting back into its movement by the muscles of its limbs | aufstehen | recover, `rise` |
 | draw in | the limbs brought close to the trunk before a push | heranziehen | gather pose, key pose |
 | push off (getting up) | one push of the limbs of the upper side against the ground, to tip the body over | abstoßen | stroke, turn over pose |
-| hand over | the movement taking over from a ragdoll that can stand (`takeOver`) | Übergabe | respawn, teleport |
+| hand over | the movement taking over from a ragdoll that can stand (`takeOver`): from the pose it is in, at the speed of its joints, the feet by steps (`core/takeover.ts`) | Übergabe | respawn, teleport |
 | posture | how a limp body lies: on its belly, on a side or on its back | Lage | pose (the angles of the segments), position |
 | front limb | a walking limb of the front half of the leg pairs, rounded up: the arms; `isFront` | Vorderbein, Arm | head legs, appendage |
 | hind limb | every other walking limb | Hinterbein, Bein | rear leg |

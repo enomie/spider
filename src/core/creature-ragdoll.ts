@@ -243,17 +243,15 @@ export function describeCreature(definition: CreatureDefinition, pose: CreatureP
 export const toCreatureLimbBody = (definition: CreatureDefinition, pose: CreaturePose): LimbBody =>
   describeCreature(definition, pose).body;
 
-export function createCreatureRagdoll({ rapier, world, definition, pose, before, dt = 0 }: CreatureRagdollOptions) {
-  const { body, toPoses, chains, legs, appendages } = describeCreature(definition, pose);
-  const { segments } = body;
-
+/** writes poses of the segments back into a creature pose; what has no segment rides on its node as in `from` */
+export function createWriter(definition: CreatureDefinition, { chains, legs, appendages }: ReturnType<typeof describeCreature>, from: CreaturePose) {
   /** what rides on a body node: its place in that node, taken once */
   const ride = (node: number) => {
-    const back = pose.bodyOrientations[node]!.clone().invert();
-    const from = pose.bodyNodes[node]!.clone();
+    const back = from.bodyOrientations[node]!.clone().invert();
+    const origin = from.bodyNodes[node]!.clone();
     return {
       node,
-      place: (point: Vector3) => point.clone().sub(from).applyQuaternion(back),
+      place: (point: Vector3) => point.clone().sub(origin).applyQuaternion(back),
       turn: (q: Quaternion) => back.clone().multiply(q),
     };
   };
@@ -262,20 +260,15 @@ export function createCreatureRagdoll({ rapier, world, definition, pose, before,
   const riding = chains.map((chain, i) => {
     if (appendages[i]) return null;
     const { node, place } = ride(chain.definition.bodyNode);
-    return { node, points: pose.appendages[i]!.points.map(place) };
+    return { node, points: from.appendages[i]!.points.map(place) };
   });
-  const cases = pose.wingCases.map(({ position, orientation }, i) => {
+  const cases = from.wingCases.map(({ position, orientation }, i) => {
     const { node, place, turn } = ride(definition.wingCases![Math.floor(i / 2)]!.bodyNode);
     return { node, position: place(position), orientation: turn(orientation) };
   });
-  const wings = pose.wings.map(({ points, samples }, i) => {
+  const wings = from.wings.map(({ points, samples }, i) => {
     const { node, place } = ride(definition.wings![Math.floor(i / 2)]!.bodyNode);
     return { node, points: points.map(place), samples: samples.map((sample) => sample.map(place)) };
-  });
-
-  const ragdoll = createRagdoll({
-    rapier, world, segments, poses: toPoses(pose), before: before && toPoses(before), dt,
-    scale: definition.scale ?? 1,
   });
 
   /** points of a chain from its segments; what was added since it went limp goes on straight */
@@ -286,7 +279,7 @@ export function createCreatureRagdoll({ rapier, world, definition, pose, before,
     for (let j = indices.length + 1; j < points.length; j++) points[j]!.copy(points[j - 1]!);
   };
 
-  const write = (of: CreaturePose, poses: readonly RagdollPose[]): void => {
+  return (of: CreaturePose, poses: readonly RagdollPose[]): void => {
     definition.body.forEach((_, i) => {
       const { start, end, orientation } = poses[i]!;
       of.bodyNodes[i]!.addVectors(start, end).multiplyScalar(0.5);
@@ -297,7 +290,6 @@ export function createCreatureRagdoll({ rapier, world, definition, pose, before,
       const [x, y, z] = definition.legs[Math.floor(i / 2)]!.mount;
       writeChain(of, leg.points, legs[i]!, poses, leg.bodyNode, new Vector3(i % 2 === 0 ? x : -x, y, z));
       leg.foot.copy(leg.points[leg.segmentCount]!);
-      leg.isSwinging = false;
     });
     appendages.forEach((indices, i) => {
       const { points } = of.appendages[i]!;
@@ -316,6 +308,19 @@ export function createCreatureRagdoll({ rapier, world, definition, pose, before,
       wing.samples.forEach((sample, k) => sample.forEach((point, j) => put(of, point, samples[k]![j]!, node)));
     });
   };
+}
+
+export function createCreatureRagdoll({ rapier, world, definition, pose, before, dt = 0 }: CreatureRagdollOptions) {
+  const described = describeCreature(definition, pose);
+  const { body, toPoses } = described;
+  const { segments } = body;
+
+  const write = createWriter(definition, described, pose);
+
+  const ragdoll = createRagdoll({
+    rapier, world, segments, poses: toPoses(pose), before: before && toPoses(before), dt,
+    scale: definition.scale ?? 1,
+  });
 
   return {
     /** the one body description, see `limb.ts` */
@@ -324,6 +329,7 @@ export function createCreatureRagdoll({ rapier, world, definition, pose, before,
     update(frame: number): void {
       ragdoll.update(frame);
       write(pose, ragdoll.pose());
+      for (const leg of pose.legs) leg.isSwinging = false;
     },
     get excess() {
       return ragdoll.excess;

@@ -9,6 +9,7 @@ import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
 import type { SkeletonDefinition } from '../../shared/skeleton/skeleton-definition';
 import { createGirdle } from './body-path';
 import { createFootwork } from './footwork';
+import { createCarried } from './carried';
 import { createArms } from './upright-arms';
 import { readBones } from './upright-bones';
 import { createClimb } from './upright-climb';
@@ -21,7 +22,7 @@ import { createPose } from './upright-pose';
 import { createState } from './upright-state';
 import { createWalk } from './upright-walk';
 import type { MoveInput } from '../move-input';
-import type { Segment } from './skeleton';
+import type { JointAngles, Segment, SegmentPose } from './skeleton';
 import { MAX_FRAME, TICK } from '../../shared/constants';
 
 export interface UprightOptions {
@@ -48,6 +49,7 @@ export function createUpright({ rapier, world, definition, segments, position: s
   girdle.forward.set(Math.sin(facingWay), 0, Math.cos(facingWay));
   footwork.place(girdle, girdle);
 
+  const carried = createCarried(segments);
   const state = createState(girdle, height, facingWay);
   const { position, center, forward, read } = state;
   const leap = createLeap({ surface, footwork, girdle, height });
@@ -145,7 +147,7 @@ export function createUpright({ rapier, world, definition, segments, position: s
       }
       leap.release(point && normal ? { point, normal } : null);
     },
-    pose,
+    pose: (posed?: JointAngles) => carried.pose(pose(posed)),
     takeImpact: () => leap.takeImpact(),
     /** meters per second with Shift */
     setRunSpeed(value: number): void {
@@ -162,14 +164,13 @@ export function createUpright({ rapier, world, definition, segments, position: s
       if (dt <= 0) return;
       const frame = Math.min(dt, MAX_FRAME);
       state.elapsed += frame;
+      carried.advance(frame);
       const count = Math.ceil(frame / TICK - 1e-6);
       for (let i = 0; i < count; i++) step(frame / count, input);
     },
-    /** from where it got up: the feet where they are, the hips as low as they are, to rise on them as it walks */
-    takeOver(ends: Parameters<typeof footwork.takeOver>[0], hips: number): void {
-      footwork.takeOver(ends);
-      girdle.point.y = Math.min(girdle.point.y, hips);
-      state.rise = girdle.point.y;
+    /** goes on from the pose a body got up to: the feet where they are */
+    takeOver(stood: readonly SegmentPose[]): void {
+      footwork.takeOver(carried.takeOver(stood));
       read();
     },
     /** the floating origin moved by (x, z) */
@@ -180,6 +181,7 @@ export function createUpright({ rapier, world, definition, segments, position: s
       leap.shift(x, z);
       mantle.shift(x, z);
       climb.shift(x, z);
+      carried.shift(x, z);
       read();
     },
   };
