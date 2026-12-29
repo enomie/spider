@@ -68,7 +68,10 @@ mantis' tree climbing.
 Posture must never glitch into geometry only because one state forgot to check. Contact is a property of the body,
 present in every state from the start, not a feature added per state.
 
-**State:** contact is up to each state. `surface.keepOutside` holds the trunk of creatures in some states and of bending
+**Started, not merged:** branch `feat/no-penetration` has work steps 1 to 3 (measure, body volume, resolver for the walking
+and standing wolf spider, accepted by the user); step 4 was stopped unfinished and unchecked.
+
+**State on `main`:** contact is up to each state. `surface.keepOutside` holds the trunk of creatures in some states and of bending
 bodies; `body-clearance.ts` keeps their drawn trunk nodes out; neck, head and tail of skeletons give way
 (`skeleton/spine-chain.ts`); feet find their own footholds; limp bodies have colliders, but most of their parts pass
 through each other; blended getting up (`rise.ts`) ignores colliders. Legs, appendages, wings and skeleton trunks can
@@ -173,6 +176,8 @@ checks, and the unused one of `roll-over.ts` and `turn-over.ts`.
 | Tolerance of stage 3 and accepted cost | stage 3 |
 
 ## Tests
+- What is tested is agreed with the user before new tests or long measuring runs; a delegated task takes at most ten
+  minutes.
 - Meaningful, targeted and fast: shared behavior is tested once on the shared module, per animal only where animals
   differ; a run is simulated once and judged for every question.
 - How long a run takes is derived from the animal's speed, so a tuned speed does not weaken a check.
