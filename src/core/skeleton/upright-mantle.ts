@@ -54,7 +54,7 @@ export function createMantle({ surface, footwork, girdle, height }: MantleOption
   let keys: Key[] = [];
   let index = 0;
   let time = 0;
-  const start = { hip: new Vector3(), feet: [new Vector3(), new Vector3()], hands: 0, lean: 0, splay: 0 };
+  const start = { hip: new Vector3(), hands: 0, lean: 0, splay: 0 };
   const now = { hands: 0, lean: 0, splay: 0 };
 
   /** a ledge ahead of `position` that it can get onto */
@@ -130,7 +130,6 @@ export function createMantle({ surface, footwork, girdle, height }: MantleOption
 
   const keep = (): void => {
     start.hip.copy(girdle.point);
-    footwork.feet.forEach((foot, i) => start.feet[i]!.copy(foot.point));
     Object.assign(start, now);
   };
 
@@ -156,19 +155,18 @@ export function createMantle({ surface, footwork, girdle, height }: MantleOption
       index = 0;
       time = 0;
       girdle.forward.copy(found.forward);
-      for (const foot of footwork.feet) foot.isSwinging = true;
       keep();
     },
     /** one tick; returns how it ends once it has: standing on top, or dropping behind */
     step(dt: number): 'stands' | 'drops' | null {
       const key = keys[index]!;
+      const isNew = time === 0;
       time += dt;
       const share = MathUtils.smoothstep(time / key.seconds, 0, 1);
       girdle.point.lerpVectors(start.hip, place(key.hip, 0, goal), share);
-      footwork.feet.forEach((foot, i) => {
+      footwork.feet.forEach((_, i) => {
         const across = (i === 0 ? 1 : -1) * (0.1 + 0.12 * key.splay);
-        foot.point.lerpVectors(start.feet[i]!, place(key.feet[i]!, across, goal), share);
-        foot.normal.copy(UP);
+        footwork.reach(dt, i, girdle, place(key.feet[i]!, across, goal), isNew, key.seconds);
       });
       for (const name of ['hands', 'lean', 'splay'] as const) now[name] = MathUtils.lerp(start[name], key[name], share);
       if (time < key.seconds) return null;
@@ -180,7 +178,7 @@ export function createMantle({ surface, footwork, girdle, height }: MantleOption
       return end;
     },
     shift(x: number, z: number): void {
-      for (const point of [ledge?.edge, start.hip, ...start.feet]) {
+      for (const point of [ledge?.edge, start.hip]) {
         if (!point) continue;
         point.x -= x;
         point.z -= z;

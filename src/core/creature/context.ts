@@ -139,8 +139,6 @@ export function createContext(options: CreatureOptions) {
     touchDown: new Quaternion(),
     landingUp: new Vector3(),
     landingForward: new Vector3(),
-    /** where each leg will stand once the body has touched down */
-    landingFeet: legs.map(() => ({ point: new Vector3(), normal: new Vector3(), hasGround: false })),
     landingFrame: new Quaternion(),
     landingSpot: new Vector3(),
     landing: null as Landing | null,

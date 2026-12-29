@@ -1,8 +1,8 @@
 /**
  * Jumping, falling and landing of one that walks upright: it crouches as it gathers itself, pushes off the limbs it stands on, its hips fly a jump path or
- * fall, the feet are drawn up and reach down again, and the legs take up the landing.
+ * fall, the step planner moves the feet, and the legs take up the landing.
  */
-import { MathUtils, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { createAbsorber } from '../absorber';
 import { jumpPathPoint, planJumpPath, type JumpPath, chargedSpeed } from '../jump';
 import type { Surface } from '../surface';
@@ -10,7 +10,6 @@ import { GRAVITY } from '../../shared/constants';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
 import type { Girdle } from './body-path';
 import type { createFootwork } from './footwork';
-import { dampShare } from '../math';
 import { createCharge } from '../charge';
 import { createImpact } from '../impact';
 import { findPushLimbs, pushShare } from '../push-off';
@@ -36,8 +35,6 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
   let coil = 0;
   /** the key is let go and the jump waits for a limb to push with */
   let isPending = false;
-  /** the feet that pushed off last */
-  let pushing: readonly number[] = [];
   /** the feet that came down first at the last landing */
   let arrived: readonly number[] = [];
   let aimed: { point: Vector3; normal: Vector3 } | null = null;
@@ -49,7 +46,6 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
   /** a fall or a leap with no aim ended harder than it can take */
   const impact = createImpact(jump.limpSpeed);
   const goal = new Vector3();
-  const side = new Vector3();
   const hit = new Vector3();
   const before = new Vector3();
 
@@ -60,33 +56,14 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
     return planJumpPath(surface, girdle.point, goal.copy(point).addScaledVector(UP, height), full + speed, jump.clearance);
   };
 
-  /** the feet as they go through the air: `reach` 0 drawn up, 1 down where they will stand */
-  const tuck = (dt: number, reach: number): void => {
-    side.crossVectors(UP, girdle.forward);
-    const share = Math.max(dampShare(jump.tuck, dt), reach ** 3);
-    const isLone = pushing.length === 1;
-    footwork.feet.forEach((foot, i) => {
-      const { rest } = foot.definition;
-      const isFree = isLone && !pushing.includes(i);
-      // the free leg reaches for the ground first, the one that pushed follows
-      const own = isLone && !isFree ? reach * jump.trailingReach : reach;
-      // the free leg swings on with the body, the one that pushed trails
-      const drawn = !isLone ? -0.12 : isFree ? 0.15 : -0.25;
-      if (isFree || (isLone && reach > 0)) foot.point.add(goal.subVectors(girdle.point, before));
-      goal.copy(girdle.point)
-        .addScaledVector(side, rest.x)
-        .addScaledVector(girdle.forward, MathUtils.lerp(drawn, rest.z, own))
-        .addScaledVector(UP, -MathUtils.lerp(jump.drawn * height, height - rest.height, own));
-      foot.point.lerp(goal, isLone && !isFree ? dampShare(jump.tuck, dt) : share);
-      foot.normal.copy(UP);
-      foot.isSwinging = true;
-    });
+  /** the feet in the air: a planted one stays until it is stretched, then the step planner swings it */
+  const moveFeet = (dt: number, speed: number): void => {
+    for (const isFront of [true, false]) footwork.fly(dt, girdle, isFront, true, jump.followTime, speed);
   };
 
   const takeOff = (route: JumpPath | null): void => {
     path = route;
     time = 0;
-    before.copy(girdle.point);
     isPending = false;
     isAirborne = true;
     absorber.release();
@@ -156,7 +133,6 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
     fall(forward: Vector3, speed: number): void {
       velocity.copy(forward).multiplyScalar(speed);
       charge.cancel();
-      pushing = [];
       takeOff(null);
     },
     /** one tick on the ground or toward it: gathering and pushing off */
@@ -173,7 +149,7 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
         isSwinging,
         ahead: goal.subVectors(point, girdle.point).dot(forward) - definition.rest.z,
       }));
-      pushing = findPushLimbs(limbs, jump.trail);
+      const pushing = findPushLimbs(limbs, jump.trail);
       if (pushing.length === 0) return;
       // let go since: what was built up is kept until the feet leave the ground
       const full = most(charge.take()) * pushShare(pushing.length, limbs.length, jump.lonePush);
@@ -195,7 +171,7 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
       before.copy(girdle.point);
       if (path) {
         jumpPathPoint(path, Math.min(time, path.duration), girdle.point);
-        tuck(dt, MathUtils.smoothstep(time, path.duration - jump.reachTime, path.duration));
+        moveFeet(dt, path.velocity.length());
         if (time < path.duration) return null;
         const arrival = path.velocity.clone().setY(path.velocity.y - GRAVITY * path.duration);
         const level = Math.hypot(arrival.x, arrival.z);
@@ -213,7 +189,7 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
       }
       const ground = surface.groundBelow(girdle.point, 0.3, height + 1);
       const above = ground === null ? Infinity : girdle.point.y - ground - height;
-      tuck(dt, velocity.y < 0 ? 1 - MathUtils.smoothstep(above, 0, jump.reachHeight) : 0);
+      moveFeet(dt, velocity.length());
       if (ground === null || velocity.y > 0 || above > 0) return null;
       impact.hit(-velocity.y);
       return land(ground, velocity, speed);

@@ -54,7 +54,7 @@ joint free to turn all the way round without a reason in its anatomy.
 how far it reaches (`findFoothold`), how long it swings (seconds) and along which path (`swingFoot`). A body hands in its
 limbs and speeds as data (`creature/probe.ts` with `creature/stepping.ts`, `skeleton/footwork.ts`). The former drag of an
 arthropod foot that could not step is removed. Not run by tests and not judged by eye since the merge of the planners.
-Outside the planner: the jump poses of both (stage 5).
+Jumps, landing and climbing use it too (stage 5).
 **Ideas sent with the requirement, not yet checked against the code:** a fixed beat (eight legs in alternating groups of
 four, four legs in diagonal pairs or singly), an own reach for every leg, touching down ahead of the rest point.
 **Work:** decide the step rate of the other arthropods; legs must not cross or tangle.
@@ -131,18 +131,16 @@ trunk. One idle behavior (breathing, looking around).
 ### 5. One course for jumping, falling and landing
 Requirements: M7, M8, M11, M12, M25, M26, M27.
 
-**State:** three implementations; `jump.ts` (path), `charge.ts`, `absorber.ts` and `impact.ts` are partly shared.
+**State:** the feet of every body in jumps, flight, landing, climbing and on ledges are moved by the step planner only
+(`step-planner.ts`); a planted limb stays until it is stretched, landing uses `touch-down.ts`. Not run by tests and not
+judged by eye. What still differs:
 
-| | Arthropods (`creature/`) | Four paws (`skeleton/flight`, `walk`, `body-frame`) | Humanoid (`skeleton/upright-leap`) |
-|---|---|---|---|
-| Push off | none: in the air at once on release (`jumping`, `airborne`) | timed rearing of the girdles, aimed jumps from a floor only | next footfall, by the planted limbs (`push-off.ts`) |
-| Speed at take-off | planned path or a formula | same | same |
-| Legs in flight | pose by time and progress, blended to the footholds (`jump-pose.ts`, `airborne`) | paws blended to set places (`footwork` `tuck`) | pushed leg trails, free leg swings on; from a stand one tuck |
-| Righting | orientation blended (`jumping`, `falling`) | girdle axes blended | none, it cannot tilt |
-| Touch down | snaps to footholds, `absorber` | paws plant in a fixed order, trunk offset blended out | each foot as it arrives, the others swing on (`touch-down.ts`) |
-| Tumbles | hard fall only, one limit for all | hard fall or wall strike, limit per animal | hard fall or wall strike |
-
-A planned jump never tumbles in any group; a flown landing neither.
+- Push off: the humanoid waits for a planted limb (`push-off.ts`); arthropods choose push limbs without waiting; four
+  paws keep their timed rearing.
+- Righting is still computed by turning toward the landing frame, not from spin and limbs.
+- After a touch down the girdles of four paws move onto the ground at a limited pace (`skeleton/body-frame.ts`).
+- The hips on a ledge follow timed places (`skeleton/upright-mantle.ts`); the hands on a ledge are placed, not planned.
+- Feet are still set directly when a body is put somewhere (spawn) and by getting up (stage 7).
 
 **Work:** one course for every body: push off by the planted limbs, flight, righting, reaching, touch down, absorbing or
 tumble. Timing, strength and limbs are data; the humanoid's mantle stays an addition.
@@ -186,7 +184,7 @@ it tumbles and hands over to the ragdoll with its speed and spin.
 | 12 | Humanoid righting by arms and legs | a small tilt is taken out, a large one is not |
 | 13 | Wolf spider on push off and air body | as 2 and 9 |
 | 14 | All other animals, one at a time | the same tests each |
-| 15 | Delete `jump-pose.ts`, `tuck`, orientation blends, old timers | nothing unused left |
+| 15 | Delete orientation blends, old timers | nothing unused left |
 
 **Done when:** jump on the spot, walking and running jump, jump to wall, drop tilted and from its back, fall from height
 and landing on a slope pass for every animal from one module; nothing blends a pose or an orientation.
@@ -198,7 +196,7 @@ getting up after a tumble stays until stage 7.
 
 ### 6. Climbing as walking on steep ground, plus grip
 **State:** arthropods climb by walking; four paws use the walk with their own climbing speed and paw order; the humanoid
-has its own climb and mantle. Climbing speeds were raised and accepted by the user (values:
+has its own climb and mantle, with feet and climbing hands moved by the step planner. Climbing speeds were raised and accepted by the user (values:
 `shared/skeleton/*-motion.ts`, `tiger-mover.ts`); keep them.
 **Work:** one walk on any surface; grip (closing hands, paws, claws) as an ability in the data.
 **Done when:** floor, wall, ceiling and edges are one walk for every animal that can climb, and no climbing speed is

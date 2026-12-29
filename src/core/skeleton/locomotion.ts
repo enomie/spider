@@ -112,7 +112,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     absorber.step(dt);
     charge.step(dt);
     coil = charge.isHeld ? 1 - (1 - charge.power) ** 2 : Math.max(0, coil - dt / animal.jump.pushTime);
-    if (body.settle !== null && (body.settle += dt) >= animal.jump.hindTime) body.settle = null;
+    body.settleDown(dt);
     if (body.isAirborne) flight.fly(dt);
     else walk(dt, input);
     body.read();

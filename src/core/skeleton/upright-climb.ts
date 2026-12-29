@@ -2,8 +2,9 @@
  * Wall climbing: the hips keep close to a high face and go up, down and along it, while hands and feet move from hold to
  * hold, one at a time.
  */
-import { MathUtils, Vector3 } from 'three';
+import { MathUtils, Matrix4, Vector3 } from 'three';
 import type { Surface } from '../surface';
+import { createLimb, createStepper, liftFoot, swingFoot, type Limb } from '../step-planner';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
 import type { Girdle } from './body-path';
 import type { createFootwork } from './footwork';
@@ -33,7 +34,16 @@ export function createClimb({ surface, footwork, girdle, height }: ClimbOptions)
   const goal = new Vector3();
 
   let isClimbing = false;
-  const holds = LIMBS.map(() => ({ point: new Vector3(), from: new Vector3(), to: new Vector3(), share: 1 }));
+  const length = height * 1.5;
+  const holds = LIMBS.map(({ isHand }) => ({
+    point: new Vector3(), isMoving: false, stepper: createStepper(),
+    limb: createLimb({
+      height: settings.reach, sole: isHand ? 0.03 : footwork.feet[0]!.definition.rest.height,
+      length, most: 1, least: 0, clearance: 0.1,
+    }),
+  }));
+  const basis = new Matrix4();
+  const lead = new Vector3();
   const state = { hands: 0, lean: 0, splay: 0 };
 
   /** the face ahead of `point`: where it is and the way into it, level */
@@ -56,15 +66,29 @@ export function createClimb({ surface, footwork, girdle, height }: ClimbOptions)
     return true;
   };
 
+  /** the limb of hold `i` as it is now */
+  const limbOf = (i: number): Limb => {
+    const { limb, point } = holds[i]!;
+    limb.joint.copy(girdle.point);
+    limb.body.copy(girdle.point);
+    limb.up.copy(girdle.forward).negate();
+    side.crossVectors(limb.up, UP).normalize();
+    limb.frame.setFromRotationMatrix(basis.makeBasis(side, limb.up, goal.crossVectors(side, limb.up)));
+    if (!spot(i, lead, limb.place)) limb.place.copy(point);
+    limb.home.copy(limb.place);
+    return limb;
+  };
+
   const move = (i: number): void => {
-    const limb = holds[i]!;
-    limb.from.copy(limb.point);
-    limb.share = 0;
+    const hold = holds[i]!;
+    const { home, frame } = limbOf(i);
+    liftFoot(hold.stepper, settings.swingTime);
+    hold.stepper.liftoff.subVectors(hold.point, home).applyQuaternion(frame.invert());
+    hold.isMoving = true;
   };
 
   const wanted = new Vector3();
   const wantedSpot = new Vector3();
-  const lead = new Vector3();
   return {
     get isClimbing() {
       return isClimbing;
@@ -118,14 +142,14 @@ export function createClimb({ surface, footwork, girdle, height }: ClimbOptions)
       // it waits for a hand or foot left too far behind, and goes nowhere the face ends
       lead.set(0, 0, 0);
       const isHeld = holds.every((limb, i) =>
-        limb.share < 1 || !spot(i, lead, wantedSpot) || wantedSpot.sub(limb.point).dot(wanted) < settings.behind);
+        limb.isMoving || !spot(i, lead, wantedSpot) || wantedSpot.sub(limb.point).dot(wanted) < settings.behind);
       if (isMoving && isHeld && state.hands >= 1 && faceAt(from.copy(girdle.point).addScaledVector(wanted, 0.3).clone(), girdle.forward)) {
         girdle.point.addScaledVector(wanted, settings.speed * dt);
       }
       lead.copy(wanted).multiplyScalar(isMoving ? settings.lead : 0);
 
       // the next hand or foot to move: the one furthest from its place
-      if (holds.every((limb) => limb.share >= 1)) {
+      if (holds.every((limb) => !limb.isMoving)) {
         let most = isMoving ? settings.lead + 0.05 : 0.12;
         let next = -1;
         holds.forEach((limb, i) => {
@@ -134,14 +158,13 @@ export function createClimb({ surface, footwork, girdle, height }: ClimbOptions)
         });
         if (next >= 0) move(next);
       }
-      holds.forEach((limb, i) => {
-        if (limb.share < 1) {
-          limb.share = Math.min(1, limb.share + dt / settings.swingTime);
-          if (!spot(i, lead, limb.to)) limb.to.copy(limb.from);
-          // out from the face and back onto it
-          limb.point.lerpVectors(limb.from, limb.to, MathUtils.smoothstep(limb.share, 0, 1))
-            .addScaledVector(girdle.forward, -Math.sin(Math.PI * limb.share) * 0.08);
-        }
+      holds.forEach((hold, i) => {
+        if (!hold.isMoving) return;
+        const isDown = swingFoot(surface, hold.stepper, hold.point, () => limbOf(i), {
+          dt, cadence: 1 / settings.swingTime, stance: 0, stepHeight: 0.08, fastest: 4, settle: 0.05,
+          isAwaited: false, isClearing: false,
+        });
+        hold.isMoving = !isDown;
       });
       for (const [foot, i] of [[0, 3], [1, 1]] as const) {
         footwork.feet[foot]!.point.copy(holds[i]!.point);
@@ -154,7 +177,7 @@ export function createClimb({ surface, footwork, girdle, height }: ClimbOptions)
     },
     shift(x: number, z: number): void {
       for (const limb of holds) {
-        for (const point of [limb.point, limb.from, limb.to]) {
+        for (const point of [limb.point, limb.stepper.foothold, limb.stepper.swingEnd]) {
           point.x -= x;
           point.z -= z;
         }

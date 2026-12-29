@@ -212,7 +212,6 @@ src/
 │   ├── ik.ts
 │   ├── impact.ts
 │   ├── index.ts
-│   ├── jump-pose.ts
 │   ├── jump.ts
 │   ├── jumping.test.ts
 │   ├── landing-from-flight.test.ts

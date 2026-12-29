@@ -100,8 +100,8 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     for (const [i, air] of [flying.front, flying.rear].entries()) {
       const ground = i === 0 ? path.front : path.rear;
       touched[i]!.point.subVectors(air.point, ground.point);
-      touched[i]!.up.copy(air.up);
-      touched[i]!.forward.copy(air.forward);
+      touched[i]!.up.subVectors(air.up, ground.up);
+      touched[i]!.forward.subVectors(air.forward, ground.forward);
     }
     body.settle = 0;
     // the paws that have arrived take hold; the others swing on to their footholds

@@ -227,7 +227,8 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
         const isFound = find(leg, girdle, down.includes(i) ? ahead : 0, 0);
         // only a paw that is there takes hold; any other gets there by its own swing
         if (down.includes(i) && isFound && leg.foothold.distanceTo(leg.point) <= SETTLE) {
-          plant(leg);
+          leg.isSwinging = false;
+          leg.normal.copy(leg.footholdNormal);
           continue;
         }
         lift(leg, girdle, seconds);
@@ -235,7 +236,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
         aimAt(leg);
       }
     },
-    /** every paw onto its foothold, without a step */
+    /** every paw onto its foothold without a step: only for a body that is put somewhere (spawn) */
     place(front: Girdle, rear: Girdle): void {
       for (const leg of feet) {
         const girdle = leg.definition.isFront ? front : rear;
@@ -261,6 +262,30 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
         });
         leg.normal.copy(girdle.up);
       }
+    },
+    /**
+     * One tick of a paw toward `place`, a spot the body chooses for it (on a ledge, over a wall); `isNew` starts a swing
+     * of `duration` seconds.
+     */
+    reach(dt: number, i: number, girdle: Girdle, place: Vector3, isNew: boolean, duration: number): void {
+      const leg = feet[i]!;
+      const limbAt = (): Limb => {
+        const limb = limbOf(leg, girdle, 0, 0);
+        limb.home.copy(place);
+        limb.place.copy(place);
+        return limb;
+      };
+      if (isNew) {
+        leg.isSwinging = true;
+        liftFoot(leg, duration);
+        leg.liftoff.subVectors(leg.point, place).applyQuaternion(limbAt().frame.invert());
+      }
+      leg.isGripping = false;
+      swingFoot(surface, leg, leg.point, limbAt, {
+        dt, cadence: 1 / duration, stance: 0, stepHeight: 0, fastest: PAW_SPEED, settle: SETTLE,
+        isAwaited: false, isClearing: false,
+      });
+      leg.normal.copy(girdle.up);
     },
     /** how far each paw is above the surface */
     gaps: (): number[] => feet.map((leg) => surface.distanceTo(leg.point) - leg.definition.rest.height),

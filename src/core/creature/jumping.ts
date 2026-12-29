@@ -1,4 +1,4 @@
-import { MathUtils, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { GRAVITY, TICK } from '../../shared/constants';
 import { canHold } from '../balance';
 import { jumpPathPoint, planJumpPath, type JumpPath } from '../jump';
@@ -80,7 +80,7 @@ export function createJumping(ctx: CreatureContext, prober: Probe, steering: Ste
     }
     const progress = Math.min(1, ctx.airTime / planned.duration);
     jumpPathPoint(planned, progress * planned.duration, position);
-    orientation.slerpQuaternions(takeOff, touchDown, MathUtils.smoothstep(progress, 0, 1));
+    orientation.slerpQuaternions(takeOff, touchDown, progress);
     up.set(0, 1, 0).applyQuaternion(orientation);
     forward.set(0, 0, 1).applyQuaternion(orientation);
     chain.follow(TICK);

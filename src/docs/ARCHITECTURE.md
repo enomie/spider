@@ -83,7 +83,7 @@ While sprinting, stride and step height grow with the speed, and take-off is str
 
 Holding the jump key charges power and crouches the body. A standing creature keeps its feet planted and turns toward
 the aim; a walking one walks on, faces where it walks and turns during the jump. Release takes off, and the run-up adds
-to the jump. Legs in the air follow the keyframes in `core/jump-pose.ts`.
+to the jump. Legs in the air are moved by the step planner (`core/step-planner.ts`).
 
 A jump solves the ballistic arc to the aimed point before take-off and checks it against the world (`core/jump.ts`); a
 target where too few legs would find a foothold is refused. A fall keeps the velocity and turns the feet down.
