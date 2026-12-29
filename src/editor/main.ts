@@ -18,6 +18,7 @@ import { paintBodyNet } from './paint';
 import { createPanel } from './panel';
 import { createPreview, type Movement } from './preview';
 import { createSubjects, type Figure, type Subject } from './subjects';
+import { LOOKS, readViewLink } from './view-link';
 import './style.css';
 
 /** nails instead of claws */
@@ -30,6 +31,7 @@ createPageMenu(document.body, 'editor');
 
 const subjects = createSubjects();
 let subject = subjects[0]!;
+const link = readViewLink(window.location.search);
 /** the variant each part was last looked at in */
 const variants: Record<HumanoidPart, string> = { head: '', torso: '', legs: '' };
 
@@ -212,7 +214,7 @@ const session = createMeshEditSession<BodyNetPoint, BodyTriangle, BodyNet, BodyC
     ...createBodyNetRules(subject.bind.segments),
     mixedPoint: (position, sources, onCentre) => createBodyNetRules(subject.bind.segments).mixedPoint(position, sources, onCentre),
   },
-  read: () => (preview ? null : subject.net),
+  read: () => (preview || link.isBare ? null : subject.net),
   paint: { initialBrush: 'black', canPaint: () => true, paint: paintBodyNet },
   write: (next) => {
     subject.net = next;
@@ -232,6 +234,15 @@ const session = createMeshEditSession<BodyNetPoint, BodyTriangle, BodyNet, BodyC
 showSubject();
 frameSubject();
 session.retarget();
+if (link.figure && subjects.some((item) => item.figure === link.figure && (!item.part || (item.part === link.part && item.variant === link.variant)))) {
+  choose(link.figure, link.part, link.variant);
+  panel.choose(link.figure, link.part);
+}
+if (link.look) {
+  const distance = link.distance ?? camera.position.distanceTo(controls.target);
+  camera.position.fromArray(LOOKS[link.look]).normalize().multiplyScalar(distance).add(controls.target);
+  controls.update();
+}
 
 // nothing is saved yet: ask before the work is lost
 window.addEventListener('beforeunload', (event) => {

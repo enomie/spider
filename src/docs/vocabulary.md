@@ -333,3 +333,6 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | seam ring | ring of points two parts share; locked, so parts always fit together | Nahtring | edge loop |
 | figure color | skin, hair, eyes or lips of the humanoid: a color of the figure, not of a part, chosen from its shades | Figurfarbe | skin (the look of a creature of the kit) |
 | part variant | another body file of a part, `humanoid-<part>-<variant>.json`; without a variant name it is the base one | Teilvariante | scifi variant (a creature of the kit) |
+| SwarmFront uniform | the humanoid's own soldier outfit, made of part variants | SwarmFront-Uniform | trooper, armor (that is a skin) |
+| bead | the slight swelling around the lower edge of the helmet | Wulst | brim |
+| view link | an address of the body editor that says what to show and from where | Direktlink | deep link |

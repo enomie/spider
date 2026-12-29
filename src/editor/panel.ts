@@ -227,5 +227,12 @@ export function createPanel(host: HTMLElement, session: () => PanelSession, acti
     note.textContent = t(state.refused ? 'editor.refused' : `editor.note.${state.tool}`);
   }
 
-  return { sync };
+  /** what an address asked for */
+  const show = (of: Figure, shown: HumanoidPart): void => {
+    figure.value = of;
+    part.value = shown;
+    sync();
+  };
+
+  return { sync, choose: show };
 }

@@ -218,6 +218,7 @@ src/
 │   ├── RENDERING.md
 │   ├── REQUIREMENTS.md
 │   ├── SKELETON_ANIMALS.md
+│   ├── SWARMFRONT_UNIFORM.md
 │   └── vocabulary.md
 ├── editor/
 │   ├── body-net-rules.test.ts
@@ -231,7 +232,9 @@ src/
 │   ├── preview.test.ts
 │   ├── preview.ts
 │   ├── style.css
-│   └── subjects.ts
+│   ├── subjects.ts
+│   ├── view-link.test.ts
+│   └── view-link.ts
 ├── icons/
 │   ├── fullscreen-enter.svg
 │   ├── fullscreen-exit.svg
@@ -338,6 +341,7 @@ src/
 ├── shared/
 │   ├── skeleton/
 │   │   ├── bodies/
+│   │   │   ├── humanoid-head-swarmfront-helmet.json
 │   │   │   ├── humanoid-head.json
 │   │   │   ├── humanoid-legs.json
 │   │   │   ├── humanoid-torso.json
