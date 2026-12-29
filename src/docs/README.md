@@ -9,6 +9,7 @@ Each topic has one home; other docs point there.
 | [vocabulary.md](vocabulary.md) | the name of a concept | before naming anything | binding |
 | [UNIFICATION.md](UNIFICATION.md) | one movement system: state, stages, contact, open points | walking, IK, contact, jumping, climbing | binding plan |
 | [GETTING_UP.md](GETTING_UP.md) | getting up: one rule for all, what does not work yet | getting up, ragdoll | built, rules binding |
+| [RIGHTING.md](RIGHTING.md) | how real spiders, humans and cats roll off their back (unverified) | designing getting up | record |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | how the code works | changing structure | record |
 | [PLAN.md](PLAN.md) | milestones, assumptions, known limits | what is built | plan and record |
 | [SKELETON_ANIMALS.md](SKELETON_ANIMALS.md) | vertebrates and humanoid | `core/skeleton/` | plan and record |

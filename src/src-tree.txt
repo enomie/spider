@@ -265,6 +265,7 @@ src/
 │   ├── REFERENCES.md
 │   ├── RENDERING.md
 │   ├── REQUIREMENTS.md
+│   ├── RIGHTING.md
 │   ├── SKELETON_ANIMALS.md
 │   ├── SWARMFRONT_UNIFORM.md
 │   ├── UNIFICATION.md
