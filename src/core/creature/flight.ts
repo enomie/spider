@@ -5,9 +5,10 @@ import { turnAirBody } from '../air-body';
 import { canHold } from '../balance';
 import type { MoveInput } from '../move-input';
 import type { Airborne } from './airborne';
-import { CLEARANCE, FLOOR_UP, forwardAxis, HARD_LANDING, leftAxis, RIGHTING_RATE, worldUp, type CreatureContext } from './context';
+import { CLEARANCE, FLOOR_UP, forwardAxis, HARD_LANDING, leftAxis, RIGHTING_RATE, type CreatureContext } from './context';
 import type { Probe } from './probe';
 import type { Steering } from './steering';
+import { WORLD_UP } from '../math';
 
 /** seconds before touch down from flight in which the body turns to the surface */
 const TURN_TIME = 0.5;
@@ -42,7 +43,7 @@ export function createFlight(ctx: CreatureContext, prober: Probe, steering: Stee
     if (course.lengthSq() < definition.stanceHeight ** 2) course.copy(forward);
     course.normalize();
     // head up on a wall; onto a ceiling the front legs catch first and the body swings up, facing back
-    const ahead = surfaceNormal.y < -FLOOR_UP / 2 ? course.clone().negate() : Math.abs(surfaceNormal.y) < FLOOR_UP / 2 ? worldUp : course;
+    const ahead = surfaceNormal.y < -FLOOR_UP / 2 ? course.clone().negate() : Math.abs(surfaceNormal.y) < FLOOR_UP / 2 ? WORLD_UP : course;
     const side = sideFor(ahead, surfaceNormal);
     if (findLandingFeet(point, surfaceNormal, landingOn(surfaceNormal, ahead, side, landingFrame)) < legs.length * SUPPORT) return null;
     const clearance = definition.stanceHeight * CLEARANCE;
@@ -58,7 +59,7 @@ export function createFlight(ctx: CreatureContext, prober: Probe, steering: Stee
     leadWith(sideFor(ctx.isCeiling ? course.clone().negate() : course, landingUp));
     touchDown.copy(landingFrame);
     landingForward.set(0, 0, 1).applyQuaternion(touchDown);
-    frameOn(course.clone().negate(), worldUp, rearing);
+    frameOn(course.clone().negate(), WORLD_UP, rearing);
     ctx.spin.set(0, 0, 0);
     ctx.landing = { path, course: course.clone(), time: 0, isArmed: !ctx.isSteered };
     return true;
@@ -104,7 +105,7 @@ export function createFlight(ctx: CreatureContext, prober: Probe, steering: Stee
     path.at(time, position);
     velocity.subVectors(position, before).divideScalar(TICK);
     if (left > TURN_TIME) {
-      turnAirBody(orientation, ctx.spin, frameOn(worldUp, state.course, upright), 1 / RIGHTING_RATE, TICK, ctx.airLimits);
+      turnAirBody(orientation, ctx.spin, frameOn(WORLD_UP, state.course, upright), 1 / RIGHTING_RATE, TICK, ctx.airLimits);
     } else if (ctx.isCeiling && left > TURN_TIME / 2) {
       turnAirBody(orientation, ctx.spin, rearing, left - TURN_TIME / 2, TICK, ctx.airLimits);
     } else {
@@ -144,7 +145,7 @@ export function createFlight(ctx: CreatureContext, prober: Probe, steering: Stee
     else facingWay.set(0, 0, 0);
     const { pitch, roll, isGliding: glides } = flyStep!({ position, velocity, forward }, wantedWay, input.isSprinting ?? false, TICK, facingWay);
     ctx.isGliding = glides;
-    frameOn(worldUp, forward, aloft);
+    frameOn(WORLD_UP, forward, aloft);
     // a negative turn about the left axis lifts the nose, a negative one about forward lowers the left side
     aloft.multiply(leaning.setFromAxisAngle(leftAxis, -pitch)).multiply(leaning.setFromAxisAngle(forwardAxis, -roll));
     turnAirBody(orientation, ctx.spin, aloft, 1 / RIGHTING_RATE, TICK, ctx.airLimits);

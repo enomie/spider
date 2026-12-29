@@ -4,11 +4,11 @@
  */
 import { MathUtils, Quaternion, Vector3 } from 'three';
 import { measureTurn, type RagdollPose, type RagdollSegment } from './ragdoll';
+import { WORLD_UP } from './math';
 
 /** rounds of reaching per call */
 const ROUNDS = 4;
 const X = new Vector3(1, 0, 0);
-const Y = new Vector3(0, 1, 0);
 
 /** `turn` against the parent held within the joint's ranges, each widened by `give` radians */
 export function clampTurn({ frame, joint }: RagdollSegment, turn: Quaternion, give: readonly number[] = [0, 0, 0]): Quaternion {
@@ -17,7 +17,7 @@ export function clampTurn({ frame, joint }: RagdollSegment, turn: Quaternion, gi
   const [bend, twist, side] = angles.map((angle, i) => MathUtils.clamp(angle, ranges[i]![0]! - give[i]!, ranges[i]![1]! + give[i]!)) as [number, number, number];
   const swing = Math.hypot(bend, side);
   const axis = swing > 1e-9 ? new Vector3(bend / swing, 0, side / swing) : X;
-  return turn.copy(frame).multiply(new Quaternion().setFromAxisAngle(axis, swing)).multiply(new Quaternion().setFromAxisAngle(Y, twist));
+  return turn.copy(frame).multiply(new Quaternion().setFromAxisAngle(axis, swing)).multiply(new Quaternion().setFromAxisAngle(WORLD_UP, twist));
 }
 
 /**

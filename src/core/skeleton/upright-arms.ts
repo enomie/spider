@@ -9,7 +9,8 @@ import type { SegmentPose, Segment } from './skeleton';
 import type { UprightBones } from './upright-bones';
 import type { createClimb } from './upright-climb';
 import type { createMantle } from './upright-mantle';
-import { SIDES, UP } from './upright-shared';
+import { SIDES } from './upright-shared';
+import { WORLD_UP } from '../math';
 
 /** fastest a gripping hand is shown to move, meters per second */
 const HAND_SPEED = 4;
@@ -54,26 +55,26 @@ export function createArms({ surface, segments, bones, girdle, mantle, climb }: 
   const hold = (poses: SegmentPose[], ahead: Vector3): void => {
     const share = gripShare;
     if (share <= 0) return;
-    const side = new Vector3().crossVectors(UP, ahead);
+    const side = new Vector3().crossVectors(WORLD_UP, ahead);
     // the hand lies ahead over a ledge, and points up a wall
-    const along = ahead.clone().addScaledVector(UP, -0.2).lerp(ahead.clone().multiplyScalar(0.3).add(UP), wallShare).normalize();
+    const along = ahead.clone().addScaledVector(WORLD_UP, -0.2).lerp(ahead.clone().multiplyScalar(0.3).add(WORLD_UP), wallShare).normalize();
     arms.forEach(({ blade, upper, lower, meta, toes }, i) => {
       const sign = i === 0 ? 1 : -1;
       const held = grips[i]!.clone().add(girdle.point);
       // the wrist a hand's length behind the grip on a ledge, below it on a wall
       const wrist = held.clone()
         .addScaledVector(ahead, MathUtils.lerp(-0.07, -0.05, wallShare))
-        .addScaledVector(UP, MathUtils.lerp(0.02, -0.06, wallShare));
+        .addScaledVector(WORLD_UP, MathUtils.lerp(0.02, -0.06, wallShare));
       wrist.lerpVectors(poses[meta]!.start, wrist, share);
       // the shoulder goes up and forward after a hand that reaches high
       const { start: root, end: tip } = poses[blade]!;
       const raise = share * MathUtils.clamp((wrist.y - tip.y) / lengthOf(upper) + 0.5, 0, 1);
-      const raised = tip.clone().sub(root).normalize().addScaledVector(UP, 0.4 * raise).addScaledVector(ahead, 0.15 * raise)
+      const raised = tip.clone().sub(root).normalize().addScaledVector(WORLD_UP, 0.4 * raise).addScaledVector(ahead, 0.15 * raise)
         .setLength(lengthOf(blade)).add(root);
       const shoulder = poses[upper]!.start.clone().add(raised).sub(tip);
       poses[blade] = lay(poses[blade]!, root, raised);
       // elbows out and down
-      const pole = side.clone().multiplyScalar(sign).addScaledVector(UP, -0.6).addScaledVector(ahead, -0.4);
+      const pole = side.clone().multiplyScalar(sign).addScaledVector(WORLD_UP, -0.6).addScaledVector(ahead, -0.4);
       const [elbow, reached] = solve(poses, upper, lower, shoulder, wrist, pole);
       const knuckle = reached.clone().addScaledVector(along, lengthOf(meta));
       knuckle.lerpVectors(poses[meta]!.end.clone().sub(poses[meta]!.start).add(reached), knuckle, share);
@@ -87,8 +88,8 @@ export function createArms({ surface, segments, bones, girdle, mantle, climb }: 
 
   /** turns forearms and hands about themselves: palms to the thighs, or onto what they hold */
   const turnPalms = (poses: SegmentPose[], ahead: Vector3): void => {
-    const side = new Vector3().crossVectors(UP, ahead);
-    const holding = UP.clone().negate().lerp(ahead, wallShare).normalize();
+    const side = new Vector3().crossVectors(WORLD_UP, ahead);
+    const holding = WORLD_UP.clone().negate().lerp(ahead, wallShare).normalize();
     arms.forEach(({ lower, meta, toes }, i) => {
       const wanted = side.clone().multiplyScalar(i === 0 ? -1 : 1).lerp(holding, gripShare).normalize();
       for (const part of [lower, meta, toes]) {

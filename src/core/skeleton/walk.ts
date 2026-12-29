@@ -9,8 +9,9 @@ import type { BodyFrame } from './body-frame';
 import type { createBodyPath } from './body-path';
 import type { createFootwork } from './footwork';
 import { mixGaits, type GaitState } from './gait-state';
-import { FLOOR, RADIANS } from './locomotion-axes';
+import { FLOOR } from './locomotion-axes';
 import { NAMES } from './rig';
+import { RADIANS } from '../math';
 
 /** how hard it brakes before a paw it has to wait for, meters per second squared */
 /** furthest a paw lands ahead by its stance, share of its leg */

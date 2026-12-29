@@ -3,8 +3,8 @@ import { Matrix4, Vector3 } from 'three';
 import type { Surface } from '../surface';
 import { createLimb, createStepper, liftFoot, swingFoot, type Limb } from '../step-planner';
 import type { Girdle } from './body-path';
+import { WORLD_UP } from '../math';
 
-const UP = new Vector3(0, 1, 0);
 
 export function createHold(surface: Surface, girdle: Girdle, sole: number, reach: number, length: number) {
   const stepper = createStepper();
@@ -21,7 +21,7 @@ export function createHold(surface: Surface, girdle: Girdle, sole: number, reach
     limb.joint.copy(girdle.point);
     limb.body.copy(girdle.point);
     limb.up.copy(up);
-    side.crossVectors(UP, girdle.forward).normalize();
+    side.crossVectors(WORLD_UP, girdle.forward).normalize();
     limb.frame.setFromRotationMatrix(basis.makeBasis(side, up, ahead.crossVectors(side, up)));
     limb.home.copy(place);
     limb.place.copy(place);

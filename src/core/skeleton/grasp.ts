@@ -7,8 +7,8 @@ import type { Surface } from '../surface';
 import { groupOf } from '../../shared/skeleton/skeleton-definition';
 import { steepness } from './footwork';
 import type { JointAngles, Segment, SegmentPose } from './skeleton';
+import { RADIANS } from '../math';
 
-const RADIANS = Math.PI / 180;
 const LATERAL = new Vector3(1, 0, 0);
 /** most a digit seeking the surface stretches back and closes, the steps it searches in, radians, and its speed per second */
 const CURL_BACK = Math.PI / 4;

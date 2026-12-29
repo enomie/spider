@@ -1,11 +1,11 @@
 /** Debug view of the body volume: rings and lines around every capsule, three ellipses for every ellipsoid. */
 import { BufferAttribute, BufferGeometry, Group, LineBasicMaterial, LineSegments, Vector3 } from 'three';
 import type { VolumePart } from '../core/body-volume';
+import { WORLD_UP } from '../core/math';
 
 const COLOR = 0x5a8cff;
 const AROUND = 10;
 const MAX_POINTS = 40000;
-const UP = new Vector3(0, 1, 0);
 
 export function createVolumeView() {
   const geometry = new BufferGeometry();
@@ -51,7 +51,7 @@ export function createVolumeView() {
           continue;
         }
         along.subVectors(to, from).normalize();
-        x.crossVectors(along, Math.abs(along.y) < 0.9 ? UP : z.set(1, 0, 0)).setLength(radius);
+        x.crossVectors(along, Math.abs(along.y) < 0.9 ? WORLD_UP : z.set(1, 0, 0)).setLength(radius);
         y.crossVectors(along, x).setLength(radius);
         ring(from, x, y);
         ring(to, x, y);

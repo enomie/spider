@@ -8,8 +8,8 @@ import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
 import type { Girdle } from './body-path';
 import type { createFootwork } from './footwork';
 import { createHold } from './upright-hold';
+import { WORLD_UP } from '../math';
 
-const UP = new Vector3(0, 1, 0);
 /** spacing of the looks for a face ahead, meters */
 const SAMPLE = 0.1;
 
@@ -67,7 +67,7 @@ export function createMantle({ surface, footwork, girdle, height }: MantleOption
     let nearest = Infinity;
     const face = new Vector3();
     for (let rise = settings.lowest; rise <= settings.highest; rise += SAMPLE) {
-      from.copy(position).addScaledVector(UP, rise);
+      from.copy(position).addScaledVector(WORLD_UP, rise);
       if (!surface.cast(from, to.copy(from).addScaledVector(forward, settings.reach), hit, normal)) continue;
       const distance = from.distanceTo(hit);
       // square on to it
@@ -89,8 +89,8 @@ export function createMantle({ surface, footwork, girdle, height }: MantleOption
     if (rise < settings.lowest || rise > settings.highest) return null;
     edge.y = top;
     // room to get up there
-    from.copy(edge).addScaledVector(into, 0.15).addScaledVector(UP, 0.05);
-    if (surface.cast(from, to.copy(from).addScaledVector(UP, settings.headroom), hit)) return null;
+    from.copy(edge).addScaledVector(into, 0.15).addScaledVector(WORLD_UP, 0.05);
+    if (surface.cast(from, to.copy(from).addScaledVector(WORLD_UP, settings.headroom), hit)) return null;
     let thickness: number | null = null;
     for (let ahead = SAMPLE; ahead <= settings.thin + SAMPLE; ahead += SAMPLE) {
       const behind = topAt(ahead);
@@ -117,8 +117,8 @@ export function createMantle({ surface, footwork, girdle, height }: MantleOption
   /** the place `ahead` of and `above` the edge, `across` to the left */
   const place = ([ahead, above]: readonly [number, number], across: number, out: Vector3): Vector3 => {
     const { edge, forward } = ledge!;
-    side.crossVectors(UP, forward);
-    return out.copy(edge).addScaledVector(forward, ahead).addScaledVector(UP, above).addScaledVector(side, across);
+    side.crossVectors(WORLD_UP, forward);
+    return out.copy(edge).addScaledVector(forward, ahead).addScaledVector(WORLD_UP, above).addScaledVector(side, across);
   };
 
   const grip = (i: number, out: Vector3): Vector3 => place([0.01, 0.02], (i === 0 ? 1 : -1) * settings.grip, out);
@@ -171,11 +171,11 @@ export function createMantle({ surface, footwork, girdle, height }: MantleOption
       isNew = true;
       isHolding = false;
       girdle.forward.copy(found.forward);
-      side.crossVectors(UP, found.forward);
+      side.crossVectors(WORLD_UP, found.forward);
       // the hands leave from beside the hips for the edge
       hands.forEach((hand, i) => {
         hand.point.copy(girdle.point).addScaledVector(side, (i === 0 ? 1 : -1) * 0.25);
-        hand.move(grip(i, goal), UP, HUMANOID_MOTION.climb.swingTime);
+        hand.move(grip(i, goal), WORLD_UP, HUMANOID_MOTION.climb.swingTime);
       });
       footwork.feet.forEach(({ point }, i) => {
         const at = rel.subVectors(point, found.edge);
@@ -188,7 +188,7 @@ export function createMantle({ surface, footwork, girdle, height }: MantleOption
       const seconds = HUMANOID_MOTION.climb.swingTime;
       let isMoving = false;
       hands.forEach((hand, i) => {
-        hand.step(dt, grip(i, goal), UP);
+        hand.step(dt, grip(i, goal), WORLD_UP);
         isMoving ||= hand.isMoving;
       });
       if (!isMoving) isHolding = !move.isLettingGo;

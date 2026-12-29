@@ -14,8 +14,8 @@ import { createCharge } from '../charge';
 import { createImpact } from '../impact';
 import { findPushLimbs, pushShare, LONE_PUSH, TRAIL } from '../push-off';
 import { findArrivedLimbs } from '../touch-down';
+import { RADIANS, WORLD_UP } from '../math';
 
-const UP = new Vector3(0, 1, 0);
 
 export interface LeapOptions {
   surface: Surface;
@@ -52,8 +52,8 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
   const most = (share: number) => chargedSpeed(isSprinting ? jump.sprintSpeed : jump.speed, share);
 
   const plan = (point: Vector3, normal: Vector3, full: number, speed: number): JumpPath | null => {
-    if (normal.y < Math.cos(HUMANOID_MOTION.steepest * (Math.PI / 180))) return null;
-    return planJumpPath(surface, girdle.point, goal.copy(point).addScaledVector(UP, height), full + speed, jump.clearance);
+    if (normal.y < Math.cos(HUMANOID_MOTION.steepest * RADIANS)) return null;
+    return planJumpPath(surface, girdle.point, goal.copy(point).addScaledVector(WORLD_UP, height), full + speed, jump.clearance);
   };
 
   /** the feet in the air: a planted one stays until it is stretched, then the step planner swings it */
@@ -162,7 +162,7 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
       // nothing in reach: a leap ahead as far as it carries
       // the faster it already goes, the less its legs can add ahead
       const added = full * 0.4 * Math.max(0, 1 - speed / full);
-      velocity.copy(forward).multiplyScalar(speed + added).addScaledVector(UP, full * 0.65);
+      velocity.copy(forward).multiplyScalar(speed + added).addScaledVector(WORLD_UP, full * 0.65);
       takeOff(null);
     },
     /** one tick in the air; returns the speed along the ground once it has landed, else null */

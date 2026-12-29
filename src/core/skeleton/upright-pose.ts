@@ -15,7 +15,8 @@ import type { createIdle } from './idle';
 import type { createLeap } from './upright-leap';
 import type { createMantle } from './upright-mantle';
 import type { UprightState } from './upright-state';
-import { RADIANS, SIDES, UP } from './upright-shared';
+import { SIDES } from './upright-shared';
+import { RADIANS, WORLD_UP } from '../math';
 
 const FORWARD = new Vector3(0, 0, 1);
 
@@ -73,20 +74,20 @@ export function createPose({ surface, segments, bones, girdle, state, arms, foot
     const side = new Vector3(Math.cos(state.heading), 0, -Math.sin(state.heading));
     const root = girdle.point.clone().addScaledVector(side, state.sway + still.sway).setY(state.rise + state.bounceHeight - crouch.depth * coil)
       .add(leap.offset(absorbed));
-    const orientation = new Quaternion().setFromAxisAngle(UP, state.heading - hips.twist * swing * RADIANS)
+    const orientation = new Quaternion().setFromAxisAngle(WORLD_UP, state.heading - hips.twist * swing * RADIANS)
       // the hip over the free foot drops
       .multiply(new Quaternion().setFromAxisAngle(FORWARD, still.roll * RADIANS));
     const posedSkeleton = computePose(segments, moved, root, orientation);
 
     const ahead = new Vector3(Math.sin(state.heading), 0, Math.cos(state.heading));
-    const frame = new Quaternion().setFromAxisAngle(UP, state.heading);
+    const frame = new Quaternion().setFromAxisAngle(WORLD_UP, state.heading);
     legs.forEach(({ thigh, shank, meta, toes }, i) => {
       const hip = posedSkeleton[thigh]!.start;
       const foot = footOf(i);
       // the knees ahead, turned out to get a leg over a ledge
       const pole = ahead.clone();
       const splay = mantle.ledge ? mantle.state.splay : climb.isClimbing ? climb.state.splay : 0;
-      pole.addScaledVector(new Vector3().crossVectors(UP, ahead), (i === 0 ? 1 : -1) * 2 * splay);
+      pole.addScaledVector(new Vector3().crossVectors(WORLD_UP, ahead), (i === 0 ? 1 : -1) * 2 * splay);
       const [bent, reached] = solve(posedSkeleton, thigh, shank, hip, foot.ankle, pole);
       const own = swung[i]!;
       const knee = damp(own.upper, bent.clone().sub(hip), frame, state.elapsed).multiplyScalar(lengthOf(thigh)).add(hip);
@@ -101,7 +102,7 @@ export function createPose({ surface, segments, bones, girdle, state, arms, foot
     arms.hold(posedSkeleton, ahead);
     arms.turnPalms(posedSkeleton, ahead);
     // the toes go along with the balls of the feet, the fingers with the hands, closing on a ledge
-    const holds = bones.arms.map(() => ({ hold: arms.gripShare, normal: UP }));
+    const holds = bones.arms.map(() => ({ hold: arms.gripShare, normal: WORLD_UP }));
     const grip = { ...moved, ...arms.hands.gripAngles(moved, holds, motion.mantle.fingers) };
     // what holds nothing hangs loosely curled; a grip takes over from there
     const { fingers, thumb, running } = motion.relaxedHand;

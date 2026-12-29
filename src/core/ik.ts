@@ -4,6 +4,7 @@
  * (`solveLimb`) hand it their joints. A living limb starts from the bend its pole asks for, worked out directly.
  */
 import { MathUtils, Quaternion, Vector3 } from 'three';
+import { WORLD_UP, wrapAngle } from './math';
 
 export interface IkChain {
   /** one per turning axis, in the units of the caller; written to */
@@ -66,18 +67,16 @@ export interface Bone {
 }
 
 const X = new Vector3(1, 0, 0);
-const Y = new Vector3(0, 1, 0);
 const Z = new Vector3(0, 0, 1);
 
 /** how far an angle is outside its range */
 const outside = (angle: number, [min, max]: Range): number => Math.max(0, min - angle, angle - max);
-const wrap = (angle: number): number => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 /** a turn of bend, twist and side away from a rest frame, as `measureTurn` in `ragdoll.ts` reads it */
 export const toTurn = ([bend, twist, side]: readonly number[]): Quaternion => {
   const swing = Math.hypot(bend!, side!);
   const turn = swing > 1e-9 ? new Quaternion().setFromAxisAngle(new Vector3(bend! / swing, 0, side! / swing), swing) : new Quaternion();
-  return turn.multiply(new Quaternion().setFromAxisAngle(Y, twist!));
+  return turn.multiply(new Quaternion().setFromAxisAngle(WORLD_UP, twist!));
 };
 
 /** bend and side that swing a bone, lying along y, to `direction` */
@@ -107,10 +106,10 @@ export function limbAngles(parent: Quaternion, upper: Bone, lower: Bone, first: 
   if (size > 1e-6) {
     const middle = Math.atan2(b, a);
     const spread = Math.acos(MathUtils.clamp((-next.y * hinge.y) / size, -1, 1));
-    twists = [wrap(middle + spread), wrap(middle - spread)];
+    twists = [wrapAngle(middle + spread), wrapAngle(middle - spread)];
   }
   const ways = twists.map((twist) => {
-    const local = next.clone().applyAxisAngle(Y, -twist).applyQuaternion(lower.frame.clone().invert());
+    const local = next.clone().applyAxisAngle(WORLD_UP, -twist).applyQuaternion(lower.frame.clone().invert());
     const [turn, aside] = swingTo(local);
     const excess = Math.max(
       outside(bend, upper.ranges[0]), outside(twist, upper.ranges[1]), outside(side, upper.ranges[2]),
@@ -168,7 +167,7 @@ export function solveLimb(
     hinge: (i) => ({
       pivot: i > 2 ? middle : root,
       axis: (i > 2 ? (i === 3 ? X : Z).clone().applyQuaternion(first.clone().multiply(lower.frame))
-        : i === 1 ? Y.clone().applyQuaternion(first)
+        : i === 1 ? WORLD_UP.clone().applyQuaternion(first)
           : (i === 0 ? X.clone() : Z.clone()).applyQuaternion(frame)),
       perRadian: 1,
     }),

@@ -4,7 +4,7 @@ import { BIPED_PHASES, cadenceFor } from '../gait';
 import type { GaitDefinition } from '../../shared/creature-definition';
 import type { Surface } from '../surface';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
-import { wrapAngle } from '../math';
+import { wrapAngle, RADIANS, WORLD_UP } from '../math';
 import type { MoveInput } from '../move-input';
 import type { Girdle } from './body-path';
 import type { createFootwork } from './footwork';
@@ -14,7 +14,7 @@ import type { UprightBones } from './upright-bones';
 import type { createRockedFeet } from './upright-feet';
 import type { createLeap } from './upright-leap';
 import type { UprightState } from './upright-state';
-import { DROP, EASE, RADIANS, UP } from './upright-shared';
+import { DROP, EASE } from './upright-shared';
 
 /** a standing foot this far from its place is brought there, meters */
 const SETTLED = 0.09;
@@ -90,7 +90,7 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     // turning on the spot it takes quicker steps, so the feet keep up
     const cadence = Math.max(cadenceFor(gait, state.speed), tightness * motion.turnCadence);
     const isMoving = state.speed > 0.05 || Math.abs(turned) > 1e-3;
-    const side = hit.crossVectors(UP, forward);
+    const side = hit.crossVectors(WORLD_UP, forward);
     const isApart = footwork.feet.some(({ point, definition: foot }) =>
       from.copy(girdle.point).addScaledVector(side, foot.rest.x).addScaledVector(forward, foot.rest.z).setY(point.y).distanceTo(point) > SETTLED);
     if (isMoving || isApart || footwork.feet.some((foot) => foot.isSwinging)) state.cycle += cadence * dt;
@@ -119,7 +119,7 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
       const strike = MathUtils.smoothstep(ahead, 0.1, 0.35) * motion.roll.strike * (1 - state.running);
       const wanted = (push - strike) * RADIANS * Math.min(1, state.speed / motion.walk.speed);
       sole.roll += (wanted - sole.roll) * ease;
-      sole.normal.lerp(foot.normal.y > 0.7 ? foot.normal : UP, ease).normalize();
+      sole.normal.lerp(foot.normal.y > 0.7 ? foot.normal : WORLD_UP, ease).normalize();
     });
 
     // as high as both legs still reach their ankles

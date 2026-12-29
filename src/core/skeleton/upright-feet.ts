@@ -2,7 +2,7 @@
 import { Quaternion, Vector3 } from 'three';
 import type { createFootwork } from './footwork';
 import type { UprightState } from './upright-state';
-import { UP } from './upright-shared';
+import { WORLD_UP } from '../math';
 
 const LATERAL = new Vector3(1, 0, 0);
 /** from the ball of the foot back to where the heel strikes, meters */
@@ -16,7 +16,7 @@ export function createRockedFeet(footwork: ReturnType<typeof createFootwork>, st
   const footOf = (i: number): { ankle: Vector3; ball: Vector3; toward: Vector3 } => {
     const { heading: way, roll, normal: lie } = state.soles[i]!;
     // the sole lies on its surface
-    turn.setFromUnitVectors(UP, lie).multiply(yaw.setFromAxisAngle(UP, way));
+    turn.setFromUnitVectors(WORLD_UP, lie).multiply(yaw.setFromAxisAngle(WORLD_UP, way));
     pitch.setFromAxisAngle(LATERAL, roll);
     const toward = new Vector3(0, 0, 1).applyQuaternion(turn);
     const ball = footwork.feet[i]!.point.clone();

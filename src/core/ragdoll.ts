@@ -7,6 +7,7 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { MathUtils, Quaternion, Vector3 } from 'three';
 import { MAX_FRAME } from '../shared/constants';
+import { WORLD_UP } from './math';
 
 type Range = readonly [min: number, max: number];
 
@@ -65,7 +66,6 @@ const MOST_SPIN = 20;
 /** collision group of all ragdoll colliders, which do not meet each other */
 const GROUP = 0x0002;
 const GROUPS = (GROUP << 16) | (0xffff & ~GROUP);
-const UP = new Vector3(0, 1, 0);
 const ORIGIN = { x: 0, y: 0, z: 0 };
 
 interface RawJointSet {
@@ -184,7 +184,7 @@ export function createRagdoll({ rapier, world, segments, poses, before, dt = 0, 
     // bends as a hinge and keeps the twist it has
     const isTwistKept = !segment.joint.isHinge && side[0] === 0 && side[1] === 0 && twist[0] !== twist[1];
     const isHinge = segment.joint.isHinge || isTwistKept;
-    const kept = new Quaternion().setFromAxisAngle(UP, isTwistKept ? MathUtils.clamp(angles[1], ...twist) : 0);
+    const kept = new Quaternion().setFromAxisAngle(WORLD_UP, isTwistKept ? MathUtils.clamp(angles[1], ...twist) : 0);
     const data = isHinge ? rapier.JointData.revolute(anchor, ORIGIN, { x: 1, y: 0, z: 0 }) : rapier.JointData.spherical(anchor, ORIGIN);
     const joint = world.createImpulseJoint(data, parent.body, ride.body, true);
     joint.setFrameX1(frame);
@@ -329,7 +329,7 @@ export function createRagdoll({ rapier, world, segments, poses, before, dt = 0, 
         const rotation = toQuaternion(body.rotation());
         const at = start.clone().applyQuaternion(rotation).add(toVector(body.translation()));
         const turned = rotation.multiply(orientation);
-        return { start: at, orientation: turned, end: UP.clone().multiplyScalar(length).applyQuaternion(turned).add(at) };
+        return { start: at, orientation: turned, end: WORLD_UP.clone().multiplyScalar(length).applyQuaternion(turned).add(at) };
       });
     },
     /** how far the worst joint is outside its range, radians */

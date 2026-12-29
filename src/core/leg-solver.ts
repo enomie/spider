@@ -1,10 +1,10 @@
 import { MathUtils, Vector3 } from 'three';
 import type { SegmentDefinition } from '../shared/creature-definition';
 import { solveChain } from './ik';
+import { WORLD_UP } from './math';
 
 const ITERATIONS = 24;
 const TOLERANCE = 1e-4;
-const UP = new Vector3(0, 1, 0);
 
 export interface LegChain {
   mount: Vector3;
@@ -51,7 +51,7 @@ export function solveLeg(leg: LegChain, target: Vector3, angles: number[], point
     hinge(i) {
       const isYaw = segments[i]!.joint.axis === 'yaw';
       if (isYaw) {
-        axis.copy(UP);
+        axis.copy(WORLD_UP);
       } else {
         // normal of the vertical plane the segment lies in
         along.subVectors(points[i + 1]!, points[i]!);

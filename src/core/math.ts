@@ -1,5 +1,10 @@
 /** Small calculations every movement needs, for creatures and skeleton animals alike. */
-import type { Vector3 } from 'three';
+import { Vector3 } from 'three';
+
+/** straight up in the world; shared, never changed in place */
+export const WORLD_UP = new Vector3(0, 1, 0);
+/** radians per degree */
+export const RADIANS = Math.PI / 180;
 
 const scratch = { x: 0, y: 0, z: 0 };
 

@@ -10,8 +10,8 @@ import { createWingVisual } from './wing-visual';
 import { createGemMaterial, createGlassShellMaterial, createLensMaterial, createSkinMaterial, createWetMaterial, type SkinMaterial } from './skin-materials';
 import type { Creature, SeveredPiece } from '../../core';
 import { expandAppendages } from '../../core/appendage';
+import { WORLD_UP } from '../../core/math';
 
-const UP = new Vector3(0, 1, 0);
 /** foot pad: half width and half height in thicknesses of the foot */
 const PAD = { width: 1.7, height: 0.8 };
 const PAD_COLOR = 0x16181d;
@@ -340,7 +340,7 @@ export function createCreatureVisual(creature: Creature, sunDirection: Vector3, 
         curl.crossVectors(side, direction);
         bone.quaternion.setFromRotationMatrix(basis.makeBasis(side, direction, curl));
         bone.scale.x *= 1 - flatness;
-      } else bone.quaternion.setFromUnitVectors(UP, direction);
+      } else bone.quaternion.setFromUnitVectors(WORLD_UP, direction);
     });
   };
   const update = (viewpoint?: Vector3): void => {
@@ -355,18 +355,18 @@ export function createCreatureVisual(creature: Creature, sunDirection: Vector3, 
       direction.divideScalar(length);
       core.position.copy(start).addScaledVector(direction, length / 2);
       core.scale.set(radius, length, radius);
-      core.quaternion.setFromUnitVectors(UP, direction);
+      core.quaternion.setFromUnitVectors(WORLD_UP, direction);
     }
     for (const { from, to, radius, mesh } of stalks) {
       direction.subVectors(pose.bodyNodes[to]!, pose.bodyNodes[from]!);
       const length = direction.length();
       mesh.position.copy(pose.bodyNodes[from]!).addScaledVector(direction, 0.5);
       mesh.scale.set(radius, length, radius);
-      mesh.quaternion.setFromUnitVectors(UP, direction.divideScalar(length));
+      mesh.quaternion.setFromUnitVectors(WORLD_UP, direction.divideScalar(length));
     }
     fur.update(pose.bodyNodes[0]!, viewpoint);
     wingVisual.update();
-    bodyUp.copy(UP).applyQuaternion(pose.bodyOrientations[0]!);
+    bodyUp.copy(WORLD_UP).applyQuaternion(pose.bodyOrientations[0]!);
     eyes.forEach(({ local, eye, gem }) => {
       eye.quaternion.copy(pose.bodyOrientations[0]!);
       eye.position.copy(local).applyQuaternion(pose.bodyOrientations[0]!).add(pose.bodyNodes[0]!);
@@ -397,7 +397,7 @@ export function createCreatureVisual(creature: Creature, sunDirection: Vector3, 
           continue;
         }
         // along the ground, onward from the last segment
-        up.copy(UP).applyQuaternion(pose.bodyOrientations[0]!);
+        up.copy(WORLD_UP).applyQuaternion(pose.bodyOrientations[0]!);
         direction.subVectors(foot, points.at(-2)!).projectOnPlane(up).normalize().applyAxisAngle(up, side * CLAW.spread);
         const length = thickness * CLAW.length;
         tipPose.scale.set(thickness * CLAW.width, length, thickness * CLAW.width);
@@ -428,7 +428,7 @@ export function createCreatureVisual(creature: Creature, sunDirection: Vector3, 
       // opens now and then, the two hands at different times
       const opening = FINGER_OPEN.angle * Math.max(0, Math.sin(2 * Math.PI * FINGER_OPEN.rate * (performance.now() / 1000) + i * 2)) ** 6;
       const length = thickness * (fingers?.length ?? TIP_LENGTH[tip]);
-      up.copy(UP).applyQuaternion(pose.bodyOrientations[bodyNode]!);
+      up.copy(WORLD_UP).applyQuaternion(pose.bodyOrientations[bodyNode]!);
       for (const { turn, drop } of tips) {
         if (tip === 'fang') direction.copy(FANG_DIRECTION).applyQuaternion(pose.bodyOrientations[bodyNode]!);
         else direction.subVectors(end, points.at(-2)!).normalize();

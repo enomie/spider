@@ -4,10 +4,11 @@ import { turnAirBody } from '../air-body';
 import { canHold } from '../balance';
 import { jumpPathPoint } from '../jump';
 import { PREPARE_TIME, type Airborne } from './airborne';
-import { CLEARANCE, RIGHTING_RATE, worldUp, type CreatureContext } from './context';
+import { CLEARANCE, RIGHTING_RATE, type CreatureContext } from './context';
 import { MIN_TURN_TIME } from './flight';
 import type { Jumping } from './jumping';
 import type { Steering } from './steering';
+import { WORLD_UP } from '../math';
 
 /** how far a fall is followed to find the impact, seconds */
 const FALL_HORIZON = 1.5;
@@ -56,7 +57,7 @@ export function createFalling(ctx: CreatureContext, steering: Steering, air: Air
     if (!isNear && (isPassed || (distance !== null && !canHold(ctx.balance, nearNormal.y)))) {
       const ground = surface.groundBelow(position, height);
       if (ground !== null && position.y - ground <= height) {
-        touchNormal.copy(worldUp);
+        touchNormal.copy(WORLD_UP);
         touchPoint.set(position.x, ground, position.z);
         isNear = true;
       }
@@ -71,7 +72,7 @@ export function createFalling(ctx: CreatureContext, steering: Steering, air: Air
     }
     // in time for the landing, or else upright
     const isLanding = left <= PREPARE_TIME;
-    if (!isLanding) frameOn(worldUp, forward, upright);
+    if (!isLanding) frameOn(WORLD_UP, forward, upright);
     turnAirBody(orientation, ctx.spin, isLanding ? landingFrame : upright, isLanding ? Math.max(left, MIN_TURN_TIME) : 1 / RIGHTING_RATE, TICK, ctx.airLimits);
     up.set(0, 1, 0).applyQuaternion(orientation);
     forward.set(0, 0, 1).applyQuaternion(orientation);

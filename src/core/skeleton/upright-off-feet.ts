@@ -11,7 +11,8 @@ import type { createIdle } from './idle';
 import type { createLeap } from './upright-leap';
 import type { createMantle } from './upright-mantle';
 import type { UprightState } from './upright-state';
-import { EASE, RADIANS, UP } from './upright-shared';
+import { EASE } from './upright-shared';
+import { RADIANS, WORLD_UP } from '../math';
 
 export interface OffFeetOptions {
   footwork: ReturnType<typeof createFootwork>;
@@ -54,7 +55,7 @@ export function createOffFeet({ footwork, girdle, state, idle, leap, mantle, cli
     for (const sole of state.soles) {
       sole.heading = state.heading;
       sole.roll += ((leap.isAirborne ? motion.roll.strike * RADIANS : 0) - sole.roll) * Math.min(1, EASE * dt);
-      sole.normal.lerp(UP, Math.min(1, EASE * dt)).normalize();
+      sole.normal.lerp(WORLD_UP, Math.min(1, EASE * dt)).normalize();
     }
   };
 
@@ -71,7 +72,7 @@ export function createOffFeet({ footwork, girdle, state, idle, leap, mantle, cli
     for (const sole of state.soles) {
       sole.heading = state.heading;
       sole.roll *= 1 - Math.min(1, EASE * dt);
-      sole.normal.lerp(UP, Math.min(1, EASE * dt)).normalize();
+      sole.normal.lerp(WORLD_UP, Math.min(1, EASE * dt)).normalize();
     }
   };
 

@@ -5,13 +5,12 @@
 import { MathUtils, Vector3 } from 'three';
 import type { FlyingDefinition } from '../shared/creature-definition';
 import type { Surface } from './surface';
-import { signedAngle } from './math';
+import { signedAngle, WORLD_UP } from './math';
 
 const LEVEL_UP = new Vector3(0, 1, 0);
 
 /** lean of the body at full climb and in the tightest turn, radians */
 const LEAN = { pitch: 0.35, roll: 0.5 };
-const UP = new Vector3(0, 1, 0);
 /** gliding: share of the acceleration that slows a coasting body, and the speed (share of cruise) it ends at */
 const COAST = { drag: 0.2, until: 0.45 };
 /** at full cruise the wings rest for `length` seconds out of every `every` */
@@ -50,7 +49,7 @@ export function createFlying(surface: Surface, limits: FlyingDefinition, clearan
       const difference = signedAngle(forward, heading, LEVEL_UP);
       const limit = MathUtils.degToRad(limits.turnRate) * dt;
       const step = MathUtils.clamp(difference, -limit, limit);
-      forward.applyAxisAngle(UP, step).normalize();
+      forward.applyAxisAngle(WORLD_UP, step).normalize();
       turn = step / limit;
     }
     const top = isSprinting ? limits.sprintSpeed : limits.speed;

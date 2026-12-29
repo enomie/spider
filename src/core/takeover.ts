@@ -10,6 +10,7 @@ import { clampTurn, reachLimb } from './limb-reach';
 import { measureTurn, type RagdollPose } from './ragdoll';
 import { createLimb, createStepper, liftFoot, swingFoot } from './step-planner';
 import type { Surface } from './surface';
+import { WORLD_UP } from './math';
 
 /** fastest the trunk turns and a joint turns, radians per second */
 const [TRUNK_TURN, JOINT_TURN] = [3, 4];
@@ -30,7 +31,6 @@ const PATIENCE = 0.3;
 /** this near in meters and radians, a part is where the movement has it */
 const [AT, TURNED] = [2e-3, 2e-2];
 
-const Y = new Vector3(0, 1, 0);
 
 interface Part {
   /** against the parent, the root against the world */
@@ -82,7 +82,7 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
       orientation.copy(turn);
       start.copy(place);
     }
-    end.copy(Y).applyQuaternion(orientation).multiplyScalar(length).add(start);
+    end.copy(WORLD_UP).applyQuaternion(orientation).multiplyScalar(length).add(start);
   };
 
   const have = new Vector3();

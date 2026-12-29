@@ -2,6 +2,7 @@ import { MathUtils, Vector3 } from 'three';
 import type { AppendageDefinition, CreatureDefinition } from '../shared/creature-definition';
 import { computeIdleWave } from './idle-wave';
 import { computeLegPoints, type LegChain } from './leg-solver';
+import { WORLD_UP } from './math';
 
 /** sway cycles per second of a standing creature */
 const SWAY_RATE = 0.35;
@@ -10,7 +11,6 @@ const SWAY_LAG = 0.12;
 /** twitch bursts per second, and shakes per second inside a burst */
 const TWITCH_RATE = 0.6;
 const SHAKE_RATE = 9;
-const UP = new Vector3(0, 1, 0);
 
 export interface AppendageChain extends LegChain {
   definition: AppendageDefinition;
@@ -60,7 +60,7 @@ function computeJointAngles({ definition, segments, side }: AppendageChain, time
 /** tips the whole chain up about its mount, also one that has no joint to lift it */
 function tipUp(points: Vector3[], degrees: number): void {
   const root = points[0]!;
-  const axis = new Vector3().subVectors(points.at(-1)!, root).cross(UP).normalize();
+  const axis = new Vector3().subVectors(points.at(-1)!, root).cross(WORLD_UP).normalize();
   for (const point of points.slice(1)) point.sub(root).applyAxisAngle(axis, MathUtils.degToRad(degrees)).add(root);
 }
 

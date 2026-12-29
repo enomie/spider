@@ -1,8 +1,7 @@
 /** How the body has moved over a frame: speed, turning, whether it stands, and the tail that counters them. */
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
-import { dampShare, signedAngle } from '../math';
+import { dampShare, signedAngle, RADIANS } from '../math';
 import type { BodyFrame } from './body-frame';
-import { RADIANS } from './locomotion-axes';
 
 export function createBodyMotion(animal: AnimalMotion, { center, forward, up }: BodyFrame, paws: readonly { isSwinging: boolean }[]) {
   const motion = {

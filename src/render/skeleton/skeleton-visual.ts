@@ -3,13 +3,13 @@ import { CylinderGeometry, Group, Matrix4, Mesh, MeshStandardNodeMaterial, Objec
 import { CLAW_SHAPE, dropShape } from '../creature/drop-geometry';
 import { createInstancePool } from '../creature/instance-pool';
 import type { Segment, SegmentPose } from '../../core/skeleton/skeleton';
+import { WORLD_UP } from '../../core/math';
 
 const BALL = new SphereGeometry(1, 16, 12);
 /** share of the thickness the stick keeps, so the balls stand out */
 const STICK = 0.55;
 /** size of a pupil against its eyeball */
 const PUPIL = 0.5;
-const UP = new Vector3(0, 1, 0);
 /** against the thickness of the paw: length and thickness of a claw */
 const CLAWS = { length: 1.1, width: 0.2 } as const;
 const CLAW_LOOK = { skin: 'chitin', color: 0xeae2d0, roughness: 0.4 } as const;
@@ -71,7 +71,7 @@ export function createSkeletonVisual(
   });
 
   // claws are matte chitin, so the sun of the pool has nothing to shine through
-  const pool = createInstancePool(UP);
+  const pool = createInstancePool(WORLD_UP);
   root.add(pool.root);
   const claws = new Map(
     segments.flatMap(({ definition }, i) => {
@@ -130,12 +130,12 @@ export function createSkeletonVisual(
           end.position.sub(pose.start).setLength(near * 0.93).add(pose.start);
           // upright, facing the way the eye looks
           hook.subVectors(pose.end, pose.start).normalize();
-          point.copy(UP).projectOnPlane(hook).normalize();
+          point.copy(WORLD_UP).projectOnPlane(hook).normalize();
           end.quaternion.setFromRotationMatrix(basis.makeBasis(lateral.crossVectors(point, hook), point, hook));
           end.scale.set(far * PUPIL * 0.3, far * PUPIL * 1.3, far * PUPIL * 0.3);
         }
         stick.position.lerpVectors(pose.start, pose.end, 0.5);
-        stick.quaternion.setFromUnitVectors(UP, new Vector3().subVectors(pose.end, pose.start).normalize());
+        stick.quaternion.setFromUnitVectors(WORLD_UP, new Vector3().subVectors(pose.end, pose.start).normalize());
       });
     },
     dispose(): void {

@@ -7,6 +7,7 @@ import { MathUtils, Quaternion, Vector3 } from 'three';
 import { GRAVITY } from '../shared/constants';
 import type { LimbBody } from './limb';
 import { type RagdollPose } from './ragdoll';
+import { WORLD_UP } from './math';
 
 export interface Muscles {
   drive(angles: ReadonlyMap<number, readonly number[]>, strength: number, damping: number): void;
@@ -44,7 +45,6 @@ const CONTACT = 0.12;
 /** what counts as getting further, seconds without it that end a pose, and the most one takes */
 const [PROGRESS, STALLED, LONGEST] = [0.02, 0.25, 1.2];
 
-const UP = new Vector3(0, 1, 0);
 
 export function createGetUp({ body: { segments, limbs, trunk, facing }, muscles, standing, groundBelow }: GetUpOptions) {
   const root = trunk[0]!;
@@ -52,7 +52,7 @@ export function createGetUp({ body: { segments, limbs, trunk, facing }, muscles,
   const reach = Math.max(...limbs.map((limb) => limb.length));
   const trunkOf = (poses: readonly RagdollPose[]): Quaternion => poses[root]!.orientation.clone().multiply(facing);
   /** where the world's up is, seen from the trunk, as it stands */
-  const stoodUp = UP.clone().applyQuaternion(trunkOf(standing).invert());
+  const stoodUp = WORLD_UP.clone().applyQuaternion(trunkOf(standing).invert());
   const height = standing[root]!.start.y - Math.min(...standing.map(({ start, end }) => Math.min(start.y, end.y)));
   const joints = segments.flatMap((segment, i) => (segment.parent >= 0 && !segment.isCarried ? [i] : []));
 
@@ -86,7 +86,7 @@ export function createGetUp({ body: { segments, limbs, trunk, facing }, muscles,
   /** the nearest the trunk has come in this pose, for how long no nearer, and how long it lasts */
   let [best, waited, time] = [-1, 0, 0];
 
-  const uprightOf = (lies: Quaternion): number => UP.clone().applyQuaternion(lies.clone().invert()).dot(stoodUp);
+  const uprightOf = (lies: Quaternion): number => WORLD_UP.clone().applyQuaternion(lies.clone().invert()).dot(stoodUp);
 
   const isTouching = (poses: readonly RagdollPose[]): boolean =>
     poses.some(({ start, end }, i) => [start, end].some((point) => {
@@ -95,7 +95,7 @@ export function createGetUp({ body: { segments, limbs, trunk, facing }, muscles,
     }));
 
   /** whether the belly points toward the ground at all, that is, the back up, and it is down on it */
-  const canCarry = (poses: readonly RagdollPose[]): boolean => UP.clone().applyQuaternion(trunkOf(poses)).y > 0 && isTouching(poses);
+  const canCarry = (poses: readonly RagdollPose[]): boolean => WORLD_UP.clone().applyQuaternion(trunkOf(poses)).y > 0 && isTouching(poses);
 
   return {
     get isStanding() {

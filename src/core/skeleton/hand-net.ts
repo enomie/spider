@@ -5,6 +5,7 @@
 import { Quaternion, Vector3 } from 'three';
 import type { BodyNetPoint, BoneWeights } from './body-net';
 import type { Segment, SegmentPose } from './skeleton';
+import { wrapAngle } from '../math';
 
 export interface HandNet {
   /** the wrist ring first, in the order given */
@@ -108,7 +109,7 @@ export function createHandNet(
     return bones.map((bone, b) => {
       // it turns on from the bone before: the knuckle bone back over the hand, the fingers on through the palm side
       let turn = angleOf(bone) - angle;
-      turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+      turn = wrapAngle(turn);
       if (b && turn > 0) turn -= Math.PI * 2;
       angle += turn;
       const radius = radiusOf(bones[1]!, 0);

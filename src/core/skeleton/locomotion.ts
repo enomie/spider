@@ -17,14 +17,14 @@ import { createBodyPath } from './body-path';
 import { createFlight } from './flight';
 import { createFootwork } from './footwork';
 import { createGaitState } from './gait-state';
-import { FLOOR, UP } from './locomotion-axes';
+import { FLOOR } from './locomotion-axes';
 import { airLimits } from '../air-body';
 import { toRagdollSegments } from './skeleton-ragdoll';
 import { createRig, NAMES, type Paw } from './rig';
 import type { JointAngles, Segment, SegmentPose } from './skeleton';
 import { createSkeletonPose } from './skeleton-pose';
 import { createWalk } from './walk';
-import { moveToward } from '../math';
+import { moveToward, WORLD_UP } from '../math';
 import type { MoveInput } from '../move-input';
 import { createCharge } from '../charge';
 import { createImpact } from '../impact';
@@ -60,7 +60,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
 
   const ground = surface.groundBelow(start, 2) ?? start.y;
   const toward = new Vector3(Math.sin(facing), 0, Math.cos(facing));
-  path.reset(new Vector3(start.x, ground + height, start.z).addScaledVector(toward, (frontZ - hindZ) / 2), UP, toward);
+  path.reset(new Vector3(start.x, ground + height, start.z).addScaledVector(toward, (frontZ - hindZ) / 2), WORLD_UP, toward);
   footwork.place(path.front, path.rear);
 
   const paws: Paw[] = NAMES.map((name, i) => {

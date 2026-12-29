@@ -6,8 +6,7 @@ import { MathUtils, Vector3 } from 'three';
 import type { BackSettings, IdleSettings } from '../../shared/skeleton/animal-motion';
 import type { JointAngles } from './skeleton';
 import { computeIdleWave } from '../idle-wave';
-import { dampShare, signedAngle } from '../math';
-import { RADIANS } from './locomotion-axes';
+import { dampShare, signedAngle, RADIANS, WORLD_UP } from '../math';
 
 export interface Glance {
   turn: number;
@@ -23,7 +22,6 @@ const GOES = 6;
 
 const forward = new Vector3();
 const toward = new Vector3();
-const UP = new Vector3(0, 1, 0);
 
 /**
  * Where the head of one at `from` facing `heading` has to turn to see `point`, degrees, positive to the left and down;
@@ -35,7 +33,7 @@ export function glanceAt(point: Vector3 | null, from: Readonly<Vector3>, heading
   const level = Math.hypot(toward.x, toward.z);
   const down = -Math.atan2(toward.y, level) / RADIANS;
   forward.set(Math.sin(heading), 0, Math.cos(heading));
-  const turn = signedAngle(forward, toward.setY(0), UP) / RADIANS;
+  const turn = signedAngle(forward, toward.setY(0), WORLD_UP) / RADIANS;
   if (level < 1e-3 || Math.abs(turn) > 2 * look.turn) return null;
   return { turn: MathUtils.clamp(turn, -look.turn, look.turn), nod: MathUtils.clamp(down, -look.nod, look.nod) };
 }

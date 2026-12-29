@@ -1,8 +1,8 @@
 /** Turns a skeleton definition and joint angles into the place of every segment. No scene, no physics. */
 import { Euler, Quaternion, Vector3 } from 'three';
 import type { Range, SegmentDefinition, SkeletonDefinition } from '../../shared/skeleton/skeleton-definition';
+import { RADIANS } from '../math';
 
-const DEGREES = Math.PI / 180;
 const LATERAL = new Vector3(1, 0, 0);
 
 /** one segment of a built skeleton; mirrored definitions give two */
@@ -73,11 +73,11 @@ const clamp = (value: number, range: Range | undefined): number =>
 
 /** rotation that lays the segment axis (y) along its elevation, swung out to the side `sign` by its splay */
 const rest = ({ direction, splay = 0 }: SegmentDefinition, sign: number) => {
-  const elevated = new Quaternion().setFromAxisAngle(LATERAL, (90 - direction) * DEGREES);
+  const elevated = new Quaternion().setFromAxisAngle(LATERAL, (90 - direction) * RADIANS);
   if (!splay) return elevated;
   const along = new Vector3(0, 1, 0).applyQuaternion(elevated);
   const axis = along.cross(new Vector3(sign, 0, 0)).normalize();
-  return new Quaternion().setFromAxisAngle(axis, splay * DEGREES).multiply(elevated);
+  return new Quaternion().setFromAxisAngle(axis, splay * RADIANS).multiply(elevated);
 };
 
 /** Poses every segment, angles held inside the joint ranges. The root joint sits at `origin`, turned by `heading`. */
@@ -100,9 +100,9 @@ export function computePose(
     const set = angles[id] ?? angles[definition.name];
     const turn = new Quaternion().setFromEuler(
       new Euler(
-        clamp(set?.bend ?? 0, joint?.bend) * DEGREES,
-        clamp(set?.twist ?? 0, joint?.twist) * DEGREES * sign,
-        clamp(set?.side ?? 0, joint?.side) * DEGREES * sign,
+        clamp(set?.bend ?? 0, joint?.bend) * RADIANS,
+        clamp(set?.twist ?? 0, joint?.twist) * RADIANS * sign,
+        clamp(set?.side ?? 0, joint?.side) * RADIANS * sign,
         'XZY',
       ),
     );

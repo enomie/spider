@@ -4,7 +4,6 @@ import { createTestFloor } from '../world/test-floor';
 import { snapshotPose } from './creature-ragdoll';
 
 export const FRAME = 1 / 60;
-export const DEGREES = Math.PI / 180;
 
 /** falling and getting up take longer the bigger the creature is */
 export const slowness = (scale = 1) => Math.max(1, Math.sqrt(scale));

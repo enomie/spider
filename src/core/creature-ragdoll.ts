@@ -12,6 +12,7 @@ import type { CreaturePose } from './creature';
 import { computeLegPoints, type LegChain } from './leg-solver';
 import { createLimb, isFrontPair, type LimbBody } from './limb';
 import { createRagdoll, type RagdollPose, type RagdollSegment } from './ragdoll';
+import { WORLD_UP } from './math';
 
 /** kilograms per cubic meter */
 const DENSITY = 1000;
@@ -23,7 +24,6 @@ const LIMP_GIVE = 40;
 const TWIST = 10;
 /** appendages heavy enough to hang on their own */
 const HANGING: ReadonlySet<string> = new Set(['pincer', 'stinger']);
-const UP = new Vector3(0, 1, 0);
 /**
  * Collision groups, so that legs do not pass through the body or each other. Hips sit inside the body and meet only the
  * world.
@@ -42,7 +42,7 @@ function orientAtRest(chain: LegChain, points: readonly Vector3[]): Quaternion[]
     const theta = chain.side * MathUtils.degToRad(heading);
     const y = points[i + 1]!.clone().sub(points[i]!).normalize();
     // a positive turn is a positive angle of the definition, also on a segment pitched past upright
-    const x = joint.axis === 'yaw' ? UP.clone().multiplyScalar(chain.side) : new Vector3(-Math.cos(theta), 0, Math.sin(theta));
+    const x = joint.axis === 'yaw' ? WORLD_UP.clone().multiplyScalar(chain.side) : new Vector3(-Math.cos(theta), 0, Math.sin(theta));
     x.addScaledVector(y, -x.dot(y)).normalize();
     return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, x.clone().cross(y)));
   });
@@ -52,7 +52,7 @@ function orientAtRest(chain: LegChain, points: readonly Vector3[]): Quaternion[]
 function turnOnto(unturned: Quaternion, along: Vector3): Quaternion {
   const local = along.clone().normalize().applyQuaternion(unturned.clone().invert());
   const turned = unturned.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.atan2(local.z, local.y)));
-  const y = UP.clone().applyQuaternion(turned);
+  const y = WORLD_UP.clone().applyQuaternion(turned);
   return new Quaternion().setFromUnitVectors(y, along.clone().normalize()).multiply(turned);
 }
 
@@ -115,7 +115,7 @@ export function describeCreature(definition: CreatureDefinition, pose: CreatureP
 
   const bodyPose = (of: CreaturePose, i: number) => {
     const orientation = of.bodyOrientations[i]!.clone().multiply(BACKWARD);
-    const half = UP.clone().applyQuaternion(orientation).multiplyScalar(definition.body[i]!.size[2] / 2);
+    const half = WORLD_UP.clone().applyQuaternion(orientation).multiplyScalar(definition.body[i]!.size[2] / 2);
     return { start: of.bodyNodes[i]!.clone().sub(half), orientation, end: of.bodyNodes[i]!.clone().add(half) };
   };
   const volumes = definition.body.map(({ size: [w, h, l] }) => (Math.PI / 6) * w * h * l);
@@ -221,7 +221,7 @@ export function describeCreature(definition: CreatureDefinition, pose: CreatureP
         const points = of.appendages[i]!.points;
         const along = points.at(-1)!.clone().sub(points.at(-2)!).normalize();
         const start = points.at(-1)!.clone();
-        return { start, end: start.clone().addScaledVector(along, length), orientation: new Quaternion().setFromUnitVectors(UP, along) };
+        return { start, end: start.clone().addScaledVector(along, length), orientation: new Quaternion().setFromUnitVectors(WORLD_UP, along) };
       },
     );
   });

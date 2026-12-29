@@ -3,7 +3,8 @@ import { Vector3 } from 'three';
 import type { Surface } from '../surface';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
 import type { UprightState } from './upright-state';
-import { DROP, RADIANS, UP } from './upright-shared';
+import { DROP } from './upright-shared';
+import { RADIANS, WORLD_UP } from '../math';
 
 /** how far before what it cannot walk it stops, and the spacing of the looks, meters */
 const AHEAD = 0.5;
@@ -25,7 +26,7 @@ export function createAhead(surface: Surface, state: UprightState) {
   const isBlocked = (): boolean => {
     // far enough to stop in
     const far = state.speed ** 2 / (2 * motion.run.brake) + AHEAD;
-    from.copy(position).addScaledVector(UP, HEAD);
+    from.copy(position).addScaledVector(WORLD_UP, HEAD);
     if (surface.cast(from, to.copy(from).addScaledVector(forward, far), hit)) return true;
     let level = position.y;
     let steep = 0;

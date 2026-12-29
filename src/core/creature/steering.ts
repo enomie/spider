@@ -2,9 +2,9 @@ import { canHold } from '../balance';
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { TICK } from '../../shared/constants';
 import { REACTION } from '../gaze';
-import { dampShare, signedAngle } from '../math';
+import { dampShare, signedAngle, WORLD_UP } from '../math';
 import type { MoveInput } from '../move-input';
-import { CLEARANCE, FLOOR_UP, identity, still, worldUp, type CreatureContext } from './context';
+import { CLEARANCE, FLOOR_UP, identity, still, type CreatureContext } from './context';
 import type { Leg } from './legs';
 import { onSurface, returnToWorld, turnToward } from '../control-frame';
 
@@ -182,7 +182,7 @@ export function createSteering(ctx: CreatureContext) {
     const flat = new Vector3(heading.x, 0, heading.z);
     if (flat.lengthSq() < 1e-6) return;
     flat.normalize();
-    const world = new Matrix4().makeBasis(new Vector3().crossVectors(worldUp, flat), worldUp, flat);
+    const world = new Matrix4().makeBasis(new Vector3().crossVectors(WORLD_UP, flat), WORLD_UP, flat);
     const ahead = travelDirection();
     const body = new Matrix4().makeBasis(new Vector3().crossVectors(up, ahead), up, ahead);
     control.setFromRotationMatrix(body.multiply(world.transpose()));

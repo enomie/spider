@@ -4,8 +4,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { PRESETS } from '../shared/presets';
 import { createCreature } from './creature';
 import { createCreatureRagdoll, snapshotPose } from './creature-ragdoll';
-import { createWorld, DEGREES, FRAME, points, slowness } from './creature-ragdoll-bench';
+import { createWorld, FRAME, points, slowness } from './creature-ragdoll-bench';
 import { SAMPLE_PRESETS } from './sample-presets';
+import { RADIANS } from './math';
 
 describe.each(SAMPLE_PRESETS.map((definition) => [definition.id, definition] as const))('%s ragdoll', (_, definition) => {
   beforeAll(async () => {
@@ -29,7 +30,7 @@ describe.each(SAMPLE_PRESETS.map((definition) => [definition.id, definition] as 
     expect(furthest()).toBeLessThan(moved / 4 + height * 0.05);
     for (let i = 0; i < 360 * slowness(definition.scale); i++) ragdoll.update(FRAME);
     expect(ragdoll.speed).toBeLessThan(0.3);
-    expect(ragdoll.excess / DEGREES).toBeLessThan(10);
+    expect(ragdoll.excess / RADIANS).toBeLessThan(10);
     const lying = points(snapshotPose(creature.pose));
     expect(Math.min(...lying.map((p) => p.y))).toBeGreaterThan(-height * 0.1);
     expect(Math.max(...creature.pose.bodyNodes.map((p) => p.y))).toBeLessThan(height * 2);

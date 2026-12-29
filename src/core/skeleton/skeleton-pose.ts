@@ -17,11 +17,12 @@ import type { GaitState } from './gait-state';
 import { addAngles, createGrasp } from './grasp';
 import { createLimbSolver } from './living-limbs';
 import { createBoneSwing, lay } from './limbs';
-import { FORWARD, LATERAL, RADIANS, UP } from './locomotion-axes';
+import { FORWARD, LATERAL } from './locomotion-axes';
 import { NAMES, type Paw, type Rig } from './rig';
 import { computePose, type JointAngles, type Segment, type SegmentPose } from './skeleton';
 import { createSpineChain } from './spine-chain';
 import { computeIdleTail, type createIdle } from './idle';
+import { RADIANS, WORLD_UP } from '../math';
 
 /** how far gripping toes turn into the surface, against their length along it */
 const TOE_CURL = 0.7;
@@ -101,7 +102,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     const swayed = frame.clone()
       .multiply(new Quaternion().setFromAxisAngle(LATERAL, hipPitch))
       .multiply(orientation)
-      .multiply(new Quaternion().setFromAxisAngle(UP, (motion.yaw + curve.yaw) * -RADIANS))
+      .multiply(new Quaternion().setFromAxisAngle(WORLD_UP, (motion.yaw + curve.yaw) * -RADIANS))
       .multiply(new Quaternion().setFromAxisAngle(FORWARD, motion.roll * RADIANS))
       .multiply(new Quaternion().setFromAxisAngle(LATERAL, (run.pitch * backMotion - gathered * HIP_SHARE) * RADIANS));
     const moved: Record<string, NonNullable<JointAngles[string]>> = {};

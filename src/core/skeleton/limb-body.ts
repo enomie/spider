@@ -3,8 +3,8 @@ import { Matrix4, Quaternion, Vector3 } from 'three';
 import { createLimb, type LimbBody } from '../limb';
 import type { Segment, SegmentPose } from './skeleton';
 import { toRagdollSegments } from './skeleton-ragdoll';
+import { WORLD_UP } from '../math';
 
-const UP = new Vector3(0, 1, 0);
 /** how steeply its trunk rises for it to walk upright */
 const UPRIGHT = 0.5;
 /** where a limb starts, and whether that is a front one */
@@ -30,7 +30,7 @@ export function toLimbBody(skeleton: readonly Segment[], standing: readonly Segm
   const forward = new Vector3(Math.sin(heading), 0, Math.cos(heading));
   const isUpright = standing[chest]!.end.clone().sub(hips).normalize().y > UPRIGHT;
   // on two legs the back looks backward and the head is up
-  const [back, head] = isUpright ? [forward.clone().negate(), UP] : [UP, forward];
+  const [back, head] = isUpright ? [forward.clone().negate(), WORLD_UP] : [WORLD_UP, forward];
   const across = new Vector3().crossVectors(back, head);
   const animal = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(across, back, head));
   return { segments, limbs, trunk, facing: standing[chest]!.orientation.clone().invert().multiply(animal) };

@@ -15,8 +15,9 @@ import { SETTLE, type createFootwork } from './footwork';
 import { cycleAtTouchDown, findArrivedLimbs } from '../touch-down';
 import { PAW_PHASES } from './walk';
 import type { GaitState } from './gait-state';
-import { FLOOR, UP } from './locomotion-axes';
+import { FLOOR } from './locomotion-axes';
 import type { Rig } from './rig';
+import { WORLD_UP } from '../math';
 
 /** how fast a falling or flying body turns to where it lands, per second */
 const RIGHTING = 8;
@@ -54,7 +55,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
   const frameOf = (up: Vector3, forward: Vector3, out: Quaternion): Quaternion => {
     // square onto a wall there is no way along it but up
     side.crossVectors(up, forward);
-    if (side.lengthSq() < 1e-4) side.crossVectors(up, UP);
+    if (side.lengthSq() < 1e-4) side.crossVectors(up, WORLD_UP);
     if (side.lengthSq() < 1e-4) side.set(1, 0, 0);
     side.normalize();
     return out.setFromRotationMatrix(basis.makeBasis(side, up, new Vector3().crossVectors(side, up)));
@@ -93,7 +94,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     along.normalize();
     const shoulderPoint = point.clone().addScaledVector(along, (frontZ - hindZ) / 2);
     path.reset(shoulderPoint, normal, along);
-    path.tilt.setFromUnitVectors(UP, normal);
+    path.tilt.setFromUnitVectors(WORLD_UP, normal);
     state.control.copy(path.tilt);
     state.carried.copy(path.tilt);
     body.isAirborne = false;
@@ -137,7 +138,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     if (surface.cast(above, above.clone().addScaledVector(face, -reach - height), new Vector3())) {
       state.movingSpeed = Math.min(state.movingSpeed, animal.mover.climbSpeed);
       impact.hit(-velocity.dot(face));
-      land(struck.clone().addScaledVector(face, height), face.clone(), UP.clone(), velocity.clone());
+      land(struck.clone().addScaledVector(face, height), face.clone(), WORLD_UP.clone(), velocity.clone());
       return true;
     }
     impact.hit(-velocity.dot(face));
@@ -182,7 +183,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     const below = surface.groundBelow(air.center, height);
     if (velocity.y <= 0 && below !== null && air.center.y - below <= height) {
       impact.hit(-velocity.y);
-      land(air.center.clone().setY(below + height), UP, velocity.clone(), velocity);
+      land(air.center.clone().setY(below + height), WORLD_UP, velocity.clone(), velocity);
     }
   };
 
@@ -225,7 +226,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     const toward = target ? target.point.clone().sub(center) : forward.clone();
     toward.addScaledVector(up, -toward.dot(up)).normalize();
     velocity.copy(toward).multiplyScalar(state.movingSpeed).add(toward.clone().add(up).setLength(fullSpeed(share) * strength * LEAP_SHARE));
-    takeOff(null, UP, toward.clone().setY(0).normalize());
+    takeOff(null, WORLD_UP, toward.clone().setY(0).normalize());
   };
 
   return {
@@ -237,7 +238,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     /** drops, moving at `from` */
     drop: (from: Vector3, travel: Vector3): void => {
       velocity.copy(from);
-      takeOff(null, UP, travel);
+      takeOff(null, WORLD_UP, travel);
     },
     /** leaves a wall or ceiling and drops */
     letGo: (): void => {
@@ -245,7 +246,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
       charge.cancel();
       pending = null;
       velocity.copy(up).multiplyScalar(LET_GO_SPEED);
-      takeOff(null, UP, forward);
+      takeOff(null, WORLD_UP, forward);
     },
     /** the floating origin moved by (x, z): what a leap keeps in world coordinates */
     shift(x: number, z: number): void {

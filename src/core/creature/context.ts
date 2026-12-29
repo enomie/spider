@@ -30,7 +30,6 @@ export const HARD_LANDING = 10;
 /** speed of an impact after a fall that makes a creature go limp, meters per second */
 const LIMP_IMPACT = 9;
 
-export const worldUp = new Vector3(0, 1, 0);
 export const leftAxis = new Vector3(1, 0, 0);
 export const forwardAxis = new Vector3(0, 0, 1);
 export const identity = new Quaternion();
