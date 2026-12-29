@@ -127,36 +127,8 @@ export function createHandNet(
       triangles.push([from[k]!, to[k]!, to[next]!], [from[k]!, to[next]!, from[next]!]);
     }
   };
-  /** two loops of different length, walked side by side by their angle around the way between them */
-  const zip = (from: Ring, to: Ring, axis: Vector3, a: Vector3, u: Vector3, keepsFrom = false) => {
-    const sorted = (ring: Ring, keeps = false) => {
-      const at = ring.map((i) => new Vector3(...points[i]!.p));
-      const center = at.reduce((sum, p) => sum.add(p), new Vector3()).divideScalar(at.length);
-      const angles = at
-        .map((p, k) => {
-          const way = p.sub(center).projectOnPlane(axis);
-          return [ring[k]!, (Math.atan2(way.dot(u), way.dot(a)) + Math.PI * 2) % (Math.PI * 2)] as const;
-        });
-      if (!keeps) return angles.sort((x, y) => x[1] - y[1]);
-      // a loop of the arm keeps its order, or edges would cross: it only starts at its first angle
-      const first = angles.reduce((low, entry, k) => (entry[1] < angles[low]![1] ? k : low), 0);
-      let last = 0;
-      return [...angles.slice(first), ...angles.slice(0, first)].map(([i, angle]) => {
-        if (angle > last && angle - last < Math.PI) last = angle;
-        return [i, last] as const;
-      });
-    };
-    const [p, q] = [sorted(from, keepsFrom), sorted(to)];
-    const angle = (ring: typeof p, k: number) => ring[k % ring.length]![1] + Math.floor(k / ring.length) * Math.PI * 2;
-    let i = 0;
-    let j = 0;
-    while (i < p.length || j < q.length) {
-      const isFrom = j >= q.length || (i < p.length && angle(p, i + 1) <= angle(q, j + 1));
-      const [a0, b0] = [p[i % p.length]![0], q[j % q.length]![0]];
-      if (isFrom) triangles.push([a0, b0, p[++i % p.length]![0]]);
-      else triangles.push([a0, b0, q[++j % q.length]![0]]);
-    }
-  };
+  const zip = (from: Ring, to: Ring, axis: Vector3, a: Vector3, u: Vector3, keepsFrom = false) =>
+    zipRings(points, triangles, from, to, axis, a, u, keepsFrom);
 
   // the knuckle ring: the four roots side by side, neighbours sharing a side point
   const roots = fingers.map((links) => links[0]!.start);
@@ -330,4 +302,44 @@ export function createHandNet(
   const moved = new Map<number, number>();
   const kept = points.filter((_, i) => !unused.includes(i) && (moved.set(i, moved.size), true));
   return { points: kept, triangles: triangles.map(([x, y, z]) => [moved.get(x)!, moved.get(y)!, moved.get(z)!]) };
+}
+
+/** two loops of different length, walked side by side by their angle around the way between them */
+export function zipRings(
+  points: readonly BodyNetPoint[],
+  triangles: HandNet['triangles'],
+  from: readonly number[],
+  to: readonly number[],
+  axis: Vector3,
+  a: Vector3,
+  u: Vector3,
+  keepsFrom = false,
+): void {
+  const sorted = (ring: readonly number[], keeps = false) => {
+    const at = ring.map((i) => new Vector3(...points[i]!.p));
+    const center = at.reduce((sum, p) => sum.add(p), new Vector3()).divideScalar(at.length);
+    const angles = at
+      .map((p, k) => {
+        const way = p.sub(center).projectOnPlane(axis);
+        return [ring[k]!, (Math.atan2(way.dot(u), way.dot(a)) + Math.PI * 2) % (Math.PI * 2)] as const;
+      });
+    if (!keeps) return angles.sort((x, y) => x[1] - y[1]);
+    // a loop of the arm keeps its order, or edges would cross: it only starts at its first angle
+    const first = angles.reduce((low, entry, k) => (entry[1] < angles[low]![1] ? k : low), 0);
+    let last = 0;
+    return [...angles.slice(first), ...angles.slice(0, first)].map(([i, angle]) => {
+      if (angle > last && angle - last < Math.PI) last = angle;
+      return [i, last] as const;
+    });
+  };
+  const [p, q] = [sorted(from, keepsFrom), sorted(to)];
+  const angle = (ring: typeof p, k: number) => ring[k % ring.length]![1] + Math.floor(k / ring.length) * Math.PI * 2;
+  let i = 0;
+  let j = 0;
+  while (i < p.length || j < q.length) {
+    const isFrom = j >= q.length || (i < p.length && angle(p, i + 1) <= angle(q, j + 1));
+    const [a0, b0] = [p[i % p.length]![0], q[j % q.length]![0]];
+    if (isFrom) triangles.push([a0, b0, p[++i % p.length]![0]]);
+    else triangles.push([a0, b0, q[++j % q.length]![0]]);
+  }
 }

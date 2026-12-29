@@ -15,6 +15,8 @@ export function paintTiger(net: BodyNet, segments: readonly Segment[]): BodyNet 
     const isLimb = part === 'leg';
     let color: BodyColor = 'orange';
     if (name === 'lowerJaw' || name === 'ear') color = name === 'ear' ? 'black' : 'white';
+    // the pads under the paws
+    else if ((isDigit || /Toes$/.test(name)) && normal.y < -0.7) color = 'charcoal';
     // fur to the tips: light toes would read as claws, which are drops of their own
     else if (isDigit) color = 'orange';
     else if (normal.y < -0.55 && !isLimb) color = 'cream';

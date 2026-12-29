@@ -296,6 +296,7 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | digit | a toe, finger or thumb: a base bone and a tip bone | Finger oder Zehe | phalanx |
 | thumb | the inner digit of a paw that closes against the others | Daumen | dewclaw |
 | hand net | the part of a body net that is one hand: palm, fingers and thumb as one surface | Handnetz | hand mesh, glove |
+| paw net | the part of a body net that is one paw: pads and toes as one surface | Tatzennetz | paw mesh |
 | palm | the flat of the hand between wrist and knuckles | Handfläche | metacarpus (that is the bone) |
 | grip curl | digits closing around what is climbed, each until it touches the surface | Greifen | clench |
 | test bench | a scripted scene that measures where paws and trunk really are | Prüfstand | sandbox |

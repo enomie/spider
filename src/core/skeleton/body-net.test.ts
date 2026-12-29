@@ -33,9 +33,27 @@ describe('body net', () => {
     }
   });
 
-  it('covers every segment but the eyes', () => {
+  it('has each paw as one surface with its leg', () => {
+    const reached = new Set([0]);
+    for (let grown = true; grown; ) {
+      grown = false;
+      for (const [a, b, c] of full.triangles) {
+        const corners = [a, b, c];
+        if (corners.some((i) => reached.has(i)) && !corners.every((i) => reached.has(i))) {
+          corners.forEach((i) => reached.add(i));
+          grown = true;
+        }
+      }
+    }
+    const toes = full.points.flatMap(({ w }, i) => (/^(front|hind)(Digit|Tips)/.test(segments[w[0]![0]]!.definition.name) ? [i] : []));
+    expect(toes.length).toBeGreaterThan(0);
+    expect(toes.filter((i) => !reached.has(i))).toEqual([]);
+  });
+
+  // a cat has no thumb behind: the bone stays for the grip, without a surface of its own
+  it('covers every segment but the eyes and the hind thumbs', () => {
     const bound = new Set(full.points.flatMap(({ w }) => w.map(([i]) => i)));
-    const bare = segments.filter(({ definition }, i) => definition.name !== 'eye' && !bound.has(i)).map((s) => s.id);
+    const bare = segments.filter(({ definition }, i) => !/^(eye|hindThumb|hindThumbTip)$/.test(definition.name) && !bound.has(i)).map((s) => s.id);
     expect(bare).toEqual([]);
   });
 

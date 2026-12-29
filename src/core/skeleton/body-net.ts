@@ -4,11 +4,13 @@
  *
  * The trunk, neck, head, legs and tail are one smoothly joined volume, so shoulders and hips have no seams. Fingers,
  * toes and thumbs are too thin for that and are closed tubes of their own; a hand with fingers folded under it is
- * instead shaped as one surface (`hand-net.ts`) and joined to its arm at the wrist.
+ * instead shaped as one surface (`hand-net.ts`) and joined to its arm at the wrist, and so are a cat's paws
+ * (`paw-net.ts`).
  */
 import { Line3, Vector3 } from 'three';
 import type { BodyColor } from '../../shared/skeleton/body-palette';
-import { createHandNet, hasFoldedFingers } from './hand-net';
+import { createHandNet, hasFoldedFingers, type HandNet } from './hand-net';
+import { createPawNet, PAW_START } from './paw-net';
 import type { Segment, SegmentPose } from './skeleton';
 
 export type BoneWeights = readonly (readonly [segment: number, weight: number])[];
@@ -246,20 +248,18 @@ const WRIST_CUT = 0.5;
 const WRIST_REACH = 0.15;
 
 /**
- * Cuts the closed volume open before a wrist and puts the hand there: what reaches past the cut goes, and the loop left
- * open is joined to the hand's palm.
+ * Cuts the closed volume open before a wrist or ankle and puts a hand or paw there: what reaches past the cut goes, and
+ * `shape` joins its own net to the loop left open. `way` runs down the limb; `limit` is where it is cut, along that way
+ * from `wrist`.
  */
-function addHand(
+function addEnd(
   points: BodyNetPoint[],
   triangles: (readonly [number, number, number])[],
-  segments: readonly Segment[],
-  poses: readonly SegmentPose[],
-  hand: number,
+  wrist: Vector3,
+  way: Vector3,
+  limit: number,
+  shape: (loop: readonly BodyNetPoint[]) => HandNet,
 ): (readonly [number, number, number])[] {
-  const wrist = poses[hand]!.start;
-  const arm = segments[hand]!.parent;
-  const way = poses[arm]!.end.clone().sub(poses[arm]!.start).normalize();
-  const limit = -segments[hand]!.definition.thickness[0] * WRIST_CUT;
   const isPast = (i: number) => {
     const at = new Vector3(...points[i]!.p).sub(wrist);
     return at.length() < WRIST_REACH && at.dot(way) > limit;
@@ -276,7 +276,7 @@ function addHand(
   const loop = [next.keys().next().value!];
   while (next.get(loop.at(-1)!) !== loop[0]) loop.push(next.get(loop.at(-1)!)!);
   if (loop.length !== next.size) throw new Error('body net: the wrist is not one loop');
-  const added = createHandNet(segments, poses, loop.map((i) => points[i]!), 'Left', { isOrdered: true });
+  const added = shape(loop.map((i) => points[i]!));
   const index = added.points.map((point, i) => loop[i] ?? points.push(point) - 1);
   return [...kept, ...added.triangles.map(([a, b, c]) => [index[a]!, index[b]!, index[c]!] as const)];
 }
@@ -292,7 +292,13 @@ export function createBodyNet(segments: readonly Segment[], poses: readonly Segm
   const knuckles = isHandShaped ? segments[folded]!.parent : -1;
   const hand = isHandShaped ? segments[knuckles]!.parent : -1;
   const isOfHand = (i: number): boolean => i >= 0 && (i === hand || isOfHand(segments[i]!.parent));
-  const solid = segments.flatMap((segment, index) => (isEye(segment) || isDigit(segment) || (isHandShaped && segment.definition === segments[knuckles]!.definition) ? [] : [{ segment, index }]));
+  // a cat's paws are shaped as a whole too: the toe bones give no volume and no tubes
+  const isPawed = folded >= 0 && !isHandShaped;
+  const isOfPaw = ({ definition: { name } }: Segment) => isPawed && /^(front|hind)(Toes|Digit\d|Tips\d)$/.test(name);
+  // the thumb in front is a small swelling of the leg; a cat has none behind
+  const isSwelling = ({ definition: { name } }: Segment) => isPawed && /^thumb(Tip)?$/.test(name);
+  const isLeftOut = ({ definition: { name } }: Segment) => isPawed && /^hindThumb(Tip)?$/.test(name);
+  const solid = segments.flatMap((segment, index) => (isEye(segment) || (isDigit(segment) && !isSwelling(segment)) || isLeftOut(segment) || (isHandShaped && segment.definition === segments[knuckles]!.definition) ? [] : [{ segment, index }]));
   const capsules: Capsule[] = solid.map(({ segment, index }) => ({
     index,
     start: poses[index]!.start,
@@ -316,7 +322,11 @@ export function createBodyNet(segments: readonly Segment[], poses: readonly Segm
   const field = (point: Vector3): number => {
     // a shaped hand is added at the wrist, so its bone only gives weights
     const bones = capsules.reduce(
-      (d, capsule) => (isHandShaped && segments[capsule.index]!.definition === segments[hand]!.definition ? d : join(d, distanceTo(point, capsule))),
+      (d, capsule) => {
+        const segment = segments[capsule.index]!;
+        const isShapedEnd = isOfPaw(segment) || (isHandShaped && segment.definition === segments[hand]!.definition);
+        return isShapedEnd ? d : join(d, distanceTo(point, capsule));
+      },
       Infinity,
     );
     return shapes.reduce((d, shape) => (shape.isHollow ? Math.max(d, -distanceTo(point, shape)) : join(d, distanceTo(point, shape), FORM_BLEND)), bones);
@@ -338,7 +348,18 @@ export function createBodyNet(segments: readonly Segment[], poses: readonly Segm
   const triangles = volume.triangles.flatMap((corners) =>
     corners.every((i) => kept.has(i)) ? [[...(corners.map((i) => kept.get(i)!) as [number, number, number]), PLAIN] as const] : [],
   );
-  const arms = isHandShaped ? addHand(points, triangles.map(([a, b, c]) => [a, b, c] as const), segments, poses, hand) : triangles.map(([a, b, c]) => [a, b, c] as const);
+  let surface: (readonly [number, number, number])[] = triangles.map(([a, b, c]) => [a, b, c] as const);
+  const along = (i: number) => poses[i]!.end.clone().sub(poses[i]!.start).normalize();
+  if (isHandShaped) {
+    const limit = -segments[hand]!.definition.thickness[0] * WRIST_CUT;
+    surface = addEnd(points, surface, poses[hand]!.start, along(segments[hand]!.parent), limit, (loop) =>
+      createHandNet(segments, poses, loop, 'Left', { isOrdered: true }),
+    );
+  }
+  for (const end of isPawed ? (['front', 'hind'] as const) : []) {
+    const toes = segments.findIndex((s) => s.id === `${end}ToesLeft`);
+    surface = addEnd(points, surface, poses[toes]!.start, along(segments[toes]!.parent), -PAW_START, (loop) => createPawNet(segments, poses, loop, end));
+  }
   const tubes: [number, number, number][] = [];
   /** a thumb set beside its bone starts on that bone's axis, so it does not float */
   const rootInHand = (segment: Segment, i: number): SegmentPose => {
@@ -350,12 +371,12 @@ export function createBodyNet(segments: readonly Segment[], poses: readonly Segm
     return onAxis.distanceTo(pose.start) > hand.definition.thickness[1] / 2 ? { ...pose, start: onAxis } : pose;
   };
   segments.forEach((segment, i) => {
-    if (segment.sign !== 1 || !isDigit(segment) || (isHandShaped && isOfHand(i))) return;
+    if (segment.sign !== 1 || !isDigit(segment) || (isHandShaped && isOfHand(i)) || isOfPaw(segment) || isSwelling(segment) || isLeftOut(segment)) return;
     const carriesPad = segments.some((s) => s.parent === i && isPad(s));
     addTube(points, tubes, rootInHand(segment, i), segment, i, carriesPad ? SLENDER : 1);
   });
   // points cut away at a wrist have no face left
-  const all = [...arms, ...tubes];
+  const all = [...surface, ...tubes];
   const used = new Set(all.flat());
   const moved = new Map<number, number>();
   const live = points.filter((_, i) => used.has(i) && (moved.set(i, moved.size), true));
