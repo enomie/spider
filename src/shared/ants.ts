@@ -69,13 +69,11 @@ function ant(shape: AntShape): CreatureDefinition {
   const [headWidth, , headLength] = head;
   const leg = (i: 0 | 1 | 2): LegPairDefinition => {
     const length = shape.legLength[i];
-    const phase = i === 1 ? 0.5 : 0;
     return {
       bodyNode: 1,
       mount: [thorax[0] * 0.4, -thorax[1] * 0.3, thorax[2] * [0.3, 0, -0.3][i]!],
       heading: [38, 92, 142][i]!,
       reach: length * 0.62,
-      phase: [phase, 0.5 - phase],
       hasClaws: true,
       segments: [
         segment(length * 0.12, legThickness, 'yaw', 0, 40),

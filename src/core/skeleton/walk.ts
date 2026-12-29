@@ -2,7 +2,7 @@
 import { MathUtils, Vector3 } from 'three';
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import type { createCharge } from '../charge';
-import { cadenceFor } from '../gait';
+import { cadenceFor, legPhase } from '../gait';
 import { onSurface, returnToWorld, turnToward } from '../control-frame';
 import type { MoveInput } from '../move-input';
 import type { BodyFrame } from './body-frame';
@@ -16,6 +16,8 @@ import { NAMES } from './rig';
 /** furthest a paw lands ahead by its stance, share of its leg */
 const LEAD = 0.25;
 const BRAKE = 3;
+/** in the order of the paws */
+const PAW_PHASES = NAMES.map((name) => legPhase(name.startsWith('front') ? 0 : 1, name.endsWith('Right'), 2));
 /** shoulders and hips flatter than this and this level, meters, walk an open floor */
 const OPEN = 0.95;
 const LEVEL = 0.05;
@@ -67,7 +69,6 @@ export function createWalk({ animal, path, footwork, body, state, charge, drop }
     state.carried.copy(path.tilt);
     returnToWorld(state.control, path.front.up, dt);
 
-    const phases = NAMES.map((name) => mixGaits(state.blend, (i) => animal.gaits[i]!.phases[name]));
     const gait = {
       ...animal.walk.gait,
       swingFraction: mixGaits(state.blend, (i) => animal.gaits[i]!.swingFraction),
@@ -81,7 +82,7 @@ export function createWalk({ animal, path, footwork, body, state, charge, drop }
     const cadence = cadenceFor(gait, state.movingSpeed);
     if (isMoving || footwork.feet.some((foot) => foot.isSwinging)) state.cycle += cadence * dt;
     footwork.update(dt, path.front, path.rear, {
-      cycle: state.cycle, phases, gait, cadence, speed: state.movingSpeed, isMoving, isSprinting: state.isSprinting,
+      cycle: state.cycle, phases: PAW_PHASES, gait, cadence, speed: state.movingSpeed, isMoving, isSprinting: state.isSprinting,
       // a paw touches down half the way it will stand ahead, or it trails behind
       // but no further than its shortest leg comfortably reaches
       stance: isOpenWalk

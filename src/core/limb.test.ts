@@ -8,9 +8,7 @@ import type { CreatureDefinition } from '../shared/creature-definition';
 import { createTestFloor } from '../world/test-floor';
 import { createCreature } from './creature';
 import { createCreatureRagdoll, snapshotPose } from './creature-ragdoll';
-import { isFrontPair, type Limb, type LimbBody } from './limb';
-import type { RagdollPose } from './ragdoll';
-import { reach, turnedPoses } from './reach';
+import { isFrontPair, type LimbBody } from './limb';
 import { toLimbBody } from './skeleton/limb-body';
 import { createSkeletonRagdoll } from './skeleton/skeleton-ragdoll';
 
@@ -42,44 +40,6 @@ const ofSkeleton = (name: AnimalName) => {
   const standing = walker.pose();
   const ragdoll = createSkeletonRagdoll({ rapier: RAPIER, world, segments, poses: standing });
   return { body: toLimbBody(segments, standing, 0), poses: ragdoll.pose() };
-};
-
-/** where the end of a limb is with its joints at `angles` */
-const endOf = (body: LimbBody, poses: readonly RagdollPose[], limb: Limb, angles: ReadonlyMap<number, readonly number[]>) =>
-  turnedPoses(body.segments, poses, limb.segments, angles).at(-1)!.end;
-
-/** angles a share of the way from how it lies to one end of each joint range */
-const within = (body: LimbBody, limb: Limb, at: ReadonlyMap<number, readonly number[]>, share: number) =>
-  new Map(limb.segments.map((index) => {
-    const { bend, twist, side, isHinge } = body.segments[index]!.joint;
-    const ranges = isHinge ? [bend, [0, 0]] : [bend, twist, side];
-    return [index, [0, 1, 2].map((k) => {
-      const [min, max] = ranges[k] ?? [0, 0];
-      const from = at.get(index)![k]!;
-      return from + ((share > 0 ? max : min) - from) * Math.abs(share);
-    })] as const;
-  }));
-
-const checkReach = ({ body, poses }: { body: LimbBody; poses: readonly RagdollPose[] }) => {
-  for (const limb of body.limbs) {
-    const now = endOf(body, poses, limb, new Map());
-    // the angles it has now, clamped to the ranges
-    const rest = reach(body.segments, poses, limb.segments, now);
-    for (const share of [0.2, -0.2]) {
-      const target = endOf(body, poses, limb, within(body, limb, rest, share));
-      const angles = reach(body.segments, poses, limb.segments, target);
-      const miss = endOf(body, poses, limb, angles).distanceTo(target);
-      expect(miss).toBeLessThan(Math.max(limb.length * 0.05, target.distanceTo(now) * 0.25));
-      for (const index of limb.segments) {
-        const { bend, twist, side, isHinge } = body.segments[index]!.joint;
-        const ranges = isHinge ? [bend, [0, 0], [0, 0]] : [bend, twist, side];
-        angles.get(index)!.forEach((angle, k) => {
-          expect(angle).toBeGreaterThanOrEqual(ranges[k]![0]! - 1e-9);
-          expect(angle).toBeLessThanOrEqual(ranges[k]![1]! + 1e-9);
-        });
-      }
-    }
-  }
 };
 
 const checkDescription = ({ segments, limbs, trunk, facing }: LimbBody) => {
@@ -116,9 +76,6 @@ describe.each(PRESETS.map((definition) => [definition.id, definition] as const))
     checkDescription(body);
   });
 
-  it('brings the end of every limb to where it can be', () => {
-    checkReach(ofCreature(definition));
-  });
 });
 
 describe.each(ANIMAL_NAMES)('%s body', (name) => {
@@ -131,7 +88,4 @@ describe.each(ANIMAL_NAMES)('%s body', (name) => {
     checkDescription(body);
   });
 
-  it('brings the end of every limb to where it can be', () => {
-    checkReach(ofSkeleton(name));
-  });
 });

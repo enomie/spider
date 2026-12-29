@@ -10,8 +10,6 @@ const WALK: GaitDefinition = { swingFraction: 0.4, maxStride: 0.75, stepHeight: 
 export const HUMANOID_MOTION = {
   walk: {
     gait: WALK,
-    /** share of the cycle at which the left and the right foot lift */
-    phases: [0, 0.5],
     /** meters per second, and per second squared */
     speed: 1.3,
     acceleration: 2.5,

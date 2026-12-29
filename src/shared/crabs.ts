@@ -10,12 +10,11 @@ const legSegments = [
   { ...segment(0.24, 0.03, 'pitch', -45, 50), flatness: 0.3 },
 ];
 
-const leg = (mountZ: number, heading: number, phase: readonly [number, number]): LegPairDefinition => ({
+const leg = (mountZ: number, heading: number): LegPairDefinition => ({
   bodyNode: 0,
   mount: [0.36, -0.05, mountZ],
   heading,
   reach: 0.72,
-  phase,
   segments: legSegments,
   tipThickness: 0.006,
 });
@@ -92,7 +91,7 @@ export const SHORE_CRAB: CreatureDefinition = scaleCreature(withSkin(
   stanceHeight: 0.26,
   body: [{ size: [0.9, 0.26, 0.64], spacing: 0, shape: 'carapace' }],
   // alternating tetrapod
-  legs: [leg(0.1, 62, [0, 0.5]), leg(0, 82, [0.5, 0]), leg(-0.1, 102, [0, 0.5]), leg(-0.19, 124, [0.5, 0])],
+  legs: [leg(0.1, 62), leg(0, 82), leg(-0.1, 102), leg(-0.19, 124)],
   appendages: [pincer(1, 1.3), pincer(-1, 0.85), antennae, mouthPalps, eyeStalks],
   // olive brown with a paler belly and only faint rings on the legs
   colors: { body: 0x57602f, legs: 0x77693a, joints: 0x4a4022, marking: 0x2a2e18 },

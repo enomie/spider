@@ -37,13 +37,11 @@ const wing = (
 /** short legs, set close behind the head and reaching forward, to hold on rather than to walk */
 const leg = (i: 0 | 1 | 2): LegPairDefinition => {
   const length = [0.46, 0.6, 0.72][i]!;
-  const phase = i === 1 ? 0.5 : 0;
   return {
     bodyNode: 1,
     mount: [0.09, -0.11, [0.14, 0.04, -0.06][i]!],
     heading: [30, 75, 120][i]!,
     reach: length * 0.6,
-    phase: [phase, 0.5 - phase],
     hasClaws: true,
     segments: [
       segment(length * 0.14, 0.03, 'yaw', 0, 40),

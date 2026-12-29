@@ -9,13 +9,11 @@ const PALE = 0xe6dcc4;
 
 const leg = (i: 0 | 1 | 2): LegPairDefinition => {
   const length = [0.7, 0.78, 0.9][i]!;
-  const phase = i === 1 ? 0.5 : 0;
   return {
     bodyNode: 1,
     mount: [0.17, -0.12, [0.1, -0.06, -0.18][i]!],
     heading: [40, 95, 140][i]!,
     reach: length * 0.62,
-    phase: [phase, 0.5 - phase],
     hasClaws: true,
     segments: [
       segment(length * 0.14, 0.05, 'yaw', 0, 40),

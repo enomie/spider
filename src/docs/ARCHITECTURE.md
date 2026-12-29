@@ -98,7 +98,7 @@ another, their legs riding on them until they are down.
 `core/limb.ts` describes every body the same way: segments, trunk, limbs with mount, length, side and front or hind.
 `core/creature-ragdoll.ts` builds it for creature definitions, `core/skeleton/limb-body.ts` for skeletons. `core/ik.ts`
 is the one IK core: a chain of joint axes within ranges, used by the walking legs of creatures (`core/leg-solver.ts`)
-by the muscles of every ragdoll (`core/reach.ts`), and by the living legs and arms of skeletons
+and by the living legs and arms of skeletons
 (`core/skeleton/living-limbs.ts`). Those start from the bend their pole asks for and stay in their living ranges, which
 the skeleton definition gives where they go beyond the ragdoll ones. `core/skeleton/limb-motion.test.ts` holds where
 their joints are against a recording in `core/skeleton/limb-motion/`.

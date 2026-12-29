@@ -10,12 +10,11 @@ const legSegments = [
   segment(0.14, 0.065, 'pitch', -30, 45),
 ];
 
-const leg = (mountZ: number, heading: number, phase: readonly [number, number]): LegPairDefinition => ({
+const leg = (mountZ: number, heading: number): LegPairDefinition => ({
   bodyNode: 0,
   mount: [0.27, -0.06, mountZ],
   heading,
   reach: 0.78,
-  phase,
   segments: legSegments,
   tipThickness: 0.055,
   skin: 'enamel',
@@ -51,7 +50,7 @@ export const METAL_SPIDER: CreatureDefinition = scaleCreature({
     { size: [0.66, 0.74, 0.66], spacing: 0.7, shape: 'pod', skin: 'enamel', marking: 'seams', hasCoupling: true },
   ],
   // a trot: diagonal legs step together
-  legs: [leg(0.14, 48, [0, 0.5]), leg(-0.14, 132, [0.5, 0])],
+  legs: [leg(0.14, 48), leg(-0.14, 132)],
   appendages: [arms],
   // one wide lens between two small ones
   eyes: [

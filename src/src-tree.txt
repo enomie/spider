@@ -235,7 +235,6 @@ src/
 │   ├── posture.ts
 │   ├── push-off.ts
 │   ├── ragdoll.ts
-│   ├── reach.ts
 │   ├── resolver.test.ts
 │   ├── resolver.ts
 │   ├── resting.test.ts
@@ -257,7 +256,6 @@ src/
 │   ├── surface.ts
 │   ├── threat.test.ts
 │   ├── touch-down.ts
-│   ├── turn-over.ts
 │   ├── wings.test.ts
 │   └── wings.ts
 ├── docs/

@@ -9,7 +9,6 @@ Built so far:
 - The wolf spider gets up by its muscles (`core/get-up.ts`): on its belly it stands up (`core/stand-up.ts`), only on its
   back it turns over first by its posture (`core/roll-over.ts`), from a side only where standing up fails. It often
   fails from its back or side.
-- A muscle turn-over for any body (`core/turn-over.ts`, `core/reach.ts`) is drafted; the game does not use it.
 - All other animals and the humanoid are still blended between poses (`core/rise.ts`). This breaks M17.
 
 ## Goal
@@ -53,13 +52,6 @@ Turning over now acts by the posture (`core/roll-over.ts`): on positions not use
 faster than the timed sequence, far from always. The leg angles are still fixed ones found by search, not places for the
 feet.
 
-### Search for moves (`scripts/tune-turn-over`)
-`node scripts/tune-turn-over.mjs <animal id | all> [generations]` bundles and runs `scripts/tune-turn-over.ts`: a random
-search (cross entropy) for the moves of `core/turn-over.ts`, front and hind limbs apart for each roll side. It counts
-from how many lies on the back they work and measures on lies not seen while searching; the `OUT` environment variable
-names a file for the result. It takes long and loads the whole machine. First short runs worked for the wolf spider and
-the humanoid in part, not for crab and tiger; no result is taken into the game.
-
 ### Vertebrates (general knowledge, not yet checked against a study)
 1. Side to belly: head and neck lift and lead, the trunk follows segment by segment, the legs gather under it.
 2. Standing up: which end rises first depends on the animal; the head and neck shift the weight.
@@ -93,7 +85,7 @@ There is no timetable. A role changes when what is sensed changes.
 
 ### Act
 - A limb gets a target point for its end, not fixed angles.
-- Angles come from the one IK core that walking uses (`core/ik.ts`; for the muscles of a ragdoll `core/reach.ts`).
+- Angles come from the one IK core that walking uses (`core/ik.ts`).
 - Targets move at a limited speed; motors are as strong as needed to carry the body, not stronger.
 
 ## Body plan as data

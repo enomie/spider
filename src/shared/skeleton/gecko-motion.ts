@@ -10,14 +10,11 @@ import { QUADRUPED_IDLE } from './quadruped-idle';
 
 export const GECKO_MAGNIFIED = 10;
 
-/** diagonal pairs together */
-const PHASES = { frontLeft: 0, hindRight: 0, frontRight: 0.5, hindLeft: 0.5 };
-const TROT = { phases: PHASES, swingFraction: 0.4, stepHeight: 0.12 };
+const TROT = { swingFraction: 0.4, stepHeight: 0.12 };
 
 export const GECKO_MOTION: AnimalMotion = {
   walk: {
     gait: { swingFraction: 0.4, maxStride: 0.45, stepHeight: 0.12, sprintStride: 0.5, sprintStepHeight: 0.12, minCadence: 2 },
-    phases: PHASES,
     speed: 1.6,
     acceleration: 6,
     grip: { tips: 25, thumb: 25 },

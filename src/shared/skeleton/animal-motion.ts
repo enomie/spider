@@ -6,12 +6,9 @@ import type { GaitDefinition } from '../creature-definition';
 import type { SegmentDefinition } from './skeleton-definition';
 
 export type PawName = 'frontLeft' | 'frontRight' | 'hindLeft' | 'hindRight';
-type Phases = Readonly<Record<PawName, number>>;
 
 export interface WalkSettings {
   gait: GaitDefinition;
-  /** share of the cycle at which each paw lifts */
-  phases: Phases;
   /** meters per second, and per second squared */
   speed: number;
   acceleration: number;
@@ -20,7 +17,6 @@ export interface WalkSettings {
 }
 
 export interface GaitSettings {
-  phases: Phases;
   swingFraction: number;
   stepHeight: number;
 }
