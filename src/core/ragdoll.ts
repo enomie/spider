@@ -55,7 +55,7 @@ const TIGHTEN = 0.6;
 const STIFFNESS = 2000;
 const DAMPING = 100;
 /** how round a box collider is, share of its smallest half extent */
-const ROUNDNESS = 0.95;
+const ROUNDNESS = 0.8;
 const DAMPING_LINEAR = 0.15;
 const DAMPING_ANGULAR = 2;
 const FRICTION = 0.9;
