@@ -33,11 +33,21 @@ for (const [a, b, c, color] of old.triangles) {
   if (['white', 'eyes', 'black'].includes(color)) triangles.push([copy(a), copy(b), copy(c), color]);
 }
 
-// the neck is one band from the seam ring (points 0 to 4) to the ring under the jaw (10 to 14)
-for (let k = 0; k < 4; k++) {
-  const [low, next, up, above] = [k, k + 1, k + 10, k + 11].map(copy);
-  triangles.push([low, next, above, 'skin'], [low, above, up, 'skin']);
-}
+// the neck goes from the seam ring (points 0 to 4) to the ring under the jaw (10 to 14). At its foot a collar in the
+// color of the chest plate flares out of the seam, and its rim turns back in to the neck.
+const NECK_MIDDLE = 0.01;
+const collarRing = (flare) => [0, 1, 2, 3, 4].map((k) => {
+  const [x, y, z] = old.points[k].p.map((v, i) => v + 0.4 * (old.points[k + 10].p[i] - v));
+  const reach = Math.hypot(x, z - NECK_MIDDLE);
+  return add([x + (x / reach) * flare, y, z + ((z - NECK_MIDDLE) / reach) * flare]);
+});
+const neckRings = [[0, 1, 2, 3, 4].map(copy), collarRing(0.007), collarRing(0), [10, 11, 12, 13, 14].map(copy)];
+['gray', 'gray', 'skin'].forEach((color, i) => {
+  const [lower, upper] = [neckRings[i], neckRings[i + 1]];
+  for (let k = 0; k < 4; k++) {
+    triangles.push([lower[k], lower[k + 1], upper[k + 1], color], [lower[k], upper[k + 1], upper[k], color]);
+  }
+});
 
 const DEG = Math.PI / 180;
 const ROWS = [1.574, 1.584, 1.594, 1.6, 1.605, 1.6095, 1.613, 1.6175, 1.624, 1.629, 1.634, 1.64, 1.647, 1.658, 1.668, 1.678, 1.686, 1.698];

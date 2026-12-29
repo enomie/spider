@@ -15,6 +15,7 @@ is.
 
 - **One surface** from the neck over the face to the helmet, plus the two eyeballs. No added pieces such as lids, straps
   or a shell on top.
+- **Collar:** a ring at the foot of the neck in the color of the chest plate.
 - **Helmet:** dark, closed down to the brow at the front and over the ears at the sides, with a bead around its lower
   edge.
 - **Face:** eyelids, nose and lips are shaped out of the surface; only the inner band of the lips is colored.
