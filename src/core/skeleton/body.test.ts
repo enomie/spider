@@ -38,3 +38,13 @@ describe('tiger body against the world', () => {
     expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(0.05);
   });
 });
+
+describe('tiger rump', () => {
+  const thicknessOf = (name: string) => TIGER.segments.find((s) => s.name === name)!.thickness;
+
+  it('leaves the buttocks to the thighs and carries a slim tail', () => {
+    const [rear] = thicknessOf('pelvis');
+    expect(rear).toBeLessThan(thicknessOf('thigh')[0]);
+    expect(thicknessOf('tail1')[0]).toBeLessThan(rear * 0.7);
+  });
+});

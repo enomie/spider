@@ -10,8 +10,8 @@ export const NECK_SEGMENTS = 3;
 const NECK = { length: 0.28, thickness: [0.13, 0.11], mass: 14, direction: 35, arch: 20 } as const;
 
 const tail: SegmentDefinition[] = Array.from({ length: TAIL_SEGMENTS }, (_, i) => {
-  // starts nearly as thick as the rump it continues, thins out quickly and then slowly
-  const thickness = (index: number) => 0.03 + 0.08 * (1 - index / TAIL_SEGMENTS) ** 2;
+  // slim where it leaves the rump, thins out quickly and then slowly
+  const thickness = (index: number) => 0.03 + 0.04 * (1 - index / TAIL_SEGMENTS) ** 2;
   return {
     name: `tail${i + 1}`,
     parent: i ? `tail${i}` : 'pelvis',
@@ -66,7 +66,7 @@ export const createTiger = (neckSegments: number = NECK_SEGMENTS): SkeletonDefin
   segments: [
     {
       name: 'pelvis', part: 'trunk', at: 0, offset: [0, 0, 0], direction: 0,
-      length: 0.3, thickness: [0.16, 0.17], mass: 30, isSeverable: false,
+      length: 0.3, thickness: [0.11, 0.17], mass: 30, isSeverable: false,
     },
     {
       name: 'lowerBack', parent: 'pelvis', part: 'trunk', at: 1, offset: [0, 0, 0], direction: 5,
