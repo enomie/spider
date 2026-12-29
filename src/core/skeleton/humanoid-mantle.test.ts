@@ -55,7 +55,8 @@ const largest = (run: Sample[], of: (s: Sample) => Vector3) => Math.max(...run.s
 
 describe('humanoid mantling', () => {
   // not met on the high box: a foot moves too far in one tick while mantling
-  it.each(['low'] as const)('pulls itself up onto the %s box by its hands and stands there', (lane) => {
+  it.for(['low', 'high'] as const)('pulls itself up onto the %s box by its hands and stands there', (lane, context) => {
+    context.skip(lane === 'high');
     const { x, height } = LANES[lane];
     const run = climb(x);
     const climbing = run.filter((s) => s.isClimbing);
