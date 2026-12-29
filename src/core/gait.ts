@@ -128,6 +128,7 @@ export function takeStepInTurn(
   turn: StepTurn, gait: Pick<GaitDefinition, 'swingFraction' | 'isOverlapping'>, cycle: number, phase: number, isWanted: boolean,
   neighbors: readonly (readonly [number, number])[], isSwinging: (leg: number) => boolean, i: number,
 ): { isHeld: boolean; cycles: number | null } {
-  const isHeld = !gait.isOverlapping && isNeighborSwinging(neighbors, isSwinging, i);
+  // swings longer than half a cycle cannot take turns: such a gait overlaps by its own data
+  const isHeld = !gait.isOverlapping && gait.swingFraction <= 0.5 && isNeighborSwinging(neighbors, isSwinging, i);
   return { isHeld, cycles: takeStep(turn, gait, cycle, phase, isWanted, isHeld) };
 }

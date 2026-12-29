@@ -47,7 +47,7 @@ export const CHIMPANZEE_MOTION: AnimalMotion = {
     spineBend: 25,
     turnSpread: { front: 0.12, rear: 0.12, still: 1, fullSpeed: 1 },
     embrace: { ahead: 0.08, width: 0.12 },
-    climb: { time: 0.12, boundTime: 0.1, slack: 0.08 },
+    climb: { time: 0.12, boundTime: 0.1 },
     climbSpeed: 1.6,
     climbSprintSpeed: 2.6,
     jumpSpeed: 4.5,

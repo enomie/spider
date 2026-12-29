@@ -1,11 +1,12 @@
 /**
  * Where the paws go: a planted paw stays where it touched down, is never out of reach of its hip or shoulder and never
- * without a surface under it; a swinging one clears what lies in the way. On the floor the gait times the steps, on a
- * steep surface one paw moves at a time.
+ * without a surface under it; a swinging one clears what lies in the way. When one lifts is the rule of all legs
+ * (`step-planner`).
  */
 import { MathUtils, Vector3 } from 'three';
 import type { Surface } from '../surface';
-import { createStepTurn, takeStep } from '../gait';
+import { legNeighbors } from '../gait';
+import { createStepper, planStep } from '../step-planner';
 import type { GaitDefinition } from '../../shared/creature-definition';
 import type { Girdle } from './body-path';
 import type { MoverSettings, FootworkSettings } from '../../shared/skeleton/animal-motion';
@@ -23,8 +24,6 @@ const ABOVE = 0.15;
 const BELOW = 0.45;
 /** a planted paw further than this from every surface has lost it, meters */
 const LOST = 0.03;
-/** how much of a cycle before its turn a paw may take its step early */
-const EARLY = 0.35;
 /** share of a swing looked ahead for obstacles, and fastest a paw rises over one, meters per second */
 const LOOK_AHEAD = 0.25;
 /** shares of a swing looked at by one that clears all of it */
@@ -70,8 +69,8 @@ export interface Stride {
   isSprinting: boolean;
   /** 0..1, how tight the curve is, and how much of its spread the speed calls for */
   curving: number;
-  /** seconds a foot stands between two swings, to place it that far ahead; else as suits four legs */
-  stance?: number;
+  /** seconds a foot stands between two swings, to place it that far ahead */
+  stance: number;
   /** look all along the next part of a swing, not at one spot of it, for what a foot has to get over */
   isClearing?: boolean;
 }
@@ -98,8 +97,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     duration: 0,
     /** how far a swinging paw is raised over what lies in its way */
     over: 0,
-    /** its turns to step */
-    turn: createStepTurn(),
+    ...createStepper(),
   }));
   type Leg = (typeof feet)[number];
 
@@ -187,9 +185,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     leg.progress = Math.min(1, leg.progress + dt / leg.duration);
     const left = (1 - leg.progress) * leg.duration;
     const isSteep = girdle.up.y < STEEP;
-    // the others take their turns before it lifts again
-    const stance = stride.stance ?? leg.duration * (isSteep ? (stride.isSprinting ? 1 : 3) : 0.6);
-    const ahead = stride.isMoving ? stride.speed * (left + stance / 2) : 0;
+    const ahead = stride.isMoving ? stride.speed * (left + stride.stance / 2) : 0;
     // late in a swing the paw keeps its foothold. Climbing, the body may be waiting for this very paw: a spot out of
     // reach from where it is now would be torn off at once, and lifted again for ever
     const isReachable = (): boolean =>
@@ -225,43 +221,29 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
   const wantedNormal = new Vector3();
   const anchor = new Vector3();
 
+  /** a standing paw was out of place at the latest update: the cycle has to run on for it */
+  let astray = false;
+
   const update = (dt: number, front: Girdle, rear: Girdle, stride: Stride): void => {
     const girdleOf = (leg: Leg) => (leg.definition.isFront ? front : rear);
     const isClimbing = front.up.y < STEEP || rear.up.y < STEEP;
-    const { time, boundTime, slack } = mover.climb;
-    /** how far each paw is from where it belongs */
-    const errors = feet.map((leg) => {
-      if (leg.isSwinging) return 0;
-      return find(leg, girdleOf(leg), 0, stride.curving, wanted, wantedNormal) ? wanted.distanceTo(leg.point) : 0;
-    });
+    const { time, boundTime } = mover.climb;
+    const neighbors = legNeighbors(feet.map(() => true));
+    const isInAir = (i: number): boolean => feet[i]!.isSwinging;
+    astray = false;
     feet.forEach((leg, i) => {
       if (leg.isSwinging) return;
       const girdle = girdleOf(leg);
-      const isTorn = jointOf(leg, girdle, anchor).distanceTo(leg.point) > leg.definition.length || !isOnSurface(leg);
-      const turn = Math.floor(stride.cycle - stride.phases[i]!);
-      // climbing, a torn paw waits its turn: the body holds still for it
-      const isBusy = isClimbing && feet.some((other) => other.isSwinging && !(stride.isSprinting && other.definition.isFront === leg.definition.isFront));
-      // a paw with nothing under it cannot wait
-      /** share of the cycle until its own turn comes */
-      const until = turn + 1 - (stride.cycle - stride.phases[i]!);
-      if (isTorn && (!isBusy || !isOnSurface(leg))) {
-        // walking, a leg stretched out just before its turn takes that step early instead of two short ones
-        const isEarly = !isClimbing && stride.isMoving && until < EARLY;
-        if (isEarly) leg.turn.taken = turn + 1;
-        lift(leg, isClimbing ? (stride.isSprinting ? boundTime : time) : isEarly ? (until + stride.gait.swingFraction) / stride.cadence : 0.12);
-      }
-      else if (!isClimbing) {
-        // no leg is held back here yet: these gaits let neighbors overlap
-        const cycles = takeStep(leg.turn, stride.gait, stride.cycle, stride.phases[i]!, stride.isMoving || errors[i]! > SETTLE, false);
-        if (cycles !== null) lift(leg, cycles / stride.cadence);
-      }
+      const error = find(leg, girdle, 0, stride.curving, wanted, wantedNormal) ? wanted.distanceTo(leg.point) : 0;
+      astray ||= error > SETTLE;
+      const cycles = planStep(leg, stride.gait, {
+        cycle: stride.cycle, phase: stride.phases[i]!, passed: stride.cadence * dt,
+        isWanted: stride.isMoving || error > SETTLE,
+        isLost: !isOnSurface(leg),
+        isStretched: jointOf(leg, girdle, anchor).distanceTo(leg.point) > leg.definition.length,
+      }, neighbors, isInAir, i);
+      if (cycles !== null) lift(leg, isClimbing ? (stride.isSprinting ? boundTime : time) : cycles / stride.cadence);
     });
-    if (isClimbing && feet.every((leg) => !leg.isSwinging)) {
-      const groups = stride.isSprinting ? [[0, 1], [2, 3]] : [[0], [1], [2], [3]];
-      const need = (group: number[]) => Math.max(...group.map((i) => errors[i]!));
-      const next = groups.reduce((a, b) => (need(b) > need(a) ? b : a));
-      if (need(next) > slack) for (const i of next) lift(feet[i]!, stride.isSprinting ? boundTime : time);
-    }
     for (const leg of feet) {
       if (leg.isSwinging) swing(leg, girdleOf(leg), stride, dt);
       const girdle = girdleOf(leg);
@@ -274,6 +256,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
   return {
     feet: feet as readonly Foot[],
     update,
+    isAstray: (): boolean => astray,
     /** whether a forepaw has hold of a flat top above a steep face, to draw itself up by */
     isHooked(front: Girdle): boolean {
       return front.up.y < STEEP && feet.some((leg) => leg.definition.isFront && !leg.isSwinging && leg.normal.y > 0.9);

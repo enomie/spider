@@ -38,10 +38,6 @@ export interface Leg {
   turn: StepTurn;
   swung: number;
   swingCycles: number;
-  /** its swing runs on its own time, not by its place in the cycle */
-  isTimed: boolean;
-  /** the swing time is over but the foot has not arrived */
-  isLate: boolean;
   hasGround: boolean;
   isOnGround: boolean;
   /** its body node is still coming down from a landing */
@@ -79,8 +75,6 @@ export function createLegs(definition: CreatureDefinition, chain: BodyChain): Le
         turn: createStepTurn(),
         swung: 0,
         swingCycles: definition.gait.swingFraction,
-        isTimed: false,
-        isLate: false,
         hasGround: false,
         isOnGround: false,
         isRaised: false,

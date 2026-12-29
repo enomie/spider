@@ -22,7 +22,7 @@ export const TIGER_MOVER = {
   /** on a steep surface the forelegs reach this much further up and out around it */
   embrace: { ahead: 0.08, width: 0.16 },
   /** climbing like a cat: a paw at a time, a pair when sprinting; seconds of a swing */
-  climb: { time: 0.17, boundTime: 0.16, slack: 0.08 },
+  climb: { time: 0.17, boundTime: 0.16 },
   /** fastest it climbs, walking and sprinting, meters per second: a paw at a time takes its time */
   climbSpeed: 1.45,
   climbSprintSpeed: 2.3,

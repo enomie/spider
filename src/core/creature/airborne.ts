@@ -43,7 +43,7 @@ export function createAirborne(ctx: CreatureContext, prober: Probe) {
 
   const takeToAir = (): void => {
     ctx.landing = null;
-    for (const leg of legs) leg.isRaised = leg.isLate = false;
+    for (const leg of legs) leg.isRaised = false;
     ctx.mode = 'airborne';
     ctx.airTime = 0;
     ctx.turnSpeed = 0;

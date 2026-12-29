@@ -18,12 +18,6 @@ const LEAD = 0.25;
 const BRAKE = 3;
 /** in the order of the paws */
 const PAW_PHASES = NAMES.map((name) => legPhase(name.startsWith('front') ? 0 : 1, name.endsWith('Right'), 2));
-/** shoulders and hips flatter than this and this level, meters, walk an open floor */
-const OPEN = 0.95;
-const LEVEL = 0.05;
-/** and with no wall this far ahead, meters: the way up to one belongs to the climb */
-const CLEAR_AHEAD = 2.5;
-
 export interface WalkOptions {
   animal: AnimalMotion;
   path: ReturnType<typeof createBodyPath>;
@@ -76,18 +70,13 @@ export function createWalk({ animal, path, footwork, body, state, charge, drop }
       maxStride: animal.mover.maxStride,
     };
     const isMoving = state.movingSpeed > 0.02 || Math.abs(turned) > 1e-3;
-    // galloping, charging a jump, slopes, walls ahead and ledges keep their own ways
-    const isOpenWalk = !state.isSprinting && !charge.isHeld && path.front.up.y > OPEN && path.rear.up.y > OPEN &&
-      Math.abs(path.front.point.y - path.rear.point.y) < LEVEL && !path.isWallAhead(CLEAR_AHEAD);
     const cadence = cadenceFor(gait, state.movingSpeed);
-    if (isMoving || footwork.feet.some((foot) => foot.isSwinging)) state.cycle += cadence * dt;
+    if (isMoving || footwork.isAstray() || footwork.feet.some((foot) => foot.isSwinging)) state.cycle += cadence * dt;
     footwork.update(dt, path.front, path.rear, {
       cycle: state.cycle, phases: PAW_PHASES, gait, cadence, speed: state.movingSpeed, isMoving, isSprinting: state.isSprinting,
       // a paw touches down half the way it will stand ahead, or it trails behind
       // but no further than its shortest leg comfortably reaches
-      stance: isOpenWalk
-        ? Math.min((1 - gait.swingFraction) / cadence, (2 * LEAD * Math.min(...footwork.feet.map((foot) => foot.definition.length))) / Math.max(state.movingSpeed, 1e-3))
-        : undefined,
+      stance: Math.min((1 - gait.swingFraction) / cadence, (2 * LEAD * Math.min(...footwork.feet.map((foot) => foot.definition.length))) / Math.max(state.movingSpeed, 1e-3)),
       curving: state.curving * MathUtils.lerp(animal.mover.turnSpread.still, 1, ramp(state.movingSpeed, [0, animal.mover.turnSpread.fullSpeed])),
     });
 
