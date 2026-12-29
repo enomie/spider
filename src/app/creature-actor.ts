@@ -141,8 +141,8 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
     update(dt, input, pointer, camera, isCharging) {
       if (limp.update(dt)) return;
       if (isCharging) creature.charge(pointer?.point);
-      // at the pointer, without one at the viewer
-      creature.look(pointer?.point ?? camera.position);
+      // at the pointer; without one it looks ahead
+      creature.look(pointer?.point ?? null);
       if (dt > 0) walked = { before: snapshotPose(creature.pose), dt };
       creature.update(dt, input);
       if (creature.takeImpact()) limp.goLimp(createLimpBody);

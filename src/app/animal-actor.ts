@@ -194,8 +194,8 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       if (limp.update(dt)) return;
       const { walker } = body;
       if (isCharging) walker.charge();
-      // at the pointer, without one at the viewer
-      walker.look(pointer?.point ?? camera.position);
+      // at the pointer; without one it looks ahead
+      walker.look(pointer?.point ?? null);
       walker.update(dt, input);
       poses = walker.pose(settings.angles);
       // copies: the movement may reuse its vectors
