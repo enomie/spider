@@ -13,7 +13,8 @@ import { moveMeshPoint } from './mesh-net-move.ts';
 const CLICK_SLOP_PX = 4;
 /** Distance between the samples along a mouse stroke. */
 const STROKE_STEP_PX = 3;
-export type MeshEditTool = 'move' | 'add' | 'paint' | 'select';
+/** `none` edits nothing: clicks and drags only turn the camera. */
+export type MeshEditTool = 'none' | 'move' | 'add' | 'paint' | 'select';
 
 export function createMeshEditSession<P, T extends MeshTriangle, N extends MeshNet<P, T>, C = never>(params: {
   rules: MeshNetRules<P>;

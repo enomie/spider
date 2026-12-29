@@ -42,7 +42,7 @@ export interface PanelActions {
   load(file: File): void;
 }
 
-const TOOLS = ['move', 'add', 'paint', 'select'] as const;
+const TOOLS = ['none', 'move', 'add', 'paint', 'select'] as const;
 
 export function createPanel(host: HTMLElement, session: () => PanelSession, actions: PanelActions) {
   const bar = document.createElement('div');
