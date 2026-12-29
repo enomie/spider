@@ -2,15 +2,16 @@
 import { Vector3 } from 'three';
 import type { CreatureDefinition } from '../../shared/creature-definition';
 import { createWriter, describeCreature } from '../creature-ragdoll';
+import type { Surface } from '../surface';
 import { createTakeover } from '../takeover';
 import type { CreaturePose } from './types';
 
 /** fastest what hangs on a body node without a joint of the ragdoll finds its shape, meters per second per unit size */
 const SHAPE_SPEED = 0.5;
 
-export function createCreatureTakeover(definition: CreatureDefinition, from: CreaturePose) {
+export function createCreatureTakeover(definition: CreatureDefinition, from: CreaturePose, surface: Surface) {
   const described = describeCreature(definition, from);
-  const takeover = createTakeover(described.body, described.toPoses(from));
+  const takeover = createTakeover(described.body, described.toPoses(from), surface);
 
   const inNode = (pose: CreaturePose, node: number, point: Vector3): Vector3 =>
     point.clone().sub(pose.bodyNodes[node]!).applyQuaternion(pose.bodyOrientations[node]!.clone().invert());

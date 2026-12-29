@@ -12,7 +12,7 @@ Full guidelines: https://github.com/enomie/General-Project-Guidelines (README.md
 - Change only what the request names. If more is needed, say what and why and wait for a yes.
 
 ## No fake animation
-- **Never blend or interpolate between poses to fake a movement.** A creature acts only by the push of its own legs and body. Walking is computed with planted feet; falling, lying and getting up happen in the physics world.
+- **Never blend or interpolate between poses to fake a movement.** A creature acts only by the push of its own legs and body. Walking is computed with planted feet; falling and turning over are physics; from belly down the walking code raises the body on planted limbs.
 - **Behavior follows position:** read how it lies or stands now, then act on that. No fixed timeline.
 - **Same rule for every animal:** getting up and turning over from the back work alike for all of them.
 - Old blended code is no template; do not extend it. Design: [src/docs/GETTING_UP.md](src/docs/GETTING_UP.md).
