@@ -29,6 +29,8 @@ export interface PanelSession {
 
 export interface PanelActions {
   choose(figure: Figure, part: HumanoidPart, variant?: string): void;
+  /** puts a variant of a part on, without changing which part is edited */
+  wear(part: HumanoidPart, variant: string): void;
   variants(part: HumanoidPart): string[];
   variantOf(part: HumanoidPart): string;
   figureColors(): FigureColors;
@@ -137,12 +139,16 @@ export function createPanel(host: HTMLElement, session: () => PanelSession, acti
     });
   }
 
-  const variant = document.createElement('select');
-  variant.setAttribute('aria-label', t('editor.variant'));
-  variant.addEventListener('change', () => {
-    variant.blur();
-    actions.choose(figure.value as Figure, part.value as HumanoidPart, variant.value);
-    sync();
+  // one variant choice per part, so they can be combined freely
+  const variants = HUMANOID_PARTS.map((of) => {
+    const node = document.createElement('select');
+    node.setAttribute('aria-label', t(`editor.part.${of}`));
+    node.addEventListener('change', () => {
+      node.blur();
+      actions.wear(of, node.value);
+      sync();
+    });
+    return [of, node] as const;
   });
 
   const view = document.createElement('select');
@@ -183,7 +189,7 @@ export function createPanel(host: HTMLElement, session: () => PanelSession, acti
   const load = button('editor.load', () => file.click());
 
   const tools = [tool, soft, colors, deletePoint, flipEdge, clearSelection, undo, redo, focus, save, load];
-  bar.append(figure, part, variant, view, pause, ...tools, file);
+  bar.append(figure, part, ...variants.map(([, node]) => node), view, pause, ...tools, file);
   host.append(bar, own, note);
 
   function sync(): void {
@@ -195,10 +201,11 @@ export function createPanel(host: HTMLElement, session: () => PanelSession, acti
     for (const element of tools) element.hidden = !isShaping;
     pause.hidden = isShaping;
     part.hidden = figure.value !== 'humanoid' || !isShaping;
-    variant.hidden = part.hidden;
-    const current = part.value as HumanoidPart;
-    variant.replaceChildren(...actions.variants(current).map((name) => new Option(name || t('editor.variant.base'), name)));
-    variant.value = actions.variantOf(current);
+    for (const [of, node] of variants) {
+      node.hidden = part.hidden;
+      node.replaceChildren(...actions.variants(of).map((name) => new Option(`${t(`editor.part.${of}`)}: ${name || t('editor.variant.base')}`, name)));
+      node.value = actions.variantOf(of);
+    }
     figure.hidden = !isShaping;
     pause.textContent = t(isPaused ? 'editor.resume' : 'editor.pause');
     const isHumanoid = figure.value === 'humanoid';

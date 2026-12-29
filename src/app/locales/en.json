@@ -198,7 +198,6 @@
   "editor.part.head": "Head",
   "editor.part.torso": "Torso",
   "editor.part.legs": "Legs",
-  "editor.variant": "Variant",
   "editor.variant.base": "Base",
   "editor.variant.ask": "Variant name (empty for the base part):",
   "editor.view.run": "Run",

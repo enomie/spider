@@ -188,9 +188,19 @@ const choose = (figure: Figure, part: HumanoidPart, variant = variants[part]): v
   session.retarget();
 };
 
+const wear = (part: HumanoidPart, variant: string): void => {
+  if (part === subject.part) {
+    choose(subject.figure, part, variant);
+    return;
+  }
+  variants[part] = variant;
+  showSubject();
+};
+
 // the panel asks for the session only once it is used
 const panel = createPanel(host, () => session, {
   choose,
+  wear,
   variants: (part: HumanoidPart) => subjects.filter((other) => other.part === part).map((other) => other.variant),
   variantOf: (part: HumanoidPart) => variants[part],
   figureColors: () => figureColors,
