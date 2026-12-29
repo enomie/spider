@@ -10,7 +10,7 @@ const run = (juice: ReturnType<typeof create>, seconds: number) => {
 describe('juice', () => {
   it('is one mesh that is not drawn while there is none', () => {
     const juice = create();
-    const mesh = juice.root.children[0] as InstancedMesh;
+    const mesh = juice.root.children[0] as unknown as InstancedMesh;
     expect(mesh.visible).toBe(false);
     juice.burst(new Vector3(0, 3, 0), 0.8, new Color('red'));
     juice.burst(new Vector3(4, 3, 0), 0.8, new Color('blue'));

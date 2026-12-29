@@ -12,7 +12,7 @@ const skeletonOf = ({ stanceHeight, body, legs, gait, movement }: CreatureDefini
   movement,
 });
 
-const rounded = (value: unknown): unknown => JSON.parse(JSON.stringify(value, (_key, v) => (typeof v === 'number' ? Number(v.toFixed(6)) : v)));
+const rounded = (value: unknown): unknown => JSON.parse(JSON.stringify(value, (_key, v: unknown) => (typeof v === 'number' ? Number(v.toFixed(6)) : v))) as unknown;
 
 describe.each([
   [SCIFI_SCORPION, SCORPION],

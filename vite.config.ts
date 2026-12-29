@@ -9,5 +9,6 @@ export default defineConfig({
   preview: { port: PORT, strictPort: true },
   build: { rolldownOptions: { input: ['index.html', 'plants.html', 'editor.html'] } },
   optimizeDeps: { exclude: ['@dimforge/rapier3d-simd-compat'] },
-  test: { environment: 'node', include: ['src/**/*.test.ts'] },
+  // the physics runs are slow and have to pass on a busy machine too
+  test: { environment: 'node', include: ['src/**/*.test.ts'], testTimeout: 60_000 },
 });

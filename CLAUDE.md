@@ -15,6 +15,10 @@ Full guidelines: https://github.com/enomie/General-Project-Guidelines (README.md
 - Before drawing a new icon, look in the central set and reuse it if the function already exists.
 - New icons are SVG files (never only inline in code). Afterwards run `node scripts/icon-sync.mjs`; report conflicts and let me decide. Commit in the central repo only when I ask.
 
+## Audio
+- Reuse `beat-studio-v5` (sounds, effects) and `speech-synthesis` (voices and voice effects, own implementation); sync copies, never edit them in the game, no further audio or effect system in the game. Details: `docs/audio.md` in the General-Project-Guidelines repo.
+- **Voices are improved at the source.** Voices, grunts and voice effects are fixed or extended in `speech-synthesis`, even if only one game needs it, then synced. The game only chooses the voice and says when something happens. Never copy or rebuild the synth.
+
 ## Language
 - Code, comments, docs, commit messages: **English**. German only in `locales/de.json` and `README.de.md`.
 - No hard-coded UI strings; use i18n.
