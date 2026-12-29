@@ -25,6 +25,7 @@ import { moveToward } from '../math';
 import type { MoveInput } from '../move-input';
 import { createCharge } from '../charge';
 import { createImpact } from '../impact';
+import { createIdle, glanceAt } from './idle';
 
 export type { MoveInput, Paw };
 
@@ -94,11 +95,13 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
 
   /** a fall or a leap with no aim ended harder than it can take */
   const impact = createImpact(animal.mover.limpSpeed ?? Infinity);
+  const idle = createIdle(animal.idle);
+  let lookAt: Vector3 | null = null;
   const flight = createFlight({ animal, rig, surface, path, footwork, body, state, charge, absorber, impact });
   const walk = createWalk({ animal, path, footwork, body, state, charge, drop: flight.drop });
   const movement = createBodyMotion(animal, body, paws);
   const skeleton = createSkeletonPose({
-    world, animal, segments, rig, surface, body, state, movement, paws, grasps, pitched, absorber, coil: () => coil,
+    world, animal, segments, rig, surface, body, state, movement, paws, grasps, pitched, absorber, idle, coil: () => coil,
   });
 
   const ramp = (value: number, [from, to]: readonly [number, number]) => MathUtils.smoothstep(value, from, to);
@@ -137,6 +140,8 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     const count = Math.ceil(frame / TICK - 1e-6);
     for (let i = 0; i < count; i++) step(frame / count, input);
     movement.measure(dt);
+    const isStill = movement.isStanding && state.movingSpeed < 0.05 && coil === 0 && !body.isAirborne;
+    idle.step(frame, isStill, glanceAt(lookAt, center, body.heading, animal.idle.look));
   };
 
   const perception: CreaturePerception = {
@@ -222,6 +227,9 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
       flight.release(point && normal ? { point, normal } : null);
     },
     update,
+    look(point: Vector3 | null): void {
+      lookAt = point;
+    },
     /** the floating origin moved by (x, z) */
     shift(x: number, z: number): void {
       path.shift(x, z);

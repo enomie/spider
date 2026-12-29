@@ -36,4 +36,17 @@ describe('resting', () => {
       expect(creature.pose.orientation.angleTo(orientation)).toBeLessThan(0.01);
     }
   });
+
+  it('breathes with its rear while it stands', () => {
+    const creature = createCreature({ rapier: RAPIER, world, definition: WOLF_SPIDER, position: new Vector3(0, 0, -5), heading: 0 });
+    for (let time = 0; time < 2; time += TICK) creature.update(TICK);
+    const heights: number[] = [];
+    for (let time = 0; time < 4; time += TICK) {
+      creature.update(TICK);
+      heights.push(creature.pose.bodyNodes[1]!.y - creature.pose.bodyNodes[0]!.y);
+    }
+    const range = Math.max(...heights) - Math.min(...heights);
+    expect(range).toBeGreaterThan(0.005);
+    expect(range).toBeLessThan(0.05);
+  });
 });

@@ -8,11 +8,9 @@ import { createSurface } from './surface';
 
 /** how far above the ground the end of a leg still rests on it, as a share of the stance height */
 const REACH = 0.08;
-/** collision membership of everything that is no ragdoll */
-const WORLD = 0xffff;
 
 export function createCreaturePostureSense(rapier: typeof RAPIER, world: RAPIER.World, definition: CreatureDefinition) {
-  const surface = createSurface(rapier, world, definition.scale ?? 1, (collider) => collider.collisionGroups() >>> 16 === WORLD);
+  const surface = createSurface(rapier, world, definition.scale ?? 1);
   const reach = definition.stanceHeight * REACH;
   return (pose: CreaturePose): PostureSense => {
     const orientation = pose.bodyOrientations[0]!;

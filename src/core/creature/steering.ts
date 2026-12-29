@@ -5,6 +5,7 @@ import { dampShare, signedAngle } from '../math';
 import type { MoveInput } from '../move-input';
 import { CLEARANCE, FLOOR_UP, identity, still, worldUp, type CreatureContext } from './context';
 import type { Leg } from './legs';
+import { onSurface, returnToWorld, turnToward } from '../control-frame';
 
 /** how fast the body follows the surface under its feet, per second */
 const ALIGN_RATE = 14;
@@ -66,16 +67,13 @@ export function createSteering(ctx: CreatureContext) {
 
   const drive = (input: MoveInput): void => {
     const strength = Math.min(1, Math.hypot(input.x, input.z));
-    wanted.set(input.x, 0, input.z).applyQuaternion(control);
-    wanted.addScaledVector(up, -wanted.dot(up)).setLength(strength);
+    onSurface(wanted, input, control, up).setLength(strength);
     if (!ctx.isCharging) ctx.turnSpeed = 0;
     if (strength > 0 && wanted.lengthSq() > 0) {
       const side = sideFor(wanted, up);
       if (side !== ctx.travelSide) leadWith(side);
       const heading = facingFor(wanted, up, ctx.travelSide);
-      const difference = signedAngle(forward, heading, up);
-      const limit = MathUtils.degToRad(movement.turnRate) * TICK;
-      const turn = MathUtils.clamp(difference, -limit, limit);
+      const turn = turnToward(forward, heading, up, movement.turnRate, TICK);
       forward.applyAxisAngle(up, turn);
       ctx.turnSpeed = turn / TICK;
       orient();
@@ -99,10 +97,9 @@ export function createSteering(ctx: CreatureContext) {
         const side = sideFor(wantedForward, up);
         if (side !== ctx.travelSide) leadWith(side);
         wantedForward.copy(facingFor(wantedForward, up, ctx.travelSide));
-        const angle = signedAngle(forward, wantedForward, up);
-        const limit = MathUtils.degToRad(movement.turnRate) * TICK;
-        forward.applyAxisAngle(up, MathUtils.clamp(angle, -limit, limit));
-        ctx.turnSpeed = MathUtils.clamp(angle, -limit, limit) / TICK;
+        const turn = turnToward(forward, wantedForward, up, movement.turnRate, TICK);
+        forward.applyAxisAngle(up, turn);
+        ctx.turnSpeed = turn / TICK;
         orient();
       }
     }
@@ -164,7 +161,7 @@ export function createSteering(ctx: CreatureContext) {
     forward.applyQuaternion(tilt);
     velocity.applyQuaternion(tilt);
     control.premultiply(tilt);
-    if (up.y > FLOOR_UP) control.slerp(identity, blend);
+    returnToWorld(control, up, TICK);
     orient();
 
     const height = cross.subVectors(position, center).dot(up);

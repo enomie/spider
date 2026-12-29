@@ -16,6 +16,8 @@ export interface Walker {
   readonly paws?: readonly Paw[];
   pose(posed?: JointAngles): SegmentPose[];
   update(dt: number, input: MoveInput): void;
+  /** something to look at while it stands; null for none, to look around */
+  look(point: Vector3 | null): void;
   /** holds the jump key: builds up power */
   charge(): void;
   cancelCharge(): void;

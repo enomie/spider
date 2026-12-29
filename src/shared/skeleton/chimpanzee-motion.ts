@@ -3,6 +3,7 @@ import type { AnimalMotion } from './animal-motion';
 import { QUADRUPED_BACK } from './quadruped-back';
 import { QUADRUPED_JUMP } from './quadruped-jump';
 import { QUADRUPED_SPINE } from './quadruped-spine';
+import { QUADRUPED_IDLE } from './quadruped-idle';
 
 /** an ape walks in diagonal sequence: a hind foot, then the hand across from it */
 const WALK = { hindLeft: 0, frontRight: 0.25, hindRight: 0.5, frontLeft: 0.75 };
@@ -59,6 +60,7 @@ export const CHIMPANZEE_MOTION: AnimalMotion = {
     fallAfter: 0.15,
     limpSpeed: 9,
   },
+  idle: QUADRUPED_IDLE,
   jump: QUADRUPED_JUMP,
   spine: QUADRUPED_SPINE,
 };

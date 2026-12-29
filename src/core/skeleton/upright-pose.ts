@@ -10,7 +10,7 @@ import type { createArms } from './upright-arms';
 import type { UprightBones } from './upright-bones';
 import type { createClimb } from './upright-climb';
 import type { createRockedFeet } from './upright-feet';
-import type { createIdle } from './upright-idle';
+import type { createIdle } from './idle';
 import type { createLeap } from './upright-leap';
 import type { createMantle } from './upright-mantle';
 import type { UprightState } from './upright-state';

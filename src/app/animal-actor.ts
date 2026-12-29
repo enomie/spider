@@ -181,10 +181,12 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       // only new proportions need new shapes and a new walk
       if (isNewShape) rebuild(place());
     },
-    update(dt, input, _pointer, _camera, isCharging) {
+    update(dt, input, pointer, camera, isCharging) {
       if (limp.update(dt)) return;
       const { walker } = body;
       if (isCharging) walker.charge();
+      // at the pointer, without one at the viewer
+      walker.look(pointer?.point ?? camera.position);
       walker.update(dt, input);
       poses = walker.pose(settings.angles);
       // copies: the movement may reuse its vectors

@@ -1,5 +1,6 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Raycaster, Vector2, Vector3, type Camera } from 'three';
+import { isWorld } from '../core/surface';
 
 const MAX_DISTANCE = 100;
 
@@ -26,7 +27,7 @@ export function createAim(rapier: typeof RAPIER, world: RAPIER.World, element: H
       if (!isOver) return null;
       raycaster.setFromCamera(pointer, camera);
       const { origin, direction } = raycaster.ray;
-      const hit = world.castRayAndGetNormal(new rapier.Ray(origin, direction), MAX_DISTANCE, true);
+      const hit = world.castRayAndGetNormal(new rapier.Ray(origin, direction), MAX_DISTANCE, true, undefined, undefined, undefined, undefined, isWorld);
       if (!hit) return null;
       aim.point.copy(direction).multiplyScalar(hit.timeOfImpact).add(origin);
       aim.normal.set(hit.normal.x, hit.normal.y, hit.normal.z);

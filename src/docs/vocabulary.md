@@ -296,6 +296,8 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | animal kind | everything that sets one skeleton animal apart on the stage: movement, look, body, getting up | – | type, class |
 | body frame | the two girdles of an animal, on the ground or in the air, and the middle, up and forward they give | – | transform |
 | gait state | what walking and flying both write: speed, cycle, blend of the gaits | – | walk data |
+| idle | what one does that only stands: breathes, shifts its weight, looks around | Ruhe | waiting |
+| glance | where the head has to turn to see a point | – | look target |
 | gecko | the small climbing lizard among the skeleton animals, after a tokay gecko | Gecko | lizard |
 | splay | how far a segment is swung out to its side from the body's middle plane | Abspreizen | spread, abduction |
 | chimpanzee | the ape among the skeleton animals | Schimpanse | ape, monkey |

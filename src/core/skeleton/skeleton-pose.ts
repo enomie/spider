@@ -20,6 +20,7 @@ import { FORWARD, LATERAL, RADIANS, UP } from './locomotion-axes';
 import { NAMES, type Paw, type Rig } from './rig';
 import { computePose, type JointAngles, type Segment, type SegmentPose } from './skeleton';
 import { createSpineChain } from './spine-chain';
+import type { createIdle } from './idle';
 
 /** how far gripping toes turn into the surface, against their length along it */
 const TOE_CURL = 0.7;
@@ -43,10 +44,11 @@ export interface SkeletonPoseOptions {
   absorber: ReturnType<typeof createAbsorber>;
   /** how far it is gathered, 0..1 */
   coil: () => number;
+  idle: ReturnType<typeof createIdle>;
 }
 
 export function createSkeletonPose(options: SkeletonPoseOptions) {
-  const { world, animal, segments, rig, surface, body, state, movement, paws, grasps, pitched, absorber, coil } = options;
+  const { world, animal, segments, rig, surface, body, state, movement, paws, grasps, pitched, absorber, coil, idle } = options;
   const { pitch, restPose, height, chains, shoulders, hips } = rig;
   const { forward, up, frame } = body;
   const basis = new Matrix4();
@@ -119,6 +121,13 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     for (const [name, share] of [['lowerBack', 1], ['chest', 0.5]] as const) {
       moved[name] = addAngles(moved[name], { bend: gathered * share });
     }
+    // standing it breathes and looks around: the neck lies level, so the head turns about its side
+    // axis, which turns it to the right
+    const still = idle.read(backMotion).angles;
+    for (const name of ['chest', 'eyeLeft', 'eyeRight']) moved[name] = addAngles(moved[name], still[name]!);
+    const look = still.skull!;
+    for (const { name } of neck) moved[name] = addAngles(moved[name], { side: (still.neck1!.twist! * -2) / neck.length, bend: (still.neck1!.bend! * 2) / neck.length });
+    moved.skull = addAngles(moved.skull, { side: -look.twist!, bend: look.bend! });
     // the hips sit on their girdle, the trunk points at the shoulders over theirs
     const jointAt = (girdle: Girdle, mount: Vector3) =>
       new Vector3(mount.x, mountHeight(mount, girdle.up, height, animal.mover), mount.z)

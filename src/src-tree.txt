@@ -7,6 +7,7 @@ src/
 │   ├── actor.ts
 │   ├── aim.ts
 │   ├── animal-actor.ts
+│   ├── animal-idle.test.ts
 │   ├── animal-kinds.ts
 │   ├── animal-walkers.test.ts
 │   ├── animal-walkers.ts
@@ -82,6 +83,7 @@ src/
 │   │   ├── humanoid-running.test.ts
 │   │   ├── humanoid-terrain.test.ts
 │   │   ├── humanoid.test.ts
+│   │   ├── idle.ts
 │   │   ├── leap-wall.test.ts
 │   │   ├── leap.test.ts
 │   │   ├── limbs.ts
@@ -113,7 +115,6 @@ src/
 │   │   ├── upright-bones.ts
 │   │   ├── upright-climb.ts
 │   │   ├── upright-feet.ts
-│   │   ├── upright-idle.ts
 │   │   ├── upright-leap.ts
 │   │   ├── upright-mantle.ts
 │   │   ├── upright-off-feet.ts
@@ -140,6 +141,7 @@ src/
 │   ├── charge.ts
 │   ├── climbing.test.ts
 │   ├── cockchafer.test.ts
+│   ├── control-frame.ts
 │   ├── crab.test.ts
 │   ├── creature-posture.ts
 │   ├── creature-ragdoll-tips.test.ts
@@ -349,6 +351,7 @@ src/
 │   │   ├── humanoid-motion.ts
 │   │   ├── humanoid.ts
 │   │   ├── quadruped-back.ts
+│   │   ├── quadruped-idle.ts
 │   │   ├── quadruped-jump.ts
 │   │   ├── quadruped-spine.ts
 │   │   ├── skeleton-definition.ts

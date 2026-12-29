@@ -10,15 +10,24 @@ import type { SegmentPose } from './skeleton';
 
 const times = ({ x, y, z }: { x: number; y: number; z: number }, factor: number) => ({ x: x * factor, y: y * factor, z: z * factor });
 
+/** what narrows a query down, in the order the world takes it */
+type QueryFilter = [
+  flags?: RAPIER.QueryFilterFlags,
+  groups?: number,
+  collider?: RAPIER.Collider,
+  body?: RAPIER.RigidBody,
+  isGround?: (collider: RAPIER.Collider) => boolean,
+];
+
 /** the two queries of a world the movement asks, answered in magnified units */
 function magnify(rapier: typeof RAPIER, world: RAPIER.World, scale: number): RAPIER.World {
   return {
-    castRayAndGetNormal(ray: RAPIER.Ray, length: number, isSolid: boolean) {
-      const hit = world.castRayAndGetNormal(new rapier.Ray(times(ray.origin, scale), ray.dir), length * scale, isSolid);
+    castRayAndGetNormal(ray: RAPIER.Ray, length: number, isSolid: boolean, ...[flags, groups, collider, body, isGround]: QueryFilter) {
+      const hit = world.castRayAndGetNormal(new rapier.Ray(times(ray.origin, scale), ray.dir), length * scale, isSolid, flags, groups, collider, body, isGround);
       return hit && { timeOfImpact: hit.timeOfImpact / scale, normal: hit.normal };
     },
-    projectPoint(point: RAPIER.Vector, isSolid: boolean) {
-      const hit = world.projectPoint(times(point, scale), isSolid);
+    projectPoint(point: RAPIER.Vector, isSolid: boolean, ...[flags, groups, collider, body, isGround]: QueryFilter) {
+      const hit = world.projectPoint(times(point, scale), isSolid, flags, groups, collider, body, isGround);
       return hit && { point: times(hit.point, 1 / scale), isInside: hit.isInside };
     },
   } as unknown as RAPIER.World;
@@ -30,6 +39,7 @@ export function createMagnified({ rapier, world, position = new Vector3(), ...op
   const center = new Vector3();
   const spot = new Vector3();
   const trunk = new Vector3();
+  const looked = new Vector3();
   const small = (pose: SegmentPose): SegmentPose => ({
     start: pose.start.multiplyScalar(scale),
     end: pose.end.multiplyScalar(scale),
@@ -54,6 +64,7 @@ export function createMagnified({ rapier, world, position = new Vector3(), ...op
     },
     pose: (posed?: Parameters<typeof inner.pose>[0]) => inner.pose(posed).map(small),
     update: (dt: number, input: MoveInput) => inner.update(dt, input),
+    look: (point: Vector3 | null) => inner.look(point && looked.copy(point).divideScalar(scale)),
     charge: () => inner.charge(),
     cancelCharge: () => inner.cancelCharge(),
     letGo: () => inner.letGo(),

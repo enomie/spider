@@ -14,6 +14,10 @@ import type { CreaturePose } from './types';
 const CROUCH_LEAN = 0.22;
 /** how far the rear moves while pumping, share of its length */
 const PUMP = 0.16;
+/** one breath of one that stands: seconds, and how far the rear rises and falls as a share of its height */
+const BREATH = { period: 2.6, depth: 0.025 };
+/** slower than this it stands */
+const STILL = 1e-3;
 /** how fast the body sags or straightens up, per second */
 const SAG_RATE = 4;
 /** how far an eye stalk leans toward what it looks at, radians */
@@ -71,6 +75,8 @@ export function createPresentation(ctx: CreatureContext, current: CreaturePose) 
     for (const point of points.slice(1)) point.sub(mount).applyQuaternion(turn).add(mount);
   };
 
+  /** 0..1, how much of the breathing shows */
+  let breathing = 0;
   /** 0..1, how far the threat posture is taken */
   let threat = 0;
 
@@ -124,6 +130,13 @@ export function createPresentation(ctx: CreatureContext, current: CreaturePose) 
     wings?.update(TICK, ctx.mode === 'flying' || (ctx.mode === 'attached' && ctx.isCharging && ctx.power >= 1), ctx.mode === 'flying' && !ctx.landing && ctx.isGliding);
     // the rear goes in and out; legs do not hang on it
     const last = definition.body.length - 1;
+    // standing it breathes with its rear, where no leg hangs on it
+    const isStill = ctx.mode === 'attached' && !ctx.isCharging && ctx.velocity.length() < STILL;
+    breathing += ((isStill ? 1 : 0) - breathing) * share;
+    if (last > 0 && !legs.some((leg) => leg.state.bodyNode === last)) {
+      const rise = Math.sin((2 * Math.PI * ctx.age) / BREATH.period) * definition.body[last]!.size[1] * BREATH.depth * breathing;
+      current.bodyNodes[last]!.addScaledVector(chain.nodes[last]!.up, rise);
+    }
     if (wings?.pumping) {
       const reach = definition.body[last]!.size[2] * PUMP * wings.pumping;
       current.bodyNodes[last]!.add(seen.set(0, 0, -reach).applyQuaternion(current.bodyOrientations[last]!));

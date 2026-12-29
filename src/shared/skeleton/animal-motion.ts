@@ -109,7 +109,16 @@ export interface JumpSettings {
   absorbTime: number;
 }
 
+/** what one does that only stands; `breath.arms` and `weight` are for one on two legs */
+export interface IdleSettings {
+  breath: { period: number; chest: number; arms: number };
+  weight: { first: number; every: readonly [number, number]; sway: number; roll: number; rate: number };
+  /** `turn` and `nod` are also the most the head follows a point; the eyes lead it by at most `eyes` */
+  look: { first: number; every: readonly [number, number]; turn: number; nod: number; eyes: number; eyeRate: number; headRate: number };
+}
+
 export interface AnimalMotion {
+  idle: IdleSettings;
   walk: WalkSettings;
   /** walk, trot and gallop */
   gaits: readonly [GaitSettings, GaitSettings, GaitSettings];

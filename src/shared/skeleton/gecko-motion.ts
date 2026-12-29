@@ -6,6 +6,7 @@ import type { AnimalMotion } from './animal-motion';
 import { QUADRUPED_BACK } from './quadruped-back';
 import { QUADRUPED_JUMP } from './quadruped-jump';
 import { QUADRUPED_SPINE } from './quadruped-spine';
+import { QUADRUPED_IDLE } from './quadruped-idle';
 
 export const GECKO_MAGNIFIED = 10;
 
@@ -65,6 +66,7 @@ export const GECKO_MOTION: AnimalMotion = {
     // in magnified units; a small one takes more of a fall
     limpSpeed: 20,
   },
+  idle: QUADRUPED_IDLE,
   jump: QUADRUPED_JUMP,
   spine: QUADRUPED_SPINE,
 };

@@ -15,11 +15,17 @@ export interface Ray {
 /** which colliders are ground; the host leaves out what a creature must not stand on */
 export type GroundFilter = (collider: RAPIER.Collider) => boolean;
 
-/** Questions about the surfaces of a Rapier world: any collider counts unless a ground filter says otherwise. */
+/** the collision groups of everything that stands in the world; bodies that move about, as ragdolls, are in their own */
+const WORLD_MEMBERSHIP = 0xffff;
+
+/** what stands in the world, the ground of everyone unless the host says otherwise */
+export const isWorld: GroundFilter = (collider) => collider.collisionGroups() >>> 16 === WORLD_MEMBERSHIP;
+
+/** Questions about the surfaces of a Rapier world. */
 export type Surface = ReturnType<typeof createSurface>;
 
 /** `scale` is the size of the creature that asks: it sizes the probes */
-export function createSurface(rapier: typeof RAPIER, world: RAPIER.World, scale = 1, isGround?: GroundFilter) {
+export function createSurface(rapier: typeof RAPIER, world: RAPIER.World, scale = 1, isGround: GroundFilter = isWorld) {
   const probeUp = PROBE_UP * scale;
   const probeDepth = PROBE_DEPTH * scale;
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });

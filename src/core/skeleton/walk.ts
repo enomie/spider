@@ -1,9 +1,9 @@
 /** Going over surfaces: turns and drives the body path at the pace the paws allow, and sets the footwork its gait. */
-import { MathUtils, Quaternion, Vector3 } from 'three';
+import { MathUtils, Vector3 } from 'three';
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import type { createCharge } from '../charge';
 import { cadenceFor } from '../gait';
-import { dampShare, signedAngle } from '../math';
+import { onSurface, returnToWorld, turnToward } from '../control-frame';
 import type { MoveInput } from '../move-input';
 import type { BodyFrame } from './body-frame';
 import type { createBodyPath } from './body-path';
@@ -14,8 +14,6 @@ import { NAMES } from './rig';
 
 /** how hard it brakes before a paw it has to wait for, meters per second squared */
 const BRAKE = 3;
-/** above this the body counts as on the floor and a held direction means the world's again */
-const LEVEL = 0.95;
 
 export interface WalkOptions {
   animal: AnimalMotion;
@@ -36,13 +34,10 @@ export function createWalk({ animal, path, footwork, body, state, charge, drop }
   return (dt: number, input: MoveInput): void => {
     const strength = Math.min(1, Math.hypot(input.x, input.z));
     const { front } = path;
-    wanted.set(input.x, 0, input.z).applyQuaternion(state.control);
-    wanted.addScaledVector(front.up, -wanted.dot(front.up));
+    onSurface(wanted, input, state.control, front.up);
     let turned = 0;
     if (strength > 0 && wanted.lengthSq() > 1e-6) {
-      const difference = signedAngle(front.forward, wanted, front.up);
-      const most = animal.mover.turnRate * RADIANS * dt;
-      turned = MathUtils.clamp(difference, -most, most);
+      turned = turnToward(front.forward, wanted, front.up, animal.mover.turnRate, dt);
       path.turn(turned);
     }
     // landing, the paws come down narrow: the curve takes them out only once all are down
@@ -63,7 +58,7 @@ export function createWalk({ animal, path, footwork, body, state, charge, drop }
     // the held direction goes along with the surface; on the floor it is the world's again
     state.control.premultiply(state.carried.clone().invert().premultiply(path.tilt));
     state.carried.copy(path.tilt);
-    if (path.front.up.y > LEVEL) state.control.slerp(new Quaternion(), dampShare(6, dt));
+    returnToWorld(state.control, path.front.up, dt);
 
     const phases = NAMES.map((name) => mixGaits(state.blend, (i) => animal.gaits[i]!.phases[name]));
     const gait = {

@@ -13,7 +13,7 @@ import { createArms } from './upright-arms';
 import { readBones } from './upright-bones';
 import { createClimb } from './upright-climb';
 import { createRockedFeet } from './upright-feet';
-import { createIdle } from './upright-idle';
+import { createIdle, glanceAt } from './idle';
 import { createLeap } from './upright-leap';
 import { createMantle } from './upright-mantle';
 import { createOffFeet } from './upright-off-feet';
@@ -51,7 +51,8 @@ export function createUpright({ rapier, world, definition, segments, position: s
   const state = createState(girdle, height, facingWay);
   const { position, center, forward, read } = state;
   const leap = createLeap({ surface, footwork, girdle, height });
-  const idle = createIdle();
+  const idle = createIdle(HUMANOID_MOTION.idle);
+  let lookAt: Vector3 | null = null;
   const mantle = createMantle({ surface, footwork, girdle, height });
   const climb = createClimb({ surface, footwork, girdle, height });
   const arms = createArms({ surface, segments, bones, girdle, mantle, climb });
@@ -79,7 +80,8 @@ export function createUpright({ rapier, world, definition, segments, position: s
       return;
     }
     leap.step(dt, forward, state.speed, input.isSprinting ?? false);
-    idle.step(dt, strength === 0 && state.speed < 0.05 && leap.coil === 0 && !leap.isAirborne && !footwork.feet.some((foot) => foot.isSwinging));
+    idle.step(dt, strength === 0 && state.speed < 0.05 && leap.coil === 0 && !leap.isAirborne && !footwork.feet.some((foot) => foot.isSwinging),
+      glanceAt(lookAt, center, state.heading, HUMANOID_MOTION.idle.look));
     if (leap.isAirborne) {
       fly(dt);
       return;
@@ -151,6 +153,10 @@ export function createUpright({ rapier, world, definition, segments, position: s
     },
     setBackMotion(amount: number): void {
       state.bodyMotion = amount;
+    },
+    /** something to look at while it stands; null for none, to look around */
+    look(point: Vector3 | null): void {
+      lookAt = point;
     },
     update(dt: number, input: MoveInput): void {
       if (dt <= 0) return;

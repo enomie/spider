@@ -5,7 +5,7 @@ import type { MoveInput } from '../move-input';
 import type { Girdle } from './body-path';
 import type { createFootwork } from './footwork';
 import type { createClimb } from './upright-climb';
-import type { createIdle } from './upright-idle';
+import type { createIdle } from './idle';
 import type { createLeap } from './upright-leap';
 import type { createMantle } from './upright-mantle';
 import type { UprightState } from './upright-state';
