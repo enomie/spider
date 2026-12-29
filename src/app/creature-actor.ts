@@ -138,7 +138,7 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
       const floor = creature.mode === 'flying' ? groundAt(camera.position.x, camera.position.z) + CAMERA_HEIGHT : undefined;
       return { point: creature.pose.bodyNodes[0]!, floor };
     },
-    update(dt, input, pointer, camera, isCharging) {
+    update(dt, input, pointer, _camera, isCharging) {
       if (limp.update(dt)) return;
       if (isCharging) creature.charge(pointer?.point);
       // at the pointer; without one it looks ahead

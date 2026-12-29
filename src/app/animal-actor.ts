@@ -190,7 +190,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       // only new proportions need new shapes and a new walk
       if (isNewShape) rebuild(place());
     },
-    update(dt, input, pointer, camera, isCharging) {
+    update(dt, input, pointer, _camera, isCharging) {
       if (limp.update(dt)) return;
       const { walker } = body;
       if (isCharging) walker.charge();
