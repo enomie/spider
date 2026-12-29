@@ -3,6 +3,7 @@ import { t } from '../app/i18n';
 import { HUMANOID_PARTS, type HumanoidPart } from '../app/part-variants';
 import type { MeshEditTool } from '../mesh-edit/mesh-edit-session';
 import { BODY_COLORS, FIGURE_COLOR_NAMES, FIGURE_SHADES, hexOf, isFigureColor, type BodyColor, type FigureColor, type FigureColors } from '../shared/skeleton/body-palette';
+import { brushFor } from './paint';
 import { MOVEMENTS, type Movement } from './preview';
 import { FIGURES, type Figure } from './subjects';
 
@@ -202,6 +203,11 @@ export function createPanel(host: HTMLElement, session: () => PanelSession, acti
     pause.textContent = t(isPaused ? 'editor.resume' : 'editor.pause');
     const isHumanoid = figure.value === 'humanoid';
     const chosen = actions.figureColors();
+    const usable = brushFor(brush, isHumanoid);
+    if (usable !== brush) {
+      brush = usable;
+      session().setBrush(usable);
+    }
     for (const [color, swatch] of swatches) {
       swatch.hidden = isFigureColor(color) && !isHumanoid;
       swatch.style.background = css(hexOf(color, chosen));
