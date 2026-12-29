@@ -64,13 +64,10 @@ One name per concept. Add a term here before using it in code.
 | ragdoll | a creature lying or falling without control, moved by physics alone, its joints kept in their ranges | Ragdoll | physics body, puppet |
 | limp | going into the ragdoll, from the motion it was in | erschlaffen | collapse, die |
 | carried segment | segment of a ragdoll too small for a body of its own, riding rigidly on its parent | – | merged bone, welded |
-| get up | going from the ragdoll back into the movement | aufstehen | recover, stand up as a term in code (`rise`) |
-| rise | the blend that gets a creature up: from how it lies through key poses | – | recovery animation |
-| key pose | a pose the rise passes through, with the time it takes to reach it | – | keyframe |
-| turn over | a ragdoll on its back working its legs until it lies on its belly, by their push alone | auf den Bauch drehen | flip, roll upright |
-| stroke | one push of the legs while turning over, in time with the body, followed by drawing back | Schwungschlag | key pose, frame |
-| stand up | a ragdoll on its belly gathering its legs and pushing itself up with its muscles | hochdrücken | rise, blend |
-| hand over | the movement taking over from a ragdoll that stands, where it stands | Übergabe | respawn, teleport |
+| get up | a ragdoll getting back into its movement by the muscles of its limbs | aufstehen | recover, `rise` |
+| draw in | the limbs brought close to the trunk before a push | heranziehen | gather pose, key pose |
+| push off (getting up) | one push of the limbs of the upper side against the ground, to tip the body over | abstoßen | stroke, turn over pose |
+| hand over | the movement taking over from a ragdoll that can stand (`takeOver`) | Übergabe | respawn, teleport |
 | posture | how a limp body lies: on its belly, on a side or on its back | Lage | pose (the angles of the segments), position |
 | front limb | a walking limb of the front half of the leg pairs, rounded up: the arms; `isFront` | Vorderbein, Arm | head legs, appendage |
 | hind limb | every other walking limb | Hinterbein, Bein | rear leg |

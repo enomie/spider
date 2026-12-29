@@ -11,10 +11,7 @@ import { balanceOf } from './balance';
 import type { CreaturePose } from './creature';
 import { computeLegPoints, type LegChain } from './leg-solver';
 import { createLimb, isFrontPair, type LimbBody } from './limb';
-import { isOnBack } from './posture';
 import { createRagdoll, type RagdollPose, type RagdollSegment } from './ragdoll';
-import { createRise } from './rise';
-import { GRAVITY } from '../shared/constants';
 
 /** kilograms per cubic meter */
 const DENSITY = 1000;
@@ -22,14 +19,6 @@ const DENSITY = 1000;
 const LEAST_MASS = 0.01;
 /** degrees a bending body node twists */
 const TWIST = 10;
-/** seconds to get onto the belly and to push up from there, and by which each node of a long body turning over is late */
-const ROLL = 0.7;
-const PUSH = 0.6;
-const ROLL_DELAY = 0.07;
-/** seconds over which the movement takes over from one that stands by itself */
-const HAND_OVER = 0.3;
-/** longest leg that still gets up at that pace */
-const QUICK_REACH = 0.5;
 /** appendages heavy enough to hang on their own */
 const HANGING: ReadonlySet<string> = new Set(['pincer', 'stinger']);
 const UP = new Vector3(0, 1, 0);
@@ -74,14 +63,6 @@ export const snapshotPose = (pose: CreaturePose): CreaturePose => ({
   appendages: pose.appendages.map(({ points }) => ({ points: points.map((point) => point.clone()) })),
 });
 
-/** joint ranges a lying creature has beyond those it walks with, degrees */
-export interface Limber {
-  /** between the first body node and the second */
-  waist: { bend: number; twist: number };
-  /** the furthest a femur lifts toward the belly */
-  femurMin: number;
-}
-
 /** the angle of each leg segment in a pose, degrees as the definition counts them; for legs of yaw and pitch joints */
 export function measureLegAngles(definition: CreatureDefinition, pose: CreaturePose): number[][] {
   return pose.legs.map((leg, i) => {
@@ -101,20 +82,7 @@ export function measureLegAngles(definition: CreatureDefinition, pose: CreatureP
   });
 }
 
-/** where one lying like this stands up: the place to build it at, on the ground there, and the way it faces */
-export function findCreatureStand({ bodyNodes, orientation }: CreaturePose): { position: Vector3; heading: number } {
-  // a creature is built from its head: anywhere else would move it along its body
-  const position = bodyNodes[0]!.clone();
-  const [head, tail] = [bodyNodes[0]!, bodyNodes.at(-1)!];
-  const facing = head.distanceToSquared(tail) > 0 ? head.clone().sub(tail) : new Vector3(0, 0, 1).applyQuaternion(orientation);
-  // what rises or hangs from the back says nothing about the way it faces, and points sideways once it lies on a side
-  const back = UP.clone().applyQuaternion(orientation);
-  facing.addScaledVector(back, -facing.dot(back));
-  return { position, heading: Math.atan2(facing.x, facing.z) };
-}
-
 export interface CreatureRagdollOptions {
-  limber?: Limber;
   rapier: typeof RAPIER;
   world: RAPIER.World;
   definition: CreatureDefinition;
@@ -125,21 +93,11 @@ export interface CreatureRagdollOptions {
   dt?: number;
 }
 
-/** the definition with the joints a limber one has */
-const loosen = (definition: CreatureDefinition, { waist, femurMin }: Limber): CreatureDefinition => ({
-  ...definition,
-  body: definition.body.map((node, i) => (i === 1 ? { ...node, bend: waist.bend } : node)),
-  legs: definition.legs.map((pair) => ({
-    ...pair,
-    segments: pair.segments.map((segment, i) => (i === 1 ? { ...segment, joint: { ...segment.joint, min: femurMin } } : segment)),
-  })),
-});
-
 /**
  * The body of a creature as segments, with how each lies in a pose of it: the ragdoll of the limp one and the body
  * volume of every one are built from this. `pose` gives the lengths the segments have.
  */
-export function describeCreature(definition: CreatureDefinition, pose: CreaturePose, limber?: Limber) {
+export function describeCreature(definition: CreatureDefinition, pose: CreaturePose) {
   const segments: RagdollSegment[] = [];
   /** how each segment lies in a pose of the creature, in the order of the segments */
   const lying: ((of: CreaturePose, above: readonly RagdollPose[]) => RagdollPose)[] = [];
@@ -162,8 +120,7 @@ export function describeCreature(definition: CreatureDefinition, pose: CreatureP
   const whole = volumes.reduce((sum, v) => sum + v, 0) * DENSITY;
   definition.body.forEach(({ size: [w, h, l], bend = 0 }, i) => {
     const angle = MathUtils.degToRad(bend);
-    // the waist of a limber one turns further than a joint of a walking body
-    const twist = MathUtils.degToRad(i === 1 && limber ? limber.waist.twist : Math.min(bend, TWIST));
+    const twist = MathUtils.degToRad(Math.min(bend, TWIST));
     add(
       {
         parent: i - 1,
@@ -237,8 +194,7 @@ export function describeCreature(definition: CreatureDefinition, pose: CreatureP
   });
 
   // large tips touch the ground too; they ride on the end of their arm, or on the body with an arm that does, and
-  // weigh next to nothing, so the creature falls as it did. They come last, after what getting up moves
-  const limbCount = segments.length;
+  // weigh next to nothing, so the creature falls as it did
   chains.forEach(({ definition: appendage, segments: own }, i) => {
     const { tip, fingers, bodyNode } = appendage;
     if (tip !== 'pincer' && tip !== 'stinger' && tip !== 'blade') return;
@@ -276,16 +232,15 @@ export function describeCreature(definition: CreatureDefinition, pose: CreatureP
     facing: BACKWARD.clone().invert(),
   };
 
-  return { body, toPoses, chains, legs, appendages, limbCount };
+  return { body, toPoses, chains, legs, appendages };
 }
 
 /** the one body description of a creature as it is now, alive or not, see `limb.ts` */
 export const toCreatureLimbBody = (definition: CreatureDefinition, pose: CreaturePose): LimbBody =>
   describeCreature(definition, pose).body;
 
-export function createCreatureRagdoll({ rapier, world, definition: walking, pose, before, dt = 0, limber }: CreatureRagdollOptions) {
-  const definition = limber ? loosen(walking, limber) : walking;
-  const { body, toPoses, chains, legs, appendages, limbCount } = describeCreature(definition, pose, limber);
+export function createCreatureRagdoll({ rapier, world, definition, pose, before, dt = 0 }: CreatureRagdollOptions) {
+  const { body, toPoses, chains, legs, appendages } = describeCreature(definition, pose);
   const { segments } = body;
 
   /** what rides on a body node: its place in that node, taken once */
@@ -358,91 +313,10 @@ export function createCreatureRagdoll({ rapier, world, definition: walking, pose
     });
   };
 
-  /** the standing pose let down until the body rests on the ground, the feet where they stand */
-  const lieOnBelly = (standing: CreaturePose, ground: number): CreaturePose => {
-    const belly = snapshotPose(standing);
-    const drop = Math.max(0, Math.min(...definition.body.map(({ size }, i) => belly.bodyNodes[i]!.y - size[1] / 2 - ground)));
-    for (const node of belly.bodyNodes) node.y -= drop;
-    for (const { points } of belly.appendages) for (const point of points) point.y = Math.max(ground, point.y - drop);
-    for (const { points, segmentCount } of belly.legs) {
-      for (let j = 0; j <= segmentCount; j++) points[j]!.y -= drop * (1 - j / Math.max(1, segmentCount));
-    }
-    return belly;
-  };
-
-  /**
-   * How it lies now, to get up from; call before disposing. Given how the movement stands where it gets up, which is
-   * written over until it is there.
-   */
-  const takeLying = (isStanding = false) => {
-    const from = ragdoll.pose();
-    const isTurningOver = isOnBack(UP.clone().applyQuaternion(pose.bodyOrientations[0]!).y);
-    return (standing: CreaturePose, ground: number) => {
-      // from its back a long body rolls over one node after the other; in any other lie it just gets up
-      const delays = new Map(isTurningOver && definition.body.length > 2 ? definition.body.map((_, i) => [i, i * ROLL_DELAY] as const) : []);
-      // long legs have further to swing
-      const reach = Math.max(...definition.legs.map((leg) => leg.segments.reduce((sum, { length }) => sum + length, 0)));
-      const pace = Math.max(1, Math.sqrt(reach / QUICK_REACH));
-      const rise = createRise({
-        segments: segments.slice(0, limbCount),
-        from: from.slice(0, limbCount),
-        // one that stands by its own strength only has the little left that is between it and the movement's pose
-        keys: isStanding
-          ? [{ poses: toPoses(standing).slice(0, limbCount), duration: HAND_OVER }]
-          : [
-              { poses: toPoses(lieOnBelly(standing, ground)).slice(0, limbCount), duration: ROLL * pace },
-              { poses: toPoses(standing).slice(0, limbCount), duration: PUSH * pace },
-            ],
-        ground,
-        delays: isStanding ? new Map() : delays,
-      });
-      write(standing, rise.update(0));
-      return {
-        update(frame: number): void {
-          write(standing, rise.update(frame));
-        },
-        get isDone() {
-          return rise.isDone;
-        },
-        /** the floating origin moved by (x, z) */
-        shift(x: number, z: number): void {
-          rise.shift(x, z);
-          write(standing, rise.update(0));
-        },
-      };
-    };
-  };
-
-  /** of the whole body, newton meters: what its legs can turn with */
-  const weight = segments.reduce((sum, { mass }) => sum + mass, 0) * GRAVITY;
-
   return {
     /** the one body description, see `limb.ts` */
     body,
     muscles: ragdoll,
-    /**
-     * Works the legs: the angle of each leg segment in degrees as the definition counts them, `strength` in body weights
-     * times a meter.
-     */
-    drive(angleOf: (leg: number, segment: number) => number, strength: number): void {
-      const angles = new Map<number, number>();
-      legs.forEach((indices, leg) => {
-        const own = definition.legs[Math.floor(leg / 2)]!.segments;
-        indices.forEach((index, i) => {
-          const { axis, rest } = own[i]!.joint;
-          const turn = MathUtils.degToRad(angleOf(leg, i) - rest);
-          angles.set(index, axis === 'yaw' && leg % 2 === 1 ? -turn : turn);
-        });
-      });
-      ragdoll.drive(angles, strength * weight, strength * weight * 0.1);
-    },
-    /** the angle of each leg segment as it lies now */
-    angles: () => measureLegAngles(definition, pose),
-    /** how far its back points up, and its side of the even legs: -1..1 */
-    lean() {
-      const orientation = pose.bodyOrientations[0]!;
-      return { up: UP.clone().applyQuaternion(orientation).y, side: new Vector3(1, 0, 0).applyQuaternion(orientation).y };
-    },
     update(frame: number): void {
       ragdoll.update(frame);
       write(pose, ragdoll.pose());
@@ -457,7 +331,6 @@ export function createCreatureRagdoll({ rapier, world, definition: walking, pose
       ragdoll.shift(x, z);
       write(pose, ragdoll.pose());
     },
-    takeLying,
     /** whether it has the legs to get up on; with too few it stays lying */
     get canGetUp() {
       return !balanceOf(pose.legs.map((leg, i) => leg.segmentCount === definition.legs[Math.floor(i / 2)]!.segments.length)).isDowned;

@@ -237,6 +237,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     look(point: Vector3 | null): void {
       lookAt = point;
     },
+    takeOver: (ends: Parameters<typeof footwork.takeOver>[0]) => footwork.takeOver(ends),
     /** the floating origin moved by (x, z) */
     shift(x: number, z: number): void {
       path.shift(x, z);

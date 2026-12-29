@@ -85,6 +85,8 @@ export interface Creature {
   sever(leg: number, segment: number): SeveredPiece | null;
   /** gives every leg its segments back */
   heal(): void;
+  /** goes on from a pose it stands in: the body where it is, the feet where they are */
+  takeOver(from: CreaturePose): void;
   /** the world moved its origin by (x, z): every position moves by the opposite */
   shift(x: number, z: number): void;
 }

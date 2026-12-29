@@ -8,7 +8,7 @@ Each topic has one home; other docs point there.
 | [REQUIREMENTS.md](REQUIREMENTS.md) | what the kit must do | before any change | binding |
 | [vocabulary.md](vocabulary.md) | the name of a concept | before naming anything | binding |
 | [UNIFICATION.md](UNIFICATION.md) | one movement system: state, stages, contact, open points | walking, IK, contact, jumping, climbing | binding plan |
-| [GETTING_UP.md](GETTING_UP.md) | posture, turning over, standing up, the move search | getting up, ragdoll | plan, rules binding |
+| [GETTING_UP.md](GETTING_UP.md) | getting up: one rule for all, what does not work yet | getting up, ragdoll | built, rules binding |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | how the code works | changing structure | record |
 | [PLAN.md](PLAN.md) | milestones, assumptions, known limits | what is built | plan and record |
 | [SKELETON_ANIMALS.md](SKELETON_ANIMALS.md) | vertebrates and humanoid | `core/skeleton/` | plan and record |

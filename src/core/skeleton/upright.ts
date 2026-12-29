@@ -165,6 +165,7 @@ export function createUpright({ rapier, world, definition, segments, position: s
       const count = Math.ceil(frame / TICK - 1e-6);
       for (let i = 0; i < count; i++) step(frame / count, input);
     },
+    takeOver: (ends: Parameters<typeof footwork.takeOver>[0]) => footwork.takeOver(ends),
     /** the floating origin moved by (x, z) */
     shift(x: number, z: number): void {
       girdle.point.x -= x;

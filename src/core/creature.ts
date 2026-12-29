@@ -13,6 +13,7 @@ import { createFalling } from './creature/falling';
 import { createFlight } from './creature/flight';
 import { createJumping } from './creature/jumping';
 import { blendPose, copyPose, createPose } from './creature/pose';
+import { holdFoot, unrest } from './creature/legs';
 import { createPresentation } from './creature/presentation';
 import { createProbe } from './creature/probe';
 import { createSteering } from './creature/steering';
@@ -174,8 +175,41 @@ export function createCreature(options: CreatureOptions): Creature {
 
   const lookTarget = new Vector3();
 
+  /**
+   * The movement goes on from a pose it stands in, as getting up leaves it: the body where it is, every foot where it is
+   * planted. From there the step planner moves them.
+   */
+  const takeOver = (from: CreaturePose): void => {
+    position.copy(from.bodyNodes[0]!);
+    up.set(0, 1, 0).applyQuaternion(from.bodyOrientations[0]!);
+    ctx.forward.set(0, 0, 1).applyQuaternion(from.bodyOrientations[0]!);
+    steering.orient();
+    velocity.set(0, 0, 0);
+    ctx.control.identity();
+    ctx.mode = 'attached';
+    ctx.isCharging = false;
+    ctx.pending = null;
+    ctx.jumpPath = null;
+    ctx.landing = null;
+    ctx.settling = null;
+    ctx.stillTime = 0;
+    legs.forEach((leg, i) => {
+      leg.state.foot.copy(from.legs[i]!.points[leg.state.segmentCount]!);
+      leg.state.isSwinging = false;
+      leg.isOnGround = true;
+      leg.plantedNormal.set(0, 1, 0);
+    });
+    chain.reset();
+    for (const leg of legs) holdFoot(chain, leg);
+    unrest(ctx);
+    solve();
+    copyPose(previous, current);
+    copyPose(pose, current);
+  };
+
   return {
     definition,
+    takeOver,
     pose,
     get body() {
       return toCreatureLimbBody(definition, pose);
