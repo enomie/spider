@@ -60,6 +60,10 @@ One name per concept. Add a term here before using it in code.
 | get up | going from the ragdoll back into the movement, over key poses | aufstehen | recover, stand up as a term in code (`rise`) |
 | rise | the blend that gets a creature up: from how it lies through key poses | – | recovery animation |
 | key pose | a pose the rise passes through, with the time it takes to reach it | – | keyframe |
+| turn over | a ragdoll on its back working its legs until it lies on its belly, by their push alone | auf den Bauch drehen | flip, roll upright |
+| beat | one stretch of turning over in which the muscles aim for the same angles | Takt | key pose, frame |
+| stand up | a ragdoll on its belly gathering its legs and pushing itself up with its muscles | hochdrücken | rise, blend |
+| hand over | the movement taking over from a ragdoll that stands, where it stands | Übergabe | respawn, teleport |
 | collider refresh | making new or moved colliders visible to ray casts without moving any body | – | world step, tick |
 | absorb | the body carrying its speed on into the legs after touching down, and coming back like a damped spring | Abfedern | cushion |
 | lowering | bending body nodes coming down one after another after a touch down | Absenken | settle, drop |

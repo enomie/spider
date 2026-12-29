@@ -27,6 +27,8 @@ export interface RagdollSegment {
   thickness: readonly [number, number];
   /** kilograms */
   mass: number;
+  /** Rapier collision groups; left out: ragdoll colliders do not meet each other */
+  groups?: number;
   /** full extents across the segment (x, z) of a box collider; left out: a capsule */
   box?: readonly [number, number];
   /** how it turns against its parent at all angles zero */
@@ -152,7 +154,7 @@ export function createRagdoll({ rapier, world, segments, poses, before, dt = 0, 
         .setRotation(ride.orientation)
         .setMass(segment.mass)
         .setFriction(FRICTION)
-        .setCollisionGroups(GROUPS),
+        .setCollisionGroups(segment.groups ?? GROUPS),
       ride.body,
     );
     if (isCarried || segment.parent < 0) return;
@@ -256,6 +258,7 @@ export function createRagdoll({ rapier, world, segments, poses, before, dt = 0, 
   };
 
   let owed = 0;
+  let isDriven = false;
   return {
     /** steps the world, so the host does not while this lives */
     update(frame: number): void {
@@ -269,11 +272,26 @@ export function createRagdoll({ rapier, world, segments, poses, before, dt = 0, 
         holdRanges();
         world.step();
         age += TICK;
-        correct();
+        // turning bodies back by hand would push them through what is in the way
+        if (!isDriven) correct();
       }
       world.timestep = timestep;
       world.lengthUnit = lengthUnit;
       world.integrationParameters.numSolverIterations = numSolverIterations;
+    },
+    /**
+     * Turns hinges toward angles with their muscles, radians from the rest frame by segment. `strength` and `damping`
+     * are newton meters per radian and per radian a second: the body moves only by what it pushes against.
+     */
+    drive(angles: ReadonlyMap<number, number>, strength: number, damping: number): void {
+      isDriven = true;
+      for (const { joint, child, ranges } of joints) {
+        const angle = angles.get(child);
+        if (angle === undefined || !(joint instanceof rapier.RevoluteImpulseJoint)) continue;
+        joint.configureMotorModel(rapier.MotorModel.ForceBased);
+        joint.configureMotorPosition(MathUtils.clamp(angle, ...ranges[0]!), strength, damping);
+        rides[child]!.body.wakeUp();
+      }
     },
     pose(): RagdollPose[] {
       return segments.map(({ length }, i) => {

@@ -119,6 +119,8 @@ src/
 │   ├── ragdoll.ts
 │   ├── resting.test.ts
 │   ├── rise.ts
+│   ├── roll-over.test.ts
+│   ├── roll-over.ts
 │   ├── running.test.ts
 │   ├── scifi-mantis.test.ts
 │   ├── scifi-tanker.test.ts
@@ -129,6 +131,8 @@ src/
 │   ├── severing.ts
 │   ├── sideways.test.ts
 │   ├── sprint.test.ts
+│   ├── stand-up.test.ts
+│   ├── stand-up.ts
 │   ├── surface.ts
 │   ├── threat.test.ts
 │   ├── wings.test.ts

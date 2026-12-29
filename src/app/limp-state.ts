@@ -17,6 +17,10 @@ export interface LimpBody {
   readonly canGetUp?: boolean;
   shift(x: number, z: number): void;
   dispose(): void;
+  /** starts or goes on getting up by its own strength; false once it stands, or if it does not know how */
+  getUpByItself?(): boolean;
+  /** stands by its own strength, to be handed over to the movement */
+  readonly isStanding?: boolean;
   /** notes how it lies; the function returned then builds what gets up, after the ragdoll is gone */
   takeLying(): () => Rising;
 }
@@ -34,6 +38,7 @@ export function createLimpState() {
   const getUp = (): void => {
     // still on its way down, or not able to
     if (!ragdoll || ragdoll.speed > RISE_FROM || ragdoll.canGetUp === false) return;
+    if (ragdoll.getUpByItself?.()) return;
     const build = ragdoll.takeLying();
     // dropped first, so its bodies are not taken for ground
     drop();
@@ -64,6 +69,7 @@ export function createLimpState() {
     update(dt: number): boolean {
       if (ragdoll) {
         ragdoll.update(dt);
+        if (ragdoll.isStanding) getUp();
       } else if (rise) {
         rise.update(dt);
         if (rise.isDone) rise = undefined;

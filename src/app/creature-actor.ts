@@ -1,6 +1,8 @@
 /** A creature of the kit on the stage: its drawing, its ragdoll and getting up, and what it senses. */
-import { Vector3 } from 'three';
-import { createCreature, createCreatureRagdoll, snapshotPose, type CreatureDefinition, type CreaturePose } from '../core';
+import { Quaternion, Vector3 } from 'three';
+import { createCreature, createCreatureRagdoll, measureLegAngles, snapshotPose, type CreatureDefinition, type CreaturePose } from '../core';
+import { createRollOver, WOLF_LIMBER } from '../core/roll-over';
+import { createStandUp, hasStoodUp } from '../core/stand-up';
 import { createSurface } from '../core/surface';
 import { createCreatureVisual } from '../render/creature/creature-visual';
 import { createPerceptionView } from '../render/perception-view';
@@ -23,10 +25,14 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
   /** where it was a frame ago gives the ragdoll its speed */
   let walked: { before: CreaturePose; dt: number } | undefined;
 
+  let stance: number[][] = [];
+
   const build = (place: Place) => {
     const creature = createCreature({ rapier, world, definition, ...place });
     const visual = createCreatureVisual(creature, SUN_DIRECTION);
     creature.setDebug(isDebug);
+    // as it stands now, to stand up to
+    stance = measureLegAngles(definition, creature.pose);
     scene.add(visual.root);
     return { creature, visual };
   };
@@ -42,9 +48,38 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
 
   const createLimpBody = (): LimpBody => {
     creature.cancelCharge();
-    const ragdoll = createCreatureRagdoll({ rapier, world, definition, pose: creature.pose, ...walked });
+    // only the wolf spider gets up by its own strength so far
+    const limber = definition.id === 'wolfSpider' ? WOLF_LIMBER : undefined;
+    const ragdoll = createCreatureRagdoll({ rapier, world, definition, pose: creature.pose, limber, ...walked });
+    /** while it turns from its back to its belly, and while it pushes itself up from there */
+    let roll: ReturnType<typeof createRollOver> | undefined;
+    let stand: ReturnType<typeof createStandUp> | undefined;
+    let isStanding = false;
+    const isOnBack = (): boolean => ragdoll.lean().up < 0.5;
     return {
-      update: (dt) => ragdoll.update(dt),
+      update(dt) {
+        if (roll && !roll.update(dt)) {
+          roll = undefined;
+          if (!isOnBack()) stand = createStandUp(ragdoll, stance);
+        }
+        if (stand && !stand.update(dt)) {
+          stand = undefined;
+          // one that did not make it stays lying, to try again
+          isStanding = hasStoodUp(ragdoll, stance);
+        }
+        ragdoll.update(dt);
+      },
+      getUpByItself() {
+        if (!limber) return false;
+        if (!roll && !stand && !isStanding) {
+          if (isOnBack()) roll = createRollOver(ragdoll);
+          else stand = createStandUp(ragdoll, stance);
+        }
+        return !isStanding;
+      },
+      get isStanding() {
+        return isStanding;
+      },
       get speed() {
         return ragdoll.speed;
       },
@@ -55,7 +90,7 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
       shift: (x, z) => ragdoll.shift(x, z),
       dispose: () => ragdoll.dispose(),
       takeLying() {
-        const blend = ragdoll.takeLying();
+        const blend = ragdoll.takeLying(isStanding);
         const { bodyNodes, legs, orientation } = creature.pose;
         const counts = legs.map((leg) => leg.segmentCount);
         const middle = bodyNodes.reduce((sum, node) => sum.add(node), new Vector3()).divideScalar(bodyNodes.length);
@@ -120,6 +155,19 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
     aim: (pointer) =>
       pointer && limp.isUp && creature.mode === 'attached' ? { at: pointer, isReachable: creature.canJump(pointer.point, pointer.normal) } : null,
     toggleLimp: () => limp.toggle(createLimpBody),
+    layOnBack() {
+      if (!limp.isUp) return;
+      const { bodyNodes, bodyOrientations, legs, appendages } = creature.pose;
+      const middle = bodyNodes[0]!.clone();
+      const ahead = new Vector3(0, 0, 1).applyQuaternion(creature.pose.orientation);
+      const over = new Quaternion().setFromAxisAngle(ahead, Math.PI);
+      for (const point of [...bodyNodes, ...legs.flatMap((leg) => leg.points), ...appendages.flatMap(({ points }) => points)]) {
+        point.sub(middle).applyQuaternion(over).add(middle).y += creature.definition.stanceHeight;
+      }
+      for (const orientation of bodyOrientations) orientation.premultiply(over);
+      walked = undefined;
+      limp.goLimp(createLimpBody);
+    },
     letGo() {
       if (!limp.isUp) return;
       creature.cancelCharge();
