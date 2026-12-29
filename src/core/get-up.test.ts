@@ -42,11 +42,12 @@ describe('getting up', () => {
       for (const [j, point] of points.entries()) expect(point.distanceTo(lying.legs[i]!.points[j]!)).toBeLessThan(1e-3);
     }
     expect(creature.pose.bodyNodes[0]!.distanceTo(lying.bodyNodes[0]!)).toBeLessThan(1e-3);
-    for (let i = 0; i < 90; i++) creature.update(FRAME);
+    // stepping and rising takes a moment
+    for (let i = 0; i < 150; i++) creature.update(FRAME);
     expect(creature.pose.bodyNodes[0]!.y).toBeCloseTo(standing, 2);
   });
 
-  it('pushes a tiger up by its muscles', () => {
+  it('hands a tiger lying on its belly over at once, without muscles', () => {
     const world = createWorld();
     const segments = buildSkeleton(TIGER);
     const stance = createLocomotion({ rapier: RAPIER, world, definition: TIGER, animal: TIGER_MOTION, segments }).pose();
@@ -57,10 +58,6 @@ describe('getting up', () => {
       body: toLimbBody(segments, stance, 0), muscles: ragdoll, standing: stance,
       groundBelow: (p, d) => surface.groundBelow(p, d),
     });
-    for (let i = 0; i < 300 && !gettingUp.isStanding; i++) {
-      gettingUp.update(FRAME);
-      ragdoll.update(FRAME);
-    }
     expect(gettingUp.isStanding).toBe(true);
     ragdoll.dispose();
   });
