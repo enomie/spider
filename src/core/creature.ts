@@ -14,7 +14,7 @@ import { createFalling } from './creature/falling';
 import { createFlight } from './creature/flight';
 import { createJumping } from './creature/jumping';
 import { blendPose, copyPose, createPose } from './creature/pose';
-import { holdFoot, unrest } from './creature/legs';
+import { unrest } from './creature/legs';
 import { createPresentation } from './creature/presentation';
 import { createProbe } from './creature/probe';
 import { createSteering } from './creature/steering';
@@ -182,11 +182,11 @@ export function createCreature(options: CreatureOptions): Creature {
   const lookTarget = new Vector3();
 
   /**
-   * The movement goes on from the pose a body got up to: it stands level over that spot with its feet where they are,
-   * and what is shown goes from that pose to it, see `takeover.ts`. From there the step planner moves the feet.
+   * The movement goes on from the pose a body lies in: it stands level over that spot, and what is shown steps and
+   * rises from that pose to it, see `takeover.ts`.
    */
   const takeOver = (from: CreaturePose): void => {
-    const next = createCreatureTakeover(definition, from);
+    const next = createCreatureTakeover(definition, from, surface);
     position.copy(from.bodyNodes[0]!);
     const ground = surface.groundBelow(position, definition.stanceHeight, definition.stanceHeight * DETACH);
     if (ground !== null) position.y = ground + definition.stanceHeight;
@@ -202,14 +202,9 @@ export function createCreature(options: CreatureOptions): Creature {
     ctx.landing = null;
     ctx.settling = null;
     ctx.stillTime = 0;
-    legs.forEach((leg, i) => {
-      leg.state.foot.copy(from.legs[i]!.points[leg.state.segmentCount]!);
-      leg.state.isSwinging = false;
-      leg.isOnGround = senses.isTouching(leg.state.foot);
-      leg.plantedNormal.set(0, 1, 0);
-    });
     chain.reset();
-    for (const leg of legs) holdFoot(chain, leg);
+    for (const leg of legs) leg.state.isSwinging = false;
+    stepping.plant();
     unrest(ctx);
     solve();
     copyPose(previous, current);

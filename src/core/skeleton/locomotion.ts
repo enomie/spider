@@ -99,7 +99,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   /** a fall or a leap with no aim ended harder than it can take */
   const impact = createImpact(animal.mover.limpSpeed ?? Infinity);
   const idle = createIdle(animal.idle);
-  const carried = createCarried(segments);
+  const carried = createCarried(segments, surface);
   let lookAt: Vector3 | null = null;
   const flight = createFlight({ animal, rig, surface, path, footwork, body, state, charge, absorber, impact,
     limits: airLimits(toRagdollSegments(segments), segments.flatMap((s, i) => (s.definition.part === 'trunk' ? [i] : []))),
@@ -240,9 +240,9 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     look(point: Vector3 | null): void {
       lookAt = point;
     },
-    /** goes on from the pose a body got up to: the paws where they are */
+    /** goes on from the pose a body got up to: the paws it was built with are where they go */
     takeOver(stood: readonly SegmentPose[]): void {
-      footwork.takeOver(carried.takeOver(stood));
+      carried.takeOver(stood);
       body.read();
     },
     /** the floating origin moved by (x, z) */

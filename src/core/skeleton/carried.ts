@@ -1,20 +1,18 @@
 /** The takeover of a skeleton: what its movement poses, from the pose its body got up to. */
+import type { Surface } from '../surface';
 import { createTakeover } from '../takeover';
-import type { LimbEnd } from './footwork';
 import { toLimbBody } from './limb-body';
 import type { Segment, SegmentPose } from './skeleton';
 
-export function createCarried(segments: readonly Segment[]) {
+export function createCarried(segments: readonly Segment[], surface: Surface) {
   let takeover: ReturnType<typeof createTakeover> | null = null;
   /** simulated since the last pose */
   let elapsed = 0;
   return {
-    /** starts from `stood`; returns where its limbs end */
-    takeOver(stood: readonly SegmentPose[]): LimbEnd[] {
-      const body = toLimbBody(segments, stood, 0);
-      takeover = createTakeover(body, stood);
+    /** starts from `stood` */
+    takeOver(stood: readonly SegmentPose[]): void {
+      takeover = createTakeover(toLimbBody(segments, stood, 0), stood, surface);
       elapsed = 0;
-      return body.limbs.map(({ isFront, side, segments: chain }) => ({ isFront, side, point: stood[chain.at(-1)!]!.end.clone() }));
     },
     advance(dt: number): void {
       elapsed += dt;

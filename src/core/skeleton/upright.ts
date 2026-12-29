@@ -49,7 +49,7 @@ export function createUpright({ rapier, world, definition, segments, position: s
   girdle.forward.set(Math.sin(facingWay), 0, Math.cos(facingWay));
   footwork.place(girdle, girdle);
 
-  const carried = createCarried(segments);
+  const carried = createCarried(segments, surface);
   const state = createState(girdle, height, facingWay);
   const { position, center, forward, read } = state;
   const leap = createLeap({ surface, footwork, girdle, height });
@@ -168,9 +168,9 @@ export function createUpright({ rapier, world, definition, segments, position: s
       const count = Math.ceil(frame / TICK - 1e-6);
       for (let i = 0; i < count; i++) step(frame / count, input);
     },
-    /** goes on from the pose a body got up to: the feet where they are */
+    /** goes on from the pose a body got up to: the paws it was built with are where they go */
     takeOver(stood: readonly SegmentPose[]): void {
-      footwork.takeOver(carried.takeOver(stood));
+      carried.takeOver(stood);
       read();
     },
     /** the floating origin moved by (x, z) */

@@ -12,7 +12,8 @@ export function findStand(segments: readonly Segment[], standing: readonly Segme
   const chest = segments.findIndex((s) => s.id === 'chest');
   const [hips, shoulders] = [lying[segments.findIndex((s) => s.id === 'pelvis')]!.start, lying[chest]!.end];
   const turn = lying[chest]!.orientation.clone().multiply(standing[chest]!.orientation.clone().invert());
-  const ahead = new Vector3(Math.sin(heading), 0, Math.cos(heading)).applyQuaternion(turn);
+  // lying on the belly the way it faces points down, and the way its head points tells
+  const ahead = new Vector3(Math.sin(heading), 1, Math.cos(heading)).applyQuaternion(turn);
   return {
     position: hips.clone().add(shoulders).multiplyScalar(0.5),
     heading: Math.atan2(ahead.x, ahead.z),
