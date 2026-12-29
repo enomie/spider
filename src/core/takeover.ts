@@ -1,23 +1,35 @@
 /**
- * The movement takes over from a lying or getting up body, one rule for all of them: the first pose shown is the one the
- * body is in. From there the trunk turns and rises and every joint turns toward what the movement aims at, no faster
- * than they can, while each limb keeps reaching for the foot the movement has for it; the feet themselves only move by
- * the steps of the step planner. What the movement does itself passes through on top.
+ * The walking code takes over a body lying belly down, one rule for all of them: the first pose shown is the one it is
+ * in. It puts its hands and feet down in mirrored pairs with the steps of the step planner, its trunk levelling, and
+ * then raises the trunk on the planted limbs toward where the movement has it, only as far as they reach. A limb the
+ * movement does not stand on holds the ground until it no longer reaches it. No joint turns faster than it can.
  */
 import { Quaternion, Vector3 } from 'three';
 import type { LimbBody } from './limb';
-import type { RagdollPose } from './ragdoll';
+import { clampTurn, reachLimb } from './limb-reach';
+import { measureTurn, type RagdollPose } from './ragdoll';
+import { createLimb, createStepper, liftFoot, swingFoot } from './step-planner';
+import type { Surface } from './surface';
 
 /** fastest the trunk turns and a joint turns, radians per second */
 const [TRUNK_TURN, JOINT_TURN] = [3, 4];
 /** fastest the trunk rises and travels, in lengths of the longest limb per second */
 const TRAVEL = 1.5;
-/** rounds of reaching for the foot per tick */
-const ROUNDS = 4;
+/** seconds one step takes, and its height in limb lengths */
+const [STEP, LIFT] = [0.22, 0.2];
+/** this near the ground, in limb lengths, the movement stands on the end of a limb */
+const SUPPORT = 0.12;
+/** share of its length a planted limb stretches to */
+const STRETCH = 0.99;
+/** how steeply the trunk rises for it to stand upright */
+const UPRIGHT = 0.5;
+/** this near its foot, in limb lengths, a stepping limb is planted, and how straight the planted ones push the trunk up */
+const [NEAR, PUSH] = [0.15, 0.75];
+/** seconds the trunk waits for its limbs before it goes on anyway */
+const PATIENCE = 0.3;
 /** this near in meters and radians, a part is where the movement has it */
 const [AT, TURNED] = [2e-3, 2e-2];
 
-const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
 
 interface Part {
@@ -27,7 +39,7 @@ interface Part {
   length: number;
 }
 
-export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 'limbs'>, from: readonly RagdollPose[]) {
+export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 'limbs'>, from: readonly RagdollPose[], surface: Surface) {
   const speed = TRAVEL * Math.max(...limbs.map((limb) => limb.length));
   const limbOf = new Set(limbs.flatMap((limb) => limb.segments));
   const inverse = new Quaternion();
@@ -67,34 +79,84 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
     end.copy(Y).applyQuaternion(orientation).multiplyScalar(length).add(start);
   };
 
-  const axis = new Vector3();
   const have = new Vector3();
-  const want = new Vector3();
   const swing = new Quaternion();
-  /** turns the joints of one limb so that its end comes to `target`; hinges only about their axis */
-  const reach = (chain: readonly number[], target: Vector3): void => {
-    const last = world[chain.at(-1)!]!;
-    for (let round = 0; round < ROUNDS; round++) {
-      for (let j = chain.length - 1; j >= 0; j--) {
-        const i = chain[j]!;
-        const { start, orientation } = world[i]!;
-        have.subVectors(last.end, start);
-        want.subVectors(target, start);
-        if (segments[i]!.joint.isHinge) {
-          axis.copy(X).applyQuaternion(orientation);
-          have.addScaledVector(axis, -have.dot(axis));
-          want.addScaledVector(axis, -want.dot(axis));
-        }
-        if (have.lengthSq() < 1e-10 || want.lengthSq() < 1e-10) continue;
-        swing.setFromUnitVectors(have.normalize(), want.normalize());
-        const parent = world[segments[i]!.parent]!.orientation;
-        shown[i]!.turn.copy(inverse.copy(parent).invert()).multiply(swing).multiply(orientation).normalize();
-        for (let k = j; k < chain.length; k++) compose(chain[k]!);
-      }
+  /** radians a joint turned like this is beyond its ranges */
+  const excess = (i: number, turn: Quaternion): number[] => {
+    const { frame, parent, joint } = segments[i]!;
+    if (parent < 0) return [0, 0, 0];
+    const angles = measureTurn(frame.clone().invert().multiply(turn));
+    const ranges = [joint.bend, joint.isHinge ? [0, 0] : joint.twist, joint.isHinge ? [0, 0] : joint.side] as const;
+    return angles.map((angle, k) => Math.max(0, ranges[k]![0]! - angle, angle - ranges[k]![1]!));
+  };
+  /** of each as it was taken over, closing up */
+  const beyond = segments.map((_, i) => excess(i, shown[i]!.turn));
+  const before = segments.map(() => new Quaternion());
+  segments.forEach((_, i) => compose(i));
+
+  /** each limb, with the pair it steps with: every other pair from the front, left and right together */
+  const steppers = limbs.map((limb) => {
+    const own = limbs.filter((other) => other.side === limb.side).sort((a, b) => Number(b.isFront) - Number(a.isFront));
+    return {
+      limb, group: own.indexOf(limb) % 2, stepper: createStepper(),
+      foot: world[limb.segments.at(-1)!]!.end.clone(), target: new Vector3(), isSupport: true, isReleased: false,
+    };
+  });
+  const groups = Math.max(...steppers.map(({ group }) => group)) + 1;
+  /** the pair stepping now; past the last one the trunk rises */
+  let group = -1;
+  let waited = 0;
+  /** seconds the stepping pair has been down */
+  let held = 0;
+  const mountOf = (chain: readonly number[]): Vector3 => world[chain[0]!]!.start;
+
+  /** where the feet go: under the ends the movement has, on the ground */
+  const aimFeet = (aim: readonly RagdollPose[]): void => {
+    for (const each of steppers) {
+      const chain = each.limb.segments;
+      const { end } = aim[chain.at(-1)!]!;
+      const ground = surface.groundBelow(end, each.limb.length, each.limb.length * 2) ?? end.y;
+      each.isSupport = end.y - ground < each.limb.length * SUPPORT;
+      each.target.set(end.x, each.isSupport ? end.y : ground + segments[chain.at(-1)!]!.thickness[1], end.z);
     }
   };
 
-  const before = segments.map(() => new Quaternion());
+  const step = (dt: number): void => {
+    const stepping = steppers.filter((each) => each.group === group);
+    const down = stepping.map((each) => {
+      const { limb, stepper, foot, target } = each;
+      const at = createLimb({ height: limb.length, sole: segments[limb.segments.at(-1)!]!.thickness[1], length: limb.length, most: 1e3, least: 0, clearance: limb.length * LIFT });
+      at.joint.copy(mountOf(limb.segments));
+      at.body.copy(at.joint);
+      at.home.copy(target);
+      at.place.copy(target);
+      if (stepper.duration === 0) {
+        liftFoot(stepper, STEP);
+        stepper.liftoff.subVectors(foot, target);
+      }
+      const isDown = swingFoot(surface, stepper, foot, () => at, {
+        dt, cadence: 1 / STEP, stance: 0, stepHeight: limb.length * LIFT, fastest: speed * 4, settle: AT * 4, isAwaited: false, isClearing: false,
+      });
+      return isDown || stepper.progress >= 1;
+    });
+    // planted once the limb itself is there, or has had the time to get as near as its joints let it
+    const isThere = stepping.every(({ limb, foot }) => world[limb.segments.at(-1)!]!.end.distanceTo(foot) < limb.length * NEAR);
+    held = down.every(Boolean) ? held + dt : 0;
+    if (held > 0 && (isThere || held > PATIENCE)) [group, held] = [group + 1, 0];
+  };
+
+  /** the trunk turned level on its belly, facing as the movement does: standing upright, pitched forward */
+  const levelled = (aim: readonly RagdollPose[], root: number): Quaternion => {
+    const middle = (isFront: boolean, side?: number): Vector3 => {
+      const own = limbs.filter((limb) => limb.isFront === isFront && (side === undefined || limb.side === side));
+      return own.reduce((sum, limb) => sum.addScaledVector(aim[limb.segments[0]!]!.start, 1 / own.length), new Vector3());
+    };
+    const along = middle(true).sub(middle(false));
+    const turn = aim[root]!.orientation.clone();
+    if (along.y / (along.length() || 1) < UPRIGHT) return turn;
+    const left = limbs.reduce((sum, limb) => sum.addScaledVector(aim[limb.segments[0]!]!.start, limb.side), new Vector3()).setY(0).normalize();
+    return new Quaternion().setFromAxisAngle(left, Math.PI / 2).multiply(turn);
+  };
 
   return {
     /** all of it is where the movement has it */
@@ -106,37 +168,76 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
       const next = toParts(aim);
       if (dt > 0) {
         const previous = aimed ?? next;
+        aimFeet(aim);
+        if (group < 0) group = 0;
+        if (group < groups) step(dt);
+        const isRising = group >= groups;
+        for (const give of beyond) give.forEach((angle, k) => (give[k] = Math.max(0, angle - JOINT_TURN * dt)));
         const isTrunkThere = segments.every(({ parent }, i) => parent >= 0 || caught[i]);
-        next.forEach(({ turn, place, length }, i) => {
-          const part = shown[i]!;
-          const isRoot = segments[i]!.parent < 0;
-          before[i]!.copy(part.turn);
-          part.length = length;
-          if (!caught[i]) {
+        const starts = steppers.map(({ limb, foot }) => mountOf(limb.segments).distanceTo(foot));
+        segments.forEach((_, i) => before[i]!.copy(shown[i]!.turn));
+        const places = shown.map(({ place }) => place.clone());
+        const push = Math.min(...steppers.filter((each) => each.group < group)
+          .map(({ limb, foot }) => foot.y + limb.length * PUSH - mountOf(limb.segments).y));
+        /** the whole body `share` of a tick on */
+        const advance = (share: number): void => {
+          next.forEach(({ turn, place, length }, i) => {
+            const part = shown[i]!;
+            const isRoot = segments[i]!.parent < 0;
+            part.length = length;
+            part.turn.copy(before[i]!);
+            part.place.copy(places[i]!);
+            if (caught[i]) return;
             const moved = previous[i]!.place.distanceTo(place);
-            const most = speed * dt + moved;
-            part.place.add(have.subVectors(place, part.place).clampLength(0, most));
             const turned = previous[i]!.turn.angleTo(turn);
-            // a limb turns at half its speed toward the shape, the rest is left for reaching
-            part.turn.rotateTowards(turn, (isRoot ? TRUNK_TURN : limbOf.has(i) ? JOINT_TURN / 2 : JOINT_TURN) * dt + turned);
-          }
-        });
-        segments.forEach((_, i) => compose(i));
-        if (!isTrunkThere) {
-          for (const { segments: chain } of limbs) {
-            if (chain.every((i) => caught[i])) continue;
-            reach(chain, aim[chain.at(-1)!]!.end);
-            // no joint faster than it can
-            for (const i of chain) {
-              const most = JOINT_TURN * dt + previous[i]!.turn.angleTo(next[i]!.turn);
-              shown[i]!.turn.copy(swing.copy(before[i]!).rotateTowards(shown[i]!.turn, most));
+            if (isRoot) {
+              // pushed up by what is planted already: hands first, so the legs have room to get under it
+              if (!isRising && group > 0) part.place.y += Math.min(Math.max(0, Math.min(push, place.y - part.place.y)), speed * dt * share);
+              if (isRising) part.place.add(have.subVectors(place, part.place).clampLength(0, (speed * dt + moved) * share));
+              part.turn.rotateTowards(isRising ? turn : levelled(aim, i), (TRUNK_TURN * dt + turned) * share);
+            } else {
+              part.place.add(have.subVectors(place, part.place).clampLength(0, speed * dt + moved));
+              // a limb turns at half its speed toward the shape, the rest is left for reaching
+              part.turn.rotateTowards(turn, (limbOf.has(i) ? JOINT_TURN / 2 : JOINT_TURN) * dt + turned);
             }
+          });
+          segments.forEach((_, i) => compose(i));
+        };
+        /** whether every planted limb the movement stands on still reaches its foot */
+        const isCarried = (): boolean => steppers.every(({ limb, foot, isSupport }, k) =>
+          !isSupport || mountOf(limb.segments).distanceTo(foot) <= Math.max(limb.length * STRETCH, starts[k]!) + AT);
+        let isHeld = true;
+        for (const share of [1, 0.5, 0.25, 0]) {
+          advance(share);
+          isHeld = share === 0;
+          if ((!isRising && group === 0) || isCarried()) break;
+        }
+        waited = isRising && isHeld ? waited + dt : 0;
+        if (waited > PATIENCE) advance(1);
+        if (!isTrunkThere || !isRising) {
+          for (const each of steppers) {
+            const { limb: { segments: chain, length }, foot, target, isSupport, group: own } = each;
+            if (chain.every((i) => caught[i]) || own > group) continue;
+            each.isReleased ||= isRising && !isSupport && mountOf(chain).distanceTo(foot) > length;
+            if (each.isReleased) foot.copy(aim[chain.at(-1)!]!.end);
+            // planted: it moves only when the movement moves its foot
+            else if (isRising && isSupport) foot.add(have.subVectors(target, foot).clampLength(0, speed * dt));
+            reachLimb(segments, chain, foot, world, (i) => shown[i]!.turn, compose, (i) => beyond[i]!);
           }
         }
+        // no joint faster than it can, and none out of its range for longer than it takes to get back in
+        segments.forEach(({ parent }, i) => {
+          if (parent < 0 || caught[i]) return;
+          // the movement may itself hold a joint further than the limp body gives
+          const aimed = excess(i, next[i]!.turn);
+          clampTurn(segments[i]!, shown[i]!.turn, beyond[i]!.map((angle, k) => Math.max(angle, aimed[k]!)));
+          const most = JOINT_TURN * dt + previous[i]!.turn.angleTo(next[i]!.turn);
+          shown[i]!.turn.copy(swing.copy(before[i]!).rotateTowards(shown[i]!.turn, most));
+        });
         next.forEach(({ turn, place }, i) => {
           const part = shown[i]!;
           const isRoot = segments[i]!.parent < 0;
-          caught[i] ||= (isRoot || isTrunkThere) && part.turn.angleTo(turn) < TURNED && part.place.distanceTo(place) < AT;
+          caught[i] ||= isRising && (isRoot || isTrunkThere) && part.turn.angleTo(turn) < TURNED && part.place.distanceTo(place) < AT;
           if (!caught[i]) return;
           part.turn.copy(turn);
           part.place.copy(place);
@@ -153,6 +254,7 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
         shown[i]!.place.sub(move);
         aimed?.[i]!.place.sub(move);
       });
+      for (const { foot, target, stepper } of steppers) for (const point of [foot, target, stepper.foothold, stepper.swingEnd]) point.sub(move);
     },
   };
 }

@@ -28,13 +28,6 @@ const PAW_SPEED = 9;
 /** how far the toe joint stands above the ground it grips from below, as on a ledge it pulls itself onto */
 const LEDGE = 0.25;
 
-/** where a limb ends */
-export interface LimbEnd {
-  isFront: boolean;
-  side: 1 | -1;
-  point: Vector3;
-}
-
 export interface FootDefinition {
   isFront: boolean;
   /** +1 left, -1 right */
@@ -241,22 +234,6 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
         lift(leg, girdle, seconds);
         leg.turn.taken = Math.floor(cycle - phases[i]!);
         aimAt(leg);
-      }
-    },
-    /**
-     * The paws are where the limbs of a body that got up are, touching the ground or not; from there they step to their
-     * places. With two feet these are its hind limbs.
-     */
-    takeOver(ends: readonly LimbEnd[]): void {
-      const isFourFooted = definitions.some((d) => d.isFront) && definitions.some((d) => !d.isFront);
-      for (const leg of feet) {
-        const { isFront, side: hand } = leg.definition;
-        const end = ends.find((each) => each.side === hand && each.isFront === (isFourFooted && isFront));
-        if (!end) continue;
-        leg.point.copy(end.point);
-        leg.foothold.copy(leg.point);
-        leg.swingEnd.copy(leg.point);
-        leg.isSwinging = false;
       }
     },
     /** every paw onto its foothold without a step: only for a body that is put somewhere (spawn) */
