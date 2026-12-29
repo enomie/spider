@@ -5,6 +5,7 @@ import { computeAppendagePoints } from '../appendage';
 import { createBodyClearance } from '../body-clearance';
 import { createGaze } from '../gaze';
 import { solveLeg } from '../leg-solver';
+import { computeIdleWave } from '../idle-wave';
 import { dampShare } from '../math';
 import { CROUCH_DEPTH, forwardAxis, leftAxis, type CreatureContext } from './context';
 import type { Leg } from './legs';
@@ -14,7 +15,7 @@ import type { CreaturePose } from './types';
 const CROUCH_LEAN = 0.22;
 /** how far the rear moves while pumping, share of its length */
 const PUMP = 0.16;
-/** one breath of one that stands: seconds, and how far the rear rises and falls as a share of its height */
+/** one breath of one that stands: seconds, and how far what breathes rises and falls as a share of its height */
 const BREATH = { period: 2.6, depth: 0.025 };
 /** slower than this it stands */
 const STILL = 1e-3;
@@ -119,6 +120,15 @@ export function createPresentation(ctx: CreatureContext, current: CreaturePose) 
       chain.nodes[0]!.up,
       TICK,
     );
+    // standing it breathes: with its rear where no leg hangs on it, else as a whole on its planted legs
+    const last = definition.body.length - 1;
+    const isStill = ctx.mode === 'attached' && !ctx.isCharging && ctx.velocity.length() < STILL;
+    breathing += ((isStill ? 1 : 0) - breathing) * share;
+    const isRearFree = last > 0 && !legs.some((leg) => leg.state.bodyNode === last);
+    const rise = computeIdleWave(ctx.age, BREATH.period) * definition.body[last]!.size[1] * BREATH.depth * breathing;
+    current.bodyNodes.forEach((node, i) => {
+      if (!isRearFree || i === last) node.addScaledVector(chain.nodes[i]!.up, rise);
+    });
     for (const leg of legs) {
       const node = current.bodyNodes[leg.state.bodyNode]!;
       const shown = current.bodyOrientations[leg.state.bodyNode]!;
@@ -128,15 +138,7 @@ export function createPresentation(ctx: CreatureContext, current: CreaturePose) 
       for (const point of leg.state.points) point.applyQuaternion(shown).add(node);
     }
     wings?.update(TICK, ctx.mode === 'flying' || (ctx.mode === 'attached' && ctx.isCharging && ctx.power >= 1), ctx.mode === 'flying' && !ctx.landing && ctx.isGliding);
-    // the rear goes in and out; legs do not hang on it
-    const last = definition.body.length - 1;
-    // standing it breathes with its rear, where no leg hangs on it
-    const isStill = ctx.mode === 'attached' && !ctx.isCharging && ctx.velocity.length() < STILL;
-    breathing += ((isStill ? 1 : 0) - breathing) * share;
-    if (last > 0 && !legs.some((leg) => leg.state.bodyNode === last)) {
-      const rise = Math.sin((2 * Math.PI * ctx.age) / BREATH.period) * definition.body[last]!.size[1] * BREATH.depth * breathing;
-      current.bodyNodes[last]!.addScaledVector(chain.nodes[last]!.up, rise);
-    }
+    // pumping, the rear goes in and out
     if (wings?.pumping) {
       const reach = definition.body[last]!.size[2] * PUMP * wings.pumping;
       current.bodyNodes[last]!.add(seen.set(0, 0, -reach).applyQuaternion(current.bodyOrientations[last]!));
