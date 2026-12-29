@@ -115,7 +115,6 @@ export function createClimb({ surface, footwork, girdle, height }: ClimbOptions)
       side.crossVectors(UP, girdle.forward);
       wanted.copy(side).multiplyScalar(along).addScaledVector(UP, up);
       const isMoving = wanted.lengthSq() > 0.04;
-      lead.copy(wanted).multiplyScalar(isMoving ? settings.lead : 0);
       // it waits for a hand or foot left too far behind, and goes nowhere the face ends
       lead.set(0, 0, 0);
       const isHeld = holds.every((limb, i) =>

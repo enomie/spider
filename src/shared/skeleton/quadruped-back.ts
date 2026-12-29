@@ -1,11 +1,9 @@
 /** How the back of the walking tiger moves. Degrees and meters, estimates to be tuned by eye. */
-export const TIGER_BACK = {
+export const QUADRUPED_BACK = {
   /** the hips: rise over the standing hind leg, roll to the side of the swinging one, turn with the step */
   hips: { rise: 0.022, roll: 5, turn: 4 },
   /** the same at the shoulders, a quarter of a step later */
   shoulders: { bend: 2.5, roll: 4, turn: 3 },
-  /** how far a shoulder blade comes up over the back while its leg carries, meters */
-  bladeLift: 0.035,
   /** arching of the lower back with the hind legs */
   arch: 2.5,
   /**

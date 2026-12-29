@@ -1,8 +1,8 @@
 /** How the chimpanzee moves. Meters, seconds and degrees. All estimates, to be tuned by eye. */
 import type { AnimalMotion } from './animal-motion';
-import { TIGER_BACK } from './tiger-back';
-import { TIGER_JUMP } from './tiger-jump';
-import { TIGER_SPINE } from './tiger-spine';
+import { QUADRUPED_BACK } from './quadruped-back';
+import { QUADRUPED_JUMP } from './quadruped-jump';
+import { QUADRUPED_SPINE } from './quadruped-spine';
 
 /** an ape walks in diagonal sequence: a hind foot, then the hand across from it */
 const WALK = { hindLeft: 0, frontRight: 0.25, hindRight: 0.5, frontLeft: 0.75 };
@@ -31,7 +31,7 @@ export const CHIMPANZEE_MOTION: AnimalMotion = {
     flex: { lowerBack: 0, chest: 0, pelvis: 0 },
   },
   back: {
-    ...TIGER_BACK,
+    ...QUADRUPED_BACK,
     // a rolling, swaying walk
     hips: { rise: 0.012, roll: 6, turn: 6 },
     shoulders: { bend: 2, roll: 5, turn: 5 },
@@ -59,6 +59,6 @@ export const CHIMPANZEE_MOTION: AnimalMotion = {
     fallAfter: 0.15,
     limpSpeed: 9,
   },
-  jump: TIGER_JUMP,
-  spine: TIGER_SPINE,
+  jump: QUADRUPED_JUMP,
+  spine: QUADRUPED_SPINE,
 };

@@ -7,6 +7,7 @@ src/
 │   ├── actor.ts
 │   ├── aim.ts
 │   ├── animal-actor.ts
+│   ├── animals.test.ts
 │   ├── animals.ts
 │   ├── body-library.test.ts
 │   ├── body-library.ts
@@ -72,6 +73,7 @@ src/
 │   │   ├── ragdoll.test.ts
 │   │   ├── rise.test.ts
 │   │   ├── running.test.ts
+│   │   ├── shift.test.ts
 │   │   ├── skeleton-ragdoll.ts
 │   │   ├── skeleton.test.ts
 │   │   ├── skeleton.ts
@@ -131,7 +133,10 @@ src/
 │   ├── leg-solver.test.ts
 │   ├── leg-solver.ts
 │   ├── look.test.ts
+│   ├── math.test.ts
+│   ├── math.ts
 │   ├── metal-spider.test.ts
+│   ├── move-input.ts
 │   ├── perception.test.ts
 │   ├── perception.ts
 │   ├── posture.test.ts
@@ -304,14 +309,14 @@ src/
 │   │   ├── gecko.ts
 │   │   ├── humanoid-motion.ts
 │   │   ├── humanoid.ts
+│   │   ├── quadruped-back.ts
+│   │   ├── quadruped-jump.ts
+│   │   ├── quadruped-spine.ts
 │   │   ├── skeleton-definition.ts
-│   │   ├── tiger-back.ts
 │   │   ├── tiger-coat.ts
 │   │   ├── tiger-gaits.ts
-│   │   ├── tiger-jump.ts
 │   │   ├── tiger-motion.ts
 │   │   ├── tiger-mover.ts
-│   │   ├── tiger-spine.ts
 │   │   ├── tiger-walk.ts
 │   │   └── tiger.ts
 │   ├── ants.ts

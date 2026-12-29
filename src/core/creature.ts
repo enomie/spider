@@ -18,10 +18,12 @@ import { hitLegs, type LegHit, type SeveredPiece } from './severing';
 import { solveLeg, type LegChain } from './leg-solver';
 import { createSurface, type GroundFilter, type Ray } from './surface';
 import { createWings } from './wings';
+import { dampShare, signedAngle } from './math';
+import type { MoveInput } from './move-input';
+import { MAX_FRAME, TICK } from '../shared/constants';
 
-export const TICK = 1 / 120;
-/** longest frame that is simulated; anything longer is dropped instead of catching up */
-const MAX_FRAME = 0.1;
+export { TICK };
+export type { MoveInput };
 /** a standing creature steps until every foot is this close to its foothold */
 const SETTLE_DISTANCE = 0.08;
 /** steps a standing leg may take to get comfortable; then it rests, or footholds and body chase each other */
@@ -130,21 +132,6 @@ export interface CreaturePose {
   /** as in `wings.ts`, in world positions */
   wings: { points: Vector3[]; samples: Vector3[][]; blur: number }[];
   wingCases: { position: Vector3; orientation: Quaternion }[];
-}
-
-/**
- * Wanted movement as if on the floor, in world x/z; length 0..1 sets the share of top speed. On walls and ceilings it
- * is carried along with the surface, so a held direction keeps going the same way.
- */
-export interface MoveInput {
-  x: number;
-  z: number;
-  /** wanted climb while flying, -1..1; ignored on a surface */
-  y?: number;
-  /** where the view looks: a flyer that holds its heading faces there */
-  facing?: { x: number; z: number };
-  /** faster running and stronger jumps */
-  isSprinting?: boolean;
 }
 
 /** What the creature sensed in the last tick. Read only. */
@@ -525,7 +512,7 @@ export function createCreature(options: CreatureOptions): Creature {
       const side = sideFor(wanted, up);
       if (side !== travelSide) leadWith(side);
       const heading = facingFor(wanted, up, travelSide);
-      const difference = Math.atan2(cross.crossVectors(forward, heading).dot(up), forward.dot(heading));
+      const difference = signedAngle(forward, heading, up);
       const limit = MathUtils.degToRad(movement.turnRate) * TICK;
       const turn = MathUtils.clamp(difference, -limit, limit);
       forward.applyAxisAngle(up, turn);
@@ -552,7 +539,7 @@ export function createCreature(options: CreatureOptions): Creature {
         const side = sideFor(wantedForward, up);
         if (side !== travelSide) leadWith(side);
         wantedForward.copy(facingFor(wantedForward, up, travelSide));
-        const angle = Math.atan2(new Vector3().crossVectors(forward, wantedForward).dot(up), forward.dot(wantedForward));
+        const angle = signedAngle(forward, wantedForward, up);
         const limit = MathUtils.degToRad(movement.turnRate) * TICK;
         forward.applyAxisAngle(up, MathUtils.clamp(angle, -limit, limit));
         turnSpeed = MathUtils.clamp(angle, -limit, limit) / TICK;
@@ -573,7 +560,7 @@ export function createCreature(options: CreatureOptions): Creature {
     if (lookAt && travelAngle === 0 && velocity.length() < 1e-3) {
       lookWay.subVectors(lookAt, position).addScaledVector(up, -lookWay.dot(up));
       if (lookWay.length() > definition.stanceHeight * LOOK_NEAR) {
-        angle = Math.atan2(cross.crossVectors(forward, lookWay).dot(up), forward.dot(lookWay));
+        angle = signedAngle(forward, lookWay, up);
       }
     }
     lookWait = Math.abs(angle) > LOOK_START ? lookWait + TICK : 0;
@@ -610,7 +597,7 @@ export function createCreature(options: CreatureOptions): Creature {
     if (planted === 0 || surfaceUp.lengthSq() < 1e-6) return;
     center.divideScalar(planted);
     surfaceUp.normalize();
-    const blend = 1 - Math.exp(-ALIGN_RATE * TICK);
+    const blend = dampShare(ALIGN_RATE, TICK);
 
     before.copy(up);
     tilt.setFromUnitVectors(before, surfaceUp);
@@ -995,7 +982,7 @@ export function createCreature(options: CreatureOptions): Creature {
       turnToward(landingFrame, TICK / Math.max(left, MIN_TURN_TIME));
     } else {
       tilt.setFromUnitVectors(up, worldUp);
-      tilt.slerpQuaternions(identity, tilt.clone(), 1 - Math.exp(-RIGHTING_RATE * TICK));
+      tilt.slerpQuaternions(identity, tilt.clone(), dampShare(RIGHTING_RATE, TICK));
       up.applyQuaternion(tilt).normalize();
       forward.applyQuaternion(tilt);
       orient();
@@ -1033,7 +1020,7 @@ export function createCreature(options: CreatureOptions): Creature {
     velocity.subVectors(position, before).divideScalar(TICK);
     if (left > TURN_TIME) {
       frameOn(worldUp, state.course, upright);
-      orientation.slerp(upright, 1 - Math.exp(-RIGHTING_RATE * TICK));
+      orientation.slerp(upright, dampShare(RIGHTING_RATE, TICK));
     } else if (isCeiling && left > TURN_TIME / 2) {
       orientation.slerp(rearing, Math.min(1, TICK / (left - TURN_TIME / 2 + TICK)));
     } else {
@@ -1079,7 +1066,7 @@ export function createCreature(options: CreatureOptions): Creature {
     frameOn(worldUp, forward, aloft);
     // a negative turn about the left axis lifts the nose, a negative one about forward lowers the left side
     aloft.multiply(leaning.setFromAxisAngle(leftAxis, -pitch)).multiply(leaning.setFromAxisAngle(forwardAxis, -roll));
-    orientation.slerp(aloft, 1 - Math.exp(-RIGHTING_RATE * TICK));
+    orientation.slerp(aloft, dampShare(RIGHTING_RATE, TICK));
     up.set(0, 1, 0).applyQuaternion(orientation);
     chain.follow(TICK);
     poseLegs(0, Infinity);
@@ -1207,7 +1194,7 @@ export function createCreature(options: CreatureOptions): Creature {
       }
       if (starts) leg.swingEnd.copy(leg.foothold);
       else {
-        const share = Math.max(1 - Math.exp(-RETARGET_RATE * TICK), TICK / (remaining + TICK));
+        const share = Math.max(dampShare(RETARGET_RATE, TICK), TICK / (remaining + TICK));
         const most = (RETARGET_SPEED * pace + 2 * velocity.length()) * TICK;
         leg.swingEnd.add(change.subVectors(leg.foothold, leg.swingEnd).multiplyScalar(share).clampLength(0, most));
       }
@@ -1275,7 +1262,7 @@ export function createCreature(options: CreatureOptions): Creature {
     const crouch = isCharging ? 1 - (1 - power) ** 2 : 0;
     const dip = definition.stanceHeight * CROUCH_DEPTH * crouch;
     absorber.offset(absorbed);
-    const share = 1 - Math.exp(-SAG_RATE * TICK);
+    const share = dampShare(SAG_RATE, TICK);
     const isHeld = mode === 'attached';
     // lying, the belly of the lead node rests on the ground
     const lying = Math.max(0, 1 - definition.body[0]!.size[1] / 2 / definition.stanceHeight);

@@ -1,5 +1,5 @@
 /** What the tiger adds to a jump of the creature core. Seconds and degrees. */
-export const TIGER_JUMP = {
+export const QUADRUPED_JUMP = {
   /** seconds of charging until a jump has full power */
   chargeTime: 0.6,
   /** how far long legs let the body down, in stance heights, and how far the nose lifts, radians */

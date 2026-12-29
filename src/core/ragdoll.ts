@@ -6,6 +6,7 @@
  */
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { MathUtils, Quaternion, Vector3 } from 'three';
+import { MAX_FRAME } from '../shared/constants';
 
 type Range = readonly [min: number, max: number];
 
@@ -42,7 +43,6 @@ const SLACK = 0.1;
 const CORRECTION = 0.2;
 /** simulated step, seconds: ball joints need smaller ones than the game */
 const TICK = 1 / 240;
-const MAX_FRAME = 0.1;
 const SOLVER_ITERATIONS = 12;
 /** seconds over which a joint that starts outside its range is brought into it, without a jerk */
 const TIGHTEN = 0.6;

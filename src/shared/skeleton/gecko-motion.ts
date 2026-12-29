@@ -3,9 +3,9 @@
  * `GECKO_MAGNIFIED` times those in the world. All estimates, to be tuned by eye.
  */
 import type { AnimalMotion } from './animal-motion';
-import { TIGER_BACK } from './tiger-back';
-import { TIGER_JUMP } from './tiger-jump';
-import { TIGER_SPINE } from './tiger-spine';
+import { QUADRUPED_BACK } from './quadruped-back';
+import { QUADRUPED_JUMP } from './quadruped-jump';
+import { QUADRUPED_SPINE } from './quadruped-spine';
 
 export const GECKO_MAGNIFIED = 10;
 
@@ -32,7 +32,7 @@ export const GECKO_MOTION: AnimalMotion = {
     flex: { lowerBack: 0, chest: 0, pelvis: 0 },
   },
   back: {
-    ...TIGER_BACK,
+    ...QUADRUPED_BACK,
     // the trunk winds from side to side with the steps
     hips: { rise: 0.006, roll: 2, turn: 14 },
     shoulders: { bend: 0, roll: 2, turn: 14 },
@@ -65,6 +65,6 @@ export const GECKO_MOTION: AnimalMotion = {
     // in magnified units; a small one takes more of a fall
     limpSpeed: 20,
   },
-  jump: TIGER_JUMP,
-  spine: TIGER_SPINE,
+  jump: QUADRUPED_JUMP,
+  spine: QUADRUPED_SPINE,
 };

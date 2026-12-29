@@ -1,5 +1,5 @@
 /** How the tiger's spine chain gives way to obstacles. */
-export const TIGER_SPINE = {
+export const QUADRUPED_SPINE = {
   /** most a joint turns out of an obstacle, radians per second */
   turnRate: 8,
   /** how fast a joint returns to its rest once nothing is in the way, per second */

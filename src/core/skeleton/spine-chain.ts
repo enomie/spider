@@ -6,6 +6,7 @@ import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Quaternion, Vector3 } from 'three';
 import type { SpineSettings } from '../../shared/skeleton/animal-motion';
 import type { Segment, SegmentPose } from './skeleton';
+import { dampShare } from '../math';
 
 /** rounds of giving way per pose */
 const PASSES = 10;
@@ -127,7 +128,7 @@ export function createSpineChain(
   const update = (posed: readonly SegmentPose[], dt: number, up: Vector3): SegmentPose[] => {
     const poses = posed.map((p) => ({ start: p.start.clone(), end: p.end.clone(), orientation: p.orientation.clone() }));
     const most = isFirst ? Math.PI : settings.turnRate * dt;
-    const relax = 1 - Math.exp(-settings.relax * dt);
+    const relax = dampShare(settings.relax, dt);
     // from the trunk outward, so every joint turns about where its parent has put it
     for (const i of members) {
       const turn = turns.get(i)!.slerp(UNTURNED, relax);

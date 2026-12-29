@@ -1,6 +1,7 @@
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import type { BodyNodeDefinition } from '../shared/creature-definition';
 import type { Surface } from './surface';
+import { dampShare } from './math';
 
 /** distance the head moves before the trail gets a new sample */
 const SAMPLE_SPACING = 0.04;
@@ -165,7 +166,7 @@ export function createBodyChain(
       // enough for the whole body even on a winding path
       trail.length = Math.min(trail.length, Math.ceil((2 * length) / sampleSpacing) + 2);
     }
-    place(1 - Math.exp(-FOLLOW_RATE * dt));
+    place(dampShare(FOLLOW_RATE, dt));
     lowered += dt;
     hold();
   };

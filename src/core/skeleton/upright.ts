@@ -17,15 +17,15 @@ import { createIdle } from './upright-idle';
 import { createLeap } from './upright-leap';
 import { createMantle } from './upright-mantle';
 import { bendLeg, createBoneSwing, lay } from './limbs';
-import type { MoveInput } from './locomotion';
+import type { MoveInput } from '../move-input';
 import { computePose, measureGroundOffset, type JointAngles, type Segment, type SegmentPose } from './skeleton';
+import { wrapAngle } from '../math';
+import { MAX_FRAME, TICK } from '../../shared/constants';
 
 const RADIANS = Math.PI / 180;
 const LATERAL = new Vector3(1, 0, 0);
 const UP = new Vector3(0, 1, 0);
 const FORWARD = new Vector3(0, 0, 1);
-const TICK = 1 / 120;
-const MAX_FRAME = 0.1;
 /** from the ball of the foot back to where the heel strikes, meters */
 const HEEL = 0.17;
 /** share of the leg's length the footwork may stretch to: rocking onto ball and heel adds to it */
@@ -203,7 +203,7 @@ export function createUpright({ rapier, world, definition, segments, position: s
     }
     if (strength > 0) {
       const difference = Math.atan2(input.x, input.z) - heading;
-      const shortest = Math.atan2(Math.sin(difference), Math.cos(difference));
+      const shortest = wrapAngle(difference);
       const most = motion.turnRate * RADIANS * dt;
       turned = MathUtils.clamp(shortest, -most, most);
       heading += turned;
@@ -270,7 +270,7 @@ export function createUpright({ rapier, world, definition, segments, position: s
       const sole = soles[i]!;
       if (foot.isSwinging) {
         const difference = heading - sole.heading;
-        sole.heading += Math.atan2(Math.sin(difference), Math.cos(difference)) * ease;
+        sole.heading += wrapAngle(difference) * ease;
       }
       /** how far ahead of its place the foot is */
       const ahead = from.subVectors(foot.point, girdle.point).dot(forward) - foot.definition.rest.z;

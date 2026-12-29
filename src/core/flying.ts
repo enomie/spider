@@ -5,6 +5,9 @@
 import { MathUtils, Vector3 } from 'three';
 import type { FlyingDefinition } from '../shared/creature-definition';
 import type { Surface } from './surface';
+import { signedAngle } from './math';
+
+const LEVEL_UP = new Vector3(0, 1, 0);
 
 /** lean of the body at full climb and in the tightest turn, radians */
 const LEAN = { pitch: 0.35, roll: 0.5 };
@@ -35,7 +38,6 @@ export function createFlying(surface: Surface, limits: FlyingDefinition, clearan
   const before = new Vector3();
   const intended = new Vector3();
   const heading = new Vector3();
-  const cross = new Vector3();
   let cruised = 0;
 
   /** one step toward `wanted`, a direction of length 0..1; no length hovers */
@@ -45,7 +47,7 @@ export function createFlying(surface: Surface, limits: FlyingDefinition, clearan
     if (limits.holdsHeading && facing && facing.lengthSq() > 0) heading.copy(facing);
     else heading.set(wanted.x, 0, wanted.z);
     if (heading.lengthSq() > 1e-4) {
-      const difference = Math.atan2(cross.crossVectors(forward, heading).y, forward.dot(heading));
+      const difference = signedAngle(forward, heading, LEVEL_UP);
       const limit = MathUtils.degToRad(limits.turnRate) * dt;
       const step = MathUtils.clamp(difference, -limit, limit);
       forward.applyAxisAngle(UP, step).normalize();

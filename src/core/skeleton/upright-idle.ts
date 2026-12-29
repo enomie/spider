@@ -6,6 +6,7 @@ import { MathUtils } from 'three';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
 import { scatter } from './back';
 import type { JointAngles } from './skeleton';
+import { dampShare } from '../math';
 
 export function createIdle() {
   const idle = HUMANOID_MOTION.idle;
@@ -16,7 +17,7 @@ export function createIdle() {
   const weight = { next: idle.weight.first, goal: 0, at: 0, count: 0 };
   const gaze = { next: idle.look.first, turn: 0, nod: 0, headTurn: 0, headNod: 0, eyes: 0, count: 0 };
 
-  const toward = (value: number, goal: number, rate: number, dt: number) => value + (goal - value) * (1 - Math.exp(-rate * dt));
+  const toward = (value: number, goal: number, rate: number, dt: number) => value + (goal - value) * dampShare(rate, dt);
   const pick = ([from, to]: readonly [number, number], n: number) => MathUtils.lerp(from, to, scatter(n));
 
   return {

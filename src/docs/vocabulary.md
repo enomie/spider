@@ -290,6 +290,8 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | slide | a joint shifting along its segment, as at the shoulder blade | Verschieben | translation |
 | proportions | size, leg length and trunk length of a skeleton as factors | Proportionen | scale |
 | animal motion | how one skeleton animal moves: its gaits, back, climbing, jump and spine | Bewegungsart | mover, profile |
+| quadruped | a skeleton animal that walks on four legs; its shared settings are tuned after the tiger | Vierbeiner | tiger as a word for any of them |
+| damping share | share of the way to a goal covered in one step by something closing on it | – | blend factor |
 | gecko | the small climbing lizard among the skeleton animals, after a tokay gecko | Gecko | lizard |
 | splay | how far a segment is swung out to its side from the body's middle plane | Abspreizen | spread, abduction |
 | chimpanzee | the ape among the skeleton animals | Schimpanse | ape, monkey |

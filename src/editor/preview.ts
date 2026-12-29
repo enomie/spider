@@ -17,6 +17,7 @@ import { createTiger } from '../shared/skeleton/tiger';
 import { TIGER_MOTION } from '../shared/skeleton/tiger-motion';
 import { createTestFloor } from '../world/test-floor';
 import type { Figure } from './subjects';
+import { GRAVITY } from '../shared/constants';
 
 export const MOVEMENTS = {
   tiger: ['walk', 'gallop', 'climb'],
@@ -44,7 +45,7 @@ const JUMP = { every: 3, coil: 0.6 };
 
 export async function createPreview(figure: Figure, net: BodyNet, bind: BindSkeleton, movement: Movement, colors?: FigureColors) {
   await RAPIER.init();
-  const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+  const world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 });
   createTestFloor(RAPIER, world);
   const root = new Group();
   const wallMaterial = new MeshStandardNodeMaterial({ color: 0x6a665f, roughness: 0.9 });
@@ -72,16 +73,16 @@ export async function createPreview(figure: Figure, net: BodyNet, bind: BindSkel
   const startAnimal = () => {
     const [definition, animal] =
       figure === 'gecko' ? [MAGNIFIED_GECKO, GECKO_MOTION] : figure === 'chimpanzee' ? [CHIMPANZEE, CHIMPANZEE_MOTION] : [createTiger(), TIGER_MOTION];
-    const tiger = createLocomotion({ rapier: RAPIER, world, definition, animal, segments: bind.segments, position: new Vector3() });
+    const quadruped = createLocomotion({ rapier: RAPIER, world, definition, animal, segments: bind.segments, position: new Vector3() });
     return {
-      center: tiger.center,
+      center: quadruped.center,
       update(dt: number): void {
-        tiger.update(dt, { x: 0, z: 1, isSprinting: movement === 'gallop' || movement === 'run' });
-        const poses = tiger.pose();
+        quadruped.update(dt, { x: 0, z: 1, isSprinting: movement === 'gallop' || movement === 'run' });
+        const poses = quadruped.pose();
         body.update(poses);
         skeleton!.update(
           poses,
-          tiger.paws.filter((paw) => paw.claws > 0).map((paw) => ({ toes: paw.chain.toes, into: paw.normal.clone().negate(), amount: paw.claws })),
+          quadruped.paws.filter((paw) => paw.claws > 0).map((paw) => ({ toes: paw.chain.toes, into: paw.normal.clone().negate(), amount: paw.claws })),
         );
       },
     };

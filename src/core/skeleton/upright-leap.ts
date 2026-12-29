@@ -10,6 +10,7 @@ import { GRAVITY } from '../../shared/constants';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
 import type { Girdle } from './body-path';
 import type { createFootwork } from './footwork';
+import { dampShare } from '../math';
 
 const UP = new Vector3(0, 1, 0);
 
@@ -58,7 +59,7 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
   /** the feet as they go through the air: `reach` 0 drawn up, 1 down where they will stand */
   const tuck = (dt: number, reach: number): void => {
     side.crossVectors(UP, girdle.forward);
-    const share = Math.max(1 - Math.exp(-jump.tuck * dt), reach ** 3);
+    const share = Math.max(dampShare(jump.tuck, dt), reach ** 3);
     for (const foot of footwork.feet) {
       const { rest } = foot.definition;
       goal.copy(girdle.point)

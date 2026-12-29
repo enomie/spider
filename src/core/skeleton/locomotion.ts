@@ -19,21 +19,16 @@ import { bendLeg, createBoneSwing, lay } from './limbs';
 import { createFootwork, mountHeight, steepness, type FootDefinition } from './footwork';
 import { createSpineChain } from './spine-chain';
 import { computePose, levelPitch, measureGroundOffset, type JointAngles, type Segment, type SegmentPose } from './skeleton';
+import { dampShare, moveToward, signedAngle } from '../math';
+import type { MoveInput } from '../move-input';
+import { MAX_FRAME, TICK } from '../../shared/constants';
 
-export interface MoveInput {
-  /** wanted movement as if on the floor, world x/z, length 0..1 */
-  x: number;
-  z: number;
-  isSprinting?: boolean;
-}
+export type { MoveInput };
 
 const RADIANS = Math.PI / 180;
 const LATERAL = new Vector3(1, 0, 0);
 const FORWARD = new Vector3(0, 0, 1);
 const UP = new Vector3(0, 1, 0);
-/** longest simulated step, seconds, and the longest frame caught up on */
-const TICK = 1 / 120;
-const MAX_FRAME = 0.1;
 /** seconds the digits take to close around what they hold, and a paw to lie onto a new surface */
 const GRASP_TIME = 0.15;
 /** how far gripping toes turn into the surface, against their length along it */
@@ -373,7 +368,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   };
 
   const fly = (dt: number): void => {
-    const turn = 1 - Math.exp(-RIGHTING * dt);
+    const turn = dampShare(RIGHTING, dt);
     if (flight.push > 0) {
       pushOff(dt, turn);
       return;
@@ -428,7 +423,6 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   };
 
   const wanted = new Vector3();
-  const cross = new Vector3();
   const walk = (dt: number, input: MoveInput): void => {
     const strength = Math.min(1, Math.hypot(input.x, input.z));
     const { front } = path;
@@ -436,7 +430,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     wanted.addScaledVector(front.up, -wanted.dot(front.up));
     let turned = 0;
     if (strength > 0 && wanted.lengthSq() > 1e-6) {
-      const difference = Math.atan2(cross.crossVectors(front.forward, wanted).dot(front.up), front.forward.dot(wanted));
+      const difference = signedAngle(front.forward, wanted, front.up);
       const most = animal.mover.turnRate * RADIANS * dt;
       turned = MathUtils.clamp(difference, -most, most);
       path.turn(turned);
@@ -459,7 +453,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     // the held direction goes along with the surface; on the floor it is the world's again
     control.premultiply(carried.clone().invert().premultiply(path.tilt));
     carried.copy(path.tilt);
-    if (path.front.up.y > LEVEL) control.slerp(new Quaternion(), 1 - Math.exp(-6 * dt));
+    if (path.front.up.y > LEVEL) control.slerp(new Quaternion(), dampShare(6, dt));
 
     const phases = NAMES.map((name) => mix((i) => animal.gaits[i]!.phases[name]));
     const gait = {
@@ -485,7 +479,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
 
   const step = (dt: number, input: MoveInput): void => {
     const wantedGait = ramp(movingSpeed, animal.run.toTrot) + ramp(movingSpeed, animal.run.toGallop);
-    blend += MathUtils.clamp(wantedGait - blend, -animal.run.shift * dt, animal.run.shift * dt);
+    blend = moveToward(blend, wantedGait, animal.run.shift * dt);
     absorber.step(dt);
     if (isCharging) power = Math.min(1, power + dt / animal.jump.chargeTime);
     coil = isCharging ? 1 - (1 - power) ** 2 : Math.max(0, coil - dt / animal.jump.pushTime);
@@ -497,14 +491,14 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
       const grasp = grasps[i]!;
       const most = dt / GRASP_TIME;
       const hold = isSwinging ? 0 : isGripping ? 1 : MathUtils.clamp(1 - normal.y, 0, 1);
-      grasp.hold += MathUtils.clamp(hold - grasp.hold, -most, most);
-      grasp.claws += MathUtils.clamp((isGripping ? 1 : 0) - grasp.claws, -most, most);
+      grasp.hold = moveToward(grasp.hold, hold, most);
+      grasp.claws = moveToward(grasp.claws, isGripping ? 1 : 0, most);
       grasp.normal.lerp(normal, Math.min(1, most)).normalize();
     }
     const [front, rear] = girdles();
     for (const [end, girdle] of [['front', front], ['rear', rear]] as const) {
       const wanted = Math.atan2(-girdle.forward.dot(up), girdle.forward.dot(forward));
-      pitched[end] += MathUtils.clamp(wanted - pitched[end], -SPINE_SPEED * dt, SPINE_SPEED * dt);
+      pitched[end] = moveToward(pitched[end], wanted, SPINE_SPEED * dt);
     }
   };
 
@@ -517,17 +511,17 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     const frame = Math.min(dt, MAX_FRAME);
     const count = Math.ceil(frame / TICK - 1e-6);
     for (let i = 0; i < count; i++) step(frame / count, input);
-    const share = 1 - Math.exp(-animal.back.ease * dt);
+    const share = dampShare(animal.back.ease, dt);
     const before = speed;
     speed += (center.distanceTo(lastCenter) / dt - speed) * Math.min(1, share * 3);
-    const turned = Math.atan2(new Vector3().crossVectors(lastForward, forward).dot(up), lastForward.dot(forward));
+    const turned = signedAngle(lastForward, forward, up);
     turning += (turned / RADIANS / dt - turning) * share;
     lastCenter.copy(center);
     lastForward.copy(forward);
     isStanding = speed < 0.05 && !paws.some((paw) => paw.isSwinging);
     stir += ((isStanding ? 0 : 1) - stir) * share;
     const { most, ease, swing, brake } = animal.back.counter;
-    const eased = 1 - Math.exp(-ease * dt);
+    const eased = dampShare(ease, dt);
     const clamp = (value: number) => Math.min(most, Math.max(-most, value));
     const pull = turning * RADIANS * Math.max(0, speed - animal.walk.speed);
     tail = {

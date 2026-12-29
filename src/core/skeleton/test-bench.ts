@@ -10,6 +10,7 @@ import { TIGER } from '../../shared/skeleton/tiger';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton, type SegmentPose } from './skeleton';
 import { TIGER_MOTION } from '../../shared/skeleton/tiger-motion';
+import { GRAVITY } from '../../shared/constants';
 
 export const TICK = 1 / 60;
 /** a standing paw further than this from any surface is in the air, meters */
@@ -49,7 +50,7 @@ export interface Sample {
 
 export async function createBench(blocks: readonly Block[]) {
   await RAPIER.init();
-  const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+  const world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 });
   createTestFloor(RAPIER, world);
   createObstacleCourse(RAPIER, world, () => 0, blocks);
   world.step();

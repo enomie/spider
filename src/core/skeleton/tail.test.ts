@@ -3,7 +3,7 @@ import { Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createTestFloor } from '../../world/test-floor';
 import { TIGER } from '../../shared/skeleton/tiger';
-import { TIGER_SPINE } from '../../shared/skeleton/tiger-spine';
+import { QUADRUPED_SPINE } from '../../shared/skeleton/quadruped-spine';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton, computePose, type SegmentPose } from './skeleton';
 import { createSpineChain } from './spine-chain';
@@ -27,7 +27,7 @@ const yaw = (poses: SegmentPose[], to: string) => {
   const way = poses[at(to)]!.end.clone().sub(poses[at('tail1')]!.start);
   return Math.atan2(way.x, -way.z);
 };
-const chainOf = () => createSpineChain(segments, new Set(['tail']), world, TIGER_SPINE);
+const chainOf = () => createSpineChain(segments, new Set(['tail']), world, QUADRUPED_SPINE);
 const posedAt = (turn = 0) => computePose(segments, {}, new Vector3(0, 3, 0), new Quaternion().setFromAxisAngle(UP, turn));
 
 describe('tiger tail', () => {

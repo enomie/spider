@@ -90,14 +90,14 @@ the mover settings of each animal.
   two bones), `core/skeleton/grasp.ts` (digits closing around what they hold).
 - `core/skeleton/spine-chain.ts`: neck, head and tail hang on the trunk at their posed angles and give way to obstacles. It knows
   nothing of the tiger, so later animals (humanoid, ape, gecko) can use it. Parts listed with a spring there have
-  weight (`shared/skeleton/tiger-spine.ts`).
+  weight (`shared/skeleton/quadruped-spine.ts`).
 
 Smoothness, guarded by `core/skeleton/smooth.test.ts`: the movement follows the frame time; the body brakes before a paw it has
 to wait for; digits, claws and the lie of a paw blend over; a paw lifts and lands without a jerk; the hips do not leap
 where their trail has a corner.
 
 A leap off a floor goes in order: push off with the forepaws up first, flight with the nose following it, forepaws down
-first, then the hind paws (`shared/skeleton/tiger-jump.ts`). Leaps off walls have no push off.
+first, then the hind paws (`shared/skeleton/quadruped-jump.ts`). Leaps off walls have no push off.
 
 Open:
 - Grasping branches and reaching for holds on purpose.
@@ -132,7 +132,7 @@ After milestone 4 we decide whether the approach holds before going on.
 
 ## Testing
 `core/skeleton/test-bench.ts` measures where paws, trunk and head really are. Obstacles to jump onto and climb are a lane of
-the course, to the side of the others (`world/test-obstacles.ts`, placed by `world/course.ts`). The tail works as a counterweight (`counter` in `shared/skeleton/tiger-back.ts`).
+the course, to the side of the others (`world/test-obstacles.ts`, placed by `world/course.ts`). The tail works as a counterweight (`counter` in `shared/skeleton/quadruped-back.ts`).
 
 ## Assumptions
 - Realistic style.

@@ -73,7 +73,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
   /** the movement, the drawn segments and the drawing for the current proportions */
   const build = ({ position, heading }: Place) => {
     const { proportions } = settings;
-    let tiger: ReturnType<typeof createLocomotion> | undefined;
+    let quadruped: ReturnType<typeof createLocomotion> | undefined;
     let gecko: ReturnType<typeof createGecko> | undefined;
     let upright: ReturnType<typeof createUpright> | undefined;
     let segments: readonly Segment[];
@@ -88,12 +88,12 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       const definition = resize(name === 'tiger' ? createTiger(proportions.neckSegments) : CHIMPANZEE, proportions);
       segments = buildSkeleton(definition);
       const animal = name === 'tiger' ? TIGER_MOTION : CHIMPANZEE_MOTION;
-      tiger = createLocomotion({ rapier, world, definition, animal, segments, position, heading });
+      quadruped = createLocomotion({ rapier, world, definition, animal, segments, position, heading });
     }
-    const walker = tiger ?? gecko ?? upright!;
+    const walker = quadruped ?? gecko ?? upright!;
     walker.setBackMotion(settings.backMotion);
     if ('setRunSpeed' in walker) walker.setRunSpeed(settings.runSpeed);
-    tiger?.setDebug(isDebug);
+    quadruped?.setDebug(isDebug);
     const visual = createSkeletonVisual(segments, COLORS[name], name === 'tiger' ? TIGER_FLUSH_JOINTS : []);
     scene.add(visual.root);
     const isHumanoid = name === 'humanoid';
@@ -107,7 +107,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     const view = {
       update(poses: readonly SegmentPose[], claws: Parameters<typeof visual.update>[1]): void {
         // the debug view looks at the bones
-        const isBare = (isDebug && tiger !== undefined);
+        const isBare = (isDebug && quadruped !== undefined);
         visual.showBones(isBare, name === 'humanoid');
         visual.update(poses, claws);
         skin.root.visible = !isBare;
@@ -118,7 +118,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
         visual.dispose();
       },
     };
-    return { tiger, gecko, upright, walker, segments, visual: view };
+    return { quadruped, gecko, upright, walker, segments, visual: view };
   };
   let body = build(start);
   let heading = start.heading;
@@ -134,7 +134,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
 
   const place = (): Place => {
     const { x, z } = body.walker.center;
-    const moving = body.tiger ?? body.gecko ?? body.upright;
+    const moving = body.quadruped ?? body.gecko ?? body.upright;
     const at = moving?.position ?? new Vector3(x, groundAt(x, z), z);
     heading = moving?.heading ?? heading;
     return { position: at.clone(), heading };
@@ -151,7 +151,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
   const createLimpBody = (): LimpBody | undefined => {
     if (!walked.poses.length) return undefined;
     body.walker.cancelCharge();
-    body.tiger?.setDebug(false);
+    body.quadruped?.setDebug(false);
     physics.root.visible = false;
     const ragdoll = createSkeletonRagdoll({ rapier, world, segments: body.segments, scale, ...walked });
     return {
@@ -200,7 +200,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     place,
     view: name === 'gecko' ? CLOSE_UP : VIEW,
     markerScale: scale,
-    hasDebug: body.tiger !== undefined,
+    hasDebug: body.quadruped !== undefined,
     isFlying: false,
     target: null,
     get center() {
@@ -239,13 +239,13 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       if (walker.takeImpact()) limp.goLimp(createLimpBody);
     },
     draw() {
-      const { walker, tiger } = body;
+      const { walker, quadruped } = body;
       const claws =
         limp.isUp && 'paws' in walker
           ? walker.paws.filter((paw) => paw.claws > 0).map((paw) => ({ toes: paw.chain.toes, into: paw.normal.clone().negate(), amount: paw.claws }))
           : [];
       body.visual.update(poses, claws);
-      if (tiger && limp.isUp) physics.update(tiger);
+      if (quadruped && limp.isUp) physics.update(quadruped);
     },
     release(pointer) {
       if (limp.isUp) body.walker.release(pointer?.point, pointer?.normal);
@@ -259,8 +259,8 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     },
     setDebug(isOn) {
       isDebug = isOn;
-      physics.root.visible = isOn && body.tiger !== undefined;
-      body.tiger?.setDebug(isOn);
+      physics.root.visible = isOn && body.quadruped !== undefined;
+      body.quadruped?.setDebug(isOn);
     },
     holds(wood) {
       if (!limp.isUp) return false;

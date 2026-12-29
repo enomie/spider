@@ -5,11 +5,11 @@
 import { TIGER_WALK } from './tiger-walk';
 
 export const TIGER_GAITS = [
-  { phases: TIGER_WALK.phases, swingFraction: TIGER_WALK.gait.swingFraction, stepHeight: TIGER_WALK.gait.stepHeight, cadence: 1.2 },
+  { phases: TIGER_WALK.phases, swingFraction: TIGER_WALK.gait.swingFraction, stepHeight: TIGER_WALK.gait.stepHeight },
   // diagonal pairs together, short moments with no paw down
-  { phases: { hindRight: 0, frontRight: 0.5, hindLeft: 0.5, frontLeft: 1 }, swingFraction: 0.58, stepHeight: 0.18, cadence: 1.9 },
+  { phases: { hindRight: 0, frontRight: 0.5, hindLeft: 0.5, frontLeft: 1 }, swingFraction: 0.58, stepHeight: 0.18 },
   // hind right, hind left, front left, front right
-  { phases: { hindRight: 0, frontRight: 0.57, hindLeft: 0.1, frontLeft: 1.45 }, swingFraction: 0.72, stepHeight: 0.28, cadence: 2.4 },
+  { phases: { hindRight: 0, frontRight: 0.57, hindLeft: 0.1, frontLeft: 1.45 }, swingFraction: 0.72, stepHeight: 0.28 },
 ] as const;
 
 export const TIGER_RUN = {

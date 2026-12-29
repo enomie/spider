@@ -4,7 +4,8 @@
  */
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
-import { createLocomotion, type LocomotionOptions, type MoveInput } from './locomotion';
+import type { MoveInput } from '../move-input';
+import { createLocomotion, type LocomotionOptions } from './locomotion';
 import type { SegmentPose } from './skeleton';
 
 const times = ({ x, y, z }: { x: number; y: number; z: number }, factor: number) => ({ x: x * factor, y: y * factor, z: z * factor });

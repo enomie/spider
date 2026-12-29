@@ -12,6 +12,7 @@ import type { CreaturePose } from './creature';
 import { computeLegPoints, type LegChain } from './leg-solver';
 import { createRagdoll, type RagdollPose, type RagdollSegment } from './ragdoll';
 import { createRise } from './rise';
+import { GRAVITY } from '../shared/constants';
 
 /** kilograms per cubic meter */
 const DENSITY = 1000;
@@ -382,7 +383,7 @@ export function createCreatureRagdoll({ rapier, world, definition: walking, pose
   };
 
   /** of the whole body, newton meters: what its legs can turn with */
-  const weight = segments.reduce((sum, { mass }) => sum + mass, 0) * 9.81;
+  const weight = segments.reduce((sum, { mass }) => sum + mass, 0) * GRAVITY;
 
   return {
     /**
