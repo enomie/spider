@@ -92,7 +92,7 @@ export function createAirborne(ctx: CreatureContext, prober: Probe) {
       }
       if (!isRaised && ctx.hasLandingFeet && planned.hasGround) {
         leg.foothold.copy(planned.point);
-        leg.normal.copy(planned.normal);
+        leg.footholdNormal.copy(planned.normal);
         leg.hasGround = true;
         leg.state.foot.copy(planned.point);
         leg.plantedNormal.copy(planned.normal);
