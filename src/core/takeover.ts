@@ -34,7 +34,8 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
 
   const toParts = (poses: readonly RagdollPose[]): Part[] =>
     poses.map(({ start, end, orientation }, i) => {
-      const parent = poses[segments[i]!.parent];
+      const above = segments[i]!.parent;
+      const parent = above < 0 ? undefined : poses[above]!;
       if (!parent) return { turn: orientation.clone(), place: start.clone(), length: start.distanceTo(end) };
       inverse.copy(parent.orientation).invert();
       return {
@@ -53,7 +54,8 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
   /** parents come before their children */
   const compose = (i: number): void => {
     const { turn, place, length } = shown[i]!;
-    const parent = world[segments[i]!.parent];
+    const above = segments[i]!.parent;
+    const parent = above < 0 ? undefined : world[above]!;
     const { start, end, orientation } = world[i]!;
     if (parent) {
       orientation.copy(parent.orientation).multiply(turn);
