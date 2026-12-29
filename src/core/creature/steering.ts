@@ -1,3 +1,4 @@
+import { canHold } from '../balance';
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { TICK } from '../../shared/constants';
 import { REACTION } from '../gaze';
@@ -140,6 +141,8 @@ export function createSteering(ctx: CreatureContext) {
     let planted = 0;
     for (const leg of headLegs) {
       if (leg.state.isSwinging) continue;
+      // a foot on what the body cannot hold does not carry it
+      if (leg.isOnGround && !canHold(ctx.balance, leg.plantedNormal.y)) continue;
       if (leg.isOnGround) {
         surfaceUp.add(leg.plantedNormal);
         center.add(leg.state.foot);
