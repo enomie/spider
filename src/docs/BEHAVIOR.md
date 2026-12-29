@@ -38,7 +38,7 @@ Attacking is optional; many creatures never attack.
 | Looking at a point | `core/gaze.ts` |
 | Raising pincers at something close (threat) | `core/creature/presentation.ts` |
 | Jump with charging, aimed | `core/jump.ts`, `core/charge.ts` |
-| IK for limbs | `core/ik.ts`, `core/reach.ts`, `core/leg-solver.ts` |
+| IK for limbs | `core/ik.ts`, `core/leg-solver.ts` |
 | Pincers, tails, chelicerae, jaws | appendages and skeletons in `shared/` |
 | Severing legs | `core/severing.ts` |
 | Hard impact, going limp | `core/impact.ts`, `core/ragdoll.ts` |

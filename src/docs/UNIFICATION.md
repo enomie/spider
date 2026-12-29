@@ -56,6 +56,9 @@ an open floor and for the tiger (accepted by the user) and the chimpanzee (not y
 flat floor (data: `isWaitingForNeighbors`, `shared/skeleton/`). The gecko keeps the old rule: with the new one a limb
 left its living range while walking and its recorded climb changed. The wolf spider walks calmer with longer strides (accepted by the user); other arthropods
 still step so often that a planted foot hardly shows.
+**One pattern (built):** which leg lifts when follows from the number of leg pairs alone (`legPhase`, `gait.ts`), for
+every walker at every speed; only wave bodies with many overlapping legs bring their own beat. The step planners are
+still separate: `creature/stepping.ts` and `skeleton/footwork.ts`.
 **Ideas sent with the requirement, not yet checked against the code:** a fixed beat (eight legs in alternating groups of
 four, four legs in diagonal pairs or singly), an own reach for every leg, touching down ahead of the rest point.
 **Work:** decide the step rate of the other arthropods; one module for foothold, swing and replanting; then neighbors
@@ -72,8 +75,7 @@ Posture must never glitch into geometry only because one state forgot to check. 
 present in every state from the start, not a feature added per state.
 
 **State:** work steps 1 to 3 built and merged; step 4 was stopped half way and is merged unfinished and unjudged.
-- Measure: `penetration.ts`, run over every body and state by `penetration-bench.ts`; table with
-  `node scripts/penetration-report.mjs`.
+- Measure: `penetration.ts`, run over every body and state by `penetration-bench.ts`.
 - Body volume: `body-volume.ts` (skeletons: `skeleton/skeleton-volume.ts`), drawn in the debug view of every body.
   Thickness is that of the segments, not of the drawn skin. The last segment of a leg may sink to its axis, as the foot
   point lies on the surface.
@@ -214,8 +216,7 @@ lost.
 Design and get-up order: [GETTING_UP.md](GETTING_UP.md).
 **State:** in the game only the wolf spider uses muscles (`get-up.ts`, `roll-over.ts`, `stand-up.ts`), often failing from
 its back or side. All others are blended (`rise.ts`, `skeleton/quadruped-rise.ts`, `skeleton/upright-rise.ts`). On the
-belly every animal just stands up, only on its back it turns over first. A shared muscle turn-over (`turn-over.ts`,
-`reach.ts`) exists but only the search script uses it.
+belly every animal just stands up, only on its back it turns over first. 
 **Work:** rate to reach agreed first; turn over by front and hind limbs, center of mass and rotation, for wolf spider,
 crab and tiger; standing up from the belly by the same IK; hand over where it stands, without blend; then humanoid and
 all others.
@@ -228,7 +229,7 @@ two legs; joint ranges; a trained set that only fits the lies it was tuned on.
 ### 8. Delete the old systems
 **State:** all old paths are live.
 **Work:** remove blended getting up and its key poses, the replaced footworks, look aheads, trunks, jumps and contact
-checks, and the unused one of `roll-over.ts` and `turn-over.ts`.
+checks.
 **Done when:** each task of the table has one module, and no unused one is left.
 **Risks:** behavior that only the old code had gets lost; compare by the tests first.
 **Depends on:** 2 to 7.
@@ -245,7 +246,6 @@ checks, and the unused one of `roll-over.ts` and `turn-over.ts`.
 | Living ranges still wider than anatomy: chimpanzee shoulder twist (full circle) and elbow, gecko hip and shoulder twist, tiger elbow (the blended get-up needs it), others less so | `shared/skeleton/` |
 | Narrowed ranges were measured on the limb motion runs only; other movements are not recorded | `skeleton/limb-motion.test.ts` |
 | Hands, feet, toes, shoulder blade are not range checked | `skeleton/` |
-| Muscle turn-over not used by the game | `turn-over.ts`, `reach.ts`, `scripts/tune-turn-over.ts` |
 | A creature's `LimbBody` is described alive too (`describeCreature`), but only its ragdoll and volume read it | `creature-ragdoll.ts` |
 | Getting up is still blended, also shortly at the wolf spider's hand-over | `rise.ts` |
 | One wolf spider lie, tipped toward head or tail, stood up before and no longer does | `get-up.ts`, `stand-up.ts` |

@@ -130,7 +130,7 @@ After milestone 4 we decide whether the approach holds before going on.
 ## Known limits
 - The trunk does not yet answer to which paws carry it: it glides, its rise and sway are a set wave.
 - The step motion of the back calms down while turning, so the legs keep their reach.
-- The gallop footfall is not checked against a source; the flight path is a smooth wave, not a ballistic arc.
+- Trot and gallop keep the walk's footfall pattern (`legPhase`), only shorter stances and higher steps; the flight path is a smooth wave, not a ballistic arc.
 - On a trunk the body stays upright however the wood leans.
 - Forest branches thick enough to carry it are few and high up.
 - The tail has weight in its turns only (it lags, swings past and sags); it does not feel being carried along or
