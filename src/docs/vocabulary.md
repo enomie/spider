@@ -312,6 +312,7 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | settle | last part of a leap: the hips come down behind the planted forepaws | Aufsetzen | landing (that is the whole touchdown) |
 | footwork | where and when the paws step | Schrittführung | stepper |
 | body net | triangle net over a skeleton, only the left half stored and the rest its mirror image; generated, later edited | Körpernetz | mesh, skin (that is a look) |
+| body form | a shape added to or cut out of a generated body net where no bone gives one, such as a brow | Körperform | sculpt, bump |
 | bone weight | share with which a point of a body net follows a segment of the skeleton | Knochengewicht | rigging |
 | body editor | page on which the body net of a skeleton animal is shaped | Körper-Editor | character editor, designer |
 | body palette | the few colors the triangles of a body net take | Körperpalette | theme, colors (those of a creature of the kit) |

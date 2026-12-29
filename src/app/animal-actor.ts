@@ -23,7 +23,7 @@ import { TIGER_MOTION } from '../shared/skeleton/tiger-motion';
 import { isMostlyOnWood } from '../world/losing-hold';
 import type { Actor, ActorContext, Place } from './actor';
 import { ANIMAL_DEFINITIONS, type AnimalName } from './animals';
-import { loadHumanoidBody, loadTigerBody } from './body-library';
+import { loadChimpanzeeBody, loadGeckoBody, loadHumanoidBody, loadTigerBody } from './body-library';
 import { loadFigureColors } from './figure-colors';
 import { loadPartChoice } from './part-variants';
 import { createLimpState, type LimpBody } from './limp-state';
@@ -40,7 +40,7 @@ const FEET = /^(frontToes|hindToes)$/;
 const COLORS: Record<AnimalName, Parameters<typeof createSkeletonVisual>[1]> = {
   tiger: undefined,
   gecko: { bone: 0x6d8fa8, joint: 0x2f4456 },
-  chimpanzee: { bone: 0x7a6a60, joint: 0x3a2f2a, hasClaws: false },
+  chimpanzee: { bone: 0x7a6a60, joint: 0x3a2f2a, hasClaws: false, iris: 0x4a2c17 },
   humanoid: { bone: 0xc8b8a6, joint: 0x5a4a40, hasClaws: false },
 };
 
@@ -92,29 +92,25 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     tiger?.setDebug(isDebug);
     const visual = createSkeletonVisual(segments, COLORS[name], name === 'tiger' ? TIGER_FLUSH_JOINTS : []);
     scene.add(visual.root);
-    let skin: ReturnType<typeof createBodyVisual> | undefined;
-    if (name === 'tiger' || name === 'humanoid') {
-      const isHumanoid = name === 'humanoid';
-      // the humanoid's parts stand on the ground of their bind pose, the tiger's net hangs around the origin
-      const bind = computePose(segments, isHumanoid ? HUMANOID_BIND : {}, new Vector3(0, isHumanoid ? HUMANOID.rootHeight * proportions.size * proportions.legs : 0, 0));
-      const target = { segments, poses: bind };
-      const net = isHumanoid ? loadHumanoidBody(target, loadPartChoice()) : loadTigerBody(target);
-      skin = createBodyVisual(mirrorBodyNet(net, segments), bind, loadFigureColors());
-      scene.add(skin.root);
-    }
+    const isHumanoid = name === 'humanoid';
+    // the humanoid's parts stand on the ground of their bind pose, an animal's net hangs around the origin
+    const bind = computePose(segments, isHumanoid ? HUMANOID_BIND : {}, new Vector3(0, isHumanoid ? HUMANOID.rootHeight * proportions.size * proportions.legs : 0, 0));
+    const target = { segments, poses: bind };
+    const loadAnimal = { tiger: loadTigerBody, gecko: loadGeckoBody, chimpanzee: loadChimpanzeeBody };
+    const net = name === 'humanoid' ? loadHumanoidBody(target, loadPartChoice()) : loadAnimal[name](target);
+    const skin = createBodyVisual(mirrorBodyNet(net, segments), bind, loadFigureColors());
+    scene.add(skin.root);
     const view = {
       update(poses: readonly SegmentPose[], claws: Parameters<typeof visual.update>[1]): void {
         // the debug view looks at the bones
-        const isBare = !skin || (isDebug && tiger !== undefined);
+        const isBare = (isDebug && tiger !== undefined);
         visual.showBones(isBare, name === 'humanoid');
         visual.update(poses, claws);
-        if (skin) {
-          skin.root.visible = !isBare;
-          skin.update(poses);
-        }
+        skin.root.visible = !isBare;
+        skin.update(poses);
       },
       dispose(): void {
-        skin?.dispose();
+        skin.dispose();
         visual.dispose();
       },
     };

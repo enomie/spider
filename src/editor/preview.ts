@@ -1,6 +1,7 @@
-/** The shaped body in motion, on a floor of its own: what the tiger and the humanoid can each do. */
+/** The shaped body in motion, on a floor of its own: what each figure can do. */
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { BoxGeometry, Group, Mesh, MeshStandardNodeMaterial, Vector3 } from 'three/webgpu';
+import { MAGNIFIED_GECKO } from '../app/body-library';
 import { mirrorBodyNet, type BodyNet } from '../core/skeleton/body-net';
 import type { BindSkeleton } from '../core/skeleton/body-fit';
 import { createLocomotion } from '../core/skeleton/locomotion';
@@ -8,6 +9,9 @@ import { createUpright } from '../core/skeleton/upright';
 import { createBodyVisual } from '../render/skeleton/body-visual';
 import { createSkeletonVisual, TIGER_FLUSH_JOINTS } from '../render/skeleton/skeleton-visual';
 import type { FigureColors } from '../shared/skeleton/body-palette';
+import { CHIMPANZEE } from '../shared/skeleton/chimpanzee';
+import { CHIMPANZEE_MOTION } from '../shared/skeleton/chimpanzee-motion';
+import { GECKO_MOTION } from '../shared/skeleton/gecko-motion';
 import { HUMANOID } from '../shared/skeleton/humanoid';
 import { createTiger } from '../shared/skeleton/tiger';
 import { TIGER_MOTION } from '../shared/skeleton/tiger-motion';
@@ -16,6 +20,8 @@ import type { Figure } from './subjects';
 
 export const MOVEMENTS = {
   tiger: ['walk', 'gallop', 'climb'],
+  gecko: ['walk', 'run', 'climb'],
+  chimpanzee: ['walk', 'run', 'climb'],
   humanoid: ['walk', 'run', 'jump', 'climb'],
 } as const;
 export type Movement = (typeof MOVEMENTS)[Figure][number];
@@ -25,10 +31,12 @@ const LONGEST_STEP = 1 / 30;
 /** seconds after which a movement starts over */
 const LENGTH: Record<Figure, Partial<Record<Movement, number>>> = {
   tiger: { walk: 30, gallop: 20, climb: 7 },
+  gecko: { walk: 30, run: 15, climb: 9 },
+  chimpanzee: { walk: 30, run: 15, climb: 9 },
   humanoid: { walk: 30, run: 15, jump: 9, climb: 12 },
 };
 /** how high and how far ahead the wall to climb stands */
-const WALLS = { tiger: { height: 8, depth: 1 }, humanoid: { height: 4, depth: 3 } } as const;
+const WALLS = { tiger: { height: 8, depth: 1 }, gecko: { height: 8, depth: 1 }, chimpanzee: { height: 4, depth: 1 }, humanoid: { height: 4, depth: 3 } } as const;
 const WALL_WIDTH = 6;
 const WALL_AHEAD = 3;
 /** a jump: how often, and how long it gathers itself */
@@ -53,19 +61,22 @@ export async function createPreview(figure: Figure, net: BodyNet, bind: BindSkel
 
   const body = createBodyVisual(mirrorBodyNet(net, bind.segments), bind.poses, colors);
   root.add(body.root);
-  // the tiger's eyes and claws are not part of its body; the humanoid brings its eyes along
-  const skeleton = figure === 'tiger' ? createSkeletonVisual(bind.segments, undefined, TIGER_FLUSH_JOINTS) : undefined;
+  // an animal's eyes and claws are not part of its body; the humanoid brings its eyes along
+  const skeleton = figure !== 'humanoid' ? createSkeletonVisual(bind.segments, figure === 'chimpanzee' ? { bone: 0x7a6a60, joint: 0x3a2f2a, hasClaws: false, iris: 0x4a2c17 } : undefined, figure === 'tiger' ? TIGER_FLUSH_JOINTS : []) : undefined;
   if (skeleton) {
     skeleton.showBones(false);
     root.add(skeleton.root);
   }
 
-  const startTiger = () => {
-    const tiger = createLocomotion({ rapier: RAPIER, world, definition: createTiger(), animal: TIGER_MOTION, segments: bind.segments, position: new Vector3() });
+  // the gecko moves here as large as it is shaped, so it walks like a big one
+  const startAnimal = () => {
+    const [definition, animal] =
+      figure === 'gecko' ? [MAGNIFIED_GECKO, GECKO_MOTION] : figure === 'chimpanzee' ? [CHIMPANZEE, CHIMPANZEE_MOTION] : [createTiger(), TIGER_MOTION];
+    const tiger = createLocomotion({ rapier: RAPIER, world, definition, animal, segments: bind.segments, position: new Vector3() });
     return {
       center: tiger.center,
       update(dt: number): void {
-        tiger.update(dt, { x: 0, z: 1, isSprinting: movement === 'gallop' });
+        tiger.update(dt, { x: 0, z: 1, isSprinting: movement === 'gallop' || movement === 'run' });
         const poses = tiger.pose();
         body.update(poses);
         skeleton!.update(
@@ -102,7 +113,7 @@ export async function createPreview(figure: Figure, net: BodyNet, bind: BindSkel
     };
   };
 
-  const start = figure === 'tiger' ? startTiger : startHumanoid;
+  const start = figure === 'humanoid' ? startHumanoid : startAnimal;
   let walker = start();
   let time = 0;
 

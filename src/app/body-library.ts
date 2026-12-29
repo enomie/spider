@@ -3,8 +3,15 @@ import { Vector3 } from 'three';
 import { parseBodyFile } from '../core/skeleton/body-file';
 import { fitBodyNet, type BindSkeleton } from '../core/skeleton/body-fit';
 import { createBodyNet, type BodyNet } from '../core/skeleton/body-net';
-import { buildSkeleton, computePose } from '../core/skeleton/skeleton';
+import { buildSkeleton, computePose, resize } from '../core/skeleton/skeleton';
+import { CHIMPANZEE } from '../shared/skeleton/chimpanzee';
+import { paintChimpanzee } from '../shared/skeleton/chimpanzee-coat';
+import { shapeChimpanzeeFace } from '../shared/skeleton/chimpanzee-face';
 import { HUMANOID_BIND } from '../shared/skeleton/body-bind';
+import { GECKO } from '../shared/skeleton/gecko';
+import { paintGecko } from '../shared/skeleton/gecko-coat';
+import { shapeGeckoHead } from '../shared/skeleton/gecko-head';
+import { GECKO_MAGNIFIED } from '../shared/skeleton/gecko-motion';
 import { HUMANOID } from '../shared/skeleton/humanoid';
 import { createTiger } from '../shared/skeleton/tiger';
 import { BASE_CHOICE, HUMANOID_PARTS, partFileName, variantsOf, type HumanoidPart, type PartChoice } from './part-variants';
@@ -34,6 +41,40 @@ export function loadTigerBody(target: BindSkeleton): BodyNet {
   const bind = bindTiger();
   const file = readFile('tiger', 'tiger', bind);
   return (file && fitBodyNet(file, bind, target)) ?? paintTiger(createBodyNet(target.segments, target.poses), target.segments);
+}
+
+/** the gecko is shaped as large as it moves, `GECKO_MAGNIFIED` times its size; loading it scales it down */
+export const MAGNIFIED_GECKO = resize(GECKO, { size: GECKO_MAGNIFIED, legs: 1, trunk: 1 });
+
+export function bindGecko(): BindSkeleton {
+  const segments = buildSkeleton(MAGNIFIED_GECKO);
+  return { segments, poses: computePose(segments, {}, new Vector3()) };
+}
+
+export function loadGeckoBody(target: BindSkeleton): BodyNet {
+  const bind = bindGecko();
+  const net = readFile('gecko', 'gecko', bind) ?? paintGecko(
+    createBodyNet(bind.segments, bind.poses, { detail: 0.65, forms: shapeGeckoHead(bind.segments, bind.poses) }),
+    bind.segments,
+    bind.poses,
+  );
+  // the same segments as `target`, only larger, so it always fits
+  return fitBodyNet(net, bind, target)!;
+}
+
+export function bindChimpanzee(): BindSkeleton {
+  const segments = buildSkeleton(CHIMPANZEE);
+  return { segments, poses: computePose(segments, {}, new Vector3()) };
+}
+
+export function loadChimpanzeeBody(target: BindSkeleton): BodyNet {
+  const bind = bindChimpanzee();
+  const net = readFile('chimpanzee', 'chimpanzee', bind) ?? paintChimpanzee(
+    createBodyNet(bind.segments, bind.poses, { detail: 0.5, forms: shapeChimpanzeeFace(bind.segments, bind.poses) }),
+    bind.segments,
+    bind.poses,
+  );
+  return fitBodyNet(net, bind, target)!;
 }
 
 /** the skeleton the humanoid parts are made on */

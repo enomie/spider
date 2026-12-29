@@ -1,6 +1,7 @@
 /** The colors the triangles of a body net can take: fixed ones, and those that belong to the figure. */
 export const BODY_PALETTE = {
   orange: 0xd9822b,
+  slate: 0x6d8494,
   rust: 0xa9561f,
   black: 0x1d1712,
   white: 0xf2ede3,
