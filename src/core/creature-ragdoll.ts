@@ -17,6 +17,8 @@ import { createRagdoll, type RagdollPose, type RagdollSegment } from './ragdoll'
 const DENSITY = 1000;
 /** the lightest a limb segment is, as a share of the whole body: thinner ones would tremble */
 const LEAST_MASS = 0.01;
+/** degrees a pitching joint of a limp limb gives beyond its walking range */
+const LIMP_GIVE = 40;
 /** degrees a bending body node twists */
 const TWIST = 10;
 /** appendages heavy enough to hang on their own */
@@ -152,7 +154,9 @@ export function describeCreature(definition: CreatureDefinition, pose: CreatureP
     let parentRest = BACKWARD;
     return chain.segments.slice(0, count).map((segment, i) => {
       const { min, max, rest: at, axis } = segment.joint;
-      const turn = [MathUtils.degToRad(min - at), MathUtils.degToRad(max - at)] as const;
+      // a limp one gives further up and down than it walks with: on its back its legs have to reach the ground beyond it
+      const give = axis === 'pitch' ? LIMP_GIVE : 0;
+      const turn = [MathUtils.degToRad(min - at - give), MathUtils.degToRad(max - at + give)] as const;
       const frame = parentRest.clone().invert().multiply(own[i]!);
       const above = parent;
       /** the parent of the first is a body segment, which lies as its node does */

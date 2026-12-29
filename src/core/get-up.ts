@@ -53,6 +53,8 @@ const ARRIVED = 0.2;
 const TIPPED = 0.08;
 /** how far a push aims, in limb lengths: far enough to mean the direction */
 const FAR = 4;
+/** what counts as getting further, and seconds without it that end a push */
+const [PROGRESS, STALLED] = [0.02, 0.2];
 /** how far out a push goes, against how far down */
 const OUTWARD = 0.8;
 /** seconds between two looks for where hands and feet should go */
@@ -127,6 +129,29 @@ export function createGetUp({ body: { segments, limbs, trunk, facing }, muscles,
     return { offset: end.clone().sub(standing[limb.segments[0]!]!.start).applyQuaternion(stoodHeading).setY(0), sole: end.y - floor };
   });
 
+  /**
+   * It rolls over the long axis of its trunk, the cheaper way: across a long body that is sideways, across a wide one
+   * over head or tail. `across` is that way in the trunk, `halfOf` which half of the body a limb is on.
+   */
+  const extent = [0, 2].map((k) => {
+    const all = trunk.flatMap((i) => {
+      const { start, end } = standing[i]!;
+      const half = segments[i]!.box ? segments[i]!.box![0] / 2 : segments[i]!.thickness[0];
+      return [start, end].flatMap((point) => {
+        const at = point.clone().sub(standing[root]!.start).applyQuaternion(inverseOf(stoodTrunk)).getComponent(k);
+        return [at - half * (k === 0 ? 1 : 0), at + half * (k === 0 ? 1 : 0)];
+      });
+    });
+    return { size: Math.max(...all) - Math.min(...all), middle: (Math.max(...all) + Math.min(...all)) / 2 };
+  });
+  const isWide = extent[0]!.size > extent[1]!.size;
+  const across = isWide ? new Vector3(0, 0, 1) : new Vector3(1, 0, 0);
+  const halfOf = limbs.map((limb): 1 | -1 => {
+    if (!isWide) return limb.side;
+    const at = standing[limb.segments.at(-1)!]!.end.clone().sub(standing[root]!.start).applyQuaternion(inverseOf(stoodTrunk)).z;
+    return at > extent[1]!.middle ? 1 : -1;
+  });
+
   /** joint angles of a limb that bring its end closest to `target`, searched joint by joint: from those it has and from both ends of the ranges */
   const aimLimb = (poses: readonly RagdollPose[], limb: Limb, target: Vector3): number[][] => {
     const offsets = limb.segments.map((i) => {
@@ -181,6 +206,9 @@ export function createGetUp({ body: { segments, limbs, trunk, facing }, muscles,
   let strength = PUSH.least;
   let rollSide: 1 | -1 = 1;
   let isStanding = false;
+  /** the furthest the back has come in this push, and for how long no further */
+  let best = -1;
+  let waited = 0;
   let lastHeight: number | undefined;
   const aims = new Map<number, number[]>();
   const past = new Map<number, number>();
@@ -273,20 +301,26 @@ export function createGetUp({ body: { segments, limbs, trunk, facing }, muscles,
         drive(GATHER);
         if (time < DRAW_TIME * pace && !(time > DRAW_LEAST && hasArrived(poses))) return;
         // how is it tipped now: the lower side leads, the other one pushes
-        const lean = axis(lies, 1, 0, 0).y;
+        const lean = axis(lies, across.x, 0, across.z).y;
         if (Math.abs(lean) > TIPPED) rollSide = lean > 0 ? -1 : 1;
         turnTo('push');
-        const out = axis(lies, -rollSide, 0, 0).setY(0).normalize();
+        [best, waited] = [back, 0];
+        // where the pushing side is while it lies on its back, whatever it has turned to by now
+        const long = isWide ? axis(lies, 1, 0, 0) : axis(lies, 0, 0, 1);
+        const out = new Vector3().crossVectors(UP, long).setY(0).normalize().multiplyScalar(isWide ? -rollSide : rollSide);
         const toward = new Vector3(0, -1, 0).addScaledVector(out, OUTWARD).normalize();
-        for (const limb of limbs) {
+        limbs.forEach((limb, i) => {
           const mount = poses[limb.segments[0]!]!.start;
-          aim(poses, limb, limb.side === rollSide ? mount : mount.clone().addScaledVector(toward, limb.length * FAR));
-        }
+          aim(poses, limb, halfOf[i] === rollSide ? mount : mount.clone().addScaledVector(toward, limb.length * FAR));
+        });
         return;
       }
 
       drive(strength);
-      if (time < PUSH_TIME * pace) return;
+      // on for as long as the body follows
+      if (back > best + PROGRESS) [best, waited] = [back, 0];
+      else waited += dt;
+      if (time < PUSH_TIME * pace || (waited < STALLED * pace && time < PUSH_TIME * pace * 3)) return;
       // in vain: harder next time, and at its hardest over the other side
       if (strength >= PUSH.most) {
         rollSide = rollSide === 1 ? -1 : 1;
