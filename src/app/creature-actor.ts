@@ -64,7 +64,13 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
     creature.cancelCharge();
     const ragdoll = createCreatureRagdoll({ rapier, world, definition, pose: creature.pose, ...walked });
     const surface = createSurface(rapier, world, definition.scale ?? 1);
+    // too few legs left and it stays lying; those that are off stay off
     let gettingUp: ReturnType<typeof createGetUp> | undefined;
+    if (ragdoll.canGetUp) {
+      const { body, toPoses } = describeCreature(definition, creature.pose);
+      const standing = { ...stance, legs: stance.legs.map((leg, i) => ({ ...leg, segmentCount: creature.pose.legs[i]!.segmentCount })) };
+      gettingUp = createGetUp({ body, muscles: ragdoll.muscles, standing: toPoses(standing), groundBelow: (point, depth) => surface.groundBelow(point, depth) });
+    }
     const posture = createPosture();
     return {
       update(dt) {
@@ -73,28 +79,8 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
         gettingUp?.update(dt);
         ragdoll.update(dt);
       },
-      getUp() {
-        // the legs it has now, so those that are off stay off
-        const { body, toPoses } = describeCreature(definition, creature.pose);
-        const standing = { ...stance, legs: stance.legs.map((leg, i) => ({ ...leg, segmentCount: creature.pose.legs[i]!.segmentCount })) };
-        gettingUp ??= createGetUp({
-          body,
-          muscles: ragdoll.muscles,
-          // its movement raises it on its planted feet
-          high: 0,
-          standing: toPoses(standing),
-          groundBelow: (point, depth) => surface.groundBelow(point, depth),
-        });
-      },
       get isStanding() {
         return gettingUp?.isStanding ?? false;
-      },
-      get speed() {
-        return ragdoll.speed;
-      },
-      // too few legs left
-      get canGetUp() {
-        return ragdoll.canGetUp;
       },
       shift: (x, z) => ragdoll.shift(x, z),
       dispose: () => ragdoll.dispose(),
@@ -158,7 +144,7 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
     cancelCharge: () => creature.cancelCharge(),
     aim: (pointer) =>
       pointer && limp.isUp && creature.mode === 'attached' ? { at: pointer, isReachable: creature.canJump(pointer.point, pointer.normal) } : null,
-    toggleLimp: () => limp.toggle(createLimpBody),
+    toggleLimp: () => limp.goLimp(createLimpBody),
     layOnBack() {
       if (!limp.isUp) return;
       const { bodyNodes, bodyOrientations, legs, appendages } = creature.pose;

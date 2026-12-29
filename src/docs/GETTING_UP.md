@@ -1,8 +1,8 @@
 # Getting up: design
 
 Purpose: how a limp body gets back into its movement; the home of this topic (stage 7 of
-[UNIFICATION.md](UNIFICATION.md)). Read before changing posture or getting up. Status: **partly working** (`core/get-up.ts`); the
-rules under Goal are binding, what does not work yet is listed below.
+[UNIFICATION.md](UNIFICATION.md)). Read before changing posture or getting up. Status: **working, with open points** (`core/get-up.ts`);
+the rules under Goal are binding, what does not work yet is listed below.
 
 ## Goal
 Rules (binding, see M17 to M19 and C7 in [REQUIREMENTS.md](REQUIREMENTS.md)):
@@ -12,17 +12,17 @@ Rules (binding, see M17 to M19 and C7 in [REQUIREMENTS.md](REQUIREMENTS.md)):
 - Read how it lies, then act on that.
 
 ## The rule
-| Lies | Does |
-|---|---|
-| on its belly, or level as it stands | puts hands and feet under itself, or takes its standing angles |
-| on its back or a side | A) draws hands and feet close to the body, then reads how it is tipped; B) pushes off once with the limbs of the other side (the other ones stay drawn in); C) starts over at A from the new angle |
+Acts from the first tick a body is limp: no waiting for it to lie still, no key press, no mode to start. Every tick:
 
-- With no tilt it keeps the side it had. A push that was in vain is followed by a harder one; after the hardest it takes
-  the other side.
-- **Can it stand?** Asked every tick: trunk level as it stands, center of mass over the hands and feet on the ground.
-  Then the movement takes over. A creature of the kit may be low: its movement raises it on its planted feet. A skeleton
-  has to push itself up nearly to standing height first, since its movement starts upright.
-- Where a limb should go is a point; the joint angles for it are searched within the joint ranges. No angles per animal.
+| Question | Does |
+|---|---|
+| Can the movement take over (trunk near the way it stands, ground close under it)? | hands over in the same tick |
+| else: does the belly point toward the ground, at all? | never rolls: hands and feet go down, the rest goes slack; if that does not bring it up, pushes up from the belly |
+| else | turns over; stops in the tick the belly points down, and goes on with the next push if it falls back |
+
+- The motions are short sequences of muscle aims, the same list for every body, found by a search over the bodies and
+  written in the ends and middles of each joint's own range. The next aim follows as soon as one brings it no nearer.
+- The movement takes over from where it is: a creature of the kit and a skeleton rise on their planted feet.
 
 ## What made turning over possible
 - Muscles that work get many more solver iterations (`ragdoll.ts`): with few, the motors passed almost none of their
@@ -31,11 +31,12 @@ Rules (binding, see M17 to M19 and C7 in [REQUIREMENTS.md](REQUIREMENTS.md)):
 - Limp creature legs pitch further than walking ones, to reach the ground beyond the back.
 
 ## Open
-- **Only the wolf spider gets from its back to standing** in the check, and only barely: small changes to the rule flip
-  the result. The shore crab stays on its back, the tiger stops on its side.
-- The humanoid gets onto its front but does not push itself up to standing; balance on two legs is unsolved.
-- At the hand over the knees of a creature can jump as its legs are solved anew, and a skeleton can jump by what is left
-  to standing height.
+- At the hand over the pose still snaps visibly: each movement computes its own pose and cannot start from any joint
+  angles. Skeletons start level from a trunk that may still be tipped.
+- The sequences are tried in a fixed order, nothing picks the one that fits the position, so some bodies (the tiger most)
+  take long and move about a lot first. Trying them on a copy of the physics world before moving would choose.
+- The scifi warrior lying fresh on its side does not get up.
+- The humanoid takes over as soon as its trunk is upright, also while sitting; balance on two legs is not solved.
 
 ## Mechanics
 Rolling over means getting the center of mass over an edge of the body, over the long axis. A wide or edged cross section

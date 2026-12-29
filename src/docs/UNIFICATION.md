@@ -245,3 +245,8 @@ checks.
 - How long a run takes is derived from the animal's speed, so a tuned speed does not weaken a check.
 - A requirement not yet met stays visible as a skipped test.
 - The turn-over test over many starts is the slowest file and sets the wall time.
+
+## Noted, not started
+
+- Scorpion tails move to the spine chain of the skeleton tails, with colliders and awareness (M28). Today they are kit
+  appendages (`shared/presets.ts`, `shared/scifi-bugs.ts`).

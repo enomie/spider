@@ -1,4 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
+import { Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { WOLF_SPIDER } from '../shared/presets';
 import { TIGER } from '../shared/skeleton/tiger';
@@ -13,7 +14,7 @@ import { buildSkeleton } from './skeleton/skeleton';
 import { createSkeletonRagdoll } from './skeleton/skeleton-ragdoll';
 import { createSurface } from './surface';
 
-describe('getting up from the belly', () => {
+describe('getting up', () => {
   beforeAll(async () => {
     await RAPIER.init();
   });
@@ -27,7 +28,7 @@ describe('getting up from the belly', () => {
     for (let i = 0; i < 180; i++) ragdoll.update(FRAME);
     const { body, toPoses } = describeCreature(WOLF_SPIDER, creature.pose);
     const surface = createSurface(RAPIER, world);
-    const gettingUp = createGetUp({ body, muscles: ragdoll.muscles, standing: toPoses(stance), groundBelow: (p, d) => surface.groundBelow(p, d), high: 0 });
+    const gettingUp = createGetUp({ body, muscles: ragdoll.muscles, standing: toPoses(stance), groundBelow: (p, d) => surface.groundBelow(p, d) });
     for (let i = 0; i < 60 && !gettingUp.isStanding; i++) {
       gettingUp.update(FRAME);
       ragdoll.update(FRAME);
@@ -48,9 +49,33 @@ describe('getting up from the belly', () => {
     const surface = createSurface(RAPIER, world);
     const gettingUp = createGetUp({
       body: toLimbBody(segments, stance, 0), muscles: ragdoll, standing: stance,
-      groundBelow: (p, d) => surface.groundBelow(p, d), high: 0.9,
+      groundBelow: (p, d) => surface.groundBelow(p, d),
     });
     for (let i = 0; i < 300 && !gettingUp.isStanding; i++) {
+      gettingUp.update(FRAME);
+      ragdoll.update(FRAME);
+    }
+    expect(gettingUp.isStanding).toBe(true);
+    ragdoll.dispose();
+  });
+
+  it('turns a wolf spider over from its back until the movement can take over', () => {
+    const world = createWorld();
+    const creature = createCreature({ rapier: RAPIER, world, definition: WOLF_SPIDER });
+    const stance = snapshotPose(creature.pose);
+    const { bodyNodes, bodyOrientations, legs, orientation } = creature.pose;
+    const middle = bodyNodes[0]!.clone();
+    const over = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1).applyQuaternion(orientation), Math.PI);
+    for (const point of [...bodyNodes, ...legs.flatMap((leg) => leg.points)]) {
+      point.sub(middle).applyQuaternion(over).add(middle).y += WOLF_SPIDER.stanceHeight;
+    }
+    for (const turned of bodyOrientations) turned.premultiply(over);
+    const ragdoll = createCreatureRagdoll({ rapier: RAPIER, world, definition: WOLF_SPIDER, pose: creature.pose });
+    const { body, toPoses } = describeCreature(WOLF_SPIDER, creature.pose);
+    const surface = createSurface(RAPIER, world);
+    const gettingUp = createGetUp({ body, muscles: ragdoll.muscles, standing: toPoses(stance), groundBelow: (p, d) => surface.groundBelow(p, d) });
+    expect(gettingUp.isStanding).toBe(false);
+    for (let i = 0; i < 900 && !gettingUp.isStanding; i++) {
       gettingUp.update(FRAME);
       ragdoll.update(FRAME);
     }

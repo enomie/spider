@@ -73,7 +73,7 @@ export function createMagnified({ rapier, world, position = new Vector3(), ...op
       inner.release(point && spot.copy(point).divideScalar(scale), normal);
     },
     takeImpact: () => inner.takeImpact(),
-    takeOver: (ends: Parameters<typeof inner.takeOver>[0]) => inner.takeOver(ends.map((end) => ({ ...end, point: end.point.clone().divideScalar(scale) }))),
+    takeOver: (ends: Parameters<typeof inner.takeOver>[0], hips: number) => inner.takeOver(ends.map((end) => ({ ...end, point: end.point.clone().divideScalar(scale) })), hips / scale),
     shift: (x: number, z: number) => inner.shift(x / scale, z / scale),
     setBackMotion: (amount: number) => inner.setBackMotion(amount),
     setRunSpeed: (value: number) => inner.setRunSpeed(value),
