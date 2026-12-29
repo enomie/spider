@@ -12,6 +12,7 @@ import type { CreaturePose } from './creature';
 import { computeLegPoints, type LegChain } from './leg-solver';
 import { createLimb, isFrontPair, type LimbBody } from './limb';
 import { isOnBack } from './posture';
+import { createResolver } from './resolver';
 import { createRagdoll, type RagdollPose, type RagdollSegment } from './ragdoll';
 import { createRise } from './rise';
 import { GRAVITY } from '../shared/constants';
@@ -283,6 +284,10 @@ export function createCreatureRagdoll({ rapier, world, definition: walking, pose
   const definition = limber ? loosen(walking, limber) : walking;
   const { body, toPoses, chains, legs, appendages, limbCount } = describeCreature(definition, pose, limber);
   const { segments } = body;
+  // limp, lying and getting up go through the same resolver as walking
+  const resolver = definition.isSolid ? createResolver(rapier, world, definition, pose) : null;
+  const worldUp = UP.clone();
+  resolver?.resolve(worldUp);
 
   /** what rides on a body node: its place in that node, taken once */
   const ride = (node: number) => {
@@ -392,18 +397,22 @@ export function createCreatureRagdoll({ rapier, world, definition: walking, pose
         ground,
         delays: isStanding ? new Map() : delays,
       });
-      write(standing, rise.update(0));
+      const rising = walking.isSolid ? createResolver(rapier, world, walking, standing) : null;
+      const put = (dt: number): void => {
+        write(standing, rise.update(dt));
+        rising?.resolve(worldUp);
+      };
+      put(0);
       return {
-        update(frame: number): void {
-          write(standing, rise.update(frame));
-        },
+        update: put,
         get isDone() {
           return rise.isDone;
         },
         /** the floating origin moved by (x, z) */
         shift(x: number, z: number): void {
           rise.shift(x, z);
-          write(standing, rise.update(0));
+          rising?.shift(x, z);
+          put(0);
         },
       };
     };
@@ -442,6 +451,7 @@ export function createCreatureRagdoll({ rapier, world, definition: walking, pose
     update(frame: number): void {
       ragdoll.update(frame);
       write(pose, ragdoll.pose());
+      resolver?.resolve(worldUp);
     },
     get excess() {
       return ragdoll.excess;
@@ -451,7 +461,9 @@ export function createCreatureRagdoll({ rapier, world, definition: walking, pose
     },
     shift(x: number, z: number): void {
       ragdoll.shift(x, z);
+      resolver?.shift(x, z);
       write(pose, ragdoll.pose());
+      resolver?.resolve(worldUp);
     },
     takeLying,
     /** whether it has the legs to get up on; with too few it stays lying */

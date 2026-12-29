@@ -6,7 +6,7 @@ import type { MoveInput } from './move-input';
 import { createResolver } from './resolver';
 import { createAirborne } from './creature/airborne';
 import { createCondition } from './creature/condition';
-import { createContext, FLOOR_UP, still } from './creature/context';
+import { createContext, still } from './creature/context';
 import { createFalling } from './creature/falling';
 import { createFlight } from './creature/flight';
 import { createJumping } from './creature/jumping';
@@ -50,21 +50,15 @@ export function createCreature(options: CreatureOptions): Creature {
   chain.reset();
   stepping.plant();
   solve();
-  const resolver = definition.isSolid ? createResolver(options.rapier, options.world, definition, current, legs, options.isGround) : null;
-  /** off from leaving the floor until it walks on it again: what a landing or a fall leaves is not resolved yet */
-  let isResolving = true;
+  const resolver = definition.isSolid ? createResolver(options.rapier, options.world, definition, current, options.isGround) : null;
   /** the last step of every tick; what it pushes the body by, the movement takes in */
   const resolve = (): void => {
     if (!resolver) return;
-    // so far only walking and standing on the floor with whole legs, see `UNIFICATION.md`
-    const isOnFoot =
-      ctx.mode === 'attached' && ctx.up.y > FLOOR_UP && !ctx.isCharging && !ctx.balance.isDowned &&
-      legs.every(({ state, chain }) => state.segmentCount === chain.segments.length);
-    isResolving = isOnFoot && (isResolving || ctx.isSteered);
-    if (!isResolving) return resolver.reset();
     const push = resolver.resolve(ctx.up);
     if (push.lengthSq() === 0) return;
     position.add(push);
+    // pushed, it is not at rest: it settles over its feet again
+    ctx.stillTime = 0;
     const into = velocity.dot(push) / push.lengthSq();
     if (into < 0) velocity.addScaledVector(push, -into);
   };
