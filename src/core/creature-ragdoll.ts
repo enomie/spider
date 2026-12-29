@@ -98,6 +98,15 @@ export function measureLegAngles(definition: CreatureDefinition, pose: CreatureP
   });
 }
 
+/** where one lying like this stands up: the place to build it at, on the ground there, and the way it faces */
+export function findCreatureStand({ bodyNodes, orientation }: CreaturePose): { position: Vector3; heading: number } {
+  // a creature is built from its head: anywhere else would move it along its body
+  const position = bodyNodes[0]!.clone();
+  const [head, tail] = [bodyNodes[0]!, bodyNodes.at(-1)!];
+  const facing = head.distanceToSquared(tail) > 0 ? head.clone().sub(tail) : new Vector3(0, 0, 1).applyQuaternion(orientation);
+  return { position, heading: Math.atan2(facing.x, facing.z) };
+}
+
 export interface CreatureRagdollOptions {
   limber?: Limber;
   rapier: typeof RAPIER;

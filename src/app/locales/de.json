@@ -134,5 +134,15 @@
   "pose.proportion.neckSegments": "Halssegmente",
   "panel.debugView": "Debug-Ansicht (V)",
   "group.arthropods": "Gliederfüßer",
-  "group.vertebrates": "Wirbeltiere"
+  "group.vertebrates": "Wirbeltiere",
+  "posture.belly": "Lage: Bauch",
+  "posture.side": "Lage: Seite",
+  "posture.back": "Lage: Rücken",
+  "role.clear": "aus dem Weg",
+  "role.push": "stemmen",
+  "role.swing": "hinüberschwingen",
+  "role.catch": "abfangen",
+  "role.free": "befreien",
+  "role.plant": "aufsetzen",
+  "role.lift": "hochdrücken"
 }

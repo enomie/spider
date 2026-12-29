@@ -1,15 +1,19 @@
 /** A creature of the kit on the stage: its drawing, its ragdoll and getting up, and what it senses. */
 import { Quaternion, Vector3 } from 'three';
-import { createCreature, createCreatureRagdoll, measureLegAngles, snapshotPose, type CreatureDefinition, type CreaturePose } from '../core';
-import { createRollOver, WOLF_LIMBER } from '../core/roll-over';
-import { createStandUp, hasStoodUp } from '../core/stand-up';
+import { createCreature, createCreatureRagdoll, findCreatureStand, measureLegAngles, snapshotPose, type CreatureDefinition, type CreaturePose } from '../core';
+import { createGetUp } from '../core/get-up';
+import { WOLF_LIMBER } from '../core/roll-over';
 import { createSurface } from '../core/surface';
 import { createCreatureVisual } from '../render/creature/creature-visual';
+import { createCreaturePostureSense } from '../core/creature-posture';
+import { createPosture, type PostureReading, type PostureSense } from '../core/posture';
+import { createPostureView } from '../render/posture-view';
 import { createPerceptionView } from '../render/perception-view';
 import { SUN_DIRECTION } from '../render/sun';
 import { isHeldBy } from '../world/losing-hold';
 import type { Actor, ActorContext, Place } from './actor';
 import { createLimpState, type LimpBody } from './limp-state';
+import { createPostureLegend } from './posture-legend';
 
 /** behind the creature, so forward leads to the course */
 const VIEW = new Vector3(1.5, 2.28, -4.5);
@@ -20,6 +24,12 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
   const senses = createPerceptionView();
   senses.root.visible = false;
   scene.add(senses.root);
+  const postureView = createPostureView(definition.stanceHeight * 0.08);
+  scene.add(postureView.root);
+  const legend = createPostureLegend();
+  const sense = createCreaturePostureSense(rapier, world, definition);
+  /** how it lies, read while it is limp */
+  let lying: { sense: PostureSense; reading: PostureReading } | undefined;
   let isDebug = false;
   const limp = createLimpState();
   /** where it was a frame ago gives the ragdoll its speed */
@@ -51,31 +61,24 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
     // only the wolf spider gets up by its own strength so far
     const limber = definition.id === 'wolfSpider' ? WOLF_LIMBER : undefined;
     const ragdoll = createCreatureRagdoll({ rapier, world, definition, pose: creature.pose, limber, ...walked });
-    /** while it turns from its back to its belly, and while it pushes itself up from there */
-    let roll: ReturnType<typeof createRollOver> | undefined;
-    let stand: ReturnType<typeof createStandUp> | undefined;
+    let gettingUp: ReturnType<typeof createGetUp> | undefined;
     let isStanding = false;
-    const isOnBack = (): boolean => ragdoll.lean().up < 0.5;
+    const posture = createPosture();
     return {
       update(dt) {
-        if (roll && !roll.update(dt)) {
-          roll = undefined;
-          if (!isOnBack()) stand = createStandUp(ragdoll, stance);
-        }
-        if (stand && !stand.update(dt)) {
-          stand = undefined;
+        const sensed = sense(creature.pose);
+        lying = { sense: sensed, reading: posture.read(sensed, dt) };
+        if (gettingUp && !gettingUp.update(dt)) {
           // one that did not make it stays lying, to try again
-          isStanding = hasStoodUp(ragdoll, stance);
+          isStanding = gettingUp.isStanding;
+          gettingUp = undefined;
         }
         ragdoll.update(dt);
       },
       getUpByItself() {
-        if (!limber) return false;
-        if (!roll && !stand && !isStanding) {
-          if (isOnBack()) roll = createRollOver(ragdoll);
-          else stand = createStandUp(ragdoll, stance);
-        }
-        return !isStanding;
+        if (!limber || isStanding) return false;
+        gettingUp ??= createGetUp(ragdoll, stance);
+        return true;
       },
       get isStanding() {
         return isStanding;
@@ -91,18 +94,14 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
       dispose: () => ragdoll.dispose(),
       takeLying() {
         const blend = ragdoll.takeLying(isStanding);
-        const { bodyNodes, legs, orientation } = creature.pose;
-        const counts = legs.map((leg) => leg.segmentCount);
-        const middle = bodyNodes.reduce((sum, node) => sum.add(node), new Vector3()).divideScalar(bodyNodes.length);
-        const [head, tail] = [bodyNodes[0]!, bodyNodes.at(-1)!];
-        const facing = head.distanceToSquared(tail) > 0 ? head.clone().sub(tail) : new Vector3(0, 0, 1).applyQuaternion(orientation);
-        const heading = Math.atan2(facing.x, facing.z);
+        const counts = creature.pose.legs.map((leg) => leg.segmentCount);
+        const { position, heading } = findCreatureStand(creature.pose);
         // built anew there
         return () => {
           walked = undefined;
-          const ground = createSurface(rapier, world).groundBelow(middle, 0.5, 3) ?? middle.y;
+          const ground = createSurface(rapier, world).groundBelow(position, 0.5, 3) ?? position.y;
           visual.dispose();
-          ({ creature, visual } = build({ position: middle.setY(ground), heading }));
+          ({ creature, visual } = build({ position: position.setY(ground), heading }));
           // legs that were off stay off
           counts.forEach((count, leg) => creature.sever(leg, count));
           return blend(creature.pose, ground);
@@ -147,6 +146,10 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
     draw(camera) {
       visual.update(camera.position);
       if (isDebug) senses.update(creature.perception);
+      const shownPosture = isDebug && limp.isLimp ? lying : undefined;
+      postureView.root.visible = !!shownPosture;
+      if (shownPosture) postureView.update(shownPosture.sense, shownPosture.reading.roles, creature.pose.bodyNodes[0]!);
+      legend.update(shownPosture?.reading ?? null);
     },
     release(pointer) {
       if (limp.isUp) creature.release(pointer);
@@ -188,6 +191,8 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
       limp.drop();
       visual.dispose();
       senses.root.removeFromParent();
+      postureView.root.removeFromParent();
+      legend.dispose();
     },
   };
 }

@@ -9,8 +9,10 @@ import type { Muscles } from './roll-over';
 /** femur and the joints below it with the feet drawn in: knees high, feet close to the body */
 const GATHERED = [45, -90, -36];
 /** seconds to draw the feet in, to push up, and to hold while the joints settle */
-const GATHER = 1;
-const PUSH = 1.5;
+const GATHER = 0.5;
+const PUSH = 0.8;
+/** how long it holds at least once up, and at most while a joint still gives */
+const SETTLE = 0.3;
 const HOLD = 2.5;
 /** body weights times a meter per radian */
 const STRENGTH = 0.5;
@@ -49,7 +51,7 @@ export function createStandUp(muscles: Muscles & { angles(): number[][] }, stand
         const aim = time < GATHER ? MathUtils.lerp(lying[leg]![segment]!, gathered, drawn) : MathUtils.lerp(gathered, to, share);
         return aim + past[leg]![segment]!;
       }, STRENGTH);
-      return time < GATHER + PUSH + HOLD;
+      return time < GATHER + PUSH + SETTLE || (time < GATHER + PUSH + HOLD && !hasStoodUp(muscles, standing));
     },
   };
 }

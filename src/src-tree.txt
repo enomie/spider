@@ -19,6 +19,7 @@ src/
 │   ├── limp-state.ts
 │   ├── pause-menu.ts
 │   ├── pose-panel.ts
+│   ├── posture-legend.ts
 │   ├── shooting.ts
 │   ├── side-panel.ts
 │   └── toolbar.ts
@@ -87,9 +88,11 @@ src/
 │   ├── climbing.test.ts
 │   ├── cockchafer.test.ts
 │   ├── crab.test.ts
+│   ├── creature-posture.ts
 │   ├── creature-ragdoll-tips.test.ts
 │   ├── creature-ragdoll.test.ts
 │   ├── creature-ragdoll.ts
+│   ├── creature-stand.test.ts
 │   ├── creature.test.ts
 │   ├── creature.ts
 │   ├── dragonfly.test.ts
@@ -102,6 +105,8 @@ src/
 │   ├── gait.ts
 │   ├── gaze.test.ts
 │   ├── gaze.ts
+│   ├── get-up.test.ts
+│   ├── get-up.ts
 │   ├── grip.test.ts
 │   ├── harvestman.test.ts
 │   ├── index.ts
@@ -116,6 +121,8 @@ src/
 │   ├── metal-spider.test.ts
 │   ├── perception.test.ts
 │   ├── perception.ts
+│   ├── posture.test.ts
+│   ├── posture.ts
 │   ├── ragdoll.ts
 │   ├── resting.test.ts
 │   ├── rise.ts
@@ -141,6 +148,7 @@ src/
 │   ├── ARCHITECTURE.md
 │   ├── CREATURE_DEFINITION.md
 │   ├── FLIGHT.md
+│   ├── GETTING_UP.md
 │   ├── IMPROVEMENTS.md
 │   ├── PLAN.md
 │   ├── REFERENCES.md
@@ -236,6 +244,7 @@ src/
 │   ├── lawn-patch.ts
 │   ├── lawn.ts
 │   ├── perception-view.ts
+│   ├── posture-view.ts
 │   ├── soil.ts
 │   ├── stage.ts
 │   └── sun.ts

@@ -59,13 +59,21 @@ const WOLF_SECOND_ROLL: RollPattern = {
   strength: 18.67,
 };
 
+/** the first one, but near the tipping point the upper legs go over to the other side, taking the weight with them */
+const WOLF_ROLL_ACROSS: RollPattern = {
+  ...WOLF_ROLL,
+  phases: WOLF_ROLL.phases.map((phase) => (phase.name === 'swing' ? { ...phase, over: [-40, -90, -10, 0] as const } : phase)),
+};
+
 /** the movements a wolf spider tries, in this order */
-export const WOLF_ROLLS: readonly RollPattern[] = [WOLF_ROLL, WOLF_SECOND_ROLL];
+export const WOLF_ROLLS: readonly RollPattern[] = [WOLF_ROLL, WOLF_SECOND_ROLL, WOLF_ROLL_ACROSS];
 
 /** how far its back has to point up to count as on its belly, 1 is level */
 const UPRIGHT = 0.8;
+/** from how far up, still tipping on, the legs reach for the ground to catch the body, as before a landing */
+const BRACE = 0.65;
 /** seconds the muscles let go after a try that failed */
-const RELAX = 1.5;
+const RELAX = 0.6;
 /** times it goes through all movements on both sides before it gives up */
 const ROUNDS = 2;
 /** slower than this, a second, and the body counts as lying still */
@@ -90,6 +98,8 @@ export function createRollOver(muscles: Muscles, patterns: readonly RollPattern[
     /** call before the ragdoll's update; false once it lies on its belly, or has tried long enough */
     update(dt: number): boolean {
       const { up, side } = muscles.lean();
+      // on its belly, whatever the movement was about to do
+      if (up > UPRIGHT) return false;
       // downhill first
       lower ??= side > 0 ? 1 : 0;
       if (rest > 0) {
@@ -111,11 +121,14 @@ export function createRollOver(muscles: Muscles, patterns: readonly RollPattern[
         time = 0;
         index++;
         if (isStuck || index === phases.length) {
-          if (!isStuck && up > UPRIGHT) return false;
           index = 0;
           rest = RELAX;
           return ++tries < patterns.length * 2 * ROUNDS;
         }
+      }
+      if (up > BRACE && isTipping) {
+        muscles.drive((_, segment) => STAND[segment]!, strength);
+        return true;
       }
       const now = phases[index]!;
       const over = isTipping ? now.over : (now.back ?? now.over);

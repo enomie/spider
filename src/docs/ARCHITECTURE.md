@@ -80,7 +80,8 @@ writes the result back into its pose; while limp the host updates the ragdoll in
 
 A wolf spider gets up by its own strength: its joints have motors (`drive` in `core/ragdoll.ts`), so it moves only by
 what it pushes against. While limp its joints allow more than when walking (`WOLF_LIMBER`). On its back,
-`core/roll-over.ts` tries several movements in turn, each over either side, reading how the body lies. On its belly,
+`core/get-up.ts` runs the sequence. On its back `core/roll-over.ts` tries several movements in turn, each over either
+side, reading how the body lies; tipping over, the legs reach for the ground to catch it, as before a landing. On its belly,
 `core/stand-up.ts` draws the feet in and pushes up to the angles it stood with, aiming further where a joint gives under
 the load. Once it stands (`hasStoodUp`), the movement takes over, over a short blend for what is left. A try that fails
 leaves it limp. See [PLAN.md](PLAN.md#getting-up-by-its-own-strength) for what is left.

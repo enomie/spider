@@ -134,5 +134,15 @@
   "pose.proportion.neckSegments": "Neck segments",
   "panel.debugView": "Debug view (V)",
   "group.arthropods": "Arthropods",
-  "group.vertebrates": "Vertebrates"
+  "group.vertebrates": "Vertebrates",
+  "posture.belly": "On its belly",
+  "posture.side": "On a side",
+  "posture.back": "On its back",
+  "role.clear": "clear",
+  "role.push": "push",
+  "role.swing": "swing over",
+  "role.catch": "catch",
+  "role.free": "free",
+  "role.plant": "plant",
+  "role.lift": "lift"
 }

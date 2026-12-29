@@ -24,6 +24,7 @@ Left open:
 - The ragdoll tests are heavy and can time out on a busy machine.
 
 ## Getting up by its own strength
+The next approach, position based and for all body plans, is designed in [GETTING_UP.md](GETTING_UP.md) and being built step by step.
 Rule: a creature that lies limp gets up by pushing against what is there. No pose is blended through colliders, nothing
 moves it from outside, it is never put somewhere else. Applies to every creature, skeleton animal and humanoid.
 
