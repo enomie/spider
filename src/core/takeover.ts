@@ -43,6 +43,12 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
   const speed = TRAVEL * Math.max(...limbs.map((limb) => limb.length));
   const limbOf = new Set(limbs.flatMap((limb) => limb.segments));
   const inverse = new Quaternion();
+  /** the last segment of each limb with all that hangs on it: none of that may go under the ground */
+  const hanging = limbs.map((limb) => {
+    const own = new Set([limb.segments.at(-1)!]);
+    segments.forEach(({ parent }, i) => own.has(parent) && own.add(i));
+    return [...own];
+  });
 
   const toParts = (poses: readonly RagdollPose[]): Part[] =>
     poses.map(({ start, end, orientation }, i) => {
@@ -179,6 +185,7 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
         const places = shown.map(({ place }) => place.clone());
         const push = Math.min(...steppers.filter((each) => each.group < group)
           .map(({ limb, foot }) => foot.y + limb.length * PUSH - mountOf(limb.segments).y));
+        const waiting = new Set(steppers.filter((each) => each.group > group).flatMap((each) => each.limb.segments));
         /** the whole body `share` of a tick on */
         const advance = (share: number): void => {
           next.forEach(({ turn, place, length }, i) => {
@@ -198,6 +205,8 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
             } else {
               part.place.add(have.subVectors(place, part.place).clampLength(0, speed * dt + moved));
               // a limb turns at half its speed toward the shape, the rest is left for reaching
+              // one that waits for its turn keeps its shape, or it would stick out as it stands while the trunk lies
+              if (waiting.has(i)) return;
               part.turn.rotateTowards(turn, (limbOf.has(i) ? JOINT_TURN / 2 : JOINT_TURN) * dt + turned);
             }
           });
@@ -217,11 +226,17 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
         if (!isTrunkThere || !isRising) {
           for (const each of steppers) {
             const { limb: { segments: chain, length }, foot, target, isSupport, group: own } = each;
-            if (chain.every((i) => caught[i]) || own > group) continue;
-            each.isReleased ||= isRising && !isSupport && mountOf(chain).distanceTo(foot) > length;
+            if (chain.every((i) => caught[i])) continue;
+            const ground = surface.groundBelow(foot, length, length * 2);
+            if (ground !== null) {
+              const rest = ground + segments[chain.at(-1)!]!.thickness[1];
+              // one that waits does not stay up in the air
+              foot.y = Math.max(rest, own > group ? foot.y - speed * dt : foot.y);
+            }
+            each.isReleased ||= own <= group && isRising && !isSupport && mountOf(chain).distanceTo(foot) > length;
             if (each.isReleased) foot.copy(aim[chain.at(-1)!]!.end);
             // planted: it moves only when the movement moves its foot
-            else if (isRising && isSupport) foot.add(have.subVectors(target, foot).clampLength(0, speed * dt));
+            else if (own <= group && isRising && isSupport) foot.add(have.subVectors(target, foot).clampLength(0, speed * dt));
             reachLimb(segments, chain, foot, world, (i) => shown[i]!.turn, compose, (i) => beyond[i]!);
           }
         }
@@ -234,6 +249,14 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
           const most = JOINT_TURN * dt + previous[i]!.turn.angleTo(next[i]!.turn);
           shown[i]!.turn.copy(swing.copy(before[i]!).rotateTowards(shown[i]!.turn, most));
         });
+        // what would be under the ground lifts the body onto it, hands and toes included; a foot point lies on it
+        const sunk = Math.max(0, ...hanging.flat().map((i) => {
+          const { end } = world[i]!;
+          const ground = surface.groundBelow(end, speed, speed);
+          return ground === null ? 0 : ground - end.y;
+        }));
+        const lift = Math.min(sunk, speed * dt);
+        shown.forEach((part, i) => segments[i]!.parent < 0 && (part.place.y += lift));
         next.forEach(({ turn, place }, i) => {
           const part = shown[i]!;
           const isRoot = segments[i]!.parent < 0;
