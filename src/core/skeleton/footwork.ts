@@ -13,6 +13,8 @@ import type { MoverSettings, FootworkSettings } from '../../shared/skeleton/anim
 
 /** a surface leaning further than this (vertical part of its normal) is climbed */
 const STEEP = 0.7;
+/** flatter than this it walks on a floor */
+const FLOOR = 0.95;
 /** a standing paw this far from where it belongs steps there, meters */
 export const SETTLE = 0.08;
 /** share of its full length a leg reaches */
@@ -181,6 +183,8 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
         isWanted: stride.isMoving || error > SETTLE,
         isLost: !isOnSurface(leg),
         isStretched: jointOf(leg, girdle, anchor).distanceTo(leg.point) > leg.definition.length,
+        // on the floor, one past what the leg reaches lifts at once
+        isMissed: stride.isMoving && !stride.isSprinting && Math.min(front.up.y, rear.up.y) > FLOOR && anchor.distanceTo(leg.point) > leg.definition.length * REACH,
       }, neighbors, isInAir, i);
       if (cycles !== null) lift(leg, girdle, isClimbing ? (stride.isSprinting ? boundTime : time) : cycles / stride.cadence);
     });

@@ -249,6 +249,8 @@ export interface StepState {
   isLost: boolean;
   /** further from its joint than the leg is long: it lifts out of turn, but not out of line with its neighbors */
   isStretched: boolean;
+  /** its joints no longer get the leg to it: it is torn off, whatever its neighbors do */
+  isMissed?: boolean;
 }
 
 /** How long the swing that starts now takes, in cycles, or null while the foot stays down. */
@@ -256,11 +258,11 @@ export function planStep(
   stepper: Stepper, gait: Pick<GaitDefinition, 'swingFraction' | 'isOverlapping'>, state: StepState,
   neighbors: readonly (readonly [number, number])[], isSwinging: (leg: number) => boolean, i: number,
 ): number | null {
-  const { cycle, phase, passed, isWanted, isLost, isStretched } = state;
+  const { cycle, phase, passed, isWanted, isLost, isStretched, isMissed = false } = state;
   stepper.swung += passed;
   const taken = takeStepInTurn(stepper.turn, gait, cycle, phase, isWanted, neighbors, isSwinging, i);
   let { cycles } = taken;
-  if (cycles === null && (isLost || (isStretched && !taken.isHeld && stepper.swung - stepper.swingCycles > STAND))) {
+  if (cycles === null && (isLost || isMissed || (isStretched && !taken.isHeld && stepper.swung - stepper.swingCycles > STAND))) {
     cycles = gait.swingFraction;
     stepper.turn.isWaiting = false;
   }

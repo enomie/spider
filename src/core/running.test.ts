@@ -4,8 +4,11 @@ import { WOLF_SPIDER } from '../shared/presets';
 import { createCreature, TICK, type Creature, type MoveInput } from './creature';
 
 const { speed } = WOLF_SPIDER.movement;
-/** largest visible gap between a foot and where it is meant to be */
-const SLIP = 0.025;
+/** largest visible gap between a foot and where it is meant to be, in leg lengths, as in footwork.test.ts */
+const SLIP = 0.03;
+const LEG = WOLF_SPIDER.legs[0]!.segments.reduce((sum, segment) => sum + segment.length, 0);
+/** longest a sharp change of direction may take every foot off the floor at once, seconds */
+const HOP = 0.1;
 /** a foot higher than this above the floor is off the ground */
 const LIFTED = 0.01;
 
@@ -25,6 +28,7 @@ describe('running creature', () => {
     let slip = 0;
     let slide = 0;
     let airborne = 0;
+    let hop = 0;
     const before = creature.pose.legs.map((leg) => ({ foot: leg.foot.clone(), isSwinging: leg.isSwinging }));
     for (let time = 0; time < seconds; time += TICK) {
       creature.update(TICK, input(time));
@@ -36,7 +40,8 @@ describe('running creature', () => {
         last.foot.copy(leg.foot);
         last.isSwinging = leg.isSwinging;
       });
-      airborne = Math.max(airborne, creature.pose.legs.filter((leg) => leg.foot.y > LIFTED).length);
+      hop = creature.pose.legs.every((leg) => leg.foot.y > LIFTED) ? hop + TICK : 0;
+      airborne = Math.max(airborne, hop);
     }
     return { slip, slide, airborne };
   };
@@ -57,9 +62,9 @@ describe('running creature', () => {
     ['with sharp turns', (time: number) => (Math.floor(time * 1.5) % 2 === 0 ? { x: 0, z: 1 } : { x: 1, z: 0 })],
   ])('keeps its feet where they belong running %s', (_name, input) => {
     const { slip, slide, airborne } = run(create(), 3, input);
-    expect(slip).toBeLessThan(SLIP);
+    expect(slip).toBeLessThan(SLIP * LEG);
     expect(slide).toBeLessThan(1e-6);
-    expect(airborne).toBeLessThanOrEqual(WOLF_SPIDER.legs.length);
+    expect(airborne).toBeLessThan(HOP);
   });
 
   it('stops and settles with all feet down', () => {

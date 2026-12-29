@@ -3,6 +3,9 @@ import type { CreatureContext } from './context';
 import type { Leg } from './legs';
 import { findFoothold, type Limb } from '../step-planner';
 
+/** how far from where it belongs a foothold still supports a landing, in leg lengths */
+const NEAR_PLACE = 0.6;
+
 export type Probe = ReturnType<typeof createProbe>;
 
 /** Hands the limbs of a creature to the step planner. */
@@ -47,7 +50,8 @@ export function createProbe(ctx: CreatureContext) {
       limb.body.set(0, 0, -behind).applyQuaternion(frame).add(landingBody);
       limb.home.copy(limb.place.copy(reach.copy(leg.rest).applyQuaternion(frame).add(limb.body)));
       limb.joint.copy(leg.anchor).applyQuaternion(frame).add(limb.body);
-      return findFoothold(surface, limb, spot, spotNormal);
+      // support is ground about where the foot belongs: all legs reaching for one small spot is none
+      return findFoothold(surface, limb, spot, spotNormal) && spot.distanceTo(limb.place) < limb.length * NEAR_PLACE;
     }).length;
   };
 

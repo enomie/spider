@@ -226,7 +226,7 @@ checks.
 | Stage 5: landing limit derived from leg length and strength (proposed) or a chosen value per animal | stage 5 |
 | A sideways climbing check got looser (more time to reach the top) with the calmer wolf spider; a smaller stride was not tried | `sideways.test.ts` |
 | The limp test of the banded centipede failed once, not reproduced; a timeout under load is only a guess | `creature-ragdoll.test.ts` |
-| Skipped footwork checks: neighbors lifting together (four paws, centipedes, zebra spider turning), feet slipping while turning (zebra spider, sci-fi mantis, gecko) | `footwork.test.ts` |
+| Checks skipped as not met (reason at each): neighbors lifting together, climbing paw by paw, humanoid thin wall and resting feet, joints out of range (gecko, humanoid), trees (cockchafer, scifi mantis), foot speed at push off and touch down | search the tests for `not met` |
 | Living ranges still wider than anatomy: chimpanzee shoulder twist (full circle) and elbow, gecko hip and shoulder twist, tiger elbow, others less so | `shared/skeleton/` |
 | Narrowed ranges were measured on the limb motion runs only; other movements are not recorded | `skeleton/limb-motion.test.ts` |
 | Hands, feet, toes, shoulder blade are not range checked | `skeleton/` |

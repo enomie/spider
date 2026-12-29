@@ -1,9 +1,10 @@
-import { MathUtils, Vector3 } from 'three';
+import { MathUtils, Quaternion, Vector3 } from 'three';
 import { TICK } from '../../shared/constants';
 import { cadenceFor, legNeighbors } from '../gait';
 import { liftFoot, planStep, swingFoot } from '../step-planner';
-import type { CreatureContext } from './context';
-import { holdFoot, unrest } from './legs';
+import { FLOOR_UP, type CreatureContext } from './context';
+import { holdFoot, unrest, type Leg } from './legs';
+import { solveLeg } from '../leg-solver';
 import type { Probe } from './probe';
 
 /** a standing creature steps until every foot is this close to its foothold */
@@ -14,6 +15,8 @@ const REST_CHECK_TICKS = 30;
 export const REST_AFTER = 0.4;
 /** fastest a swinging foot moves, on top of twice the body speed */
 export const FOOT_SPEED = 16;
+/** a planted foot this far from the end of the leg as solved, in leg lengths, is out of its reach */
+const MISSED = 0.03;
 
 /** The gait on the ground: which feet swing, and where to. */
 export function createStepping(ctx: CreatureContext, prober: Probe) {
@@ -22,6 +25,21 @@ export function createStepping(ctx: CreatureContext, prober: Probe) {
   /** distance of the outermost foot from the body, for the foot speed while turning */
   const footRadius = Math.max(0, ...legs.map((leg) => Math.hypot(leg.rest.x, leg.rest.z)));
   const isSwinging = (i: number): boolean => legs[i]!.state.isSwinging;
+
+  const target = new Vector3();
+  const reached: Vector3[] = [];
+  const angles: number[] = [];
+  const unturned = new Quaternion();
+  /** how far the leg would miss its planted foot with the body as it is now */
+  const missOf = ({ chain: limb, anchor: hip, frame, state }: Leg): number => {
+    const node = chain.nodes[frame]!;
+    target.subVectors(state.foot, node.position).applyQuaternion(unturned.copy(node.orientation).invert());
+    // into the space of the node the leg hangs on, as far behind the frame as the mount says
+    target.sub(hip).add(limb.mount);
+    while (reached.length <= limb.segments.length) reached.push(new Vector3());
+    solveLeg(limb, target, angles, reached);
+    return reached[limb.segments.length]!.distanceTo(target);
+  };
 
   /** contacts of the standing feet; a foot whose ground is gone lets go */
   const feel = (): void => {
@@ -66,6 +84,7 @@ export function createStepping(ctx: CreatureContext, prober: Probe) {
 
     // a stump neither waits nor keeps another waiting
     const neighbors = legNeighbors(legs.map((leg) => leg.state.segmentCount === leg.chain.segments.length));
+    const isOnFloor = ctx.up.y > FLOOR_UP && legs.every((leg) => leg.plantedNormal.y > FLOOR_UP);
     for (const [i, leg] of legs.entries()) {
       const { state } = leg;
       const node = chain.nodes[leg.frame]!;
@@ -73,10 +92,12 @@ export function createStepping(ctx: CreatureContext, prober: Probe) {
         anchor.copy(leg.anchor).applyQuaternion(node.orientation).add(node.position);
         const isLost = !leg.isOnGround;
         const isBeyond = anchor.distanceTo(state.foot) > leg.limb.length;
+        // on the floor only
+        const isMissed = isMoving && isOnFloor && missOf(leg) > MISSED * leg.limb.length;
         const cycles = planStep(leg, ctx.walking, {
           cycle: ctx.cycle, phase: leg.phase, passed: cadence * TICK,
           isWanted: isStepping && (isMoving || leg.settleSteps > 0),
-          isLost: isLost && isStepping, isStretched: isBeyond && isStepping,
+          isLost: isLost && isStepping, isStretched: isBeyond && isStepping, isMissed: isMissed && isStepping,
         }, neighbors, isSwinging, i);
         if (cycles === null) continue;
         state.isSwinging = true;
