@@ -51,8 +51,6 @@ export interface BackSettings {
 }
 
 export interface MoverSettings {
-  /** walking in the open, a paw lands ahead by the time it will really stand, not by that of a short swing */
-  isLandingByStance?: boolean;
   stance: number;
   /** elbows and knees out to the sides and up, as a lizard's, not back and ahead under the body */
   isSprawled?: boolean;

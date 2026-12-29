@@ -13,6 +13,8 @@ import { FLOOR, RADIANS } from './locomotion-axes';
 import { NAMES } from './rig';
 
 /** how hard it brakes before a paw it has to wait for, meters per second squared */
+/** furthest a paw lands ahead by its stance, share of its leg */
+const LEAD = 0.25;
 const BRAKE = 3;
 /** shoulders and hips flatter than this and this level, meters, walk an open floor */
 const OPEN = 0.95;
@@ -81,7 +83,10 @@ export function createWalk({ animal, path, footwork, body, state, charge, drop }
     footwork.update(dt, path.front, path.rear, {
       cycle: state.cycle, phases, gait, cadence, speed: state.movingSpeed, isMoving, isSprinting: state.isSprinting,
       // a paw touches down half the way it will stand ahead, or it trails behind
-      stance: isOpenWalk && animal.mover.isLandingByStance ? (1 - gait.swingFraction) / cadence : undefined,
+      // but no further than its shortest leg comfortably reaches
+      stance: isOpenWalk
+        ? Math.min((1 - gait.swingFraction) / cadence, (2 * LEAD * Math.min(...footwork.feet.map((foot) => foot.definition.length))) / Math.max(state.movingSpeed, 1e-3))
+        : undefined,
       curving: state.curving * MathUtils.lerp(animal.mover.turnSpread.still, 1, ramp(state.movingSpeed, [0, animal.mover.turnSpread.fullSpeed])),
     });
 

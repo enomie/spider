@@ -75,6 +75,7 @@ One name per concept. Add a term here before using it in code.
 | limb | a walking leg or arm as a chain of segments from the trunk outwards, with its mount, length, side, front or hind (`Limb`); pincers and tails are none | Gliedmaße | appendage, extremity |
 | trunk | the segments of the back and body that limbs hang from; the first says how the body lies | Rumpf | torso, spine as this term |
 | IK core | the one place joint angles are solved for a target (`core/ik.ts`) | IK-Kern | solver per animal |
+| soft stretch | a limb easing into being straight instead of reaching full length, so its elbow or knee does not snap (`SOFT` in `core/ik.ts`) | weiche Streckung | soft IK, clamp |
 | pole | the direction the elbow or knee of a living limb bends to | Beugerichtung | hint, elbow vector |
 | turn to step | the one moment in each gait cycle at which a leg may lift; it waits while it is held by a neighbor (`takeStep`) | Schrittfolge | beat, slot |
 | overlapping gait | a gait whose neighboring legs swing together by design, as a centipede's wave or a gallop (`isOverlapping`) | überlappender Gang | – |

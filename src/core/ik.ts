@@ -28,6 +28,10 @@ export interface IkOptions {
 /** rounds and most turn per round for what of a living limb is out of range */
 const LIMB_ROUNDS = 6;
 const LIMB_STEP = 0.3;
+/** share of its length over which a limb eases into being stretched */
+const SOFT = 0.03;
+/** how much of its length a limb is asked for at most, so it rarely has to ease */
+export const STRAIGHTEST = 0.99;
 
 const from = new Vector3();
 const to = new Vector3();
@@ -120,7 +124,12 @@ export function limbAngles(parent: Quaternion, upper: Bone, lower: Bone, first: 
 /** the middle joint of two bones reaching `target` from `root` without joint ranges, on the side `pole` points to */
 function bendToPole(root: Vector3, target: Vector3, pole: Vector3, first: number, second: number): [Vector3, Vector3] {
   const way = target.clone().sub(root);
-  const distance = MathUtils.clamp(way.length(), Math.abs(first - second) + 1e-3, (first + second) * 0.999);
+  // soft near full stretch: there the middle joint would snap in and out at the smallest change of the distance
+  const soft = (first + second) * SOFT;
+  const from = first + second - soft;
+  const wanted = way.length();
+  const eased = wanted > from ? from + soft * (1 - Math.exp((from - wanted) / soft)) : wanted;
+  const distance = Math.max(eased, Math.abs(first - second) + 1e-3);
   way.normalize();
   const out = pole.clone().addScaledVector(way, -pole.dot(way)).normalize();
   const along = (first ** 2 - second ** 2 + distance ** 2) / (2 * distance);

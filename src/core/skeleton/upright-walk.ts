@@ -9,6 +9,7 @@ import type { MoveInput } from '../move-input';
 import type { Girdle } from './body-path';
 import type { createFootwork } from './footwork';
 import { createAhead } from './upright-ahead';
+import { STRAIGHTEST } from '../ik';
 import type { UprightBones } from './upright-bones';
 import type { createRockedFeet } from './upright-feet';
 import type { createLeap } from './upright-leap';
@@ -136,7 +137,7 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
       if (state.running > 0.5 && foot.isSwinging) return;
       const { ankle } = footOf(i);
       const { thigh, shank } = legs[i]!;
-      const reach = (lengthOf(thigh) + lengthOf(shank)) * 0.998;
+      const reach = (lengthOf(thigh) + lengthOf(shank)) * STRAIGHTEST;
       const flat = Math.hypot(hips.x + side.x * foot.definition.mount.x - ankle.x, hips.z + side.z * foot.definition.mount.x - ankle.z);
       highest = Math.min(highest, ankle.y + Math.sqrt(Math.max(0, reach ** 2 - flat ** 2)));
     });
