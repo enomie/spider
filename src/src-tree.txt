@@ -129,12 +129,9 @@ src/
 │   │   ├── on-back.test.ts
 │   │   ├── on-back.ts
 │   │   ├── paw-contact.test.ts
-│   │   ├── quadruped-rise.ts
 │   │   ├── ragdoll-animals.test.ts
 │   │   ├── ragdoll.test.ts
 │   │   ├── rig.ts
-│   │   ├── rise-posture.test.ts
-│   │   ├── rise.test.ts
 │   │   ├── running.test.ts
 │   │   ├── shift.test.ts
 │   │   ├── skeleton-pose.ts
@@ -159,8 +156,6 @@ src/
 │   │   ├── upright-mantle.ts
 │   │   ├── upright-off-feet.ts
 │   │   ├── upright-pose.ts
-│   │   ├── upright-rise.test.ts
-│   │   ├── upright-rise.ts
 │   │   ├── upright-shared.ts
 │   │   ├── upright-state.ts
 │   │   ├── upright-walk.ts
@@ -185,13 +180,11 @@ src/
 │   ├── cockchafer.test.ts
 │   ├── control-frame.ts
 │   ├── crab.test.ts
-│   ├── creature-getting-up.test.ts
 │   ├── creature-posture.ts
 │   ├── creature-ragdoll-bench.ts
 │   ├── creature-ragdoll-tips.test.ts
 │   ├── creature-ragdoll.test.ts
 │   ├── creature-ragdoll.ts
-│   ├── creature-stand.test.ts
 │   ├── creature.test.ts
 │   ├── creature.ts
 │   ├── dragonfly.test.ts
@@ -239,9 +232,6 @@ src/
 │   ├── resolver.test.ts
 │   ├── resolver.ts
 │   ├── resting.test.ts
-│   ├── rise.ts
-│   ├── roll-over.test.ts
-│   ├── roll-over.ts
 │   ├── running.test.ts
 │   ├── scifi-mantis.test.ts
 │   ├── scifi-tanker.test.ts
@@ -252,8 +242,6 @@ src/
 │   ├── severing.ts
 │   ├── sideways.test.ts
 │   ├── sprint.test.ts
-│   ├── stand-up.test.ts
-│   ├── stand-up.ts
 │   ├── step-planner.ts
 │   ├── surface.ts
 │   ├── threat.test.ts

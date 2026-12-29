@@ -2,10 +2,6 @@
 import { Vector3 } from 'three';
 import type { Segment, SegmentPose } from './skeleton';
 
-/** what a rise needs to know of the segments */
-export const toRiseSegments = (segments: readonly Segment[]) =>
-  segments.map(({ parent, definition: { length, thickness } }) => ({ parent, length, thickness }));
-
 export interface Stand {
   position: Vector3;
   heading: number;

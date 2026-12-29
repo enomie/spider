@@ -1,8 +1,7 @@
 /** A creature of the kit on the stage: its drawing, its ragdoll and getting up, and what it senses. */
 import { Quaternion, Vector3 } from 'three';
-import { createCreature, createCreatureRagdoll, findCreatureStand, measureLegAngles, snapshotPose, type CreatureDefinition, type CreaturePose } from '../core';
+import { createCreature, createCreatureRagdoll, snapshotPose, type CreatureDefinition, type CreaturePose } from '../core';
 import { createGetUp } from '../core/get-up';
-import { WOLF_LIMBER } from '../core/roll-over';
 import { createSurface } from '../core/surface';
 import { createCreatureVisual } from '../render/creature/creature-visual';
 import { createCreaturePostureSense } from '../core/creature-posture';
@@ -10,6 +9,7 @@ import { createPosture, type PostureReading, type PostureSense } from '../core/p
 import { createPostureView } from '../render/posture-view';
 import { createPerceptionView } from '../render/perception-view';
 import { createVolumeView } from '../render/volume-view';
+import { describeCreature } from '../core/creature-ragdoll';
 import { createCreatureVolume } from '../core/body-volume';
 import { SUN_DIRECTION } from '../render/sun';
 import { isHeldBy } from '../world/losing-hold';
@@ -39,18 +39,18 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
   /** where it was a frame ago gives the ragdoll its speed */
   let walked: { before: CreaturePose; dt: number } | undefined;
 
-  let stance: number[][] = [];
+  /** as it stands, to stand up to */
+  let stance: CreaturePose;
 
   const build = (place: Place) => {
     const creature = createCreature({ rapier, world, definition, ...place });
     const visual = createCreatureVisual(creature, SUN_DIRECTION);
     creature.setDebug(isDebug);
-    // as it stands now, to stand up to
-    stance = measureLegAngles(definition, creature.pose);
+    stance = snapshotPose(creature.pose);
     scene.add(visual.root);
     return { creature, visual, volume: createCreatureVolume(definition, creature.pose) };
   };
-  let { creature, visual, volume } = build(at);
+  const { creature, visual, volume } = build(at);
 
   const place = (): Place => {
     const { bodyNodes, orientation } = creature.pose;
@@ -62,30 +62,32 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
 
   const createLimpBody = (): LimpBody => {
     creature.cancelCharge();
-    // only the wolf spider gets up by its own strength so far
-    const limber = definition.id === 'wolfSpider' ? WOLF_LIMBER : undefined;
-    const ragdoll = createCreatureRagdoll({ rapier, world, definition, pose: creature.pose, limber, ...walked });
+    const ragdoll = createCreatureRagdoll({ rapier, world, definition, pose: creature.pose, ...walked });
+    const surface = createSurface(rapier, world, definition.scale ?? 1);
     let gettingUp: ReturnType<typeof createGetUp> | undefined;
-    let isStanding = false;
     const posture = createPosture();
     return {
       update(dt) {
         const sensed = sense(creature.pose);
         lying = { sense: sensed, reading: posture.read(sensed, dt) };
-        if (gettingUp && !gettingUp.update(dt)) {
-          // one that did not make it stays lying, to try again
-          isStanding = gettingUp.isStanding;
-          gettingUp = undefined;
-        }
+        gettingUp?.update(dt);
         ragdoll.update(dt);
       },
-      getUpByItself() {
-        if (!limber || isStanding) return false;
-        gettingUp ??= createGetUp(ragdoll, stance, () => sense(creature.pose));
-        return true;
+      getUp() {
+        // the legs it has now, so those that are off stay off
+        const { body, toPoses } = describeCreature(definition, creature.pose);
+        const standing = { ...stance, legs: stance.legs.map((leg, i) => ({ ...leg, segmentCount: creature.pose.legs[i]!.segmentCount })) };
+        gettingUp ??= createGetUp({
+          body,
+          muscles: ragdoll.muscles,
+          // its movement raises it on its planted feet
+          high: 0,
+          standing: toPoses(standing),
+          groundBelow: (point, depth) => surface.groundBelow(point, depth),
+        });
       },
       get isStanding() {
-        return isStanding;
+        return gettingUp?.isStanding ?? false;
       },
       get speed() {
         return ragdoll.speed;
@@ -96,19 +98,10 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
       },
       shift: (x, z) => ragdoll.shift(x, z),
       dispose: () => ragdoll.dispose(),
-      takeLying() {
-        const blend = ragdoll.takeLying(isStanding);
-        const counts = creature.pose.legs.map((leg) => leg.segmentCount);
-        const { position, heading } = findCreatureStand(creature.pose);
-        // built anew there
+      takeStanding() {
         return () => {
           walked = undefined;
-          const ground = createSurface(rapier, world).groundBelow(position, 0.5, 3) ?? position.y;
-          visual.dispose();
-          ({ creature, visual, volume } = build({ position: position.setY(ground), heading }));
-          // legs that were off stay off
-          counts.forEach((count, leg) => creature.sever(leg, count));
-          return blend(creature.pose, ground);
+          creature.takeOver(creature.pose);
         };
       },
     };

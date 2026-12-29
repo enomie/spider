@@ -2,10 +2,6 @@
 import { Vector3 } from 'three';
 import type { BodyNet } from '../core/skeleton/body-net';
 import type { BindSkeleton } from '../core/skeleton/body-fit';
-import { createQuadrupedRise } from '../core/skeleton/quadruped-rise';
-import type { Segment, SegmentPose } from '../core/skeleton/skeleton';
-import { findStand, type Stand } from '../core/skeleton/stand';
-import { createUprightRise } from '../core/skeleton/upright-rise';
 import { createSkeletonVisual, TIGER_FLUSH_JOINTS } from '../render/skeleton/skeleton-visual';
 import { ANIMAL_COATS, type AnimalCoat } from '../shared/skeleton/animal-coats';
 import { HUMANOID_BIND } from '../shared/skeleton/body-bind';
@@ -14,14 +10,6 @@ import { HUMANOID } from '../shared/skeleton/humanoid';
 import type { AnimalName } from './animals';
 import { loadChimpanzeeBody, loadGeckoBody, loadHumanoidBody, loadTigerBody } from './body-library';
 import { loadPartChoice } from './part-variants';
-
-export interface RiseOptions {
-  segments: readonly Segment[];
-  lying: readonly SegmentPose[];
-  standing: readonly SegmentPose[];
-  ground: number;
-  scale: number;
-}
 
 export interface AnimalKind {
   /** its size against a big animal */
@@ -38,8 +26,6 @@ export interface AnimalKind {
   bindAngles: typeof HUMANOID_BIND;
   bindHeight: (legs: number) => number;
   loadBody(target: BindSkeleton): BodyNet;
-  findStand(segments: readonly Segment[], lying: readonly SegmentPose[]): Stand;
-  createRise(options: RiseOptions): ReturnType<typeof createQuadrupedRise>;
 }
 
 /** from the side, a little ahead */
@@ -53,8 +39,6 @@ const ON_FOUR_PAWS = {
   hasOwnEyes: false,
   bindAngles: {},
   bindHeight: () => 0,
-  findStand,
-  createRise: createQuadrupedRise,
 } satisfies Partial<AnimalKind>;
 
 /** dark hide, and nails instead of claws */
@@ -71,7 +55,5 @@ export const ANIMAL_KINDS: Record<AnimalName, AnimalKind> = {
     bindAngles: HUMANOID_BIND,
     bindHeight: (legs) => HUMANOID.rootHeight * legs,
     loadBody: (target) => loadHumanoidBody(target, loadPartChoice()),
-    findStand,
-    createRise: createUprightRise,
   },
 };

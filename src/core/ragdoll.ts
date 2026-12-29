@@ -44,11 +44,18 @@ const CORRECTION = 0.2;
 /** simulated step, seconds: ball joints need smaller ones than the game */
 const TICK = 1 / 240;
 const SOLVER_ITERATIONS = 12;
+/**
+ * and of one whose muscles work: a body is a hundred times as heavy as a segment of its legs, and with few iterations
+ * the motors pass almost none of their force through such a chain to the ground
+ */
+const DRIVEN_ITERATIONS = 60;
 /** seconds over which a joint that starts outside its range is brought into it, without a jerk */
 const TIGHTEN = 0.6;
 /** motor of a ball joint axis that has left its range */
 const STIFFNESS = 2000;
 const DAMPING = 100;
+/** how round a box collider is, share of its smallest half extent */
+const ROUNDNESS = 0.8;
 const DAMPING_LINEAR = 0.15;
 const DAMPING_ANGULAR = 2;
 const FRICTION = 0.9;
@@ -100,6 +107,12 @@ export function createRagdoll({ rapier, world, segments, poses, before, dt = 0, 
   const rides: { body: RAPIER.RigidBody; start: Vector3; orientation: Quaternion }[] = [];
   const joints: { joint: RAPIER.ImpulseJoint; child: number; isHinge: boolean; ranges: Range[]; start: number[] }[] = [];
 
+  /** a trunk is round across: over an edge it would have to lift its whole weight to roll */
+  const roundedBox = (x: number, y: number, z: number): RAPIER.ColliderDesc => {
+    const round = ROUNDNESS * Math.min(x, y, z);
+    return rapier.ColliderDesc.roundCuboid(x - round, y - round, z - round, round);
+  };
+
   const measureSpeed = (index: number) => {
     const linear = new Vector3();
     const angular = new Vector3();
@@ -147,7 +160,7 @@ export function createRagdoll({ rapier, world, segments, poses, before, dt = 0, 
     const radius = (segment.thickness[0] + segment.thickness[1]) / 2;
     const middle = new Vector3(0, segment.length / 2, 0).applyQuaternion(ride.orientation).add(ride.start);
     const shape = segment.box
-      ? rapier.ColliderDesc.cuboid(segment.box[0] / 2, segment.length / 2, segment.box[1] / 2)
+      ? roundedBox(segment.box[0] / 2, segment.length / 2, segment.box[1] / 2)
       : rapier.ColliderDesc.capsule(Math.max(0.001, segment.length / 2 - radius), radius);
     world.createCollider(
       shape
@@ -278,7 +291,7 @@ export function createRagdoll({ rapier, world, segments, poses, before, dt = 0, 
       const { lengthUnit } = world;
       world.lengthUnit = scale;
       world.timestep = TICK;
-      world.integrationParameters.numSolverIterations = SOLVER_ITERATIONS;
+      world.integrationParameters.numSolverIterations = isDriven ? DRIVEN_ITERATIONS : SOLVER_ITERATIONS;
       for (owed += Math.min(frame, MAX_FRAME); owed >= TICK - 1e-9; owed -= TICK) {
         holdRanges();
         world.step();

@@ -1,7 +1,10 @@
 /** A skeleton animal on the stage: its movement, drawing, ragdoll and getting up. */
 import { Vector3 } from 'three';
 import { createSurface } from '../core/surface';
+import { createGetUp } from '../core/get-up';
 import { mirrorBodyNet } from '../core/skeleton/body-net';
+import { toLimbBody } from '../core/skeleton/limb-body';
+import { findStand } from '../core/skeleton/stand';
 import { layOnBack } from '../core/skeleton/on-back';
 import { computePose, type JointAngles, type Proportions, type SegmentPose } from '../core/skeleton/skeleton';
 import { createSkeletonRagdoll } from '../core/skeleton/skeleton-ragdoll';
@@ -20,6 +23,8 @@ import { createLimpState, type LimpBody } from './limp-state';
 
 /** how far from wood a hand or foot still counts as holding it, meters, for a big one */
 const HOLD_REACH = 0.15;
+/** share of its standing height it pushes up to before the movement, which starts upright, takes over */
+const HIGH = 0.9;
 /** what it stands and holds on */
 const FEET = /^(frontToes|hindToes)$/;
 
@@ -91,6 +96,8 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
   let poses: readonly SegmentPose[] = body.walker.pose(settings.angles);
 
   const limp = createLimpState();
+  /** as it stands, to stand up to */
+  let stance: readonly SegmentPose[] = poses;
   /** the last two poses it walked in give the ragdoll its speed */
   let walked: { poses: SegmentPose[]; before: SegmentPose[]; dt: number } = { poses: [], before: [], dt: 0 };
   const dropRagdoll = (): void => {
@@ -109,6 +116,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     body = build(at);
     heading = at.heading;
     poses = body.walker.pose(settings.angles);
+    stance = poses;
   };
 
   const createLimpBody = (): LimpBody | undefined => {
@@ -117,10 +125,20 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     body.debug?.setDebug(false);
     physics.root.visible = false;
     const ragdoll = createSkeletonRagdoll({ rapier, world, segments: body.segments, scale, ...walked });
+    const limbBody = toLimbBody(body.segments, stance, body.walker.heading);
+    const surface = createSurface(rapier, world, scale);
+    let gettingUp: ReturnType<typeof createGetUp> | undefined;
     return {
       update(dt) {
+        gettingUp?.update(dt);
         ragdoll.update(dt);
         poses = ragdoll.pose();
+      },
+      getUp() {
+        gettingUp ??= createGetUp({ body: limbBody, muscles: ragdoll, standing: stance, high: HIGH, groundBelow: (point, depth) => surface.groundBelow(point, depth) });
+      },
+      get isStanding() {
+        return gettingUp?.isStanding ?? false;
       },
       get speed() {
         return ragdoll.speed;
@@ -130,27 +148,16 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
         poses = ragdoll.pose();
       },
       dispose: () => ragdoll.dispose(),
-      takeLying() {
-        const lying = ragdoll.pose();
-        const stand = kind.findStand(body.segments, lying);
-        // built anew there
+      takeStanding() {
+        const stood = ragdoll.pose();
+        const stand = findStand(body.segments, stood);
+        const ends = limbBody.limbs.map(({ isFront, side, segments }) => ({ isFront, side, point: stood[segments.at(-1)!]!.end }));
+        // the movement is built anew under it, its feet where they are
         return () => {
           const ground = createSurface(rapier, world).groundBelow(stand.position, 0.5, 3) ?? groundAt(stand.position.x, stand.position.z);
           rebuild({ position: stand.position.setY(ground), heading: stand.heading });
-          const pose = { segments: body.segments, lying, standing: body.walker.pose(settings.angles), ground };
-          const rise = kind.createRise({ ...pose, scale });
-          return {
-            update(dt) {
-              poses = rise.update(dt);
-            },
-            get isDone() {
-              return rise.isDone;
-            },
-            shift(x, z) {
-              rise.shift(x, z);
-              poses = rise.update(0);
-            },
-          };
+          body.walker.takeOver(ends);
+          poses = body.walker.pose(settings.angles);
         };
       },
     };

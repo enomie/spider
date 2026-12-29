@@ -1,6 +1,7 @@
 /** What every movement of a skeleton animal offers, however many legs it stands on. */
 import type { Vector3 } from 'three';
 import type { MoveInput } from '../move-input';
+import type { LimbEnd } from './footwork';
 import type { Paw } from './locomotion';
 import type { JointAngles, SegmentPose } from './skeleton';
 
@@ -28,6 +29,8 @@ export interface Walker {
   canJump(point: Vector3, normal: Vector3): boolean;
   /** whether it has hit something hard enough to go limp since last asked */
   takeImpact(): boolean;
+  /** goes on with its feet where the limbs of a body that got up are */
+  takeOver(ends: readonly LimbEnd[]): void;
   /** the floating origin moved by (x, z) */
   shift(x: number, z: number): void;
   /** how much the back and upper body move: 0 stiff, 1 as meant */

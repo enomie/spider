@@ -28,7 +28,7 @@ humanoid are skeletons (`core/skeleton/`). Paths are under `src/core/`.
 | Trunk and steering | `creature/steering`, trunk follows feet | `skeleton/walk`, trunk leads | `skeleton/upright-walk` | 4 |
 | Jumping, falling, landing | `creature/jumping`, `falling`, `airborne` | `skeleton/flight` | `skeleton/upright-leap` | 5 (`jump`, `absorber` shared partly) |
 | Climbing | like walking | the walk, with own speed and paw order | `skeleton/upright-climb`, `upright-mantle` | 6 |
-| Getting up | wolf spider by muscles, others blended | blended | blended | 7 |
+| Getting up | `get-up` (no turn over yet) | `get-up` (no turn over yet) | `get-up` (does not stand yet) | 7 |
 | Breathing, looking around | `creature/presentation`, `gaze` | `skeleton/idle` | `skeleton/idle` | 4 |
 | Hands, carrying, weapons | – | – | `skeleton/grasp` | stays, humans only |
 
@@ -85,7 +85,7 @@ present in every state from the start, not a feature added per state.
 Elsewhere contact is up to each state. `surface.keepOutside` holds the trunk of creatures in some states and of bending
 bodies; `body-clearance.ts` keeps their drawn trunk nodes out; neck, head and tail of skeletons give way
 (`skeleton/spine-chain.ts`); feet find their own footholds; limp bodies have colliders, but most of their parts pass
-through each other; blended getting up (`rise.ts`) ignores colliders. Legs, appendages, wings and skeleton trunks can
+through each other; Legs, appendages, wings and skeleton trunks can
 clip. Laying on the back and handing over write a pose without any check.
 
 **Design**
@@ -113,8 +113,7 @@ clip. Laying on the back and handing over write a pose without any check.
 obstacles, and no segment is ever deeper than the agreed tolerance; a new state cannot draw a pose without the
 resolver; the cost per tick is measured and accepted.
 **Risks:** many queries per tick (coarse check first, fine only near something); a body stuck or jittering in narrow
-places; folded poses that tuned gaits and climbing rely on become impossible; blended getting up may stall against
-geometry until stage 7; ragdoll self collision can blow up light bodies.
+places; folded poses that tuned gaits and climbing rely on become impossible; ragdoll self collision can blow up light bodies.
 **Depends on:** 1. Comes before 4 to 7, so every merged state goes through it. **Trial:** wolf spider (proposed).
 
 ### 4. One looking ahead, trunk and steering
@@ -139,7 +138,7 @@ Requirements: M7, M8, M11, M12, M25, M26, M27.
 - Legs: moved by the step planner; a planted one stays until it is stretched; landing uses `touch-down.ts`.
 - On ledges and walls hands and feet are moved by the planner (`skeleton/upright-hold.ts`) and the hips follow them,
   without timed places (`skeleton/upright-mantle.ts`).
-- Feet are still set directly when a body is put somewhere (spawn) and by getting up (stage 7).
+- Feet are still set directly when a body is put somewhere (spawn) and at the hand over after getting up.
 
 **Work:** one course for every body: push off by the planted limbs, flight, righting, reaching, touch down, absorbing or
 tumble. Timing, strength and limbs are data; the humanoid's mantle stays an addition.
@@ -205,21 +204,15 @@ lost.
 
 ### 7. Getting up by muscles for all
 Design and get-up order: [GETTING_UP.md](GETTING_UP.md).
-**State:** in the game only the wolf spider uses muscles (`get-up.ts`, `roll-over.ts`, `stand-up.ts`), often failing from
-its back or side. All others are blended (`rise.ts`, `skeleton/quadruped-rise.ts`, `skeleton/upright-rise.ts`). On the
-belly every animal just stands up, only on its back it turns over first. 
-**Work:** rate to reach agreed first; turn over by front and hind limbs, center of mass and rotation, for wolf spider,
-crab and tiger; standing up from the belly by the same IK; hand over where it stands, without blend; then humanoid and
-all others.
-**Done when:** every animal reaches the agreed rate on a fixed set of lies (flat, slope, bumps) by its own limbs only,
-and nothing moves at the hand-over.
-**Risks:** one set of moves may not turn every body (crab and tiger had no success in the first short search); balance on
-two legs; joint ranges; a trained set that only fits the lies it was tuned on.
+**State:** one rule by muscles for every body (`get-up.ts`), the blended systems are deleted. Turning over from the back
+and the humanoid's standing up do not succeed yet; see the open list in GETTING_UP.md.
+**Done when:** every animal gets up from a fixed set of lies (flat, slope, bumps) by its own limbs only, and nothing
+moves at the hand over.
 **Depends on:** 1, 3. **Trial:** wolf spider and tiger.
 
 ### 8. Delete the old systems
 **State:** all old paths are live.
-**Work:** remove blended getting up and its key poses, the replaced footworks, look aheads, trunks, jumps and contact
+**Work:** remove the replaced footworks, look aheads, trunks, jumps and contact
 checks.
 **Done when:** each task of the table has one module, and no unused one is left.
 **Risks:** behavior that only the old code had gets lost; compare by the tests first.
@@ -234,13 +227,10 @@ checks.
 | A sideways climbing check got looser (more time to reach the top) with the calmer wolf spider; a smaller stride was not tried | `sideways.test.ts` |
 | The limp test of the banded centipede failed once, not reproduced; a timeout under load is only a guess | `creature-ragdoll.test.ts` |
 | Skipped footwork checks: neighbors lifting together (four paws, centipedes, zebra spider turning), feet slipping while turning (zebra spider, sci-fi mantis, gecko) | `footwork.test.ts` |
-| Living ranges still wider than anatomy: chimpanzee shoulder twist (full circle) and elbow, gecko hip and shoulder twist, tiger elbow (the blended get-up needs it), others less so | `shared/skeleton/` |
+| Living ranges still wider than anatomy: chimpanzee shoulder twist (full circle) and elbow, gecko hip and shoulder twist, tiger elbow, others less so | `shared/skeleton/` |
 | Narrowed ranges were measured on the limb motion runs only; other movements are not recorded | `skeleton/limb-motion.test.ts` |
 | Hands, feet, toes, shoulder blade are not range checked | `skeleton/` |
 | A creature's `LimbBody` is described alive too (`describeCreature`), but only its ragdoll and volume read it | `creature-ragdoll.ts` |
-| Getting up is still blended, also shortly at the wolf spider's hand-over | `rise.ts` |
-| One wolf spider lie, tipped toward head or tail, stood up before and no longer does | `get-up.ts`, `stand-up.ts` |
-| The user saw a spider lying on its belly try to turn over; not reproduced, a tilted one was the closest | `get-up.ts` |
 | Not judged by eye: foot lift-off change for all arthropods, breathing and head turning, the humanoid's turn-over | demo |
 | Step rate of arthropods other than the wolf spider | `shared/` presets |
 | M23 asks for other bodies too; the non-goals exclude pushing dynamic bodies | [REQUIREMENTS.md](REQUIREMENTS.md) |
