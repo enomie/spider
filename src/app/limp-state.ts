@@ -1,19 +1,11 @@
 /** Going limp, lying, getting up and being in control again: the same for every actor on the stage. */
 
-/** how still a ragdoll has to lie before it gets up, meters per second */
-const RISE_FROM = 0.6;
-
 export interface LimpBody {
-  /** moves the ragdoll, and works its muscles while it gets up */
+  /** moves the ragdoll and works its muscles toward getting up */
   update(dt: number): void;
-  readonly speed: number;
-  /** left out: it always can */
-  readonly canGetUp?: boolean;
   shift(x: number, z: number): void;
   dispose(): void;
-  /** from now on it gets up by its own strength */
-  getUp(): void;
-  /** stands by its own strength, to be handed over to the movement */
+  /** can be carried by its limbs from where it is, to be handed over to the movement */
   readonly isStanding: boolean;
   /** notes how it stands; the function returned then hands over to the movement, after the ragdoll is gone */
   takeStanding(): () => void;
@@ -25,12 +17,6 @@ export function createLimpState() {
   const drop = (): void => {
     ragdoll?.dispose();
     ragdoll = undefined;
-  };
-
-  const getUp = (): void => {
-    // still on its way down, or not able to
-    if (!ragdoll || ragdoll.speed > RISE_FROM || ragdoll.canGetUp === false) return;
-    ragdoll.getUp();
   };
 
   const isUp = (): boolean => !ragdoll;
@@ -48,10 +34,6 @@ export function createLimpState() {
       return ragdoll !== undefined;
     },
     goLimp,
-    toggle(create: () => LimpBody | undefined): void {
-      if (ragdoll) getUp();
-      else goLimp(create);
-    },
     /** moves it while limp or getting up; false while it is up */
     update(dt: number): boolean {
       if (!ragdoll) return false;

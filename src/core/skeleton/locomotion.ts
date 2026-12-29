@@ -120,6 +120,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     else {
       walk(dt, input);
       flight.finishTurn(dt);
+      path.rise(dt);
       flight.pushOff();
     }
     body.read();
@@ -237,7 +238,12 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     look(point: Vector3 | null): void {
       lookAt = point;
     },
-    takeOver: (ends: Parameters<typeof footwork.takeOver>[0]) => footwork.takeOver(ends),
+    /** from where it got up: the paws where they are, the body as low as it is, to rise on them */
+    takeOver(ends: Parameters<typeof footwork.takeOver>[0], hips: number): void {
+      footwork.takeOver(ends);
+      path.sink(path.rear.point.y - hips);
+      body.read();
+    },
     /** the floating origin moved by (x, z) */
     shift(x: number, z: number): void {
       path.shift(x, z);
