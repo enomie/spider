@@ -339,6 +339,56 @@ const lidEdge = new Set(margin);
 // where the nape starts on the neck itself, the zipper left empty triangles
 for (let i = triangles.length - 1; i >= 0; i--) if (new Set(triangles[i].slice(0, 3)).size < 3) triangles.splice(i, 1);
 
+// a little hair shows below the helmet: a sideburn and a strip at the nape, with skin between them
+{
+  const between = (a, b, share) => add(points[a].p.map((v, k) => v + (points[b].p[k] - v) * share), points[a].w);
+  const [front, back] = [rim[8], rim[9]];
+  // two points on the rim edge between them, in the helmet and the face alike
+  const gap = [between(front, back, 0.4), between(front, back, 0.65)];
+  for (let i = triangles.length - 1; i >= 0; i--) {
+    const t = triangles[i];
+    const k = [0, 1, 2].find((n) => [front, back].includes(t[n]) && [front, back].includes(t[(n + 1) % 3]));
+    if (k === undefined) continue;
+    const [a, b, c] = [t[k], t[(k + 1) % 3], t[(k + 2) % 3]];
+    const chain = a === front ? [a, ...gap, b] : [a, ...[...gap].reverse(), b];
+    triangles.splice(i, 1, ...chain.slice(1).map((to, n) => [chain[n], to, c, t[3]]));
+  }
+  const hairy = new Set(rim.slice(8));
+  const onRim = new Set([...rim, ...gap]);
+  const lines = new Map();
+  /** where the hair ends on the edge from a rim point down into the face; the bead of the helmet hides its top */
+  const hairline = (from, to) => {
+    const key = `${from},${to}`;
+    if (!lines.has(key)) {
+      const length = Math.hypot(...points[to].p.map((v, k) => v - points[from].p[k]));
+      lines.set(key, between(from, to, Math.min(0.75, 0.033 / length)));
+    }
+    return lines.get(key);
+  };
+  for (let i = triangles.length - 1; i >= 0; i--) {
+    const t = triangles[i];
+    if (t[3] !== 'skin' || !t.slice(0, 3).some((id) => hairy.has(id))) continue;
+    // turned so that a hairy point comes first, and a second one right after it
+    const k = [0, 1, 2].find((n) => hairy.has(t[n]) && !hairy.has(t[(n + 2) % 3])) ?? 0;
+    const [a, b, c] = [t[k], t[(k + 1) % 3], t[(k + 2) % 3]];
+    let parts;
+    if (hairy.has(b)) {
+      const [ac, bc] = [hairline(a, c), hairline(b, c)];
+      parts = [[a, b, bc, 'hair'], [a, bc, ac, 'hair'], [ac, bc, c, 'skin']];
+    } else if (onRim.has(b)) {
+      const ac = hairline(a, c);
+      parts = [[a, b, ac, 'hair'], [ac, b, c, 'skin']];
+    } else if (onRim.has(c)) {
+      const ab = hairline(a, b);
+      parts = [[a, ab, c, 'hair'], [ab, b, c, 'skin']];
+    } else {
+      const [ab, ac] = [hairline(a, b), hairline(a, c)];
+      parts = [[a, ab, ac, 'hair'], [ab, b, c, 'skin'], [ab, c, ac, 'skin']];
+    }
+    triangles.splice(i, 1, ...parts);
+  }
+}
+
 // one surface and one eyeball per half, nothing else
 const root = points.map((_, i) => i);
 const find = (i) => (root[i] === i ? i : (root[i] = find(root[i])));

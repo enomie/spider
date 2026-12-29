@@ -18,6 +18,7 @@ is.
 - **Collar:** a ring at the foot of the neck in the color of the chest plate.
 - **Helmet:** dark, closed down to the brow at the front and over the ears at the sides, with a bead around its lower
   edge.
+- **Hair:** a little shows below the helmet, a sideburn and a strip at the nape, in the hair color of the figure.
 - **Face:** eyelids, nose and lips are shaped out of the surface; only the inner band of the lips is colored.
 - **Few triangles:** fine only where a form needs it (eyes, nose, mouth), broad faces on cheeks, chin, neck and helmet.
   Swapping the diagonal of two triangles often helps more than another point.
