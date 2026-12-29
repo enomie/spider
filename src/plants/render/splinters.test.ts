@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createSplinters } from './splinters';
 
 const create = () => createSplinters(() => 0, { gravity: 9.81 });
-const drawn = (splinters: ReturnType<typeof create>) => (splinters.root.children as InstancedMesh[]).reduce((sum, mesh) => sum + mesh.count, 0);
+const drawn = (splinters: ReturnType<typeof create>) => (splinters.root.children as unknown as InstancedMesh[]).reduce((sum, mesh) => sum + mesh.count, 0);
 
 describe('splinters', () => {
   it('draw all ends and all chips with one mesh each', () => {
