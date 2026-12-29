@@ -1,7 +1,7 @@
 # Requirements
 
 Purpose: what the kit must do and when it is done; the home of all requirements. Read before any change. Status:
-**binding**. How far movement meets M17 to M24: [UNIFICATION.md](UNIFICATION.md).
+**binding**. How far movement meets M17 to M27: [UNIFICATION.md](UNIFICATION.md).
 
 ## Goal
 Creatures that are genuinely fast and agile, unlike typical walking robots. References for the feel:
@@ -35,6 +35,9 @@ Creatures that are genuinely fast and agile, unlike typical walking robots. Refe
 | M22 | Hands of humans | Only humans carry crates and hold weapons and objects, with one hand or both: an extension on top of the one movement system, not a movement system of its own |
 | M23 | No penetration, ever | No part of any body (trunk, head, limbs, tail, appendages, carried objects) enters the world or another body, in any state, posture or transition. Contact is a property of the body itself, checked every tick for every part, not something a state has to remember. A state may only ask for a movement; the body carries out as much of it as the world allows. |
 | M24 | One body and one IK | Every animal and the humanoid is described by one body description and solved by one IK; a body differs by data, never by a path of its own |
+| M25 | Righting and landing on the feet | Every animal and the humanoid, spiders and humans as much as cats, tries while it falls or jumps to come down on its feet. It turns only by what its body can do in the air (moving limbs, tail, spine); its orientation is never set or blended. What it cannot turn in the time it has stays unturned |
+| M26 | A landing fails only by a hard impact | It lands on its feet unless the impact is harder than its legs can take; only then it tumbles and goes limp (M15). The same rule for jumps and falls |
+| M27 | Push off out of the gait | A jump while walking or running starts out of the running steps, without stopping or a separate preparation: the limbs that are planted, or plant next, push. One leg or more, as the gait offers it; both or all from a stand |
 
 ## Creatures
 | ID | Requirement | Done when |

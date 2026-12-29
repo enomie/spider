@@ -2,7 +2,7 @@
 
 Purpose: the plan for making movement one system for every animal and the humanoid: state today, work per stage, open
 points. Read before any change to walking, IK, contact, jumping, climbing or getting up. Status: **binding plan**, stages
-1 and 2 partly built. The requirements themselves are in [REQUIREMENTS.md](REQUIREMENTS.md) (M17 to M24).
+1 and 2 partly built. The requirements themselves are in [REQUIREMENTS.md](REQUIREMENTS.md) (M17 to M27).
 
 "Arthropods" are the creature kit (`core/creature/`), "four paws" are tiger, chimpanzee and gecko, both they and the
 humanoid are skeletons (`core/skeleton/`). Paths are under `src/core/`.
@@ -133,16 +133,72 @@ trunk. One idle behavior (breathing, looking around).
 **Depends on:** 2, 3. **Trial:** tiger.
 
 ### 5. One course for jumping, falling and landing
-**State:** three implementations; the jump path (`jump.ts`), charge and absorbing are partly shared.
-**Work:** one sequence of charge, push off by the legs, flight, reaching, touch down and absorbing, with timing and limbs
-from data; front and hind limbs may act differently; the humanoid's mantle stays an addition.
-**Charge and push off, one for all:** front and hind limbs (`isFront`, front half of the leg pairs rounded up, spiders
-included) never push alike. Per group, as data: how far it bends while charging, when it starts to push, how hard and how
-long, and which lands first. A jump is aimed through the center of mass, so the groups also set how the body pitches.
-Within a group the legs may differ by their place on the body.
-**Done when:** jump on the spot, running jump, jump to wall, fall from height and landing on a slope pass for every
-animal from one module.
-**Risks:** tuned leaps and landings change. **Depends on:** 4. **Trial:** tiger (proposed).
+Requirements: M7, M8, M11, M12, M25, M26, M27.
+
+**State:** three implementations; `jump.ts` (path), `charge.ts`, `absorber.ts` and `impact.ts` are partly shared.
+
+| | Arthropods (`creature/`) | Four paws (`skeleton/flight`, `walk`, `body-frame`) | Humanoid (`skeleton/upright-leap`) |
+|---|---|---|---|
+| Push off | none: in the air at once on release (`jumping`, `airborne`) | timed rearing of the girdles, aimed jumps from a floor only | timer after release, pelvis offset only |
+| Speed at take-off | planned path or a formula | same | same |
+| Legs in flight | pose by time and progress, blended to the footholds (`jump-pose.ts`, `airborne`) | paws blended to set places (`footwork` `tuck`) | both feet blended into one tuck |
+| Righting | orientation blended (`jumping`, `falling`) | girdle axes blended | none, it cannot tilt |
+| Touch down | snaps to footholds, `absorber` | paws plant in a fixed order, trunk offset blended out | both feet placed side by side at once |
+| Tumbles | hard fall only, one limit for all | hard fall or wall strike, limit per animal | hard fall or wall strike |
+
+A planned jump never tumbles in any group; a flown landing neither.
+
+**Work:** one course for every body: push off by the planted limbs, flight, righting, reaching, touch down, absorbing or
+tumble. Timing, strength and limbs are data; the humanoid's mantle stays an addition.
+
+**Push off, one for all (M27):** the limbs planted at release, or planting next, are the push limbs; no timer before it,
+the gait runs on. From a stand all legs push; running, one leg or one group does while the others swing on. Holding the
+key bends the stance limbs deeper step by step; the gait does not stop. Front and hind limbs (`isFront`, front half of
+the leg pairs rounded up, spiders included) never push alike: per group, as data, how far it bends, when it starts to
+push, how hard and how long, and which lands first. The speed of the center of mass and the spin come from where and how
+long the push limbs push; an aimed jump chooses the push that reaches the target.
+
+**Flight and righting (M25):** the center of mass flies a ballistic path; computed, like walking, not a ragdoll (to be
+confirmed, see open points). The spin stays as the push left it. The body moves its parts within their joint ranges and
+at a limited speed, and its turning is computed from them: what one part swings one way turns the rest the other way, and
+drawing in or stretching out speeds up or slows the spin. Means, as the body has them: tail swung against the roll or
+pitch; spine bent and twisted so that front and hind half turn in turn (cat); pairs drawn in and stretched out in
+alternation; arms circling and legs swung (human). Orientation is only ever the result.
+**Where it cannot turn itself:** a human or a tailless, stiff, short body turns only a little, a spider's light legs turn
+its heavy body slowly, and in a short fall nobody turns far. No silk thread, no air drag, no hidden helping turn: it
+lands as it comes.
+
+**Touch down:** the legs reach along the path toward where they will meet ground; each foot is planted when it arrives,
+none is placed. The legs brake the speed and spin within their reach and strength (`absorber`); above the landing limit
+it tumbles and hands over to the ragdoll with its speed and spin.
+
+**Work, in slices of at most ten minutes**, each ending with its check:
+
+| # | Slice | Check |
+|---|---|---|
+| 1 | Humanoid: measure at take-off which feet are planted, and how far feet move in one tick at take-off and touch down | numbers noted, shows the jumps |
+| 2 | Humanoid: push off at the next footfall by the planted leg, no timer, gait running on | test: a planted foot at take-off from walk and run |
+| 3 | Humanoid: speed from the push limbs, the other leg swings on; drop the both-feet tuck | no foot moves faster than a swing |
+| 4 | Humanoid: touch down foot by foot, gait phase taken from the foot that landed | no placed foot, running goes on |
+| 5 | Shared module for push off from planted limbs; humanoid uses it | unit test of the module |
+| 6 | Tiger on the shared push off | as 2, hind paws push last |
+| 7 | Shared tumble rule: one landing limit for jumps and falls, derived from the legs | unit test, too hard jump tumbles |
+| 8 | Shared body in the air: spin, mass and inertia from `LimbBody` | test: spin kept, limb swing turns the rest |
+| 9 | Tiger righting by tail | test: from a tilted drop, less tilt at touch down |
+| 10 | Tiger righting by spine and pairs | test: from its back, high enough, lands on its feet |
+| 11 | Shared touch down, absorbing; tiger | landing on flat and slope |
+| 12 | Humanoid righting by arms and legs | a small tilt is taken out, a large one is not |
+| 13 | Wolf spider on push off and air body | as 2 and 9 |
+| 14 | All other animals, one at a time | the same tests each |
+| 15 | Delete `jump-pose.ts`, `tuck`, orientation blends, old timers | nothing unused left |
+
+**Done when:** jump on the spot, walking and running jump, jump to wall, drop tilted and from its back, fall from height
+and landing on a slope pass for every animal from one module; nothing blends a pose or an orientation.
+**Risks:** tuned leaps and landings change; aimed jumps get less exact when the push decides the speed (the planner must
+ask what the limbs can give); waiting for a footfall may feel late (M2); righting may look frantic or too weak; blended
+getting up after a tumble stays until stage 7.
+**Depends on:** 4 for the shared trunk; slices 1 to 4 only touch the humanoid and can come first.
+**Trial:** humanoid for the push off, tiger for righting and landing (proposed).
 
 ### 6. Climbing as walking on steep ground, plus grip
 **State:** arthropods climb by walking; four paws use the walk with their own climbing speed and paw order; the humanoid
@@ -180,6 +236,9 @@ checks, and the unused one of `roll-over.ts` and `turn-over.ts`.
 ## Open points
 | Point | Where |
 |---|---|
+| Stage 5: flight with computed spin (proposed) or the whole body in the physics world with muscles | stage 5 |
+| Stage 5: a body that could not turn in time and meets the ground with its back or side, but softly: tumble, or catch itself | M26 |
+| Stage 5: landing limit derived from leg length and strength (proposed) or a chosen value per animal | stage 5 |
 | A sideways climbing check got looser (more time to reach the top) with the calmer wolf spider; a smaller stride was not tried | `sideways.test.ts` |
 | The limp test of the banded centipede failed once, not reproduced; a timeout under load is only a guess | `creature-ragdoll.test.ts` |
 | Skipped footwork checks: neighbors lifting together (four paws, centipedes, zebra spider turning), feet slipping while turning (zebra spider, sci-fi mantis, gecko) | `footwork.test.ts` |

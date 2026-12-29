@@ -54,6 +54,11 @@ One name per concept. Add a term here before using it in code.
 | sprint | faster running and stronger jumps while held | Sprint | boost, turbo |
 | run-up | speed a creature already has that adds to its jump | Anlauf | momentum |
 | push off | the legs stretching at take-off | Absprung | launch |
+| push limb | a limb that is planted while a body pushes off, and so gives the jump its speed and spin; which ones depends on the gait | Sprungbein | take-off leg (take-off is that of flying) |
+| spin | the angular momentum of a body in the air: set by the push limbs, unchanged until it touches something | Drehimpuls | rotation speed, tumble |
+| righting | turning in the air, toward landing on the feet, only by moving limbs, tail and spine | Ausrichten im Fall | blend, air control |
+| landing limit | the hardest impact the legs of a body can take up; above it the landing fails | Landegrenze | limp speed in docs, damage |
+| tumble | a failed landing: going limp at a touch down harder than the landing limit | Stürzen | crash, fall (that is being in the air or of plants) |
 | prepare | the last part of a jump: the legs reach for their footholds | Vorbereiten | brace |
 | touch down | the moment the creature holds the surface again | Aufsetzen | impact as an event |
 | ragdoll | a creature lying or falling without control, moved by physics alone, its joints kept in their ranges | Ragdoll | physics body, puppet |
