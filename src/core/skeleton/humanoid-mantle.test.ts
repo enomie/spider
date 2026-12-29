@@ -123,7 +123,7 @@ describe('humanoid wall climbing', () => {
   });
 
   it('climbs up and over the top', () => {
-    const run = scale(LANES.tall.x, 18, (time) => ({ x: 0, z: time < 10.6 ? 1 : 0 }));
+    const run = scale(LANES.tall.x, 18, (time) => ({ x: 0, z: time < 5.3 ? 1 : 0 }));
     const last = run.at(-1)!;
     expect(last.isClimbing).toBe(false);
     expect(last.at.y).toBeCloseTo(LANES.tall.height, 1);
@@ -138,10 +138,10 @@ describe('humanoid wall climbing', () => {
   });
 
   it('climbs down again and stands on the ground', () => {
-    const run = scale(LANES.tall.x, 16, (time) => ({ x: 0, z: time < 5 ? 1 : -1 }));
+    const run = scale(LANES.tall.x, 16, (time) => ({ x: 0, z: time < 2.5 ? 1 : -1 }));
     expect(Math.max(...run.map((s) => s.at.y))).toBeGreaterThan(1);
     // off the wall it walks on backward, away from it
-    const down = run.findIndex((s, i) => i > 300 && !s.isClimbing);
+    const down = run.findIndex((s, i) => i > 150 && !s.isClimbing);
     expect(down).toBeGreaterThan(0);
     expect(run[down]!.at.y).toBeCloseTo(0, 1);
     expect(jumpiest(run.slice(0, down + 30), (s) => s.hip)).toBeLessThan(0.07);
@@ -149,7 +149,7 @@ describe('humanoid wall climbing', () => {
   });
 
   it('climbs along the wall', () => {
-    const run = scale(LANES.tall.x, 8, (time) => (time < 3 ? { x: 0, z: 1 } : { x: 0.9, z: 0 }));
+    const run = scale(LANES.tall.x, 8, (time) => (time < 1.5 ? { x: 0, z: 1 } : { x: 0.9, z: 0 }));
     const last = run.at(-1)!;
     expect(last.isClimbing).toBe(true);
     expect(last.at.x - LANES.tall.x).toBeGreaterThan(0.5);
@@ -162,7 +162,7 @@ describe('humanoid wall climbing', () => {
   });
 
   it('lets go with the jump key and falls', () => {
-    const run = scale(LANES.tall.x, 8, (time) => ({ x: 0, z: time < 4 ? 1 : 0 }), 4);
+    const run = scale(LANES.tall.x, 8, (time) => ({ x: 0, z: time < 2 ? 1 : 0 }), 2);
     const last = run.at(-1)!;
     expect(last.isClimbing).toBe(false);
     expect(last.at.y).toBeCloseTo(0, 1);

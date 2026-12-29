@@ -24,8 +24,8 @@ export const TIGER_MOVER = {
   /** climbing like a cat: a paw at a time, a pair when sprinting; seconds of a swing */
   climb: { time: 0.17, boundTime: 0.16, slack: 0.08 },
   /** fastest it climbs, walking and sprinting, meters per second: a paw at a time takes its time */
-  climbSpeed: 1.15,
-  climbSprintSpeed: 1.8,
+  climbSpeed: 1.45,
+  climbSprintSpeed: 2.3,
   jumpSpeed: 6,
   sprintJumpSpeed: 8,
   /** longest way over a planted paw, walking and galloping */

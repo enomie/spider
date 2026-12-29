@@ -88,13 +88,13 @@ export const HUMANOID_MOTION = {
     reach: 0.9,
     distance: 0.3,
     /** meters per second up, down and along, and seconds until it has hold */
-    speed: 0.45,
+    speed: 0.95,
     reachTime: 0.35,
     /** holds of hands and feet: half the width, and above the hips */
     hands: [0.27, 0.8] as const,
     feet: [0.2, -0.72] as const,
     /** seconds a hand or foot takes to the next hold, set this far ahead; the body waits for one left this far behind */
-    swingTime: 0.17,
+    swingTime: 0.09,
     lead: 0.18,
     behind: 0.2,
     /** degrees the trunk leans, and how far the knees turn out */
