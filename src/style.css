@@ -7,20 +7,8 @@ body,
   overflow: hidden;
 }
 
-:root {
-  --surface: rgb(18 22 28 / 72%);
-  --surface-hover: rgb(46 54 66 / 85%);
-  --line: rgb(255 255 255 / 12%);
-  --text: #f2f4f7;
-  --accent: #9fe870;
-  --accent-text: #10151b;
-  --tile: 44px;
-  --corner: 14px;
-}
-
 #hud,
-.side-panel,
-.backdrop {
+.side-panel {
   color: var(--text);
   font: 14px system-ui, sans-serif;
   color-scheme: dark;
@@ -39,7 +27,6 @@ body,
 }
 
 #hud select,
-.tile,
 .segmented,
 .side-panel > summary,
 .side-panel details {
@@ -72,34 +59,9 @@ summary {
   padding: 0 14px;
 }
 
-.tile {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--tile);
-  height: var(--tile);
-  padding: 0;
-}
-
-.tile[hidden],
-.backdrop[hidden] {
-  display: none;
-}
-
-.tile:hover,
 #hud select:hover,
 .segmented button:hover {
   background: var(--surface-hover);
-}
-
-.tile svg {
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.25;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .segmented {
@@ -121,39 +83,6 @@ summary {
 .segmented button[aria-pressed='true'] {
   background: var(--accent);
   color: var(--accent-text);
-}
-
-.backdrop {
-  position: fixed;
-  z-index: 1;
-  inset: 0;
-  display: flex;
-  justify-content: flex-end;
-  background: rgb(0 0 0 / 30%);
-}
-
-.menu {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  box-sizing: border-box;
-  width: min(480px, 100vw);
-  padding: 76px 16px 16px;
-  overflow: auto;
-  border-left: 1px solid var(--line);
-  background: var(--surface);
-  backdrop-filter: blur(20px);
-}
-
-.menu h1 {
-  margin: 0;
-  font-size: 22px;
-}
-
-.menu ul {
-  margin: 0;
-  padding-left: 18px;
-  line-height: 1.6;
 }
 
 .side-panel {
@@ -227,16 +156,6 @@ summary {
 option,
 optgroup {
   background: #12161c;
-}
-
-.menu .primary {
-  flex: none;
-  height: var(--tile);
-  border: 0;
-  border-radius: var(--corner);
-  background: var(--accent);
-  color: var(--accent-text);
-  font-weight: 700;
 }
 
 /* a row of its own under the toolbar */

@@ -151,7 +151,7 @@ async function boot(): Promise<void> {
   shooting = createShooting(RAPIER, world, stage.renderer.domElement, stage.camera, () => actor!, trees, forest, () => menu.isOpen());
   stage.scene.add(shooting.root);
   terrain.onShift((dx, dz) => shooting!.shift(dx, dz));
-  const menu = createPauseMenu(document.body, (isOpen) => {
+  const menu = createPauseMenu(document.body, 'game', (isOpen) => {
     if (isOpen) keyboard.reset();
   });
   createToolbar(

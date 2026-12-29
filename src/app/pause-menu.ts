@@ -1,7 +1,14 @@
 import { t } from './i18n';
+import './menu.css';
+import { createPageNavigation, type PageId } from './page-navigation';
 
-/** Overlay shown while the game is paused: the controls and a button to resume. Escape toggles it. */
-export function createPauseMenu(host: HTMLElement, onToggle: (isOpen: boolean) => void) {
+/**
+ * Overlay with a button to close it and the links to all pages. Escape toggles it.
+ * In the game it pauses and also lists the controls.
+ */
+export function createPauseMenu(host: HTMLElement, page: PageId, onToggle: (isOpen: boolean) => void) {
+  const isGame = page === 'game';
+  const navigation = createPageNavigation(page);
   const title = document.createElement('h1');
   const controls = document.createElement('ul');
   const resume = document.createElement('button');
@@ -11,7 +18,7 @@ export function createPauseMenu(host: HTMLElement, onToggle: (isOpen: boolean) =
   const dialog = document.createElement('div');
   dialog.className = 'menu';
   dialog.setAttribute('role', 'dialog');
-  dialog.append(title, controls, resume);
+  dialog.append(title, ...(isGame ? [controls] : []), resume, navigation.root);
   const backdrop = document.createElement('div');
   backdrop.className = 'backdrop';
   backdrop.hidden = true;
@@ -36,9 +43,10 @@ export function createPauseMenu(host: HTMLElement, onToggle: (isOpen: boolean) =
 
   /** writes the texts in the current language */
   const relabel = (): void => {
-    title.textContent = t('menu.title');
-    dialog.setAttribute('aria-label', t('menu.title'));
-    resume.textContent = t('menu.resume');
+    title.textContent = t(isGame ? 'menu.title' : 'navigation.title');
+    dialog.setAttribute('aria-label', title.textContent);
+    resume.textContent = t(isGame ? 'menu.resume' : 'menu.close');
+    navigation.relabel();
     controls.replaceChildren(
       ...t('controls.hint')
         .split(' · ')

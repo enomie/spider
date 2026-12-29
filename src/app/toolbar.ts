@@ -26,6 +26,15 @@ function name(node: HTMLElement, key: string): void {
   node.setAttribute('aria-label', node.title);
 }
 
+/** the button with the menu icon; `nameKey` is what it is called */
+export function createMenuButton(onMenu: () => void, nameKey: string): HTMLButtonElement {
+  const menu = button(onMenu);
+  menu.className = 'tile';
+  showIcon(menu, menuIcon);
+  name(menu, nameKey);
+  return menu;
+}
+
 /** Language switch, fullscreen toggle and menu button, appended to `host`. */
 export function createToolbar(host: HTMLElement, onLanguage: () => void, onMenu: () => void): void {
   const languages = document.createElement('div');
@@ -52,9 +61,7 @@ export function createToolbar(host: HTMLElement, onLanguage: () => void, onMenu:
   fullscreen.hidden = !document.fullscreenEnabled;
   document.addEventListener('fullscreenchange', () => relabel());
 
-  const menu = button(onMenu);
-  menu.className = 'tile';
-  showIcon(menu, menuIcon);
+  const menu = createMenuButton(onMenu, 'toolbar.menu');
 
   const relabel = (): void => {
     const isFull = document.fullscreenElement !== null;

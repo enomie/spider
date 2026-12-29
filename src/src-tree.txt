@@ -25,10 +25,15 @@ src/
 │   ├── i18n.ts
 │   ├── keyboard.ts
 │   ├── limp-state.ts
+│   ├── menu.css
+│   ├── page-menu.ts
+│   ├── page-navigation.test.ts
+│   ├── page-navigation.ts
 │   ├── part-picker.ts
 │   ├── part-variants.test.ts
 │   ├── part-variants.ts
 │   ├── pause-menu.ts
+│   ├── plants-page.ts
 │   ├── pose-panel.ts
 │   ├── posture-legend.ts
 │   ├── shooting.ts

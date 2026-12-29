@@ -4,6 +4,7 @@ import {
   DirectionalLight, GridHelper, Group, HemisphereLight, PerspectiveCamera, Scene, Timer, Vector3, WebGPURenderer,
 } from 'three/webgpu';
 import { language, t } from '../app/i18n';
+import { createPageMenu } from '../app/page-menu';
 import { partFileName, toVariantName, type HumanoidPart } from '../app/part-variants';
 import { loadFigureColors, saveFigureColors } from '../app/figure-colors';
 import { parseBodyFile, writeBodyFile } from '../core/skeleton/body-file';
@@ -25,6 +26,7 @@ const BARE_HANDS = { bone: 0x7a6a60, joint: 0x3a2f2a, hasClaws: false, iris: 0x4
 const host = document.getElementById('app')!;
 document.documentElement.lang = language;
 document.title = t('editor.title');
+createPageMenu(document.body, 'editor');
 
 const subjects = createSubjects();
 let subject = subjects[0]!;
