@@ -9,7 +9,7 @@ is.
 |---|---|---|
 | head with helmet | made | `../shared/skeleton/bodies/humanoid-head-swarmfront-helmet.json` |
 | torso | open | – |
-| legs | open | – |
+| legs with boots | made | `../shared/skeleton/bodies/humanoid-legs-swarmfront-boots.json` |
 
 ## Head
 
@@ -22,16 +22,27 @@ is.
   Swapping the diagonal of two triangles often helps more than another point.
 - **Seam:** the ring at the foot of the neck is shared with the torso and never moved.
 
+## Legs
+
+- **One surface** from the waist to the soles: trousers, boots and every detail. No added pieces.
+- **Few triangles** and no complicated spots; no laces, buckles or pockets.
+- **Trousers:** dark, looser than the base, bagging out over the boots.
+- **Details:** a belt, a pad on each knee that stands out a little, high black boots on a sole with a slight edge.
+- **No holster:** the right half mirrors the left one.
+- **Seam:** the waist ring is shared with the torso and never moved.
+
 ## Editing
 
-In the body editor choose humanoid, head and the variant, or open it directly:
-`editor.html?figure=humanoid&variant=swarmfront-helmet`. The colors are those of the body palette and the figure colors
+In the body editor choose humanoid, the part and the variant, or open it directly:
+`editor.html?figure=humanoid&variant=swarmfront-helmet` and
+`editor.html?figure=humanoid&part=legs&variant=swarmfront-boots`. The colors are those of the body palette and the figure colors
 (`../shared/skeleton/body-palette.ts`).
 
-The head is built by `../../scripts/build-swarmfront-head.mjs`. Running it replaces the file, edits made in the body
-editor included.
+The head is built by `../../scripts/build-swarmfront-head.mjs`. The legs are built by
+`../../scripts/build-swarmfront-legs.mjs`. Running a script replaces its file, edits made in the body editor included.
 
 ## Open
 
 - The head has not been checked in motion.
+- The legs have been looked at running, not yet jumping or climbing.
 - The helmet has no further details yet.

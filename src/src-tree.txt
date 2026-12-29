@@ -401,6 +401,7 @@ src/
 │   │   ├── bodies/
 │   │   │   ├── humanoid-head-swarmfront-helmet.json
 │   │   │   ├── humanoid-head.json
+│   │   │   ├── humanoid-legs-swarmfront-boots.json
 │   │   │   ├── humanoid-legs.json
 │   │   │   ├── humanoid-torso.json
 │   │   │   └── README.md
