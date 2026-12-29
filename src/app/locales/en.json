@@ -132,6 +132,7 @@
   "pose.runSpeed": "Speed with Shift",
   "pose.proportion.neck": "Neck length",
   "pose.proportion.neckSegments": "Neck segments",
+  "panel.fur": "Fur on/off",
   "panel.debugView": "Debug view (V)",
   "group.arthropods": "Arthropods",
   "group.vertebrates": "Vertebrates",

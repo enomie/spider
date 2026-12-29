@@ -1,5 +1,6 @@
-import { Color, InstancedMesh, MeshStandardNodeMaterial, Vector3, type BufferGeometry, type Object3D } from 'three/webgpu';
+import { Color, InstancedMesh, MeshStandardNodeMaterial, Vector3, SkinnedMesh, Matrix4, type BufferGeometry, type Node, type Object3D } from 'three/webgpu';
 import {
+  attribute,
   float,
   instanceIndex,
   mix,
@@ -44,6 +45,11 @@ export interface FurCoat<Tone extends string> {
    * `root`. Returns what copies the shells of this part.
    */
   wearPart(root: Object3D, part: Object3D, geometry: BufferGeometry, tone: Tone, size: Vector3, thickness: number, decoration: Decoration): () => InstancedMesh;
+  /**
+   * Covers a skinned mesh. `geometry` shares its points but has smooth normals and a `hairLength` attribute in meters;
+   * `color` is what the skin below shows, so the hairs take its marking.
+   */
+  wearSkin(skin: SkinnedMesh, geometry: BufferGeometry, color: Node<'vec3'>, grizzle?: { dark: number; light: number }): SkinnedMesh;
   /** puts the shells of those parts where they are now; call after placing them */
   place(): void;
   /** call after the creature moved; `viewpoint` sets the distance level */
@@ -89,19 +95,38 @@ export function createFurCoat<Tone extends string>(colors: Record<Tone, number>,
     let coat = mottledColor(markedColor(color, 'fur', decoration, positionGeometry.mul(size)), decoration, positionGeometry.mul(size));
     if (decoration.mottling) {
       // every hair has its own tone, taken from its cell
-      const tone = mx_cell_noise_float(positionGeometry.mul(size).mul(density).add(TONE_OFFSET));
-      const dark = uniform(new Color(decoration.mottling.dark));
-      const light = uniform(new Color(decoration.mottling.light));
-      const grizzled = mix(coat, dark, tone.lessThan(GRIZZLE.dark).select(float(GRIZZLE.strength), float(0)));
-      coat = mix(grizzled, light, tone.greaterThan(1 - GRIZZLE.light).select(float(GRIZZLE.strength), float(0))) as unknown as typeof coat;
+      coat = grizzled(coat, positionGeometry.mul(size).mul(density), decoration.mottling) as unknown as typeof coat;
     }
     material.colorNode = coat.mul(mix(float(SHADE.root), float(SHADE.tip), layer.toVarying()));
     if (decoration.backlight) material.emissiveNode = backlightGlow(sunDirection, decoration.backlight).mul(layer.toVarying());
     return material;
   };
 
+  /** hairs of the grizzle tones mixed in, picked cell by cell */
+  const grizzled = (coat: Node<'vec3'>, cells: Node<'vec3'>, tones: { dark: number; light: number }): Node<'vec3'> => {
+    const tone = mx_cell_noise_float(cells.add(TONE_OFFSET));
+    const dark = mix(coat, uniform(new Color(tones.dark)), tone.lessThan(GRIZZLE.dark).select(float(GRIZZLE.strength), float(0)));
+    return mix(dark, uniform(new Color(tones.light)), tone.greaterThan(1 - GRIZZLE.light).select(float(GRIZZLE.strength), float(0))) as unknown as Node<'vec3'>;
+  };
+
+  /** the hairs of a skin differ in length from point to point, unlike those of a part */
+  const createSkinShells = (color: Node<'vec3'>, tones?: { dark: number; light: number }): MeshStandardNodeMaterial => {
+    const material = new MeshStandardNodeMaterial({ roughness: 1 });
+    const layer = shellCount.sub(instanceIndex.toFloat()).div(shellCount);
+    const length = attribute<'float'>('hairLength', 'float');
+    const pull = trail.sub(vec3(0, length.mul(DROOP), 0));
+    const bend = modelWorldMatrixInverse.mul(vec4(pull, 0)).xyz.mul(layer.mul(layer));
+    // already bent with the skeleton at this point
+    material.positionNode = positionLocal.add(normalLocal.normalize().mul(layer.mul(length))).add(bend);
+    const cells = positionGeometry.mul(density);
+    material.maskNode = mx_cell_noise_float(cells).greaterThan(layer.toVarying()).and(length.greaterThan(0));
+    const coat = tones ? grizzled(color, cells, tones) : color;
+    material.colorNode = coat.mul(mix(float(SHADE.root), float(SHADE.tip), layer.toVarying()));
+    return material;
+  };
+
   const materials = new Map<string, MeshStandardNodeMaterial>();
-  const worn: InstancedMesh[] = [];
+  const worn: (InstancedMesh | SkinnedMesh)[] = [];
   let lag: Vector3 | null = null;
   let level: number = MAX_SHELLS;
   const groups = new Map<string, { parts: Object3D[]; mesh: InstancedMesh; length: number }>();
@@ -141,6 +166,23 @@ export function createFurCoat<Tone extends string>(colors: Record<Tone, number>,
       shells.userData.hairLength = Math.min(longest, thickness * HAIR_PER_THICKNESS, limit);
       mesh.add(shells);
       worn.push(shells);
+    },
+    wearSkin(skin, geometry, color, grizzle) {
+      const material = createSkinShells(color, grizzle);
+      materials.set(`skin/${material.uuid}`, material);
+      const shells = new SkinnedMesh(geometry, material);
+      shells.bind(skin.skeleton, new Matrix4());
+      // one draw, a layer per instance
+      shells.count = MAX_SHELLS;
+      shells.receiveShadow = true;
+      shells.frustumCulled = false;
+      const hair = geometry.getAttribute('hairLength');
+      let longestHair = 0;
+      for (let i = 0; i < hair.count; i++) longestHair = Math.max(longestHair, hair.getX(i));
+      shells.userData.hairLength = longestHair;
+      skin.add(shells);
+      worn.push(shells);
+      return shells;
     },
     wearPart(root, part, geometry, tone, size, thickness, decoration) {
       const length = Math.min(longest, thickness * HAIR_PER_THICKNESS);
@@ -188,7 +230,7 @@ export function createFurCoat<Tone extends string>(colors: Record<Tone, number>,
     dispose() {
       for (const shells of worn) {
         shells.removeFromParent();
-        shells.dispose();
+        if (shells instanceof InstancedMesh) shells.dispose();
       }
       for (const { mesh } of groups.values()) {
         mesh.removeFromParent();

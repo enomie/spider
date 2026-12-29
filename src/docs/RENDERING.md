@@ -45,6 +45,10 @@ The definition picks a skin per body part; the renderer will map it to a materia
 - Fewer layers at distance; velvet as the farthest level.
 - Long single bristles would be their own geometry, not shells.
 
+Skeleton animals wear the same shells on their skinned body (`wearSkin`), one instanced draw per animal. What is furry,
+how long, and where stripes run is set in `src/shared/skeleton/animal-coats.ts`; the triangle colors of the body net
+stay the base color.
+
 ## Measured cost of fur
 One furry creature on a desktop machine with WebGPU, frames rendered back to back:
 - The cost grows with the number of layers and, much more, with the screen area covered by fur.

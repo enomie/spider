@@ -49,6 +49,8 @@ export interface Actor {
   letGo(): void;
   readonly hasDebug: boolean;
   setDebug(isOn: boolean): void;
+  /** shows or takes off the fur; none for one that cannot go without */
+  setFur?(isOn: boolean): void;
   /** whether most of what it holds on to is this wood, so that it goes down with it */
   holds(wood: readonly Capsule[]): boolean;
   /** for scaling what happens around it, meters */

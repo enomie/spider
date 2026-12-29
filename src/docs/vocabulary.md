@@ -113,6 +113,7 @@ One name per concept. Add a term here before using it in code.
 | instance pool | draws repeated parts of one shape and look as one instanced mesh, for any number of creatures | – | drop pool, part pool |
 | claws | two small hooks drawn at a foot | Krallen | tarsus |
 | fur | skin of many short hairs | Fell | hair, pelt |
+| coat | fur and stripes of a skeleton animal, over the colors of its body net | Fellkleid | pelt |
 | translucent | skin that shows the innards beneath it and lets light through thin places | durchscheinend | subsurface, glass |
 | innards | the dark lobes and gut seen inside a translucent part | Innenleben | organs, subsurface layer |
 | pigment | share of the creature's own color in translucent skin | Eigenfarbe | saturation |

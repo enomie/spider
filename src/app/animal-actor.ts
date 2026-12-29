@@ -47,6 +47,8 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
   const physics = createPhysicsView(rapier, world);
   scene.add(physics.root);
   let isDebug = false;
+  let isFurry = true;
+  let viewpoint: Vector3 | undefined;
 
   /** the movement, the drawn segments and the drawing for the current proportions */
   const build = ({ position, heading }: Place) => {
@@ -59,7 +61,8 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     scene.add(visual.root);
     const bind = computePose(segments, kind.bindAngles, new Vector3(0, kind.bindHeight(proportions.size * proportions.legs), 0));
     const net = kind.loadBody({ segments, poses: bind });
-    const skin = createBodyVisual(mirrorBodyNet(net, segments), bind, loadFigureColors());
+    const skin = createBodyVisual(mirrorBodyNet(net, segments), bind, loadFigureColors(), kind.coat && { coat: kind.coat, segments });
+    skin.setFur(isFurry);
     scene.add(skin.root);
     const view = {
       update(poses: readonly SegmentPose[], claws: Parameters<typeof visual.update>[1]): void {
@@ -68,8 +71,9 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
         visual.showBones(isBare, kind.hasOwnEyes);
         visual.update(poses, claws);
         skin.root.visible = !isBare;
-        skin.update(poses);
+        skin.update(poses, viewpoint);
       },
+      setFur: (isOn: boolean) => skin.setFur(isOn),
       dispose(): void {
         skin.dispose();
         visual.dispose();
@@ -193,7 +197,14 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       if (dt > 0) walked = { before: walked.poses, dt, poses: poses.map(({ start, end, orientation }) => ({ start: start.clone(), end: end.clone(), orientation: orientation.clone() })) };
       if (walker.takeImpact()) limp.goLimp(createLimpBody);
     },
-    draw() {
+    ...(kind.coat && {
+      setFur(isOn: boolean) {
+        isFurry = isOn;
+        body.visual.setFur(isOn);
+      },
+    }),
+    draw(camera) {
+      viewpoint = camera.position;
       const { walker, debug } = body;
       const claws =
         limp.isUp && walker.paws

@@ -1,5 +1,4 @@
 src/
-├── animals/
 ├── app/
 │   ├── locales/
 │   │   ├── de.json
@@ -317,6 +316,8 @@ src/
 │   │   └── wing-visual.ts
 │   ├── skeleton/
 │   │   ├── body-visual.ts
+│   │   ├── coat-attributes.test.ts
+│   │   ├── coat-attributes.ts
 │   │   ├── physics-view.ts
 │   │   └── skeleton-visual.ts
 │   ├── aim-marker.ts
@@ -336,6 +337,7 @@ src/
 │   │   │   ├── humanoid-legs.json
 │   │   │   ├── humanoid-torso.json
 │   │   │   └── README.md
+│   │   ├── animal-coats.ts
 │   │   ├── animal-motion.ts
 │   │   ├── body-bind.ts
 │   │   ├── body-palette.ts

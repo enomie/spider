@@ -62,6 +62,8 @@ export interface PanelContent {
   onReset: () => void;
   /** none: nothing to show for this one */
   onDebug?: () => void;
+  /** none: it has no fur to take off */
+  onFur?: () => void;
 }
 
 export function createSidePanel(host: HTMLElement) {
@@ -85,10 +87,11 @@ export function createSidePanel(host: HTMLElement) {
   };
 
   return {
-    render({ groups, onReset, onDebug }: PanelContent): void {
+    render({ groups, onReset, onDebug, onFur }: PanelContent): void {
       summary.textContent = t('panel.title');
       content.replaceChildren(
         ...(onDebug ? [button(t('panel.debugView'), onDebug)] : []),
+        ...(onFur ? [button(t('panel.fur'), onFur)] : []),
         ...groups.map(({ key, title, rows }) => {
           const group = element('details', element('summary', title), ...rows);
           group.open = open.has(key);

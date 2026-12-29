@@ -60,6 +60,7 @@ async function boot(): Promise<void> {
   let actor: Actor | undefined;
   let content: () => Pick<PanelContent, 'groups' | 'onReset'>;
   let isDebug = false;
+  let isFurry = true;
   let shooting: ReturnType<typeof createShooting> | null = null;
   let view: Vector3 | undefined;
   /** where the one before the gecko stood: the next one goes on from there, not from the platform */
@@ -70,7 +71,12 @@ async function boot(): Promise<void> {
     isDebug = !isDebug;
     actor?.setDebug(isDebug);
   };
-  const renderPanel = (): void => panel.render({ ...content(), onDebug: actor?.hasDebug ? toggleDebug : undefined });
+  const toggleFur = (): void => {
+    isFurry = !isFurry;
+    actor?.setFur?.(isFurry);
+  };
+  const renderPanel = (): void =>
+    panel.render({ ...content(), onDebug: actor?.hasDebug ? toggleDebug : undefined, onFur: actor?.setFur ? toggleFur : undefined });
 
   /** takes the old one off the stage and puts the one `create` makes where it stood */
   const replace = (create: (place: Place) => Actor, spot?: Place): void => {
@@ -85,6 +91,7 @@ async function boot(): Promise<void> {
     shooting?.clear();
     actor = create(place ?? { position: new Vector3(0, groundAt(0, 0), 0), heading: 0 });
     actor.setDebug(isDebug);
+    actor.setFur?.(isFurry);
   };
   /** the camera moves only for one that is looked at differently, so the chosen angle stays */
   const look = (): void => {

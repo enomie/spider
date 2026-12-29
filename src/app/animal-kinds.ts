@@ -7,6 +7,7 @@ import type { Segment, SegmentPose } from '../core/skeleton/skeleton';
 import { findStand, type Stand } from '../core/skeleton/stand';
 import { createUprightRise, findUprightStand } from '../core/skeleton/upright-rise';
 import { createSkeletonVisual, TIGER_FLUSH_JOINTS } from '../render/skeleton/skeleton-visual';
+import { ANIMAL_COATS, type AnimalCoat } from '../shared/skeleton/animal-coats';
 import { HUMANOID_BIND } from '../shared/skeleton/body-bind';
 import { GECKO_MAGNIFIED } from '../shared/skeleton/gecko-motion';
 import { HUMANOID } from '../shared/skeleton/humanoid';
@@ -31,6 +32,8 @@ export interface AnimalKind {
   flushJoints: Parameters<typeof createSkeletonVisual>[2];
   /** its eyes come with its body, not with the skeleton */
   hasOwnEyes: boolean;
+  /** fur and marking; left out = bare */
+  coat?: AnimalCoat;
   /** joint angles and root height of the pose its body net is fitted to; an animal's hangs around the origin */
   bindAngles: typeof HUMANOID_BIND;
   bindHeight: (legs: number) => number;
@@ -56,9 +59,9 @@ const ON_FOUR_PAWS = {
 
 /** dark hide, and nails instead of claws */
 export const ANIMAL_KINDS: Record<AnimalName, AnimalKind> = {
-  tiger: { ...ON_FOUR_PAWS, colors: undefined, flushJoints: TIGER_FLUSH_JOINTS, loadBody: loadTigerBody },
+  tiger: { ...ON_FOUR_PAWS, colors: undefined, flushJoints: TIGER_FLUSH_JOINTS, coat: ANIMAL_COATS.tiger, loadBody: loadTigerBody },
   gecko: { ...ON_FOUR_PAWS, scale: 1 / GECKO_MAGNIFIED, view: CLOSE_UP, colors: { bone: 0x6d8fa8, joint: 0x2f4456 }, loadBody: loadGeckoBody },
-  chimpanzee: { ...ON_FOUR_PAWS, colors: { bone: 0x7a6a60, joint: 0x3a2f2a, hasClaws: false, iris: 0x4a2c17 }, loadBody: loadChimpanzeeBody },
+  chimpanzee: { ...ON_FOUR_PAWS, coat: ANIMAL_COATS.chimpanzee, colors: { bone: 0x7a6a60, joint: 0x3a2f2a, hasClaws: false, iris: 0x4a2c17 }, loadBody: loadChimpanzeeBody },
   humanoid: {
     scale: 1,
     view: VIEW,

@@ -61,7 +61,7 @@ export async function createPreview(figure: Figure, net: BodyNet, bind: BindSkel
   }
   world.step();
 
-  const body = createBodyVisual(mirrorBodyNet(net, bind.segments), bind.poses, colors);
+  const body = createBodyVisual(mirrorBodyNet(net, bind.segments), bind.poses, colors, figure === 'humanoid' ? undefined : ANIMAL_KINDS[figure].coat && { coat: ANIMAL_KINDS[figure].coat, segments: bind.segments });
   root.add(body.root);
   // an animal's eyes and claws are not part of its body; the humanoid brings its eyes along
   const skeleton = figure !== 'humanoid' ? createSkeletonVisual(bind.segments, ANIMAL_KINDS[figure].colors, ANIMAL_KINDS[figure].flushJoints) : undefined;

@@ -250,6 +250,23 @@ export function mottledColor(
   return color as unknown as Node<'vec3'>;
 }
 
+/** black stripes of a coat: how far apart they repeat, meters, and the share they cover */
+const COAT_STRIPES = { spacing: 0.17, share: 0.32, color: 0x1d1712 };
+
+/**
+ * `base` with the stripes of a coat, measured in the bind pose so they do not swim. `kind` is 0 for none, 1 for bands
+ * over the trunk, 2 for rings around limbs.
+ */
+export function stripedColor(base: Node<'vec3'>, kind: Node<'float'>): Node<'vec3'> {
+  const place = positionGeometry;
+  const ragged = mx_noise_float(place.mul(EDGE.frequency)).mul(EDGE.size);
+  const bands = place.z.add(place.y.mul(18).sin().mul(0.03));
+  const rings = place.y.add(place.z.mul(0.3));
+  const along = kind.greaterThan(1.5).select(rings, bands).add(ragged);
+  const isStripe = along.div(COAT_STRIPES.spacing).fract().lessThan(COAT_STRIPES.share).and(kind.greaterThan(0.5));
+  return mix(base, uniform(new Color(COAT_STRIPES.color)), isStripe.select(float(1), float(0))) as unknown as Node<'vec3'>;
+}
+
 /** Light coming through a thin part: faint from the sky, strong against the sun, strongest at its edges. */
 export function backlightGlow(sunDirection: Vector3, strength: number, color: number = BACKLIGHT.color): Node<'vec3'> {
   const sun = cameraViewMatrix.mul(vec4(uniform(sunDirection), 0)).xyz.normalize();
