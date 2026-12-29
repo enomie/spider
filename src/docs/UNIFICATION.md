@@ -123,6 +123,10 @@ trunk. One idle behavior (breathing, looking around).
 **State:** three implementations; the jump path (`jump.ts`), charge and absorbing are partly shared.
 **Work:** one sequence of charge, push off by the legs, flight, reaching, touch down and absorbing, with timing and limbs
 from data; front and hind limbs may act differently; the humanoid's mantle stays an addition.
+**Charge and push off, one for all:** front and hind limbs (`isFront`, front half of the leg pairs rounded up, spiders
+included) never push alike. Per group, as data: how far it bends while charging, when it starts to push, how hard and how
+long, and which lands first. A jump is aimed through the center of mass, so the groups also set how the body pitches.
+Within a group the legs may differ by their place on the body.
 **Done when:** jump on the spot, running jump, jump to wall, fall from height and landing on a slope pass for every
 animal from one module.
 **Risks:** tuned leaps and landings change. **Depends on:** 4. **Trial:** tiger (proposed).

@@ -76,13 +76,12 @@ export function createWalk({ animal, path, footwork, body, state, charge, drop }
     // galloping, charging a jump, slopes, walls ahead and ledges keep their own ways
     const isOpenWalk = !state.isSprinting && !charge.isHeld && path.front.up.y > OPEN && path.rear.up.y > OPEN &&
       Math.abs(path.front.point.y - path.rear.point.y) < LEVEL && !path.isWallAhead(CLEAR_AHEAD);
-    // for one that waits its turn, a curve counts into the pace of its paws: the outer ones have the longer way
-    const swept = isOpenWalk && animal.mover.isWaitingForNeighbors ? (Math.abs(turned) / dt) * path.front.point.distanceTo(path.rear.point) / 2 : 0;
-    const cadence = cadenceFor(gait, state.movingSpeed + swept);
+    const cadence = cadenceFor(gait, state.movingSpeed);
     if (isMoving || footwork.feet.some((foot) => foot.isSwinging)) state.cycle += cadence * dt;
     footwork.update(dt, path.front, path.rear, {
       cycle: state.cycle, phases, gait, cadence, speed: state.movingSpeed, isMoving, isSprinting: state.isSprinting,
-      isOpenWalk,
+      // a paw touches down half the way it will stand ahead, or it trails behind
+      stance: isOpenWalk && animal.mover.isLandingByStance ? (1 - gait.swingFraction) / cadence : undefined,
       curving: state.curving * MathUtils.lerp(animal.mover.turnSpread.still, 1, ramp(state.movingSpeed, [0, animal.mover.turnSpread.fullSpeed])),
     });
 
