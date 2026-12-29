@@ -1,0 +1,26 @@
+/** How the animal is going: what walking and flying both read and change. */
+import { Quaternion } from 'three';
+
+export function createGaitState(runSpeed: number) {
+  return {
+    /** body space of a held direction: turns with every surface taken */
+    control: new Quaternion(),
+    carried: new Quaternion(),
+    movingSpeed: 0,
+    runSpeed,
+    isSprinting: false,
+    cycle: 0,
+    /** 0 walk, 1 trot, 2 gallop, and between; changes no faster than the paws can follow */
+    blend: 0,
+    curving: 0,
+    unsupported: 0,
+  };
+}
+
+export type GaitState = ReturnType<typeof createGaitState>;
+
+/** a value of the gaits, blended */
+export function mixGaits(blend: number, of: (index: number) => number): number {
+  const low = Math.min(1, Math.floor(blend));
+  return of(low) + (of(low + 1) - of(low)) * (blend - low);
+}

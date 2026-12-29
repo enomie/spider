@@ -1,0 +1,67 @@
+/** What the locomotion takes from a skeleton's rest pose: its legs, their feet, and how high the body is carried. */
+import { Quaternion, Vector3 } from 'three';
+import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
+import type { SkeletonDefinition } from '../../shared/skeleton/skeleton-definition';
+import type { FootDefinition } from './footwork';
+import { LATERAL } from './locomotion-axes';
+import { computePose, levelPitch, measureGroundOffset, type Segment } from './skeleton';
+
+/** order of the legs: pair by pair, left before right */
+export const NAMES = ['frontLeft', 'frontRight', 'hindLeft', 'hindRight'] as const;
+
+function findChain(segments: readonly Segment[], side: 'Left' | 'Right', isFront: boolean): Paw['chain'] {
+  const find = (name: string) => segments.findIndex((s) => s.id === `${name}${side}`);
+  return isFront
+    ? { blade: find('shoulderBlade'), upper: find('upperArm'), lower: find('forearm'), meta: find('metacarpus'), toes: find('frontToes') }
+    : { upper: find('thigh'), lower: find('shank'), meta: find('metatarsus'), toes: find('hindToes') };
+}
+
+export interface Paw {
+  name: (typeof NAMES)[number];
+  /** skeleton indices from the mount down */
+  chain: { blade?: number; upper: number; lower: number; meta: number; toes: number };
+  isFront: boolean;
+  /** toe joint at rest, in body space: left, forward */
+  rest: { x: number; z: number; height: number };
+  /** where the toe joint is, world */
+  point: Vector3;
+  isSwinging: boolean;
+  /** the surface under it */
+  normal: Vector3;
+  /** claws out, holding on around a steep surface */
+  isGripping: boolean;
+  /** how far the claws are out, 0..1 */
+  claws: number;
+}
+
+export function createRig(definition: SkeletonDefinition, animal: AnimalMotion, segments: readonly Segment[]) {
+  // the rest pose on level ground, root above the origin: all offsets are taken from it
+  const pitch = levelPitch(segments);
+  const restPose = computePose(segments, {}, new Vector3(0, definition.rootHeight, 0), new Quaternion().setFromAxisAngle(LATERAL, pitch));
+  const lift = measureGroundOffset(segments, restPose, () => 0);
+  const rootHeight = definition.rootHeight + lift;
+  /** of the body path over the surface */
+  const height = rootHeight * animal.mover.stance;
+
+  const chains = NAMES.map((name) => findChain(segments, name.endsWith('Left') ? 'Left' : 'Right', name.startsWith('front')));
+  const restAt = (index: number) => restPose[index]!.start.clone().setY(restPose[index]!.start.y + lift);
+  const frontZ = restAt(chains[0]!.toes).z;
+  const hindZ = restAt(chains[2]!.toes).z;
+  const feet = chains.map((chain, i): FootDefinition => {
+    const toe = restAt(chain.toes);
+    const mount = restAt(chain.upper);
+    const girdleZ = i < 2 ? frontZ : hindZ;
+    return {
+      isFront: i < 2,
+      side: i % 2 === 0 ? 1 : -1,
+      rest: { x: toe.x, z: toe.z - girdleZ, height: segments[chain.toes]!.definition.thickness[0] },
+      mount: new Vector3(mount.x, mount.y - animal.mover.squat - height, mount.z - girdleZ),
+      length: [chain.upper, chain.lower, chain.meta].reduce((sum, bone) => sum + segments[bone]!.definition.length, 0),
+    };
+  });
+  /** shoulders and hips from their girdles, the middle of both sides */
+  const [shoulders, hips] = [feet[0]!.mount, feet[2]!.mount].map((mount) => mount.clone().setX(0)) as [Vector3, Vector3];
+  return { pitch, restPose, height, chains, restAt, frontZ, hindZ, feet, shoulders, hips };
+}
+
+export type Rig = ReturnType<typeof createRig>;

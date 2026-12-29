@@ -1,0 +1,202 @@
+/**
+ * Poses the skeleton over the core: trunk, head and tail move with the gaits and the movement of the back, the legs hang
+ * on it and reach for the paws.
+ */
+import type RAPIER from '@dimforge/rapier3d-simd-compat';
+import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
+import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
+import { groupOf } from '../../shared/skeleton/skeleton-definition';
+import type { createAbsorber } from '../absorber';
+import type { createSurface } from '../surface';
+import { computeBackMotion, computeCurve, computeIdleTail, computeRunMotion, computeTail } from './back';
+import type { createBodyMotion } from './body-motion';
+import type { BodyFrame } from './body-frame';
+import type { Girdle } from './body-path';
+import { mountHeight, steepness } from './footwork';
+import type { GaitState } from './gait-state';
+import { addAngles, createGrasp } from './grasp';
+import { bendLeg, createBoneSwing, lay } from './limbs';
+import { FORWARD, LATERAL, RADIANS, UP } from './locomotion-axes';
+import { NAMES, type Paw, type Rig } from './rig';
+import { computePose, type JointAngles, type Segment, type SegmentPose } from './skeleton';
+import { createSpineChain } from './spine-chain';
+
+/** how far gripping toes turn into the surface, against their length along it */
+const TOE_CURL = 0.7;
+/** share of the back's rounding the hips take up, so the shoulders do not sink with it */
+const HIP_SHARE = 0.9;
+
+export interface SkeletonPoseOptions {
+  world: RAPIER.World;
+  animal: AnimalMotion;
+  segments: readonly Segment[];
+  rig: Rig;
+  surface: ReturnType<typeof createSurface>;
+  body: BodyFrame;
+  state: GaitState;
+  movement: ReturnType<typeof createBodyMotion>;
+  paws: readonly Paw[];
+  /** per paw, eased: how far its digits are closed, and the surface it lies on */
+  grasps: readonly { hold: number; claws: number; normal: Vector3 }[];
+  /** nose down of shoulders and hips against the line between them, radians */
+  pitched: Readonly<{ front: number; rear: number }>;
+  absorber: ReturnType<typeof createAbsorber>;
+  /** how far it is gathered, 0..1 */
+  coil: () => number;
+}
+
+export function createSkeletonPose(options: SkeletonPoseOptions) {
+  const { world, animal, segments, rig, surface, body, state, movement, paws, grasps, pitched, absorber, coil } = options;
+  const { pitch, restPose, height, chains, shoulders, hips } = rig;
+  const { forward, up, frame } = body;
+  const basis = new Matrix4();
+  const side = new Vector3();
+  const absorbed = new Vector3();
+  const orientation = new Quaternion().setFromAxisAngle(LATERAL, pitch);
+  /** how much the back moves: 0 stiff, 1 as meant */
+  let backMotion = 1;
+
+  const hands = chains.map(({ meta, toes }, i) => ({
+    side: NAMES[i]!.endsWith('Left') ? ('Left' as const) : ('Right' as const),
+    isFront: i < 2,
+    meta,
+    toes,
+  }));
+  const grasp = createGrasp(segments, hands, surface);
+  const isLeg = new Set(segments.filter((s) => s.definition.part === 'leg').map((s) => s.definition.name));
+
+  const neck = segments.filter((s) => s.definition.part === 'neck').map((s) => s.definition);
+  const tailCount = segments.filter((s) => s.definition.part === 'tail').length;
+  const chain = createSpineChain(segments, new Set(['neck', 'head', 'tail']), world, animal.spine);
+  /** simulated since the last pose, and since it was put down, seconds */
+  let elapsed = 0;
+  let age = 0;
+
+  /** where the two upper bones of each leg pointed last, in body space */
+  const swung = NAMES.map(() => ({ upper: new Vector3(), lower: new Vector3() }));
+  const damp = createBoneSwing();
+  /** the legs hang on the trunk and reach for the paws; `posed` are angles set from outside */
+  const pose = (posed: JointAngles = {}): SegmentPose[] => {
+    // what is set for a chain holds for each of its segments
+    const chosen = Object.fromEntries(
+      segments.flatMap(({ definition: { name } }) => {
+        const own = posed[name] ?? posed[groupOf(name)];
+        return own && !isLeg.has(name) ? [[name, own]] : [];
+      }),
+    );
+    const walkShare = Math.max(0, 1 - state.blend);
+    const motion = computeBackMotion(animal, tailCount, state.cycle, (walkShare * movement.stir * backMotion) / (1 + Math.abs(movement.turning) / animal.back.turnCalm));
+    const curve = computeCurve(animal.back, tailCount, movement.turning * backMotion);
+    const run = computeRunMotion(animal, state.cycle, state.blend);
+    const [front, rear] = body.girdles();
+    const limit = animal.mover.spineBend * RADIANS;
+    const hipPitch = MathUtils.clamp(pitched.rear, -limit, limit);
+    const bend = MathUtils.clamp(pitched.front - hipPitch, -2 * limit, 2 * limit) / RADIANS / 2;
+    // rounded while it gathers itself
+    const gathered = coil() * animal.jump.crouchBend;
+    const swayed = frame.clone()
+      .multiply(new Quaternion().setFromAxisAngle(LATERAL, hipPitch))
+      .multiply(orientation)
+      .multiply(new Quaternion().setFromAxisAngle(UP, (motion.yaw + curve.yaw) * -RADIANS))
+      .multiply(new Quaternion().setFromAxisAngle(FORWARD, motion.roll * RADIANS))
+      .multiply(new Quaternion().setFromAxisAngle(LATERAL, (run.pitch * backMotion - gathered * HIP_SHARE) * RADIANS));
+    const moved: Record<string, NonNullable<JointAngles[string]>> = {};
+    for (const [name, own] of Object.entries(chosen)) moved[name] = { ...own };
+    for (const [name, own] of Object.entries(motion.angles)) moved[name] = addAngles(moved[name], own);
+    for (const [name, own] of Object.entries(computeTail(tailCount, movement.tail.swing, movement.tail.lift + coil() * animal.jump.tailLift))) moved[name] = addAngles(moved[name], own);
+    for (const [name, own] of Object.entries(run.angles)) moved[name] = addAngles(moved[name], { bend: own.bend * backMotion });
+    for (const [name, own] of Object.entries(computeIdleTail(animal.back, tailCount, age, 1 - movement.stir))) moved[name] = addAngles(moved[name], own);
+    // the tail is the end of the spine: it carries the curve of the back on
+    const flex = (run.angles.lowerBack.bend * backMotion + gathered) * animal.back.tail.follow;
+    for (let i = 1; i <= animal.back.tail.followSegments; i++) moved[`tail${i}`] = addAngles(moved[`tail${i}`], { bend: flex });
+    for (const [name, own] of Object.entries(curve.angles)) {
+      // the neck shares its bend among its segments
+      const names = name === 'neck' ? neck.map((s) => s.name) : [name];
+      for (const each of names) moved[each] = addAngles(moved[each], { side: own.side / names.length });
+    }
+    // the back bends from the hips to the shoulders
+    for (const name of ['lowerBack', 'chest']) moved[name] = addAngles(moved[name], { bend });
+    for (const [name, share] of [['lowerBack', 1], ['chest', 0.5]] as const) {
+      moved[name] = addAngles(moved[name], { bend: gathered * share });
+    }
+    // the hips sit on their girdle, the trunk points at the shoulders over theirs
+    const jointAt = (girdle: Girdle, mount: Vector3) =>
+      new Vector3(mount.x, mountHeight(mount, girdle.up, height, animal.mover), mount.z)
+        .applyMatrix4(basis.makeBasis(side.crossVectors(girdle.up, girdle.forward), girdle.up, girdle.forward))
+        .add(girdle.point);
+    const hipGoal = jointAt(rear, hips);
+    const shoulderGoal = jointAt(front, shoulders);
+    const trial = computePose(segments, moved, new Vector3(), swayed);
+    const middleOf = (pose: readonly SegmentPose[], i: number) => pose[chains[i]!.upper]!.start.clone().add(pose[chains[i + 1]!.upper]!.start).multiplyScalar(0.5);
+    const hipNow = middleOf(trial, 2);
+    const align = new Quaternion().setFromUnitVectors(middleOf(trial, 0).sub(hipNow).normalize(), shoulderGoal.sub(hipGoal).normalize());
+    swayed.premultiply(align);
+    // a dip as it gathers itself and lands, and the bounce of the gait
+    const dip = height * animal.jump.crouchDepth * coil();
+    absorber.offset(absorbed);
+    const root = hipGoal.clone().sub(hipNow.applyQuaternion(align)).addScaledVector(up, (motion.rise + run.rise * movement.stir) - dip).add(absorbed);
+    const posedSkeleton = computePose(segments, moved, root, swayed);
+    paws.forEach((paw) => {
+      const { blade, upper, lower, meta, toes } = paw.chain;
+      // the shoulder blade swings toward the paw without stretching
+      if (blade !== undefined) {
+        const { start: withers, end } = posedSkeleton[blade]!;
+        const mount = posedSkeleton[upper]!.start;
+        const tip = mount.clone().lerp(paw.point, 0.1).sub(withers).setLength(withers.distanceTo(end)).add(withers);
+        posedSkeleton[blade] = lay(posedSkeleton[blade]!, withers, tip);
+      }
+      const hip = blade === undefined ? posedSkeleton[upper]!.start : posedSkeleton[blade]!.end;
+      const [first, second, last] = [upper, lower, meta].map((bone) => segments[bone]!.definition.length) as [number, number, number];
+      const restOf = (from: number, to: Vector3) => to.clone().sub(restPose[from]!.start).applyQuaternion(frame);
+      // wrist or hock stands over the toes as at rest, unless the leg cannot reach that far
+      const ankle = restOf(meta, restPose[meta]!.end).negate().add(paw.point);
+      const reach = (first + second) * 0.99;
+      if (ankle.distanceTo(hip) > reach) {
+        ankle.sub(hip).setLength(reach).add(hip);
+        ankle.sub(paw.point).setLength(last).add(paw.point);
+      }
+      // the knee stays on the side it has at rest, however far the leg spreads
+      // elbows point back and knees ahead, in the plane along the body, however far the leg spreads
+      const lateral = LATERAL.clone().applyQuaternion(frame);
+      const outward = lateral.clone().multiplyScalar(paw.name.endsWith('Left') ? 1 : -1).addScaledVector(up, 0.8);
+      const pole = animal.mover.isSprawled
+        ? outward
+        : lateral.cross(ankle.clone().sub(hip)).multiplyScalar(paw.isFront ? 1 : -1).normalize()
+          .lerp(outward.normalize(), animal.mover.climbSprawl * steepness(up));
+      const [bent, reached] = bendLeg(hip, ankle, pole, first, second);
+      const own = swung[NAMES.indexOf(paw.name)]!;
+      const knee = damp(own.upper, bent.clone().sub(hip), frame, elapsed).multiplyScalar(first).add(hip);
+      const hock = damp(own.lower, reached.sub(bent), frame, elapsed).multiplyScalar(second).add(knee);
+      const foot = paw.point.clone().sub(hock).setLength(last).add(hock);
+      posedSkeleton[upper] = lay(posedSkeleton[upper]!, hip, knee);
+      posedSkeleton[lower] = lay(posedSkeleton[lower]!, knee, hock);
+      posedSkeleton[meta] = lay(posedSkeleton[meta]!, hock, foot);
+      // toes lie flat on the surface, pointing ahead; gripping, they curl into it
+      const { claws, normal } = grasps[NAMES.indexOf(paw.name)]!;
+      const along = forward.clone();
+      along.addScaledVector(normal, -along.dot(normal));
+      if (along.lengthSq() < 1e-6) along.copy(up);
+      along.normalize();
+      along.addScaledVector(normal, -TOE_CURL * claws).normalize();
+      const tip = along.multiplyScalar(segments[toes]!.definition.length).add(foot!);
+      posedSkeleton[toes] = lay(posedSkeleton[toes]!, foot!, tip);
+    });
+    const shaped = computePose(segments, grasp.gripAngles(posed, grasps, animal.walk.grip), root, swayed, posedSkeleton, grasp.digits);
+    grasp.layOn(shaped, grasps, elapsed);
+    const result = chain.update(shaped, elapsed, up);
+    elapsed = 0;
+    return result;
+  };
+
+  return {
+    pose,
+    /** simulated time since the last pose */
+    advance(dt: number): void {
+      elapsed += dt;
+      age += dt;
+    },
+    setBackMotion: (amount: number): void => {
+      backMotion = amount;
+    },
+  };
+}

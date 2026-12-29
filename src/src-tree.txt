@@ -35,12 +35,28 @@ src/
 │   ├── side-panel.ts
 │   └── toolbar.ts
 ├── core/
+│   ├── creature/
+│   │   ├── airborne.ts
+│   │   ├── condition.ts
+│   │   ├── context.ts
+│   │   ├── falling.ts
+│   │   ├── flight.ts
+│   │   ├── jumping.ts
+│   │   ├── legs.ts
+│   │   ├── pose.ts
+│   │   ├── presentation.ts
+│   │   ├── probe.ts
+│   │   ├── steering.ts
+│   │   ├── stepping.ts
+│   │   └── types.ts
 │   ├── skeleton/
 │   │   ├── back.ts
 │   │   ├── ball-joint.test.ts
 │   │   ├── body-file.test.ts
 │   │   ├── body-file.ts
 │   │   ├── body-fit.ts
+│   │   ├── body-frame.ts
+│   │   ├── body-motion.ts
 │   │   ├── body-net.test.ts
 │   │   ├── body-net.ts
 │   │   ├── body-path.ts
@@ -50,7 +66,9 @@ src/
 │   │   ├── climbing.test.ts
 │   │   ├── digits.test.ts
 │   │   ├── fall.test.ts
+│   │   ├── flight.ts
 │   │   ├── footwork.ts
+│   │   ├── gait-state.ts
 │   │   ├── gecko-body.test.ts
 │   │   ├── gecko-walk.test.ts
 │   │   ├── gecko-walker.ts
@@ -67,6 +85,7 @@ src/
 │   │   ├── leap-wall.test.ts
 │   │   ├── leap.test.ts
 │   │   ├── limbs.ts
+│   │   ├── locomotion-axes.ts
 │   │   ├── locomotion.test.ts
 │   │   ├── locomotion.ts
 │   │   ├── magnified.ts
@@ -74,9 +93,11 @@ src/
 │   │   ├── quadruped-rise.ts
 │   │   ├── ragdoll-animals.test.ts
 │   │   ├── ragdoll.test.ts
+│   │   ├── rig.ts
 │   │   ├── rise.test.ts
 │   │   ├── running.test.ts
 │   │   ├── shift.test.ts
+│   │   ├── skeleton-pose.ts
 │   │   ├── skeleton-ragdoll.ts
 │   │   ├── skeleton.test.ts
 │   │   ├── skeleton.ts
@@ -87,13 +108,23 @@ src/
 │   │   ├── tail.test.ts
 │   │   ├── test-bench.ts
 │   │   ├── turn-spread.test.ts
+│   │   ├── upright-ahead.ts
+│   │   ├── upright-arms.ts
+│   │   ├── upright-bones.ts
 │   │   ├── upright-climb.ts
+│   │   ├── upright-feet.ts
 │   │   ├── upright-idle.ts
 │   │   ├── upright-leap.ts
 │   │   ├── upright-mantle.ts
+│   │   ├── upright-off-feet.ts
+│   │   ├── upright-pose.ts
 │   │   ├── upright-rise.test.ts
 │   │   ├── upright-rise.ts
+│   │   ├── upright-shared.ts
+│   │   ├── upright-state.ts
+│   │   ├── upright-walk.ts
 │   │   ├── upright.ts
+│   │   ├── walk.ts
 │   │   └── walker.ts
 │   ├── absorber.ts
 │   ├── ants.test.ts

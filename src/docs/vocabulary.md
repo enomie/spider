@@ -294,6 +294,8 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | damping share | share of the way to a goal covered in one step by something closing on it | – | blend factor |
 | walker | the movement of one skeleton animal, driven the same way for every animal | – | mover, controller |
 | animal kind | everything that sets one skeleton animal apart on the stage: movement, look, body, getting up | – | type, class |
+| body frame | the two girdles of an animal, on the ground or in the air, and the middle, up and forward they give | – | transform |
+| gait state | what walking and flying both write: speed, cycle, blend of the gaits | – | walk data |
 | gecko | the small climbing lizard among the skeleton animals, after a tokay gecko | Gecko | lizard |
 | splay | how far a segment is swung out to its side from the body's middle plane | Abspreizen | spread, abduction |
 | chimpanzee | the ape among the skeleton animals | Schimpanse | ape, monkey |
