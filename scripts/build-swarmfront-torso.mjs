@@ -52,7 +52,7 @@ const walls = extrude(
 );
 
 // a status light: a narrow strip that stands out of the upper part of the back
-extrude([42, 43], ([x, y]) => [x === 0 ? 0 : 0.07, y > 1.4 ? 1.402 : 1.38, -0.175], 'orange', 'gray');
+extrude([42, 43], ([x, y]) => [x === 0 ? 0 : 0.07, y > 1.4 ? 1.402 : 1.38, -0.175], 'statusLight', 'gray');
 
 // its nozzles: the walls underneath are pulled down and narrowed
 const height = (wall) => wall.flatMap((i) => triangles[i].slice(0, 3)).reduce((sum, id) => sum + points[id].p[1], 0) / 6;
@@ -62,7 +62,7 @@ const middle = [0, 2].map((k) => (Math.min(...under.map((p) => p[k])) + Math.max
 extrude(bottom, ([x, y, z]) => [middle[0] + (x - middle[0]) * 0.6, y - 0.05, middle[1] + (z - middle[1]) * 0.6], 'black', 'charcoal');
 
 // a device with a screen on each forearm, on the side of the back of the hand
-extrude([181, 182, 183, 184], ([x, y, z]) => [x, y, z + 0.016], 'slate', 'black');
+extrude([181, 182, 183, 184], ([x, y, z]) => [x, y, z + 0.016], 'screen', 'black');
 
 writeFileSync(`${dir}/humanoid-torso-swarmfront-jetpack.json`, `${JSON.stringify({ v: 1, of: 'humanoid-torso', points, triangles })}\n`);
 console.log(points.length, triangles.length);

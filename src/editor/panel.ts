@@ -2,7 +2,7 @@
 import { t } from '../app/i18n';
 import { HUMANOID_PARTS, type HumanoidPart } from '../app/part-variants';
 import type { MeshEditTool } from '../mesh-edit/mesh-edit-session';
-import { BODY_COLORS, FIGURE_COLOR_NAMES, FIGURE_SHADES, hexOf, isFigureColor, type BodyColor, type FigureColor, type FigureColors } from '../shared/skeleton/body-palette';
+import { BODY_COLORS, FIGURE_COLOR_NAMES, FIGURE_SHADES, hexOf, isFigureColor, STATUS_STATES, type BodyColor, type FigureColor, type FigureColors, type StatusState } from '../shared/skeleton/body-palette';
 import { brushFor } from './paint';
 import { MOVEMENTS, type Movement } from './preview';
 import { FIGURES, type Figure } from './subjects';
@@ -37,6 +37,7 @@ export interface PanelActions {
   variants(part: HumanoidPart): string[];
   variantOf(part: HumanoidPart): string;
   figureColors(): FigureColors;
+  setStatus(state: StatusState): void;
   setFigureColor(name: FigureColor, shade: number): void;
   /** none shows the shape to edit */
   show(movement: Movement | undefined): void;
@@ -154,6 +155,14 @@ export function createPanel(host: HTMLElement, session: () => PanelSession, acti
     return [of, node] as const;
   });
 
+  // what the status light of a uniform shows, to try it out
+  const status = select('editor.status', STATUS_STATES);
+  status.setAttribute('aria-label', t('editor.status'));
+  status.addEventListener('change', () => {
+    status.blur();
+    actions.setStatus(status.value as StatusState);
+  });
+
   const view = document.createElement('select');
   view.setAttribute('aria-label', t('editor.view'));
   view.add(new Option(t('editor.view.shape'), ''));
@@ -192,7 +201,7 @@ export function createPanel(host: HTMLElement, session: () => PanelSession, acti
   const load = button('editor.load', () => file.click());
 
   const tools = [tool, soft, colors, deletePoint, flipEdge, clearSelection, undo, redo, focus, save, load];
-  bar.append(figure, part, ...variants.map(([, node]) => node), view, pause, ...tools, file);
+  bar.append(figure, part, ...variants.map(([, node]) => node), view, status, pause, ...tools, file);
   host.append(bar, own, note);
 
   function sync(): void {
@@ -211,6 +220,7 @@ export function createPanel(host: HTMLElement, session: () => PanelSession, acti
       node.value = actions.variantOf(of);
     }
     figure.hidden = !isShaping;
+    status.hidden = figure.value !== 'humanoid';
     pause.textContent = t(isPaused ? 'editor.resume' : 'editor.pause');
     const isHumanoid = figure.value === 'humanoid';
     const chosen = actions.figureColors();

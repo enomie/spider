@@ -1,7 +1,9 @@
 /** A body net drawn in the editor: both halves, unbound, in the colors of its triangles. */
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, MeshStandardNodeMaterial } from 'three/webgpu';
+import { attribute } from 'three/tsl';
 import type { BodyNet } from '../core/skeleton/body-net';
-import { hexOf, type FigureColors } from '../shared/skeleton/body-palette';
+import { createBodyGlow, setGlowAttribute } from '../render/skeleton/body-glow';
+import { hexOf, type FigureColors, type StatusState } from '../shared/skeleton/body-palette';
 import { netPositions } from './net-geometry';
 
 /** how solid the parts not being edited are */
@@ -9,9 +11,10 @@ const SEEN_THROUGH = 0.2;
 
 export function createNetMesh(isSeenThrough = false) {
   const material = new MeshStandardNodeMaterial({
-    vertexColors: true, roughness: 0.8, flatShading: true, side: DoubleSide,
+    roughness: 0.8, flatShading: true, side: DoubleSide,
     transparent: isSeenThrough, opacity: isSeenThrough ? SEEN_THROUGH : 1, depthWrite: !isSeenThrough,
   });
+  const glow = createBodyGlow(material, attribute<'vec3'>('color', 'vec3'));
   const mesh = new Mesh(new BufferGeometry(), material);
   const color = new Color();
   return {
@@ -38,9 +41,14 @@ export function createNetMesh(isSeenThrough = false) {
           3,
         ),
       );
+      // both faces of a stored triangle, three corners each
+      setGlowAttribute(mesh.geometry, net.triangles.map((t) => t[3]), 6);
       mesh.geometry.computeVertexNormals();
       // picking rays use the bounds
       mesh.geometry.computeBoundingSphere();
+    },
+    setStatus(state: StatusState): void {
+      glow.set(state);
     },
     dispose(): void {
       mesh.geometry.dispose();

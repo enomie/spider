@@ -121,6 +121,7 @@ export async function createPreview(figure: Figure, net: BodyNet, bind: BindSkel
 
   return {
     root,
+    setStatus: body.setStatus,
     get center(): Readonly<Vector3> {
       return walker.center;
     },

@@ -23,12 +23,30 @@ export const FIGURE_SHADES = {
 } as const;
 
 export type FigureColor = keyof typeof FIGURE_SHADES;
-export type BodyColor = keyof typeof BODY_PALETTE | FigureColor;
+export type BodyColor = keyof typeof BODY_PALETTE | keyof typeof GLOW_COLORS | FigureColor;
 /** the figure's own colors as hex values */
 export type FigureColors = Readonly<Record<FigureColor, number>>;
 
+/** colors that shine by themselves, with how strongly */
+export const GLOW_COLORS = {
+  /** its color while the wearer is well off; it changes with their status */
+  statusLight: { color: 0x3ddc62, strength: 1 },
+  screen: { color: 0x4fb8e8, strength: 0.6 },
+} as const;
+
+/** what a status light shows; the game chooses, from the fuel of the jetpack for instance */
+export const STATUS_LOOKS = {
+  full: { color: GLOW_COLORS.statusLight.color, isBlinking: false },
+  low: { color: 0xff9a1f, isBlinking: false },
+  sputter: { color: 0xff2a1f, isBlinking: true },
+} as const;
+
+export type StatusState = keyof typeof STATUS_LOOKS;
+export const STATUS_STATES = Object.keys(STATUS_LOOKS) as StatusState[];
+type GlowColor = keyof typeof GLOW_COLORS;
+
 export const FIGURE_COLOR_NAMES = Object.keys(FIGURE_SHADES) as FigureColor[];
-export const BODY_COLORS = [...FIGURE_COLOR_NAMES, ...(Object.keys(BODY_PALETTE) as (keyof typeof BODY_PALETTE)[])] as BodyColor[];
+export const BODY_COLORS = [...FIGURE_COLOR_NAMES, ...(Object.keys(BODY_PALETTE) as (keyof typeof BODY_PALETTE)[]), ...(Object.keys(GLOW_COLORS) as GlowColor[])] as BodyColor[];
 
 export const DEFAULT_FIGURE_COLORS: FigureColors = {
   skin: FIGURE_SHADES.skin[0],
@@ -39,4 +57,9 @@ export const DEFAULT_FIGURE_COLORS: FigureColors = {
 
 export const isFigureColor = (color: BodyColor): color is FigureColor => color in FIGURE_SHADES;
 
-export const hexOf = (color: BodyColor, figure: FigureColors): number => (isFigureColor(color) ? figure[color] : BODY_PALETTE[color]);
+const isGlowColor = (color: BodyColor): color is GlowColor => color in GLOW_COLORS;
+
+export const hexOf = (color: BodyColor, figure: FigureColors): number =>
+  isFigureColor(color) ? figure[color] : isGlowColor(color) ? GLOW_COLORS[color].color : BODY_PALETTE[color];
+
+export const glowOf = (color: BodyColor): number => (isGlowColor(color) ? GLOW_COLORS[color].strength : 0);

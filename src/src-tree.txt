@@ -381,6 +381,7 @@ src/
 │   │   ├── translucent.ts
 │   │   └── wing-visual.ts
 │   ├── skeleton/
+│   │   ├── body-glow.ts
 │   │   ├── body-visual.ts
 │   │   ├── coat-attributes.test.ts
 │   │   ├── coat-attributes.ts

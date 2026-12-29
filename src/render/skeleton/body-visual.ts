@@ -7,7 +7,8 @@ import type { AnimalCoat } from '../../shared/skeleton/animal-coats';
 import { stripedColor } from '../creature/decoration';
 import { createFurCoat } from '../creature/fur';
 import { buildCoatAttributes } from './coat-attributes';
-import { DEFAULT_FIGURE_COLORS, hexOf, type FigureColors } from '../../shared/skeleton/body-palette';
+import { DEFAULT_FIGURE_COLORS, hexOf, type FigureColors, type StatusState } from '../../shared/skeleton/body-palette';
+import { createBodyGlow, setGlowAttribute } from './body-glow';
 
 const ONE = new Vector3(1, 1, 1);
 
@@ -27,20 +28,20 @@ export function createBodyVisual(net: BodyNet, bind: readonly SegmentPose[], fig
     return Array.from({ length: 3 }, () => [color.r, color.g, color.b]).flat();
   });
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  setGlowAttribute(geometry, net.triangles.map((t) => t[3]), 3);
   const indices = corners.flatMap((i) => [0, 1, 2, 3].map((slot) => net.points[i]!.w[slot]?.[0] ?? 0));
   const weights = corners.flatMap((i) => [0, 1, 2, 3].map((slot) => net.points[i]!.w[slot]?.[1] ?? 0));
   geometry.setAttribute('skinIndex', new Uint16BufferAttribute(indices, 4));
   geometry.setAttribute('skinWeight', new Float32BufferAttribute(weights, 4));
   geometry.computeVertexNormals();
-  const material = new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.8, flatShading: true });
+  const material = new MeshStandardNodeMaterial({ roughness: 0.8, flatShading: true });
   const coatAttributes = fur && buildCoatAttributes(net, fur.segments, fur.coat);
   let skinColor = attribute<'vec3'>('color', 'vec3') as unknown as Parameters<typeof stripedColor>[0];
   if (coatAttributes) {
     geometry.setAttribute('stripe', new Float32BufferAttribute(coatAttributes.stripe, 1));
     skinColor = stripedColor(skinColor, attribute<'float'>('stripe', 'float'));
-    material.vertexColors = false;
-    material.colorNode = skinColor;
   }
+  const glow = createBodyGlow(material, skinColor);
   const root = new SkinnedMesh(geometry, material);
   root.castShadow = root.receiveShadow = true;
   // the bounds of the bind pose say nothing about where it walks
@@ -75,6 +76,10 @@ export function createBodyVisual(net: BodyNet, bind: readonly SegmentPose[], fig
       // the middle of the trunk
       coat?.update(poses[1]!.start, viewpoint);
       if (shells && !isFurry) shells.visible = false;
+    },
+    /** what the status light shows */
+    setStatus(state: StatusState): void {
+      glow.set(state);
     },
     setFur(isOn: boolean): void {
       isFurry = isOn;

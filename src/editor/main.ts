@@ -11,7 +11,7 @@ import { parseBodyFile, writeBodyFile } from '../core/skeleton/body-file';
 import type { BodyNet, BodyNetPoint, BodyTriangle } from '../core/skeleton/body-net';
 import { createMeshEditSession } from '../mesh-edit/mesh-edit-session';
 import { createSkeletonVisual, TIGER_FLUSH_JOINTS } from '../render/skeleton/skeleton-visual';
-import type { BodyColor, FigureColor } from '../shared/skeleton/body-palette';
+import type { BodyColor, FigureColor, StatusState } from '../shared/skeleton/body-palette';
 import { createBodyNetRules } from './body-net-rules';
 import { createNetMesh } from './net-mesh';
 import { paintBodyNet } from './paint';
@@ -58,9 +58,11 @@ let isWhole = false;
 const body = createNetMesh();
 anchor.add(body.mesh);
 let figureColors = loadFigureColors();
+/** what the status light shows */
+let status: StatusState = 'full';
 const draw = (): void => body.draw(subject.net, figureColors);
 /** what else belongs to the figure: the other parts seen through, and the tiger's eyes */
-let around: { dispose(): void }[] = [];
+let around: { dispose(): void; setStatus?(state: StatusState): void }[] = [];
 
 const showSubject = (): void => {
   for (const item of around) item.dispose();
@@ -69,6 +71,7 @@ const showSubject = (): void => {
     .map((other) => {
       const ghost = createNetMesh(!isWhole);
       ghost.draw(other.net, figureColors);
+      ghost.setStatus(status);
       anchor.add(ghost.mesh);
       return ghost;
     });
@@ -136,6 +139,7 @@ const show = async (movement: Movement | undefined): Promise<void> => {
   const wasShaping = preview === undefined;
   preview?.dispose();
   preview = next;
+  preview?.setStatus(status);
   anchor.visible = grid.visible = !preview;
   floor.visible = preview !== undefined;
   if (preview) {
@@ -222,6 +226,12 @@ const panel = createPanel(host, () => session, {
     // the other parts wear them too; the selection stays
     showSubject();
     session.refresh();
+  },
+  setStatus: (next) => {
+    status = next;
+    body.setStatus(next);
+    for (const item of around) item.setStatus?.(next);
+    preview?.setStatus(next);
   },
   show: (movement) => void show(movement),
   pause: (next) => {
