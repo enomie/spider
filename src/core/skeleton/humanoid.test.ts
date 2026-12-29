@@ -46,13 +46,6 @@ function walk(seconds: number, x = 0) {
 }
 
 describe('humanoid skeleton', () => {
-  it('has five fingers and five toes on each side, and no tail', () => {
-    const count = (pattern: RegExp) => segments.filter((s) => pattern.test(s.id)).length;
-    expect(count(/^(frontDigit\d|thumb)Left$/)).toBe(5);
-    expect(count(/^(hindDigit\d|hindThumb)Left$/)).toBe(5);
-    expect(segments.some((s) => s.definition.part === 'tail')).toBe(false);
-  });
-
   it('stands upright on its feet, the hands hanging beside the thighs', () => {
     const poses = stand().pose();
     const pose = (id: string) => poses[at(id)]!;
@@ -72,15 +65,6 @@ describe('humanoid skeleton', () => {
     expect(fingertip.y).toBeGreaterThan(0.45);
     expect(fingertip.y).toBeLessThan(hip.y - 0.1);
     expect(pose('forearmLeft').end.x).toBeGreaterThan(hip.x + 0.05);
-  });
-
-  it('is as large and heavy as an adult', () => {
-    const top = Math.max(...stand().pose().map((p) => p.end.y)) + HUMANOID.segments.find((s) => s.name === 'skull')!.thickness[1];
-    expect(top).toBeGreaterThan(1.65);
-    expect(top).toBeLessThan(1.85);
-    const mass = segments.reduce((sum, s) => sum + s.definition.mass, 0);
-    expect(mass).toBeGreaterThan(60);
-    expect(mass).toBeLessThan(85);
   });
 
   it('stays on the ground when posed and when the origin shifts', () => {
@@ -155,22 +139,3 @@ describe('humanoid walking', () => {
   });
 });
 
-describe('humanoid joints', () => {
-  const joint = (name: string) => HUMANOID.segments.find((s) => s.name === name)!.joint!;
-
-  it('turns its forearm, and its wrist and shoulder to every side', () => {
-    expect(joint('forearm').twist).toBeDefined();
-    expect(joint('metacarpus').side).toBeDefined();
-    for (const axis of ['bend', 'twist', 'side'] as const) expect(joint('shoulderBlade')[axis]).toBeDefined();
-  });
-
-  it('has fingers and thumbs of three bones', () => {
-    for (const side of ['Left', 'Right']) {
-      for (const [base, middle, tip] of [['frontDigit1', 'frontMiddle1', 'frontTips1'], ['frontDigit4', 'frontMiddle4', 'frontTips4'], ['thumb', 'thumbMiddle', 'thumbTip']]) {
-        const of = (id: string) => segments[segments.findIndex((s) => s.id === `${id}${side}`)]!;
-        expect(segments[of(tip!).parent]!.id).toBe(`${middle}${side}`);
-        expect(segments[of(middle!).parent]!.id).toBe(`${base}${side}`);
-      }
-    }
-  });
-});

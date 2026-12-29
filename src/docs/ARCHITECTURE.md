@@ -100,8 +100,8 @@ another, their legs riding on them until they are down.
 is the one IK core: a chain of joint axes within ranges, used by the walking legs of creatures (`core/leg-solver.ts`)
 and by the living legs and arms of skeletons
 (`core/skeleton/living-limbs.ts`). Those start from the bend their pole asks for and stay in their living ranges, which
-the skeleton definition gives where they go beyond the ragdoll ones. `core/skeleton/limb-motion.test.ts` holds where
-their joints are against a recording in `core/skeleton/limb-motion/`.
+the skeleton definition gives where they go beyond the ragdoll ones. `core/skeleton/limb-range.test.ts` checks that
+the drawn limbs stay inside those ranges.
 
 ## Ragdoll and getting up
 A creature goes limp by key or after a hard impact. `core/ragdoll.ts` knows no creature: it takes segments, their poses

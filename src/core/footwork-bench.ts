@@ -2,7 +2,7 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { createWalker } from '../app/animal-walkers';
-import { ANIMAL_NAMES, type AnimalName } from '../app/animals';
+import type { AnimalName } from '../app/animals';
 import { GRAVITY } from '../shared/constants';
 import { PRESETS } from '../shared/presets';
 import { createObstacleCourse, type Block } from '../world/obstacle-course';
@@ -50,8 +50,6 @@ export interface Tick {
   feet: FootSample[];
   isAirborne: boolean;
 }
-
-export const BODY_IDS: readonly string[] = [...PRESETS.map(({ id }) => id), ...ANIMAL_NAMES];
 
 /** length of its longest leg and every tick of one run; the first half second, in which it sets off, is left out */
 export async function playFootRun(id: string, run: FootRunName): Promise<{ length: number; ticks: Tick[] }> {

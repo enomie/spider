@@ -41,7 +41,7 @@ The order matters: each stage builds on the ones before. "Trial" is the first an
 ### 1. One body description and one IK
 **State:** `limb.ts` describes every body; `ik.ts` solves walking legs, living skeleton limbs (within `living` ranges)
 and the muscles of ragdolls. A creature has its `LimbBody` alive and limp. The living ranges are narrowed to what the recorded runs of
-`skeleton/limb-motion.test.ts` use (never inside the ragdoll range); `limb.test.ts`, `ik.test.ts` and that test guard it.
+`skeleton/limb-range.test.ts` use (never inside the ragdoll range); `limb.test.ts`, `ik.test.ts` and that test guard it.
 **Work:** narrow the ranges still wider than anatomy by changing the poses that need them; solve hands, feet, toes and
 shoulder blade within ranges too.
 **Done when:** every living and limp body is read through `LimbBody`, and every drawn joint is range checked, with no

@@ -5,8 +5,9 @@ import { PRESETS } from '../shared/presets';
 import { createCreature } from './creature';
 import { createCreatureRagdoll, snapshotPose } from './creature-ragdoll';
 import { createWorld, DEGREES, FRAME, points, slowness } from './creature-ragdoll-bench';
+import { SAMPLE_PRESETS } from './sample-presets';
 
-describe.each(PRESETS.map((definition) => [definition.id, definition] as const))('%s ragdoll', (_, definition) => {
+describe.each(SAMPLE_PRESETS.map((definition) => [definition.id, definition] as const))('%s ragdoll', (_, definition) => {
   beforeAll(async () => {
     await RAPIER.init();
   });

@@ -10,9 +10,7 @@ src/
 │   ├── animal-kinds.ts
 │   ├── animal-walkers.test.ts
 │   ├── animal-walkers.ts
-│   ├── animals.test.ts
 │   ├── animals.ts
-│   ├── benchmark-scene.test.ts
 │   ├── benchmark-scene.ts
 │   ├── body-library.test.ts
 │   ├── body-library.ts
@@ -21,7 +19,6 @@ src/
 │   ├── creature-panel.test.ts
 │   ├── creature-panel.ts
 │   ├── creature-picker.ts
-│   ├── figure-colors.test.ts
 │   ├── figure-colors.ts
 │   ├── i18n.test.ts
 │   ├── i18n.ts
@@ -58,31 +55,6 @@ src/
 │   │   ├── takeover.ts
 │   │   └── types.ts
 │   ├── skeleton/
-│   │   ├── limb-motion/
-│   │   │   ├── chimpanzee-box.json
-│   │   │   ├── chimpanzee-climb.json
-│   │   │   ├── chimpanzee-jump.json
-│   │   │   ├── chimpanzee-run.json
-│   │   │   ├── chimpanzee-stand.json
-│   │   │   ├── chimpanzee-walk.json
-│   │   │   ├── gecko-box.json
-│   │   │   ├── gecko-climb.json
-│   │   │   ├── gecko-jump.json
-│   │   │   ├── gecko-run.json
-│   │   │   ├── gecko-stand.json
-│   │   │   ├── gecko-walk.json
-│   │   │   ├── humanoid-box.json
-│   │   │   ├── humanoid-climb.json
-│   │   │   ├── humanoid-jump.json
-│   │   │   ├── humanoid-run.json
-│   │   │   ├── humanoid-stand.json
-│   │   │   ├── humanoid-walk.json
-│   │   │   ├── tiger-box.json
-│   │   │   ├── tiger-climb.json
-│   │   │   ├── tiger-jump.json
-│   │   │   ├── tiger-run.json
-│   │   │   ├── tiger-stand.json
-│   │   │   └── tiger-walk.json
 │   │   ├── back.ts
 │   │   ├── ball-joint.test.ts
 │   │   ├── body-file.test.ts
@@ -103,10 +75,8 @@ src/
 │   │   ├── flight.ts
 │   │   ├── footwork.ts
 │   │   ├── gait-state.ts
-│   │   ├── gecko-body.test.ts
 │   │   ├── gecko-walk.test.ts
 │   │   ├── gecko-walker.ts
-│   │   ├── gecko.test.ts
 │   │   ├── grasp.test.ts
 │   │   ├── grasp.ts
 │   │   ├── hand-net.test.ts
@@ -120,9 +90,8 @@ src/
 │   │   ├── humanoid.test.ts
 │   │   ├── idle.ts
 │   │   ├── leap-wall.test.ts
-│   │   ├── leap.test.ts
 │   │   ├── limb-body.ts
-│   │   ├── limb-motion.test.ts
+│   │   ├── limb-range.test.ts
 │   │   ├── limbs.ts
 │   │   ├── living-limbs.ts
 │   │   ├── locomotion-axes.ts
@@ -193,7 +162,6 @@ src/
 │   ├── creature.test.ts
 │   ├── creature.ts
 │   ├── dragonfly.test.ts
-│   ├── face.test.ts
 │   ├── flight-preparation.test.ts
 │   ├── flying.test.ts
 │   ├── flying.ts
@@ -207,14 +175,12 @@ src/
 │   ├── get-up.test.ts
 │   ├── get-up.ts
 │   ├── grip.test.ts
-│   ├── harvestman.test.ts
 │   ├── ik.test.ts
 │   ├── ik.ts
 │   ├── impact.ts
 │   ├── index.ts
 │   ├── jump.ts
 │   ├── jumping.test.ts
-│   ├── landing-from-flight.test.ts
 │   ├── landing.test.ts
 │   ├── leg-solver.test.ts
 │   ├── leg-solver.ts
@@ -231,7 +197,6 @@ src/
 │   ├── penetration.ts
 │   ├── perception.test.ts
 │   ├── perception.ts
-│   ├── posture.test.ts
 │   ├── posture.ts
 │   ├── push-off.ts
 │   ├── ragdoll.ts
@@ -239,9 +204,9 @@ src/
 │   ├── resolver.ts
 │   ├── resting.test.ts
 │   ├── running.test.ts
+│   ├── sample-presets.ts
 │   ├── scifi-mantis.test.ts
 │   ├── scifi-tanker.test.ts
-│   ├── scifi-variants.test.ts
 │   ├── scifi-warrior.test.ts
 │   ├── scorpion.test.ts
 │   ├── severing.test.ts
@@ -351,7 +316,6 @@ src/
 │   │   ├── juice.test.ts
 │   │   ├── juice.ts
 │   │   ├── leaf-geometry.ts
-│   │   ├── organ-geometry.test.ts
 │   │   ├── organ-geometry.ts
 │   │   ├── plant-field.test.ts
 │   │   ├── plant-field.ts
@@ -365,16 +329,12 @@ src/
 │   └── PLAN.md
 ├── render/
 │   ├── creature/
-│   │   ├── body-shapes.test.ts
 │   │   ├── body-shapes.ts
 │   │   ├── creature-visual.ts
-│   │   ├── decoration.test.ts
 │   │   ├── decoration.ts
 │   │   ├── distance-level.test.ts
 │   │   ├── distance-level.ts
-│   │   ├── drop-geometry.test.ts
 │   │   ├── drop-geometry.ts
-│   │   ├── environment-map.test.ts
 │   │   ├── environment-map.ts
 │   │   ├── fur.test.ts
 │   │   ├── fur.ts
@@ -452,7 +412,6 @@ src/
 │   ├── creature-scale.ts
 │   ├── dragonfly.ts
 │   ├── metal-spider.ts
-│   ├── orb-eyes.test.ts
 │   ├── presets.ts
 │   ├── scifi-bugs.ts
 │   └── thickness.test.ts

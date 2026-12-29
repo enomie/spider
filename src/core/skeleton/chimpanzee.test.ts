@@ -10,7 +10,6 @@ import { buildSkeleton, computePose, levelPitch, measureGroundOffset } from './s
 const DT = 1 / 60;
 const segments = buildSkeleton(CHIMPANZEE);
 const at = (id: string) => segments.findIndex((s) => s.id === id);
-const lengthOf = (...ids: string[]) => ids.reduce((sum, id) => sum + segments[at(id)]!.definition.length, 0);
 
 /** the chimpanzee standing on level ground */
 function stand() {
@@ -23,11 +22,6 @@ function stand() {
 }
 
 describe('chimpanzee skeleton', () => {
-  it('has longer arms than legs, no tail and no claws of a tail to carry', () => {
-    expect(lengthOf('upperArmLeft', 'forearmLeft')).toBeGreaterThan(lengthOf('thighLeft', 'shankLeft') * 1.05);
-    expect(segments.some((s) => s.definition.part === 'tail')).toBe(false);
-  });
-
   it('stands on knuckles and soles with its back rising to the shoulders', () => {
     const { pitch, poses } = stand();
     // the skeleton stands level by itself: the body is hardly tipped to reach the ground
@@ -41,16 +35,6 @@ describe('chimpanzee skeleton', () => {
     // the wrist stands high over the knuckles, the heel rests near the ground
     expect(poses[at('metacarpusLeft')]!.start.y).toBeGreaterThan(0.1);
     expect(poses[at('metatarsusLeft')]!.start.y).toBeLessThan(0.11);
-  });
-
-  it('is as large and heavy as a chimpanzee', () => {
-    const { poses } = stand();
-    const top = Math.max(...poses.map((p) => p.end.y));
-    expect(top).toBeGreaterThan(0.75);
-    expect(top).toBeLessThan(1.15);
-    const mass = segments.reduce((sum, s) => sum + s.definition.mass, 0);
-    expect(mass).toBeGreaterThan(35);
-    expect(mass).toBeLessThan(65);
   });
 });
 

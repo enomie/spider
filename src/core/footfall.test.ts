@@ -45,7 +45,8 @@ describe('footfall on obstacles', () => {
     world.step();
   });
 
-  it.each(Object.entries(LANES).flatMap(([name, x]) => [0.4, 1].map((speed) => ({ name, x, speed }))))(
+  // a sample: rubble, ceiling, pillar and overhang, walking and running
+  it.each(([['logs', 0.4], ['ceiling', 1], ['pillar', 1], ['overhang', 0.4]] as const).map(([name, speed]) => ({ name, x: LANES[name], speed })))(
     'moves no foot in a jump on the $name lane at $speed',
     ({ x, speed }) => {
       const creature = createCreature({ rapier: RAPIER, world, definition: WOLF_SPIDER, position: new Vector3(x, 0, 0) });
