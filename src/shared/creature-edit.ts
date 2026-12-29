@@ -125,7 +125,6 @@ function arrange(pairs: LegPairDefinition[], node: BodyNodeDefinition): LegPairD
       ...pair,
       mount: [pair.mount[0], pair.mount[1], node.size[2] * (0.35 - 0.7 * t)],
       heading: 35 + 110 * t,
-      phase: i % 2 === 0 ? [0, 0.5] : [0.5, 0],
     };
   });
 }
@@ -164,9 +163,9 @@ export function setBodyCount(d: CreatureDefinition, wanted: number): CreatureDef
       ...legs,
       ...copied.map((leg, i): LegPairDefinition => {
         // carry the wave on: the same delay as between the two nodes before
-        const delay = before[i] ? leg.phase[0] - before[i].phase[0] : 0.5;
+        const delay = before[i]?.phase && leg.phase ? leg.phase[0] - before[i].phase[0] : 0.5;
         const wrap = (phase: number) => (((phase + delay) % 1) + 1) % 1;
-        return { ...leg, bodyNode: index, phase: [wrap(leg.phase[0]), wrap(leg.phase[1])] };
+        return { ...leg, bodyNode: index, ...(leg.phase && { phase: [wrap(leg.phase[0]), wrap(leg.phase[1])] as const }) };
       }),
     ];
   }

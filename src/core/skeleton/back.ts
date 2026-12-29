@@ -1,8 +1,11 @@
 /** The back of a walking animal, as joint angles over the gait cycle. */
 import type { AnimalMotion, BackSettings } from '../../shared/skeleton/animal-motion';
+import { legPhase } from '../gait';
 import type { JointAngles } from './skeleton';
 
 const TURN = Math.PI * 2;
+const HIND_RIGHT = legPhase(1, true, 2);
+const FRONT_RIGHT = legPhase(0, true, 2);
 
 export interface BackMotion {
   /** of the root, which has no joint: meters up, degrees about its own axis and sideways */
@@ -18,14 +21,14 @@ export interface BackMotion {
  */
 export function computeBackMotion({ back, walk }: AnimalMotion, tailCount: number, cycle: number, amount: number): BackMotion {
   const { hips, shoulders, arch, tail } = back;
-  const { phases, gait } = walk;
+  const { gait } = walk;
   /** 1 when the leg of that phase is in the middle of its swing, -1 half a cycle later */
   const swinging = (phase: number) => Math.cos(TURN * (cycle - phase - gait.swingFraction / 2));
-  const hind = swinging(phases.hindRight);
-  const front = swinging(phases.frontRight);
+  const hind = swinging(HIND_RIGHT);
+  const front = swinging(FRONT_RIGHT);
   // twice per cycle: once over each leg that carries alone
-  const hindRise = Math.cos(2 * TURN * (cycle - phases.hindRight - gait.swingFraction / 2));
-  const frontRise = Math.cos(2 * TURN * (cycle - phases.frontRight - gait.swingFraction / 2));
+  const hindRise = Math.cos(2 * TURN * (cycle - HIND_RIGHT - gait.swingFraction / 2));
+  const frontRise = Math.cos(2 * TURN * (cycle - FRONT_RIGHT - gait.swingFraction / 2));
 
   const rise = hips.rise * hindRise * amount;
   // twist positive rolls the right side down; side positive turns the front end to the right

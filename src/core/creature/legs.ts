@@ -4,7 +4,7 @@ import type { BodyChain } from '../body-chain';
 import type { LegChain } from '../leg-solver';
 import type { LegPose } from './types';
 import { isFrontPair } from '../limb';
-import { createStepTurn, type StepTurn } from '../gait';
+import { createStepTurn, legPhase, type StepTurn } from '../gait';
 
 /** steps a standing leg may take to get comfortable; then it rests, or footholds and body chase each other */
 const SETTLE_STEPS = 2;
@@ -87,7 +87,8 @@ export function createLegs(definition: CreatureDefinition, chain: BodyChain): Le
         plantedNormal: new Vector3(0, 1, 0),
         settleSteps: SETTLE_STEPS,
         chain: { mount: new Vector3(x * side, y, z), side, heading: pair.heading, segments: pair.segments },
-        phase: pair.phase[i]!,
+        // only a wave of many overlapping legs brings its own beat
+        phase: (definition.gait.isOverlapping ? pair.phase?.[i] : undefined) ?? legPhase(pairIndex, i === 1, definition.legs.length),
         angles: [],
         liftoff: new Vector3(),
         held: new Vector3(),

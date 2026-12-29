@@ -10,8 +10,6 @@ export const TIGER_WALK = {
     sprintStepHeight: 0.13,
     minCadence: 1.5,
   } satisfies GaitDefinition,
-  /** share of the cycle at which each paw lifts: hind left, front left, hind right, front right */
-  phases: { hindRight: 0, frontRight: 0.25, hindLeft: 0.5, frontLeft: 0.75 },
   /** meters per second */
   speed: 1.1,
   /** meters per second squared */

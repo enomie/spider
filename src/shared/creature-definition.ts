@@ -41,8 +41,8 @@ export interface LegPairDefinition {
   /** direction of the leg seen from above: 0 = forward, 90 = sideways */
   heading: number;
   reach: number;
-  /** gait phase of the left and the right leg, 0..1 */
-  phase: readonly [number, number];
+  /** wave bodies only: gait phase of the left and the right leg, 0..1; all others follow `legPhase` */
+  phase?: readonly [number, number];
   segments: readonly SegmentDefinition[];
   /** radius at the outer end of the last segment; left out = a share of that segment */
   tipThickness?: number;

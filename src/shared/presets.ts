@@ -62,12 +62,11 @@ const wolfSegments: readonly SegmentDefinition[] = [
   { length: 0.3, thickness: 0.028, joint: { axis: 'pitch', min: -80, max: 40, rest: -30 } },
 ];
 
-const wolfLeg = (mountZ: number, heading: number, phase: readonly [number, number], reach = 1.1): LegPairDefinition => ({
+const wolfLeg = (mountZ: number, heading: number, reach = 1.1): LegPairDefinition => ({
   bodyNode: 0,
   mount: [0.18, -0.04, mountZ],
   heading,
   reach,
-  phase,
   segments: wolfSegments,
 });
 
@@ -88,10 +87,10 @@ export const WOLF_SPIDER: CreatureDefinition = scaleCreature(withMarking(
       ],
       // alternating tetrapod: two sets of four legs take turns
       legs: [
-        wolfLeg(0.2, 35, [0, 0.5]),
-        wolfLeg(0.07, 70, [0.5, 0]),
-        wolfLeg(-0.07, 108, [0, 0.5]),
-        wolfLeg(-0.2, 145, [0.5, 0], 1),
+        wolfLeg(0.2, 35),
+        wolfLeg(0.07, 70),
+        wolfLeg(-0.07, 108),
+        wolfLeg(-0.2, 145, 1),
       ],
       appendages: [palps([0.11, -0.06, 0.23], 1.1, 0.032), chelicerae([0.055, -0.035, 0.26], 0.11, 0.045)],
       eyes: [
@@ -121,9 +120,8 @@ const zebraSegments = (scale: number, thickness = 1): readonly SegmentDefinition
 const zebraLeg = (
   mountZ: number,
   heading: number,
-  phase: readonly [number, number],
   segments: readonly SegmentDefinition[],
-): LegPairDefinition => ({ bodyNode: 0, mount: [0.15, -0.04, mountZ], heading, reach: 0.9, phase, segments });
+): LegPairDefinition => ({ bodyNode: 0, mount: [0.15, -0.04, mountZ], heading, reach: 0.9, segments });
 
 export const ZEBRA_SPIDER: CreatureDefinition = scaleCreature(withMarking(
   withSkin(
@@ -139,10 +137,10 @@ export const ZEBRA_SPIDER: CreatureDefinition = scaleCreature(withMarking(
       ],
       // strong front legs, long rear legs to push off with
       legs: [
-        zebraLeg(0.13, 30, [0, 0.5], zebraSegments(1, 1.5)),
-        zebraLeg(0.04, 72, [0.5, 0], zebraSegments(0.9)),
-        zebraLeg(-0.05, 110, [0, 0.5], zebraSegments(0.95)),
-        zebraLeg(-0.14, 148, [0.5, 0], zebraSegments(1.15)),
+        zebraLeg(0.13, 30, zebraSegments(1, 1.5)),
+        zebraLeg(0.04, 72, zebraSegments(0.9)),
+        zebraLeg(-0.05, 110, zebraSegments(0.95)),
+        zebraLeg(-0.14, 148, zebraSegments(1.15)),
       ],
       appendages: [palps([0.11, -0.03, 0.17], 0.7, 0.032), chelicerae([0.05, -0.065, 0.17], 0.09, 0.042)],
       // two huge eyes look straight ahead
@@ -174,14 +172,12 @@ const harvestmanSegments = (scale: number): readonly SegmentDefinition[] => [
 const harvestmanLeg = (
   mountZ: number,
   heading: number,
-  phase: readonly [number, number],
   scale: number,
 ): LegPairDefinition => ({
   bodyNode: 0,
   mount: [0.12, -0.04, mountZ],
   heading,
   reach: 1.7 * scale,
-  phase,
   segments: harvestmanSegments(scale),
 });
 
@@ -196,10 +192,10 @@ export const HARVESTMAN: CreatureDefinition = scaleCreature({
   body: [{ size: [0.36, 0.3, 0.46], spacing: 0, skin: 'translucent', shape: 'turret', marking: 'granules' }],
   // the second pair is the longest
   legs: [
-    harvestmanLeg(0.11, 32, [0, 0.5], 0.95),
-    harvestmanLeg(0.04, 70, [0.5, 0], 1.25),
-    harvestmanLeg(-0.04, 112, [0, 0.5], 0.9),
-    harvestmanLeg(-0.11, 148, [0.5, 0], 1.05),
+    harvestmanLeg(0.11, 32, 0.95),
+    harvestmanLeg(0.04, 70, 1.25),
+    harvestmanLeg(-0.04, 112, 0.9),
+    harvestmanLeg(-0.11, 148, 1.05),
   ].map((leg) => ({ ...leg, skin: 'translucent' as const })),
   appendages: [palps([0.07, -0.06, 0.18], 0.9, 0.018), chelicerae([0.04, -0.03, 0.19], 0.08, 0.03)],
   // a single pair, one on each side of the mound
@@ -217,12 +213,11 @@ const scorpionSegments = (scale: number): readonly SegmentDefinition[] => [
 ];
 
 /** the legs grow longer toward the rear */
-const scorpionLeg = (mountZ: number, heading: number, phase: readonly [number, number], scale: number): LegPairDefinition => ({
+const scorpionLeg = (mountZ: number, heading: number, scale: number): LegPairDefinition => ({
   bodyNode: 0,
   mount: [0.2, -0.04, mountZ],
   heading,
   reach: 0.65 * scale,
-  phase,
   segments: scorpionSegments(scale),
   tipThickness: 0.006,
 });
@@ -292,10 +287,10 @@ export const SCORPION: CreatureDefinition = scaleCreature(withSkin(
       })),
     ],
     legs: [
-      scorpionLeg(0.12, 42, [0, 0.5], 0.85),
-      scorpionLeg(0.02, 75, [0.5, 0], 0.95),
-      scorpionLeg(-0.08, 108, [0, 0.5], 1.05),
-      scorpionLeg(-0.18, 142, [0.5, 0], 1.15),
+      scorpionLeg(0.12, 42, 0.85),
+      scorpionLeg(0.02, 75, 0.95),
+      scorpionLeg(-0.08, 108, 1.05),
+      scorpionLeg(-0.18, 142, 1.15),
     ],
     appendages: [scorpionPincers, scorpionTail, chelicerae([0.045, -0.03, 0.21], 0.08, 0.032)],
     // a pair in the middle of the shield and small ones at the front corners

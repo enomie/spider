@@ -1,6 +1,6 @@
 /** One tick on its feet: it turns, speeds up or stops, the footwork steps, and the pelvis follows. */
 import { MathUtils, Vector3 } from 'three';
-import { cadenceFor } from '../gait';
+import { BIPED_PHASES, cadenceFor } from '../gait';
 import type { GaitDefinition } from '../../shared/creature-definition';
 import type { Surface } from '../surface';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
@@ -78,7 +78,6 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     }
     read();
 
-    const { phases } = motion.walk;
     const mix = (of: (gait: GaitDefinition) => number) => MathUtils.lerp(of(motion.walk.gait), of(motion.run.gait), state.running);
     const gait: GaitDefinition = {
       ...motion.walk.gait,
@@ -96,7 +95,7 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
       from.copy(girdle.point).addScaledVector(side, foot.rest.x).addScaledVector(forward, foot.rest.z).setY(point.y).distanceTo(point) > SETTLED);
     if (isMoving || isApart || footwork.feet.some((foot) => foot.isSwinging)) state.cycle += cadence * dt;
     footwork.update(dt, girdle, girdle, {
-      cycle: state.cycle, phases, gait, cadence, speed: state.speed, isMoving, isSprinting: false, curving: tightness,
+      cycle: state.cycle, phases: BIPED_PHASES, gait, cadence, speed: state.speed, isMoving, isSprinting: false, curving: tightness,
       stance: ((1 - gait.swingFraction) / cadence) * MathUtils.lerp(1, motion.run.reach, state.running),
       isClearing: true,
     });

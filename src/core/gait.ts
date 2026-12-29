@@ -1,5 +1,18 @@
 import type { GaitDefinition } from '../shared/creature-definition';
 
+/**
+ * The one pattern of all walkers: share of the cycle at which a leg lifts, from the number of leg pairs alone. Left and
+ * right alternate, and each pair follows the one behind it by half a cycle; with two pairs by a quarter, so that four
+ * legs lift one after another.
+ */
+export function legPhase(pair: number, isRight: boolean, pairCount: number): number {
+  const step = pairCount === 2 ? 0.25 : 0.5;
+  return ((pairCount - 1 - pair) * step + (isRight ? 0 : 0.5)) % 1;
+}
+
+/** of one leg pair, left foot first */
+export const BIPED_PHASES: readonly number[] = [legPhase(0, true, 1), legPhase(0, false, 1)];
+
 /** Cycles per second needed so no planted foot is left further behind than the stride allows. */
 export function cadenceFor(gait: GaitDefinition, footSpeed: number): number {
   return Math.max(gait.minCadence, ((1 - gait.swingFraction) * footSpeed) / gait.maxStride);

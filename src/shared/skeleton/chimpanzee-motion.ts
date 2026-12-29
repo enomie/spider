@@ -5,22 +5,18 @@ import { QUADRUPED_JUMP } from './quadruped-jump';
 import { QUADRUPED_SPINE } from './quadruped-spine';
 import { QUADRUPED_IDLE } from './quadruped-idle';
 
-/** an ape walks in diagonal sequence: a hind foot, then the hand across from it */
-const WALK = { hindLeft: 0, frontRight: 0.25, hindRight: 0.5, frontLeft: 0.75 };
-const TROT = { hindLeft: 0, frontRight: 0, hindRight: 0.5, frontLeft: 0.5 };
 
 export const CHIMPANZEE_MOTION: AnimalMotion = {
   walk: {
     gait: { swingFraction: 0.3, maxStride: 0.45, stepHeight: 0.09, sprintStride: 0.5, sprintStepHeight: 0.12, minCadence: 1.2 },
-    phases: WALK,
     speed: 0.9,
     acceleration: 2,
     grip: { tips: 45, thumb: 30 },
   },
   gaits: [
-    { phases: WALK, swingFraction: 0.3, stepHeight: 0.09 },
-    { phases: TROT, swingFraction: 0.45, stepHeight: 0.11 },
-    { phases: TROT, swingFraction: 0.5, stepHeight: 0.12 },
+    { swingFraction: 0.3, stepHeight: 0.09 },
+    { swingFraction: 0.45, stepHeight: 0.11 },
+    { swingFraction: 0.5, stepHeight: 0.12 },
   ],
   run: {
     speed: 3,

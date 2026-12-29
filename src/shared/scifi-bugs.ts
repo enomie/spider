@@ -58,12 +58,11 @@ const warriorSegments: readonly SegmentDefinition[] = [
   { ...segment(0.36, 0.044, 'pitch', -30, 45), flatness: 0.25 },
 ];
 
-const warriorLeg = (mountZ: number, heading: number, phase: readonly [number, number]): LegPairDefinition => ({
+const warriorLeg = (mountZ: number, heading: number): LegPairDefinition => ({
   bodyNode: 0,
   mount: [0.19, -0.08, mountZ],
   heading,
   reach: 1,
-  phase,
   segments: warriorSegments,
   tipThickness: 0.005,
 });
@@ -117,7 +116,7 @@ export const SCIFI_WARRIOR: CreatureDefinition = scaleCreature(withSkin(
       { size: [0.44, 0.34, 0.62], spacing: 0.6, shape: 'gaster' },
     ],
     // four walking legs, diagonal pairs take turns
-    legs: [warriorLeg(0.08, 48, [0, 0.5]), warriorLeg(-0.12, 128, [0.5, 0])],
+    legs: [warriorLeg(0.08, 48), warriorLeg(-0.12, 128)],
     appendages: [bladeArms, jaws],
     eyeOrb: 0xb0486e,
     eyes: [
@@ -138,12 +137,11 @@ const tankerSegments: readonly SegmentDefinition[] = [
   { ...segment(0.42, 0.08, 'pitch', -30, 45), swell: 0.15 },
 ];
 
-const tankerLeg = (mountZ: number, heading: number, phase: readonly [number, number]): LegPairDefinition => ({
+const tankerLeg = (mountZ: number, heading: number): LegPairDefinition => ({
   bodyNode: 0,
   mount: [0.42, -0.16, mountZ],
   heading,
   reach: 1.2,
-  phase,
   segments: tankerSegments,
   tipThickness: 0.03,
 });
@@ -172,7 +170,7 @@ export const SCIFI_TANKER: CreatureDefinition = scaleCreature(withSkin(
       { size: [1.0, 0.7, 0.8], spacing: 0.9, shape: 'plate', marking: 'granules' },
     ],
     // six legs, two sets of three take turns
-    legs: [tankerLeg(0.22, 40, [0, 0.5]), tankerLeg(-0.06, 90, [0.5, 0]), tankerLeg(-0.34, 138, [0, 0.5])],
+    legs: [tankerLeg(0.22, 40), tankerLeg(-0.06, 90), tankerLeg(-0.34, 138)],
     jointSize: 0.9,
     // too thick for light to come through
     backlight: 0,
@@ -198,12 +196,11 @@ const mantisSegments: readonly SegmentDefinition[] = [
 ];
 
 /** both pairs hang on the rear part of the thorax */
-const mantisLeg = (mountZ: number, heading: number, phase: readonly [number, number]): LegPairDefinition => ({
+const mantisLeg = (mountZ: number, heading: number): LegPairDefinition => ({
   bodyNode: 2,
   mount: [0.13, -0.05, mountZ],
   heading,
   reach: 0.95,
-  phase,
   segments: mantisSegments,
   tipThickness: 0.004,
 });
@@ -257,7 +254,7 @@ export const SCIFI_MANTIS: CreatureDefinition = scaleCreature(withSkin(
       { size: [0.28, 0.24, 0.46], spacing: 0.36, shape: 'plate' },
       { size: [0.36, 0.24, 0.9], spacing: 0.62, rise: 0.03, slope: -6, shape: 'gaster' },
     ],
-    legs: [mantisLeg(0.25, 50, [0, 0.5]), mantisLeg(0.03, 130, [0.5, 0])],
+    legs: [mantisLeg(0.25, 50), mantisLeg(0.03, 130)],
     appendages: [catchingArms, antennae, { ...jaws, mount: [0.04, -0.08, 0.09], segments: [segment(0.05, 0.03, 'yaw', 0, 15), segment(0.07, 0.025, 'pitch', -40, 15)], tipThickness: 0.018 }],
     eyeGlass: 0xd8900f,
     eyes: [
