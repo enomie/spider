@@ -108,7 +108,7 @@ export const createTiger = (neckSegments: number = NECK_SEGMENTS): SkeletonDefin
       name: 'upperArm', parent: 'shoulderBlade', part: 'leg', isMirrored: true, at: 1, offset: [0.02, 0, 0],
       direction: -135, length: 0.34, thickness: [0.095, 0.065], mass: 5, isSeverable: true,
       joint: { kind: 'ball', bend: [-60, 60], twist: [-20, 20], side: [-25, 25],
-        living: { bend: [-125, 140], twist: [-80, 100], side: [-145, 40] } },
+        living: { bend: [-80, 90], twist: [-45, 40], side: [-65, 25] } },
     },
     {
       name: 'forearm', parent: 'upperArm', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0],
@@ -137,13 +137,13 @@ export const createTiger = (neckSegments: number = NECK_SEGMENTS): SkeletonDefin
       name: 'thigh', parent: 'pelvis', part: 'leg', isMirrored: true, at: 0.3, offset: [0.13, 0, 0],
       direction: -60, length: 0.4, thickness: [0.13, 0.07], mass: 9, isSeverable: true,
       joint: { kind: 'ball', bend: [-60, 70], twist: [-20, 20], side: [-30, 30],
-        living: { bend: [-180, 180], twist: [-60, 70], side: [-85, 100] } },
+        living: { bend: [-105, 125], twist: [-45, 30], side: [-45, 55] } },
     },
     {
       name: 'shank', parent: 'thigh', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0],
       direction: -130, length: 0.34, thickness: [0.075, 0.042], mass: 4.5, isSeverable: true,
       joint: { kind: 'hinge', bend: [-60, 70],
-        living: { bend: [-75, 125] } },
+        living: { bend: [-70, 110] } },
     },
     {
       name: 'metatarsus', parent: 'shank', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0],

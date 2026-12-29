@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import { MAX_FRAME, TICK } from '../shared/constants';
 import { canHold } from './balance';
+import { toCreatureLimbBody } from './creature-ragdoll';
 import { hitLegs } from './severing';
 import type { MoveInput } from './move-input';
 import { createAirborne } from './creature/airborne';
@@ -142,6 +143,9 @@ export function createCreature(options: CreatureOptions): Creature {
   return {
     definition,
     pose,
+    get body() {
+      return toCreatureLimbBody(definition, pose);
+    },
     takeImpact: () => ctx.impact.take(),
     hit: (origin, direction, margin) => hitLegs(definition, pose, origin, direction, margin),
     sever,

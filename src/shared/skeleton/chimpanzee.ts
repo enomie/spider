@@ -87,7 +87,7 @@ export const CHIMPANZEE: SkeletonDefinition = {
       name: 'upperArm', parent: 'shoulderBlade', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0],
       direction: -112, length: 0.29, thickness: [0.058, 0.042], mass: 2.2, isSeverable: true,
       joint: { kind: 'ball', bend: [-120, 90], twist: [-60, 60], side: [-90, 90],
-        living: { bend: [-120, 165], twist: [-180, 180], side: [-145, 90] } },
+        living: { bend: [-120, 160], twist: [-180, 180], side: [-145, 90] } },
     },
     {
       name: 'forearm', parent: 'upperArm', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0],
@@ -115,13 +115,13 @@ export const CHIMPANZEE: SkeletonDefinition = {
       name: 'thigh', parent: 'pelvis', part: 'leg', isMirrored: true, at: 0.15, offset: [0.1, 0, 0],
       direction: -55, length: 0.28, thickness: [0.085, 0.05], mass: 4, isSeverable: true,
       joint: { kind: 'ball', bend: [-90, 90], twist: [-40, 40], side: [-60, 60],
-        living: { bend: [-90, 120], twist: [-120, 100], side: [-145, 60] } },
+        living: { bend: [-90, 115], twist: [-120, 95], side: [-140, 60] } },
     },
     {
       name: 'shank', parent: 'thigh', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0],
       direction: -115, length: 0.24, thickness: [0.05, 0.032], mass: 1.8, isSeverable: true,
       joint: { kind: 'hinge', bend: [-40, 120],
-        living: { bend: [-105, 145] } },
+        living: { bend: [-105, 135] } },
     },
     {
       // the sole, the heel down

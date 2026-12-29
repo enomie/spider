@@ -27,9 +27,11 @@ const createWorld = () => {
 
 const ofCreature = (definition: CreatureDefinition) => {
   const world = createWorld();
-  const pose = snapshotPose(createCreature({ rapier: RAPIER, world, definition }).pose);
+  const creature = createCreature({ rapier: RAPIER, world, definition });
+  const alive = creature.body;
+  const pose = snapshotPose(creature.pose);
   const ragdoll = createCreatureRagdoll({ rapier: RAPIER, world, definition, pose });
-  return { body: ragdoll.body, poses: ragdoll.muscles.pose() };
+  return { alive, body: ragdoll.body, poses: ragdoll.muscles.pose() };
 };
 
 const ofSkeleton = (name: AnimalName) => {
@@ -102,7 +104,10 @@ describe('front and hind limbs', () => {
 
 describe.each(PRESETS.map((definition) => [definition.id, definition] as const))('%s body', (_, definition) => {
   it('has all its legs as limbs, front and hind, left and right', () => {
-    const { body } = ofCreature(definition);
+    const { alive, body } = ofCreature(definition);
+    // the same description while alive as once limp
+    expect(alive.limbs).toEqual(body.limbs);
+    expect(alive.trunk).toEqual(body.trunk);
     const pairs = definition.legs.length;
     expect(body.limbs).toHaveLength(pairs * 2);
     expect(body.limbs.filter((limb) => limb.isFront)).toHaveLength(Math.ceil(pairs / 2) * 2);

@@ -19,7 +19,7 @@ humanoid are skeletons (`core/skeleton/`). Paths are under `src/core/`.
 ## Today
 | Task | Arthropods | Four paws | Humanoid | Stage |
 |---|---|---|---|---|
-| Body description | `LimbBody`, only once limp | `LimbBody` | `LimbBody` | 1 |
+| Body description | `LimbBody` | `LimbBody` | `LimbBody` | 1 |
 | IK | `ik` (`leg-solver`, `reach`) | `ik` (`skeleton/living-limbs`, `reach`) | like four paws | 1 |
 | Planting feet | `creature/stepping` | `skeleton/footwork` | `skeleton/footwork` | 2 |
 | Gait, ground sensing | `gait`, `surface` | same | same | shared |
@@ -40,9 +40,10 @@ The order matters: each stage builds on the ones before. "Trial" is the first an
 
 ### 1. One body description and one IK
 **State:** `limb.ts` describes every body; `ik.ts` solves walking legs, living skeleton limbs (within `living` ranges)
-and the muscles of ragdolls. `limb.test.ts`, `ik.test.ts` and `skeleton/limb-motion.test.ts` guard it.
-**Work:** give a creature its `LimbBody` while alive; narrow the living joint ranges by changing the poses that need
-them; solve hands, feet, toes and shoulder blade within ranges too.
+and the muscles of ragdolls. A creature has its `LimbBody` alive and limp. The living ranges are narrowed to what the recorded runs of
+`skeleton/limb-motion.test.ts` use (never inside the ragdoll range); `limb.test.ts`, `ik.test.ts` and that test guard it.
+**Work:** narrow the ranges still wider than anatomy by changing the poses that need them; solve hands, feet, toes and
+shoulder blade within ranges too.
 **Done when:** every living and limp body is read through `LimbBody`, and every drawn joint is range checked, with no
 joint free to turn all the way round without a reason in its anatomy.
 **Risks:** narrower ranges change how animals stand and move; the gecko's elbow and knee need sideways play.
@@ -164,9 +165,10 @@ checks, and the unused one of `roll-over.ts` and `turn-over.ts`.
 | A sideways climbing check got looser (more time to reach the top) with the calmer wolf spider; a smaller stride was not tried | `sideways.test.ts` |
 | The limp test of the banded centipede failed once, not reproduced; a timeout under load is only a guess | `creature-ragdoll.test.ts` |
 | Skipped footwork checks: neighbors lifting together (four paws, centipedes, zebra spider turning), feet slipping while turning (zebra spider, sci-fi mantis, gecko) | `footwork.test.ts` |
-| Living joint ranges are very wide, some a full circle; hands, feet, toes, shoulder blade unchecked | `shared/skeleton/` |
+| Living ranges still wider than anatomy: chimpanzee shoulder twist (full circle) and elbow, gecko hip and shoulder twist, tiger elbow (the blended get-up needs it), others less so | `shared/skeleton/` |
+| Narrowed ranges were measured on the limb motion runs only; other movements are not recorded | `skeleton/limb-motion.test.ts` |
+| Hands, feet, toes, shoulder blade are not range checked | `skeleton/` |
 | Muscle turn-over not used by the game | `turn-over.ts`, `reach.ts`, `scripts/tune-turn-over.ts` |
-| A creature has a `LimbBody` only when limp | `creature-ragdoll.ts` |
 | Getting up is still blended, also shortly at the wolf spider's hand-over | `rise.ts` |
 | One wolf spider lie, tipped toward head or tail, stood up before and no longer does | `get-up.ts`, `stand-up.ts` |
 | The user saw a spider lying on its belly try to turn over; not reproduced, a tilted one was the closest | `get-up.ts` |

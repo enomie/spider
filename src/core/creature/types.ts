@@ -1,3 +1,4 @@
+import type { LimbBody } from '../limb';
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import type { Quaternion, Vector3 } from 'three';
 import type { CreatureDefinition } from '../../shared/creature-definition';
@@ -49,6 +50,8 @@ export interface Creature {
   readonly definition: CreatureDefinition;
   /** interpolated between ticks, for drawing */
   readonly pose: CreaturePose;
+  /** the one body description as it is now, see `limb.ts`; built anew on every read */
+  readonly body: LimbBody;
   /** whether it has hit something hard enough to go limp since last asked, see `creature-ragdoll.ts` */
   takeImpact(): boolean;
   update(dt: number, input?: MoveInput): void;
