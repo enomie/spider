@@ -69,8 +69,8 @@ One name per concept. Add a term here before using it in code.
 | posture | how a limp body lies: on its belly, on a side or on its back | Lage | pose (the angles of the segments), position |
 | front limb | a walking limb of the front half of the leg pairs, rounded up: the arms; `isFront` | Vorderbein, Arm | head legs, appendage |
 | hind limb | every other walking limb | Hinterbein, Bein | rear leg |
-| body volume | the shapes around every segment of a body that keep it out of everything, alive as limp (planned) | Körpervolumen | hitbox, clearance (that is the body node) |
-| resolver | the one last step of a tick that turns a proposed pose into one that penetrates nothing (planned) | – | collision fix, clamp |
+| body volume | the shapes of everything a body is made of, alive as limp, built from `LimbBody` plus appendages and wings; keeps it out of everything (`body-volume.ts`) | Körpervolumen | hitbox, clearance (that is the body node) |
+| resolver | the one last step of a tick that turns a proposed pose into one the world allows (`resolver.ts`) | Auflöser | collision fix, clamp |
 | body description | the one type saying what a body is, for every creature and skeleton: segments, trunk, limbs (`LimbBody`) | Körperbeschreibung | rig, turning body |
 | limb | a walking leg or arm as a chain of segments from the trunk outwards, with its mount, length, side, front or hind (`Limb`); pincers and tails are none | Gliedmaße | appendage, extremity |
 | trunk | the segments of the back and body that limbs hang from; the first says how the body lies | Rumpf | torso, spine as this term |
@@ -226,6 +226,9 @@ One name per concept. Add a term here before using it in code.
 | vertebrate | skeleton animal in the dropdown | Wirbeltier | – |
 | actor | what the demo has on the stage, creature or skeleton animal, driven the same way | – | entity, player |
 | side panel | the folding editor at the left | Seitenleiste | sidebar in code |
+| volume part | one shape of the body volume | Volumenteil | collider (that is Rapier's) |
+| penetration depth | how far a volume part reaches into the world, meters (`penetration.ts`) | Eindringtiefe | overlap, clipping |
+| solid | a creature whose pose goes through the resolver | fest | |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`, `grow`.
 | sever | cutting a leg off from a segment outward | Abtrennen | amputate, destroy |

@@ -135,8 +135,11 @@ const loosen = (definition: CreatureDefinition, { waist, femurMin }: Limber): Cr
   })),
 });
 
-export function createCreatureRagdoll({ rapier, world, definition: walking, pose, before, dt = 0, limber }: CreatureRagdollOptions) {
-  const definition = limber ? loosen(walking, limber) : walking;
+/**
+ * The body of a creature as segments, with how each lies in a pose of it: the ragdoll of the limp one and the body
+ * volume of every one are built from this. `pose` gives the lengths the segments have.
+ */
+export function describeCreature(definition: CreatureDefinition, pose: CreaturePose, limber?: Limber) {
   const segments: RagdollSegment[] = [];
   /** how each segment lies in a pose of the creature, in the order of the segments */
   const lying: ((of: CreaturePose, above: readonly RagdollPose[]) => RagdollPose)[] = [];
@@ -262,6 +265,24 @@ export function createCreatureRagdoll({ rapier, world, definition: walking, pose
       },
     );
   });
+
+  const body: LimbBody = {
+    segments,
+    limbs: legs.flatMap((indices, leg) => (indices.length > 0
+      ? [createLimb(segments, indices, leg % 2 === 0 ? 1 : -1, isFrontPair(Math.floor(leg / 2), definition.legs.length))]
+      : [])),
+    // its body nodes, from the head back; a segment points back along its node
+    trunk: definition.body.map((_, i) => i),
+    facing: BACKWARD.clone().invert(),
+  };
+
+  return { body, toPoses, chains, legs, appendages, limbCount };
+}
+
+export function createCreatureRagdoll({ rapier, world, definition: walking, pose, before, dt = 0, limber }: CreatureRagdollOptions) {
+  const definition = limber ? loosen(walking, limber) : walking;
+  const { body, toPoses, chains, legs, appendages, limbCount } = describeCreature(definition, pose, limber);
+  const { segments } = body;
 
   /** what rides on a body node: its place in that node, taken once */
   const ride = (node: number) => {
@@ -390,16 +411,6 @@ export function createCreatureRagdoll({ rapier, world, definition: walking, pose
 
   /** of the whole body, newton meters: what its legs can turn with */
   const weight = segments.reduce((sum, { mass }) => sum + mass, 0) * GRAVITY;
-
-  const body: LimbBody = {
-    segments,
-    limbs: legs.flatMap((indices, leg) => (indices.length > 0
-      ? [createLimb(segments, indices, leg % 2 === 0 ? 1 : -1, isFrontPair(Math.floor(leg / 2), definition.legs.length))]
-      : [])),
-    // its body nodes, from the head back; a segment points back along its node
-    trunk: definition.body.map((_, i) => i),
-    facing: BACKWARD.clone().invert(),
-  };
 
   return {
     /** the one body description, see `limb.ts` */

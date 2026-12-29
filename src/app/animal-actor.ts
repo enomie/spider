@@ -5,6 +5,8 @@ import { mirrorBodyNet } from '../core/skeleton/body-net';
 import { layOnBack } from '../core/skeleton/on-back';
 import { computePose, type JointAngles, type Proportions, type SegmentPose } from '../core/skeleton/skeleton';
 import { createSkeletonRagdoll } from '../core/skeleton/skeleton-ragdoll';
+import { createSkeletonVolume } from '../core/skeleton/skeleton-volume';
+import { createVolumeView } from '../render/volume-view';
 import { createBodyVisual } from '../render/skeleton/body-visual';
 import { createPhysicsView } from '../render/skeleton/physics-view';
 import { createSkeletonVisual } from '../render/skeleton/skeleton-visual';
@@ -47,6 +49,8 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
   const { scale } = kind;
   const physics = createPhysicsView(rapier, world);
   scene.add(physics.root);
+  const volumeView = createVolumeView();
+  scene.add(volumeView.root);
   let isDebug = false;
   let isFurry = true;
   let viewpoint: Vector3 | undefined;
@@ -80,7 +84,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
         visual.dispose();
       },
     };
-    return { walker, debug, segments, visual: view };
+    return { walker, debug, segments, visual: view, volume: createSkeletonVolume(segments) };
   };
   let body = build(start);
   let heading = start.heading;
@@ -158,7 +162,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     place,
     view: kind.view,
     markerScale: scale,
-    hasDebug: body.debug !== undefined,
+    hasDebug: true,
     isFlying: false,
     target: null,
     get center() {
@@ -213,6 +217,10 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
           : [];
       body.visual.update(poses, claws);
       if (debug && limp.isUp) physics.update(debug);
+      if (isDebug) {
+        body.volume.update(poses);
+        volumeView.update(body.volume.parts);
+      }
     },
     release(pointer) {
       if (limp.isUp) body.walker.release(pointer?.point, pointer?.normal);
@@ -234,6 +242,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     },
     setDebug(isOn) {
       isDebug = isOn;
+      volumeView.root.visible = isOn;
       physics.root.visible = isOn && body.debug !== undefined;
       body.debug?.setDebug(isOn);
     },
@@ -254,6 +263,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       dropRagdoll();
       body.visual.dispose();
       physics.root.removeFromParent();
+      volumeView.root.removeFromParent();
     },
   };
 }

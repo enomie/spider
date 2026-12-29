@@ -9,6 +9,8 @@ import { createCreaturePostureSense } from '../core/creature-posture';
 import { createPosture, type PostureReading, type PostureSense } from '../core/posture';
 import { createPostureView } from '../render/posture-view';
 import { createPerceptionView } from '../render/perception-view';
+import { createVolumeView } from '../render/volume-view';
+import { createCreatureVolume } from '../core/body-volume';
 import { SUN_DIRECTION } from '../render/sun';
 import { isHeldBy } from '../world/losing-hold';
 import type { Actor, ActorContext, Place } from './actor';
@@ -24,6 +26,8 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
   const senses = createPerceptionView();
   senses.root.visible = false;
   scene.add(senses.root);
+  const volumeView = createVolumeView();
+  scene.add(volumeView.root);
   const postureView = createPostureView(definition.stanceHeight * 0.08);
   scene.add(postureView.root);
   const legend = createPostureLegend();
@@ -44,9 +48,9 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
     // as it stands now, to stand up to
     stance = measureLegAngles(definition, creature.pose);
     scene.add(visual.root);
-    return { creature, visual };
+    return { creature, visual, volume: createCreatureVolume(definition, creature.pose) };
   };
-  let { creature, visual } = build(at);
+  let { creature, visual, volume } = build(at);
 
   const place = (): Place => {
     const { bodyNodes, orientation } = creature.pose;
@@ -101,7 +105,7 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
           walked = undefined;
           const ground = createSurface(rapier, world).groundBelow(position, 0.5, 3) ?? position.y;
           visual.dispose();
-          ({ creature, visual } = build({ position: position.setY(ground), heading }));
+          ({ creature, visual, volume } = build({ position: position.setY(ground), heading }));
           // legs that were off stay off
           counts.forEach((count, leg) => creature.sever(leg, count));
           return blend(creature.pose, ground);
@@ -145,7 +149,11 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
     },
     draw(camera) {
       visual.update(camera.position);
-      if (isDebug) senses.update(creature.perception);
+      if (isDebug) {
+        senses.update(creature.perception);
+        volume.update(creature.pose);
+        volumeView.update(volume.parts);
+      }
       const shownPosture = isDebug && limp.isLimp ? lying : undefined;
       postureView.root.visible = !!shownPosture;
       if (shownPosture) postureView.update(shownPosture.sense, shownPosture.reading.roles, creature.pose.bodyNodes[0]!);
@@ -178,7 +186,7 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
     },
     setDebug(isOn) {
       isDebug = isOn;
-      senses.root.visible = isOn;
+      senses.root.visible = volumeView.root.visible = isOn;
       creature.setDebug(isOn);
     },
     holds: (wood) => isHeldBy(creature, wood),
@@ -191,6 +199,7 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
       limp.drop();
       visual.dispose();
       senses.root.removeFromParent();
+      volumeView.root.removeFromParent();
       postureView.root.removeFromParent();
       legend.dispose();
     },
