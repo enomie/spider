@@ -154,6 +154,7 @@ src/
 │   │   ├── upright-bones.ts
 │   │   ├── upright-climb.ts
 │   │   ├── upright-feet.ts
+│   │   ├── upright-hold.ts
 │   │   ├── upright-leap.ts
 │   │   ├── upright-mantle.ts
 │   │   ├── upright-off-feet.ts
@@ -167,6 +168,7 @@ src/
 │   │   ├── walk.ts
 │   │   └── walker.ts
 │   ├── absorber.ts
+│   ├── air-body.ts
 │   ├── ants.test.ts
 │   ├── appendage.ts
 │   ├── approach.ts

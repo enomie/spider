@@ -12,7 +12,7 @@ import type { Girdle } from './body-path';
 import type { createFootwork } from './footwork';
 import { createCharge } from '../charge';
 import { createImpact } from '../impact';
-import { findPushLimbs, pushShare } from '../push-off';
+import { findPushLimbs, pushShare, LONE_PUSH, TRAIL } from '../push-off';
 import { findArrivedLimbs } from '../touch-down';
 
 const UP = new Vector3(0, 1, 0);
@@ -110,7 +110,7 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
     canJump(point: Vector3, normal: Vector3, speed: number): boolean {
       // on the move one leg may be all there is to push with
       const isMoving = speed > 0.05 || footwork.feet.some((foot) => foot.isSwinging);
-      const full = most(charge.isHeld ? charge.power : 1) * (isMoving ? jump.lonePush : 1);
+      const full = most(charge.isHeld ? charge.power : 1) * (isMoving ? LONE_PUSH : 1);
       return !isAirborne && plan(point, normal, full, speed) !== null;
     },
     release(target: { point: Vector3; normal: Vector3 } | null): void {
@@ -149,10 +149,10 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
         isSwinging,
         ahead: goal.subVectors(point, girdle.point).dot(forward) - definition.rest.z,
       }));
-      const pushing = findPushLimbs(limbs, jump.trail);
+      const pushing = findPushLimbs(limbs, TRAIL * footwork.feet[0]!.definition.length);
       if (pushing.length === 0) return;
       // let go since: what was built up is kept until the feet leave the ground
-      const full = most(charge.take()) * pushShare(pushing.length, limbs.length, jump.lonePush);
+      const full = most(charge.take()) * pushShare(pushing.length, limbs.length, LONE_PUSH);
       const route = aimed && plan(aimed.point, aimed.normal, full, speed);
       if (route) {
         girdle.forward.set(route.velocity.x, 0, route.velocity.z).normalize();

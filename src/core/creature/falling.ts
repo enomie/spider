@@ -1,10 +1,10 @@
 import { Quaternion, Vector3 } from 'three';
 import { GRAVITY, TICK } from '../../shared/constants';
+import { turnAirBody } from '../air-body';
 import { canHold } from '../balance';
 import { jumpPathPoint } from '../jump';
-import { dampShare } from '../math';
 import { PREPARE_TIME, type Airborne } from './airborne';
-import { CLEARANCE, identity, RIGHTING_RATE, worldUp, type CreatureContext } from './context';
+import { CLEARANCE, RIGHTING_RATE, worldUp, type CreatureContext } from './context';
 import { MIN_TURN_TIME } from './flight';
 import type { Jumping } from './jumping';
 import type { Steering } from './steering';
@@ -15,11 +15,11 @@ const FALL_HORIZON = 1.5;
 /** The tick of a creature in the air: along its jump, or falling. */
 export function createFalling(ctx: CreatureContext, steering: Steering, air: Airborne, jumping: Jumping) {
   const { definition, surface, senses, position, up, forward, orientation, velocity, chain, perception, impact, landingUp, landingFrame } = ctx;
-  const { orient, travelDirection, carryControl } = steering;
+  const { travelDirection, carryControl } = steering;
   const { frameOn, land, moveLegs } = air;
   const { followJumpPath } = jumping;
   const before = new Vector3();
-  const tilt = new Quaternion();
+  const upright = new Quaternion();
   const down = new Vector3();
   const touchPoint = new Vector3();
   const touchNormal = new Vector3();
@@ -29,12 +29,6 @@ export function createFalling(ctx: CreatureContext, steering: Steering, air: Air
     out.copy(position).addScaledVector(velocity, time);
     out.y -= (GRAVITY * time * time) / 2;
     return out;
-  };
-
-  const turnToward = (frame: Quaternion, share: number): void => {
-    orientation.slerp(frame, Math.min(1, share));
-    up.set(0, 1, 0).applyQuaternion(orientation);
-    forward.set(0, 0, 1).applyQuaternion(orientation);
   };
 
   const fall = (): void => {
@@ -75,15 +69,12 @@ export function createFalling(ctx: CreatureContext, steering: Steering, air: Air
       left = Math.max(0, (above - height) / approach);
       frameOn(touchNormal, forward, landingFrame);
     }
-    if (left <= PREPARE_TIME) {
-      turnToward(landingFrame, TICK / Math.max(left, MIN_TURN_TIME));
-    } else {
-      tilt.setFromUnitVectors(up, worldUp);
-      tilt.slerpQuaternions(identity, tilt.clone(), dampShare(RIGHTING_RATE, TICK));
-      up.applyQuaternion(tilt).normalize();
-      forward.applyQuaternion(tilt);
-      orient();
-    }
+    // in time for the landing, or else upright
+    const isLanding = left <= PREPARE_TIME;
+    if (!isLanding) frameOn(worldUp, forward, upright);
+    turnAirBody(orientation, ctx.spin, isLanding ? landingFrame : upright, isLanding ? Math.max(left, MIN_TURN_TIME) : 1 / RIGHTING_RATE, TICK);
+    up.set(0, 1, 0).applyQuaternion(orientation);
+    forward.set(0, 0, 1).applyQuaternion(orientation);
     surface.keepOutside(before, position, height * CLEARANCE);
     chain.follow(TICK);
     moveLegs();

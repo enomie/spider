@@ -7,6 +7,7 @@ import type { Surface } from '../surface';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
 import type { Girdle } from './body-path';
 import type { createFootwork } from './footwork';
+import { createHold } from './upright-hold';
 
 const UP = new Vector3(0, 1, 0);
 /** spacing of the looks for a face ahead, meters */
@@ -54,7 +55,8 @@ export function createMantle({ surface, footwork, girdle, height }: MantleOption
   let keys: Key[] = [];
   let index = 0;
   let time = 0;
-  const start = { hip: new Vector3(), hands: 0, lean: 0, splay: 0 };
+  const start = { hands: 0, lean: 0, splay: 0 };
+  const hands = [1, -1].map(() => createHold(surface, girdle, 0.02, settings.reach, height * 1.5));
   const now = { hands: 0, lean: 0, splay: 0 };
 
   /** a ledge ahead of `position` that it can get onto */
@@ -129,11 +131,28 @@ export function createMantle({ surface, footwork, girdle, height }: MantleOption
   };
 
   const keep = (): void => {
-    start.hip.copy(girdle.point);
     Object.assign(start, now);
   };
 
+  const grip = (i: number, out: Vector3): Vector3 => place([0.01, 0.02], (i === 0 ? 1 : -1) * settings.grip, out);
+
   const goal = new Vector3();
+  const planned = new Vector3();
+  const held = new Vector3();
+  /** the hips from where hands and feet hold them: toward `key`, as far off its supports as planned there */
+  const follow = (key: Key, feet: readonly Vector3[], left: number, dt: number): void => {
+    const weight = 2 + 2 * key.hands;
+    planned.set(0, 0, 0);
+    held.set(0, 0, 0);
+    hands.forEach((hand, i) => {
+      planned.addScaledVector(grip(i, goal), key.hands / weight);
+      held.addScaledVector(hand.point, key.hands / weight);
+      planned.addScaledVector(feet[i]!, 1 / weight);
+      held.addScaledVector(footwork.feet[i]!.point, 1 / weight);
+    });
+    girdle.point.lerp(place(key.hip, 0, goal).sub(planned).add(held), dt / (left + dt));
+  };
+  const feet = [new Vector3(), new Vector3()];
   return {
     find,
     get ledge() {
@@ -145,7 +164,7 @@ export function createMantle({ surface, footwork, girdle, height }: MantleOption
     },
     /** where the hand on side `sign` (1 left) holds */
     handAt(sign: number, out: Vector3): Vector3 {
-      return place([0.01, 0.02], sign * settings.grip, out);
+      return out.copy(hands[sign > 0 ? 0 : 1]!.point);
     },
     /** `from` is how it holds already, as it comes off a wall */
     start(found: Ledge, from: Partial<typeof now> = { hands: 0, lean: 0, splay: 0 }): void {
@@ -155,6 +174,12 @@ export function createMantle({ surface, footwork, girdle, height }: MantleOption
       index = 0;
       time = 0;
       girdle.forward.copy(found.forward);
+      side.crossVectors(UP, found.forward);
+      // the hands leave from beside the hips for the edge
+      hands.forEach((hand, i) => {
+        hand.point.copy(girdle.point).addScaledVector(side, (i === 0 ? 1 : -1) * 0.25);
+        hand.move(grip(i, goal), UP, keys[0]!.seconds);
+      });
       keep();
     },
     /** one tick; returns how it ends once it has: standing on top, or dropping behind */
@@ -163,11 +188,12 @@ export function createMantle({ surface, footwork, girdle, height }: MantleOption
       const isNew = time === 0;
       time += dt;
       const share = MathUtils.smoothstep(time / key.seconds, 0, 1);
-      girdle.point.lerpVectors(start.hip, place(key.hip, 0, goal), share);
+      hands.forEach((hand, i) => hand.step(dt, grip(i, goal), UP));
       footwork.feet.forEach((_, i) => {
         const across = (i === 0 ? 1 : -1) * (0.1 + 0.12 * key.splay);
-        footwork.reach(dt, i, girdle, place(key.feet[i]!, across, goal), isNew, key.seconds);
+        footwork.reach(dt, i, girdle, place(key.feet[i]!, across, feet[i]!), isNew, key.seconds);
       });
+      follow(key, feet, Math.max(0, key.seconds - time), dt);
       for (const name of ['hands', 'lean', 'splay'] as const) now[name] = MathUtils.lerp(start[name], key[name], share);
       if (time < key.seconds) return null;
       keep();
@@ -178,7 +204,8 @@ export function createMantle({ surface, footwork, girdle, height }: MantleOption
       return end;
     },
     shift(x: number, z: number): void {
-      for (const point of [ledge?.edge, start.hip]) {
+      for (const hand of hands) hand.shift(x, z);
+      for (const point of [ledge?.edge]) {
         if (!point) continue;
         point.x -= x;
         point.z -= z;

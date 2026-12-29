@@ -117,6 +117,7 @@ export function createCreature(options: CreatureOptions): Creature {
         chain.follow(TICK);
         stepping.feel();
         stepping.step();
+        jumping.pushOff();
         // a resting body keeps its pose, so it cannot tip back and forth on its own
         ctx.stillTime = legs.some(({ state }) => state.isSwinging) ? 0 : ctx.stillTime + TICK;
         if (ctx.stillTime < REST_AFTER) steering.align();

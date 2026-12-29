@@ -40,10 +40,6 @@ export const HUMANOID_MOTION = {
     chargeTime: 0.6,
     /** seconds the legs take to stretch after the push off */
     stretchTime: 0.14,
-    /** a planted foot this far behind its place can no longer push, meters */
-    trail: 0.15,
-    /** share of the full push one leg alone gives */
-    lonePush: 0.85,
     /** a foot this close to the ground has arrived as the hips land, meters; the others follow in these seconds */
     touchReach: 0.06,
     followTime: 0.18,

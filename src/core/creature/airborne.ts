@@ -2,7 +2,6 @@ import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { TICK } from '../../shared/constants';
 import { cadenceFor } from '../gait';
 import { liftFoot, swingFoot } from '../step-planner';
-import { findPushLimbs } from '../push-off';
 import { cycleAtTouchDown, findArrivedLimbs } from '../touch-down';
 import { chargedSpeed } from '../jump';
 import { CROUCH_DEPTH, HARD_LANDING, type CreatureContext } from './context';
@@ -45,8 +44,7 @@ export function createAirborne(ctx: CreatureContext, prober: Probe) {
     frameOn(normal, travel, out).premultiply(sideways.setFromAxisAngle(normal, -side * travelAngle));
 
   const inverse = new Quaternion();
-  const anchor = new Vector3();
-
+  
   /** starts an air swing of a leg from where the body holds it */
   const lift = (leg: Leg): void => {
     const limb = limbOf(leg, 0, 0);
@@ -64,15 +62,10 @@ export function createAirborne(ctx: CreatureContext, prober: Probe) {
     ctx.isCharging = false;
     ctx.power = 0;
     absorber.release();
-    // the planted limbs push; the others swing on
-    const push = findPushLimbs(legs.map((leg) => ({
-      isFront: leg.state.isFront, isSwinging: leg.state.isSwinging,
-      ahead: anchor.copy(leg.state.foot).sub(limbOf(leg, 0, 0).home).dot(forward),
-    })), definition.stanceHeight);
-    legs.forEach((leg, i) => {
-      if (!push.includes(i) && !leg.state.isSwinging) lift(leg);
-      leg.isOnGround = false;
-    });
+    ctx.pending = null;
+    ctx.spin.set(0, 0, 0);
+    // a planted leg pushes until it is stretched
+    for (const leg of legs) leg.isOnGround = false;
   };
 
   /** one tick of the legs off the ground: a pushing leg stays until it is stretched, then the planner moves it */
@@ -143,7 +136,8 @@ export function createAirborne(ctx: CreatureContext, prober: Probe) {
     forward.copy(level.normalize());
   };
 
-  const jumpSpeed = (share: number): number => chargedSpeed(ctx.isSprinting ? movement.sprintJumpSpeed : movement.jumpSpeed, share) * ctx.balance.jump;
+  const jumpSpeed = (share: number, strength = 1): number =>
+    chargedSpeed(ctx.isSprinting ? movement.sprintJumpSpeed : movement.jumpSpeed, share) * ctx.balance.jump * strength;
 
   return { frameOn, landingOn, takeToAir, letGo, land, moveLegs, takeFlight, jumpSpeed };
 }

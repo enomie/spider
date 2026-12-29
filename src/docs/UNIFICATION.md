@@ -131,15 +131,12 @@ trunk. One idle behavior (breathing, looking around).
 ### 5. One course for jumping, falling and landing
 Requirements: M7, M8, M11, M12, M25, M26, M27.
 
-**State:** the feet of every body in jumps, flight, landing, climbing and on ledges are moved by the step planner only
-(`step-planner.ts`); a planted limb stays until it is stretched, landing uses `touch-down.ts`. Not run by tests and not
-judged by eye. What still differs:
-
-- Push off: the humanoid waits for a planted limb (`push-off.ts`); arthropods choose push limbs without waiting; four
-  paws keep their timed rearing.
-- Righting is still computed by turning toward the landing frame, not from spin and limbs.
-- After a touch down the girdles of four paws move onto the ground at a limited pace (`skeleton/body-frame.ts`).
-- The hips on a ledge follow timed places (`skeleton/upright-mantle.ts`); the hands on a ledge are placed, not planned.
+**State:** one course for every body. Not run by tests and not judged by eye.
+- Push off: every body waits for a planted limb and scales its strength (`push-off.ts`); no timed rearing.
+- Flight: the body turns by its spin, changed at a bounded rate (`air-body.ts`); one rate for all, not yet derived
+  from the mass of legs and tail. The humanoid turns only about the vertical.
+- Legs: moved by the step planner; a planted one stays until it is stretched; landing uses `touch-down.ts`.
+- On ledges and walls hands and feet are moved by the planner (`skeleton/upright-hold.ts`) and the hips follow them.
 - Feet are still set directly when a body is put somewhere (spawn) and by getting up (stage 7).
 
 **Work:** one course for every body: push off by the planted limbs, flight, righting, reaching, touch down, absorbing or

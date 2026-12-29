@@ -95,13 +95,8 @@ export interface JumpSettings {
   crouchDepth: number;
   tailLift: number;
   crouchBend: number;
-  pushTime: number;
-  rearUp: number;
-  drive: number;
-  landPitch: number;
   reachTime: number;
   secondPawTime: number;
-  hindTime: number;
   absorbTime: number;
 }
 

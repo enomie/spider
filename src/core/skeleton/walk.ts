@@ -43,8 +43,7 @@ export function createWalk({ animal, path, footwork, body, state, charge, drop }
       turned = turnToward(front.forward, wanted, front.up, animal.mover.turnRate, dt);
       path.turn(turned);
     }
-    // landing, the paws come down narrow: the curve takes them out only once all are down
-    const tightness = body.settle === null ? Math.min(1, Math.abs(turned) / (animal.mover.turnRate * RADIANS * dt)) : 0;
+    const tightness = Math.min(1, Math.abs(turned) / (animal.mover.turnRate * RADIANS * dt));
     state.curving += (tightness - state.curving) * Math.min(1, 6 * dt);
     // the shoulders set the pace: once they are over a ledge it walks on
     const isSteep = path.front.up.y < FLOOR;
