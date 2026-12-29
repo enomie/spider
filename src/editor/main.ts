@@ -15,7 +15,7 @@ import type { BodyColor, FigureColor } from '../shared/skeleton/body-palette';
 import { createBodyNetRules } from './body-net-rules';
 import { createNetMesh } from './net-mesh';
 import { paintBodyNet } from './paint';
-import { createPanel } from './panel';
+import { createPanel, type ShownPart } from './panel';
 import { createPreview, type Movement } from './preview';
 import { createSubjects, type Figure, type Subject } from './subjects';
 import { LOOKS, readViewLink } from './view-link';
@@ -52,6 +52,9 @@ const floor = new GridHelper(400, 400, 0x666666, 0x444444);
 floor.visible = false;
 scene.add(new HemisphereLight(0xffffff, 0x555566, 1.6), sun, grid, floor, anchor);
 
+/** all parts of the humanoid solid, to look at; nothing is edited then */
+let isWhole = false;
+
 const body = createNetMesh();
 anchor.add(body.mesh);
 let figureColors = loadFigureColors();
@@ -64,7 +67,7 @@ const showSubject = (): void => {
   around = subjects
     .filter((other) => other.part !== subject.part && other.figure === subject.figure && other.variant === variants[other.part!])
     .map((other) => {
-      const ghost = createNetMesh(true);
+      const ghost = createNetMesh(!isWhole);
       ghost.draw(other.net, figureColors);
       anchor.add(ghost.mesh);
       return ghost;
@@ -93,14 +96,18 @@ const joinNets = (nets: readonly BodyNet[]): BodyNet => {
 
 const heightsOf = (items: readonly Subject[]): number[] => items.flatMap((item) => item.net.points.map(({ p }) => p[1]));
 
-/** the camera on what is edited */
+/** what the humanoid wears: each part in the variant last looked at */
+const wornParts = (): Subject[] => subjects.filter((item) => item.part && item.variant === variants[item.part]);
+
+/** the camera on what is edited, or on the whole figure */
 const frameSubject = (): void => {
-  const heights = heightsOf([subject]);
+  const shown = isWhole ? wornParts() : [subject];
+  const heights = heightsOf(shown);
   const [low, high] = [Math.min(...heights), Math.max(...heights)];
   const isAnimal = subject.figure === 'tiger' || subject.figure === 'gecko';
   controls.target.set(0, isAnimal ? -0.2 : (low + high) / 2, isAnimal ? 0.2 : 0);
   // a torso with its arms out is wider than it is high
-  const width = 2 * Math.max(...subject.net.points.map(({ p }) => p[0]));
+  const width = 2 * Math.max(...shown.flatMap((item) => item.net.points.map(({ p }) => p[0])));
   const distance = isAnimal ? 4.3 : Math.max(1.2, Math.max(high - low, width) * 2.2);
   camera.position.set(0.83, 0.23, 0.55).normalize().multiplyScalar(distance).add(controls.target);
   grid.position.y = Math.min(...heightsOf(subjects.filter((other) => other.figure === subject.figure)));
@@ -120,7 +127,7 @@ const show = async (movement: Movement | undefined): Promise<void> => {
   }
   wanted = movement;
   // the humanoid moves as a whole, in the parts last looked at, saved or not
-  const worn = subject.figure !== 'humanoid' ? [subject] : subjects.filter((item) => item.part && item.variant === variants[item.part]);
+  const worn = subject.figure !== 'humanoid' ? [subject] : wornParts();
   const next = movement && (await createPreview(subject.figure, joinNets(worn.map((item) => item.net)), subject.bind, movement, figureColors));
   if (wanted !== movement) {
     next?.dispose();
@@ -175,10 +182,15 @@ const load = async (file: File): Promise<void> => {
   session.forget(() => true, true);
 };
 
-const choose = (figure: Figure, part: HumanoidPart, variant = variants[part]): void => {
-  variants[part] = variant;
-  const next = subjects.find((other) => other.figure === figure && (figure !== 'humanoid' || (other.part === part && other.variant === variant)))!;
-  if (next === subject) return;
+const choose = (figure: Figure, shown: ShownPart, variant?: string): void => {
+  const whole = figure === 'humanoid' && shown === 'whole';
+  // the whole figure keeps the part edited before at hand
+  const part = shown === 'whole' ? (subject.part ?? 'head') : shown;
+  const chosen = variant ?? variants[part];
+  variants[part] = chosen;
+  const next = subjects.find((other) => other.figure === figure && (figure !== 'humanoid' || (other.part === part && other.variant === chosen)))!;
+  if (next === subject && whole === isWhole) return;
+  isWhole = whole;
   if (preview) void show(undefined);
   subject = next;
   showSubject();
@@ -190,7 +202,7 @@ const choose = (figure: Figure, part: HumanoidPart, variant = variants[part]): v
 
 const wear = (part: HumanoidPart, variant: string): void => {
   if (part === subject.part) {
-    choose(subject.figure, part, variant);
+    choose(subject.figure, isWhole ? 'whole' : part, variant);
     return;
   }
   variants[part] = variant;
@@ -224,7 +236,7 @@ const session = createMeshEditSession<BodyNetPoint, BodyTriangle, BodyNet, BodyC
     ...createBodyNetRules(subject.bind.segments),
     mixedPoint: (position, sources, onCentre) => createBodyNetRules(subject.bind.segments).mixedPoint(position, sources, onCentre),
   },
-  read: () => (preview || link.isBare ? null : subject.net),
+  read: () => (preview || link.isBare || isWhole ? null : subject.net),
   paint: { initialBrush: 'black', canPaint: () => true, paint: paintBodyNet },
   write: (next) => {
     subject.net = next;

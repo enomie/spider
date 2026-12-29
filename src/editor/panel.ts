@@ -27,8 +27,11 @@ export interface PanelSession {
   setBrush(color: BodyColor): void;
 }
 
+/** what of the humanoid is on the stage: one part to edit, or all of them to look at */
+export type ShownPart = HumanoidPart | 'whole';
+
 export interface PanelActions {
-  choose(figure: Figure, part: HumanoidPart, variant?: string): void;
+  choose(figure: Figure, part: ShownPart): void;
   /** puts a variant of a part on, without changing which part is edited */
   wear(part: HumanoidPart, variant: string): void;
   variants(part: HumanoidPart): string[];
@@ -130,11 +133,11 @@ export function createPanel(host: HTMLElement, session: () => PanelSession, acti
     return node;
   };
   const figure = select('editor.figure', FIGURES);
-  const part = select('editor.part', HUMANOID_PARTS);
+  const part = select('editor.part', [...HUMANOID_PARTS, 'whole']);
   for (const node of [figure, part]) {
     node.addEventListener('change', () => {
       node.blur();
-      actions.choose(figure.value as Figure, part.value as HumanoidPart);
+      actions.choose(figure.value as Figure, part.value as ShownPart);
       sync();
     });
   }
@@ -198,7 +201,8 @@ export function createPanel(host: HTMLElement, session: () => PanelSession, acti
     tool.value = state.tool;
     listMovements(figure.value as Figure);
     const isShaping = view.value === '';
-    for (const element of tools) element.hidden = !isShaping;
+    const isWhole = figure.value === 'humanoid' && part.value === 'whole';
+    for (const element of tools) element.hidden = !isShaping || isWhole;
     pause.hidden = isShaping;
     part.hidden = figure.value !== 'humanoid' || !isShaping;
     for (const [of, node] of variants) {
@@ -224,6 +228,10 @@ export function createPanel(host: HTMLElement, session: () => PanelSession, acti
     for (const [name, shade, swatch] of shades) swatch.setAttribute('aria-pressed', String(chosen[name] === shade));
     if (!isShaping) {
       note.textContent = t('editor.note.preview');
+      return;
+    }
+    if (isWhole) {
+      note.textContent = t('editor.note.whole');
       return;
     }
     const isMoving = state.tool === 'move';
