@@ -117,6 +117,8 @@ export function createAirborne(ctx: CreatureContext, prober: Probe) {
       if (gaps[i]! > reach) continue;
       leg.state.isSwinging = false;
       leg.isOnGround = true;
+      // what it stands on now, not what it pushed off from
+      leg.plantedNormal.copy(up);
       holdFoot(chain, leg);
     }
     ctx.cycle = cycleAtTouchDown(ctx.cycle, legs[arrived[0]!]!.phase, ctx.walking.swingFraction);
