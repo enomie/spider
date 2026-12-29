@@ -41,7 +41,7 @@ const [BODY, LEG, HIP] = [0x0002, 0x0004, 0x0008];
 const meeting = (own: number, others: number): number => (own << 16) | (0xffff & ~(BODY | LEG | HIP)) | others;
 const NONE = [0, 0] as const;
 /** a segment points back along the body: its y against the node's z */
-const BACKWARD = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
+export const BACKWARD = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
 
 /** how the segments of a chain lie at rest, in body space: y along each, x the axis its joint turns about */
 function orientAtRest(chain: LegChain, points: readonly Vector3[]): Quaternion[] {
@@ -135,8 +135,11 @@ const loosen = (definition: CreatureDefinition, { waist, femurMin }: Limber): Cr
   })),
 });
 
-/** the segments of a creature as it is in `pose`, and its limbs and trunk among them; needs no physics world */
-function describeCreature(definition: CreatureDefinition, pose: CreaturePose, limber?: Limber) {
+/**
+ * The body of a creature as segments, with how each lies in a pose of it: the ragdoll of the limp one and the body
+ * volume of every one are built from this. `pose` gives the lengths the segments have.
+ */
+export function describeCreature(definition: CreatureDefinition, pose: CreaturePose, limber?: Limber) {
   const segments: RagdollSegment[] = [];
   /** how each segment lies in a pose of the creature, in the order of the segments */
   const lying: ((of: CreaturePose, above: readonly RagdollPose[]) => RagdollPose)[] = [];
@@ -273,7 +276,7 @@ function describeCreature(definition: CreatureDefinition, pose: CreaturePose, li
     facing: BACKWARD.clone().invert(),
   };
 
-  return { segments, toPoses, legs, appendages, chains, limbCount, body };
+  return { body, toPoses, chains, legs, appendages, limbCount };
 }
 
 /** the one body description of a creature as it is now, alive or not, see `limb.ts` */
@@ -282,7 +285,8 @@ export const toCreatureLimbBody = (definition: CreatureDefinition, pose: Creatur
 
 export function createCreatureRagdoll({ rapier, world, definition: walking, pose, before, dt = 0, limber }: CreatureRagdollOptions) {
   const definition = limber ? loosen(walking, limber) : walking;
-  const { segments, toPoses, legs, appendages, chains, limbCount, body } = describeCreature(definition, pose, limber);
+  const { body, toPoses, chains, legs, appendages, limbCount } = describeCreature(definition, pose, limber);
+  const { segments } = body;
 
   /** what rides on a body node: its place in that node, taken once */
   const ride = (node: number) => {

@@ -140,6 +140,7 @@ src/
 │   │   ├── shift.test.ts
 │   │   ├── skeleton-pose.ts
 │   │   ├── skeleton-ragdoll.ts
+│   │   ├── skeleton-volume.ts
 │   │   ├── skeleton.test.ts
 │   │   ├── skeleton.ts
 │   │   ├── smooth.test.ts
@@ -175,6 +176,7 @@ src/
 │   ├── body-chain.ts
 │   ├── body-clearance.test.ts
 │   ├── body-clearance.ts
+│   ├── body-volume.ts
 │   ├── centipede.test.ts
 │   ├── charge.test.ts
 │   ├── charge.ts
@@ -225,12 +227,17 @@ src/
 │   ├── math.ts
 │   ├── metal-spider.test.ts
 │   ├── move-input.ts
+│   ├── penetration-bench.ts
+│   ├── penetration.test.ts
+│   ├── penetration.ts
 │   ├── perception.test.ts
 │   ├── perception.ts
 │   ├── posture.test.ts
 │   ├── posture.ts
 │   ├── ragdoll.ts
 │   ├── reach.ts
+│   ├── resolver.test.ts
+│   ├── resolver.ts
 │   ├── resting.test.ts
 │   ├── rise.ts
 │   ├── roll-over.test.ts
@@ -396,7 +403,8 @@ src/
 │   ├── posture-view.ts
 │   ├── soil.ts
 │   ├── stage.ts
-│   └── sun.ts
+│   ├── sun.ts
+│   └── volume-view.ts
 ├── shared/
 │   ├── skeleton/
 │   │   ├── bodies/
