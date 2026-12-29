@@ -133,6 +133,9 @@ export function createContext(options: CreatureOptions) {
     pending: null as { share: number; target: { point: Vector3; normal: Vector3 } | null } | null,
     /** of the body in the air */
     spin: new Vector3(),
+    airLimits: { spin: 0, change: 0 },
+    /** the frame a landing still turns to */
+    settling: null as Quaternion | null,
     /** latest move input, so a landing knows whether to run on */
     isSteered: false,
     isSprinting: false,

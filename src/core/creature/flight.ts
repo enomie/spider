@@ -27,7 +27,7 @@ export type Flight = ReturnType<typeof createFlight>;
 /** Flying, and the approach that lands on a surface from the air. */
 export function createFlight(ctx: CreatureContext, prober: Probe, steering: Steering, air: Airborne) {
   const { definition, pace, surface, senses, position, up, forward, orientation, velocity, chain, legs, perception, flyStep, touchDown, landingUp, landingForward, landingSpot, landingFrame, rearing } = ctx;
-  const { orient, leadWith, sideFor, carryControl } = steering;
+  const { leadWith, sideFor, carryControl } = steering;
   const { findLandingFeet } = prober;
   const { frameOn, landingOn, moveLegs, land } = air;
   const course = new Vector3();
@@ -104,11 +104,11 @@ export function createFlight(ctx: CreatureContext, prober: Probe, steering: Stee
     path.at(time, position);
     velocity.subVectors(position, before).divideScalar(TICK);
     if (left > TURN_TIME) {
-      turnAirBody(orientation, ctx.spin, frameOn(worldUp, state.course, upright), 1 / RIGHTING_RATE, TICK);
+      turnAirBody(orientation, ctx.spin, frameOn(worldUp, state.course, upright), 1 / RIGHTING_RATE, TICK, ctx.airLimits);
     } else if (ctx.isCeiling && left > TURN_TIME / 2) {
-      turnAirBody(orientation, ctx.spin, rearing, left - TURN_TIME / 2, TICK);
+      turnAirBody(orientation, ctx.spin, rearing, left - TURN_TIME / 2, TICK, ctx.airLimits);
     } else {
-      turnAirBody(orientation, ctx.spin, touchDown, left, TICK);
+      turnAirBody(orientation, ctx.spin, touchDown, left, TICK, ctx.airLimits);
     }
     up.set(0, 1, 0).applyQuaternion(orientation);
     forward.set(0, 0, 1).applyQuaternion(orientation);
@@ -116,10 +116,8 @@ export function createFlight(ctx: CreatureContext, prober: Probe, steering: Stee
     moveLegs();
     if (left > 0) return;
     ctx.landing = null;
-    up.copy(landingUp);
-    forward.copy(landingForward);
-    orient();
     land(Math.max(path.touchSpeed, (definition.flying!.landingImpact ?? 0) * HARD_LANDING * pace), offset.set(0, 0, 0));
+    ctx.settling = touchDown;
     carryControl(state.course);
   };
 
@@ -149,7 +147,7 @@ export function createFlight(ctx: CreatureContext, prober: Probe, steering: Stee
     frameOn(worldUp, forward, aloft);
     // a negative turn about the left axis lifts the nose, a negative one about forward lowers the left side
     aloft.multiply(leaning.setFromAxisAngle(leftAxis, -pitch)).multiply(leaning.setFromAxisAngle(forwardAxis, -roll));
-    turnAirBody(orientation, ctx.spin, aloft, 1 / RIGHTING_RATE, TICK);
+    turnAirBody(orientation, ctx.spin, aloft, 1 / RIGHTING_RATE, TICK, ctx.airLimits);
     up.set(0, 1, 0).applyQuaternion(orientation);
     chain.follow(TICK);
     moveLegs();

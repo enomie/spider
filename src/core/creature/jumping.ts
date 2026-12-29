@@ -15,7 +15,7 @@ export type Jumping = ReturnType<typeof createJumping>;
 /** Charging, planning and following a jump. */
 export function createJumping(ctx: CreatureContext, prober: Probe, steering: Steering, air: Airborne, flight: Flight) {
   const { definition, surface, senses, position, up, forward, orientation, velocity, chain, legs, touchDown, landingUp, landingForward, landingFrame } = ctx;
-  const { orient, leadWith, travelDirection, sideFor, carryControl } = steering;
+  const { leadWith, travelDirection, sideFor, carryControl } = steering;
   const { findLandingFeet, limbOf } = prober;
   const { landingOn, takeToAir, land, moveLegs, jumpSpeed } = air;
   const { startLanding } = flight;
@@ -100,7 +100,7 @@ export function createJumping(ctx: CreatureContext, prober: Probe, steering: Ste
     }
     const progress = Math.min(1, ctx.airTime / planned.duration);
     jumpPathPoint(planned, progress * planned.duration, position);
-    turnAirBody(orientation, ctx.spin, touchDown, left, TICK);
+    turnAirBody(orientation, ctx.spin, touchDown, left, TICK, ctx.airLimits);
     up.set(0, 1, 0).applyQuaternion(orientation);
     forward.set(0, 0, 1).applyQuaternion(orientation);
     chain.follow(TICK);
@@ -110,9 +110,7 @@ export function createJumping(ctx: CreatureContext, prober: Probe, steering: Ste
       ctx.jumpPath = null;
       const arrival = planned.velocity.clone();
       arrival.y -= GRAVITY * planned.duration;
-      forward.copy(landingForward);
-      up.copy(landingUp);
-      orient();
+      ctx.settling = touchDown;
       land(Math.max(0, -arrival.dot(landingUp)), arrival);
       carryControl(planned.velocity);
     }

@@ -133,10 +133,12 @@ Requirements: M7, M8, M11, M12, M25, M26, M27.
 
 **State:** one course for every body. Not run by tests and not judged by eye.
 - Push off: every body waits for a planted limb and scales its strength (`push-off.ts`); no timed rearing.
-- Flight: the body turns by its spin, changed at a bounded rate (`air-body.ts`); one rate for all, not yet derived
-  from the mass of legs and tail. The humanoid turns only about the vertical.
+- Flight: the body turns by its spin; fastest rate and change come from the mass and length of legs and tail against
+  the trunk (`air-body.ts`). What is left at touch down is turned at the same rate, the bending nodes of long bodies
+  too. The humanoid turns only about the vertical.
 - Legs: moved by the step planner; a planted one stays until it is stretched; landing uses `touch-down.ts`.
-- On ledges and walls hands and feet are moved by the planner (`skeleton/upright-hold.ts`) and the hips follow them.
+- On ledges and walls hands and feet are moved by the planner (`skeleton/upright-hold.ts`) and the hips follow them,
+  without timed places (`skeleton/upright-mantle.ts`).
 - Feet are still set directly when a body is put somewhere (spawn) and by getting up (stage 7).
 
 **Work:** one course for every body: push off by the planted limbs, flight, righting, reaching, touch down, absorbing or

@@ -1,3 +1,4 @@
+import { turnAirBody, type AirLimits } from './air-body';
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import type { BodyNodeDefinition } from '../shared/creature-definition';
 import type { Surface } from './surface';
@@ -7,10 +8,9 @@ import { dampShare } from './math';
 const SAMPLE_SPACING = 0.04;
 /** how fast a bending body node swings into the trail, per second */
 const FOLLOW_RATE = 30;
-/** seconds by which the last body node comes down after the head on landing */
-const SETTLE_SPREAD = 0.2;
-/** seconds a body node takes to come down */
+/** seconds a body node takes to come down, and the angle at which it has, radians */
 const SETTLE_TIME = 0.14;
+const ARRIVED = 0.05;
 
 /** A moving coordinate system that legs are attached to. */
 export interface Frame {
@@ -29,10 +29,8 @@ export interface BodyChain {
   /** lays the trail straight out behind the head, on whatever surface is there */
   reset(): void;
   follow(dt: number): void;
-  /** like `reset`, but the bending nodes move there from where they are, one after another */
-  lower(): void;
-  /** true while a lowered node has not arrived */
-  isLowering(node: number): boolean;
+  /** like `reset`, but the bending nodes turn there from how they lie, as a body turns in the air */
+  lower(limits: AirLimits): void;
   /** moves trail and nodes; the head frame is moved by its owner */
   shift(x: number, z: number): void;
 }
@@ -87,7 +85,12 @@ export function createBodyChain(
   const wanted = new Vector3();
   const axis = new Vector3();
   const basis = new Matrix4();
-  const place = (blend: number): void => {
+  /** how the bending nodes still have to turn after a landing, and the spin of each */
+  let landing: AirLimits | null = null;
+  const spins = body.map(() => new Vector3());
+  const goal = new Quaternion();
+  const place = (blend: number, dt = 0): void => {
+    let isTurning = false;
     for (let i = 1; i < nodes.length; i++) {
       const node = nodes[i]!;
       const before = nodes[i - 1]!;
@@ -119,33 +122,25 @@ export function createBodyChain(
       if (node.up.lengthSq() < 1e-6) node.up.copy(before.up);
       node.up.normalize();
       side.crossVectors(node.up, direction).normalize();
-      node.orientation.setFromRotationMatrix(basis.makeBasis(side, node.up, axis.crossVectors(side, node.up)));
+      goal.setFromRotationMatrix(basis.makeBasis(side, node.up, axis.crossVectors(side, node.up)));
+      if (!landing) {
+        node.orientation.copy(goal);
+        continue;
+      }
+      isTurning = turnAirBody(node.orientation, spins[i]!, goal, SETTLE_TIME, dt, landing) > ARRIVED || isTurning;
+      direction.set(0, 0, 1).applyQuaternion(node.orientation);
+      node.up.set(0, 1, 0).applyQuaternion(node.orientation);
+      node.position.copy(before.position).addScaledVector(direction, -spacing);
+      surface.keepOutside(at, node.position, height * 0.5);
     }
-  };
-
-  /** where each node was when lowering started */
-  const raised = body.map(() => ({ position: new Vector3(), orientation: new Quaternion(), up: new Vector3() }));
-  let lowered = Infinity;
-  const arrival = (i: number): number => (offsets[i]! / Math.max(length, 1e-6)) * SETTLE_SPREAD + SETTLE_TIME;
-  const isLowering = (i: number): boolean => !isRigid[i] && lowered < arrival(i);
-  /** holds the nodes that have not arrived between where they were and where they belong */
-  const hold = (): void => {
-    for (let i = 1; i < nodes.length; i++) {
-      if (!isLowering(i)) continue;
-      const node = nodes[i]!;
-      const start = raised[i]!;
-      const share = MathUtils.smoothstep(lowered, arrival(i) - SETTLE_TIME, arrival(i));
-      node.position.lerpVectors(start.position, node.position, share);
-      node.orientation.slerpQuaternions(start.orientation, node.orientation, share);
-      node.up.lerpVectors(start.up, node.up, share).normalize();
-    }
+    if (!isTurning) landing = null;
   };
 
   const hit = new Vector3();
   const from = new Vector3();
   const to = new Vector3();
   const reset = (): void => {
-    lowered = Infinity;
+    landing = null;
     trail.length = 0;
     const back = new Vector3(0, 0, -1).applyQuaternion(head.orientation);
     for (let distance = sampleSpacing; distance <= length + sampleSpacing; distance += sampleSpacing) {
@@ -166,28 +161,28 @@ export function createBodyChain(
       // enough for the whole body even on a winding path
       trail.length = Math.min(trail.length, Math.ceil((2 * length) / sampleSpacing) + 2);
     }
-    place(dampShare(FOLLOW_RATE, dt));
-    lowered += dt;
-    hold();
+    place(dampShare(FOLLOW_RATE, dt), dt);
   };
 
-  const lower = (): void => {
-    nodes.forEach(({ position, orientation, up }, i) => {
-      raised[i]!.position.copy(position);
-      raised[i]!.orientation.copy(orientation);
-      raised[i]!.up.copy(up);
-    });
+  const lower = (limits: AirLimits): void => {
+    const kept = nodes.map(({ position, orientation, up }) => [position.clone(), orientation.clone(), up.clone()] as const);
+    // the trail lies on the ground again; the nodes are still where they were
     reset();
-    lowered = 0;
-    hold();
+    kept.forEach(([position, orientation, up], i) => {
+      nodes[i]!.position.copy(position);
+      nodes[i]!.orientation.copy(orientation);
+      nodes[i]!.up.copy(up);
+    });
+    for (const spin of spins) spin.set(0, 0, 0);
+    landing = limits;
   };
 
   const shift = (x: number, z: number): void => {
-    for (const { position } of [...trail, ...nodes.slice(1), ...raised]) {
+    for (const { position } of [...trail, ...nodes.slice(1)]) {
       position.x -= x;
       position.z -= z;
     }
   };
 
-  return { nodes, isRigid, offsets, reset, follow, lower, isLowering, shift };
+  return { nodes, isRigid, offsets, reset, follow, lower, shift };
 }

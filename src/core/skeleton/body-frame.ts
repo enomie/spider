@@ -15,7 +15,7 @@ export function createBodyFrame(path: ReturnType<typeof createBodyPath>, animal:
   const side = new Vector3();
   /** the girdles in the air: rigid with the body */
   const flying = { front: createGirdle(), rear: createGirdle() };
-  const girdles = (): readonly [Girdle, Girdle] => (body.isAirborne ? [flying.front, flying.rear] : [path.front, path.rear]);
+  const girdles = (): readonly [Girdle, Girdle] => (body.isAirborne || body.isTurning ? [flying.front, flying.rear] : [path.front, path.rear]);
   const body = {
     center,
     forward,
@@ -25,6 +25,8 @@ export function createBodyFrame(path: ReturnType<typeof createBodyPath>, animal:
     flying,
     girdles,
     isAirborne: false,
+    /** down, the trunk not yet turned all the way */
+    isTurning: false,
     get heading() {
       return heading;
     },

@@ -72,7 +72,7 @@ export function createFalling(ctx: CreatureContext, steering: Steering, air: Air
     // in time for the landing, or else upright
     const isLanding = left <= PREPARE_TIME;
     if (!isLanding) frameOn(worldUp, forward, upright);
-    turnAirBody(orientation, ctx.spin, isLanding ? landingFrame : upright, isLanding ? Math.max(left, MIN_TURN_TIME) : 1 / RIGHTING_RATE, TICK);
+    turnAirBody(orientation, ctx.spin, isLanding ? landingFrame : upright, isLanding ? Math.max(left, MIN_TURN_TIME) : 1 / RIGHTING_RATE, TICK, ctx.airLimits);
     up.set(0, 1, 0).applyQuaternion(orientation);
     forward.set(0, 0, 1).applyQuaternion(orientation);
     surface.keepOutside(before, position, height * CLEARANCE);
