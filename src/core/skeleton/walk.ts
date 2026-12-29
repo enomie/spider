@@ -17,7 +17,7 @@ import { NAMES } from './rig';
 const LEAD = 0.25;
 const BRAKE = 3;
 /** in the order of the paws */
-const PAW_PHASES = NAMES.map((name) => legPhase(name.startsWith('front') ? 0 : 1, name.endsWith('Right'), 2));
+export const PAW_PHASES = NAMES.map((name) => legPhase(name.startsWith('front') ? 0 : 1, name.endsWith('Right'), 2));
 export interface WalkOptions {
   animal: AnimalMotion;
   path: ReturnType<typeof createBodyPath>;

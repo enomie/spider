@@ -10,7 +10,9 @@ import { dampShare } from '../math';
 import type { createSurface } from '../surface';
 import type { BodyFrame } from './body-frame';
 import { createGirdle, type createBodyPath } from './body-path';
-import type { createFootwork } from './footwork';
+import { SETTLE, type createFootwork } from './footwork';
+import { cycleAtTouchDown, findArrivedLimbs } from '../touch-down';
+import { PAW_PHASES } from './walk';
 import type { GaitState } from './gait-state';
 import { FLOOR, UP } from './locomotion-axes';
 import type { Rig } from './rig';
@@ -102,14 +104,18 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
       touched[i]!.forward.copy(air.forward);
     }
     body.settle = 0;
-    footwork.land(path.front, path.rear, animal.jump.secondPawTime, animal.jump.hindTime);
+    // the paws that have arrived take hold; the others swing on to their footholds
+    const arrived = findArrivedLimbs(footwork.gaps(), SETTLE);
+    const { swingFraction } = animal.gaits[0];
+    state.cycle = cycleAtTouchDown(state.cycle, PAW_PHASES[arrived[0]!]!, swingFraction);
+    footwork.touchDown(path.front, path.rear, arrived, animal.jump.secondPawTime, state.cycle, PAW_PHASES);
   };
 
   const axis = new Vector3();
   const aim = new Vector3();
   const drive = new Vector3();
   /** the forepaws are up, the shoulders rise about the hips */
-  const pushOff = (dt: number, turn: number): void => {
+  const pushOff = (dt: number): void => {
     flight.time += dt;
     const share = Math.min(1, flight.time / flight.push);
     const span = aim.subVectors(stance.front.point, stance.rear.point);
@@ -123,7 +129,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     flying.front.forward.copy(stance.front.forward).applyAxisAngle(axis, rear);
     flying.front.up.copy(stance.front.up).applyAxisAngle(axis, rear);
     flying.rear.point.copy(stance.rear.point).add(drive);
-    footwork.tuck(flying.front, true, turn * 2, 0);
+    footwork.fly(dt, flying.front, true, false, animal.jump.reachTime, flight.path!.velocity.length());
     if (share < 1) return;
     air.center.addVectors(flying.front.point, flying.rear.point).multiplyScalar(0.5);
     air.forward.copy(span).normalize();
@@ -169,7 +175,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
   const fly = (dt: number): void => {
     const turn = dampShare(RIGHTING, dt);
     if (flight.push > 0) {
-      pushOff(dt, turn);
+      pushOff(dt);
       return;
     }
     flight.time += dt;
@@ -204,8 +210,9 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
       air.forward.lerp(aim, turn).addScaledVector(air.up, -air.forward.dot(air.up)).normalize();
     }
     setFlying();
-    footwork.tuck(flying.front, true, turn * 2, reach);
-    footwork.tuck(flying.rear, false, turn * 2, reach);
+    const speed = jump ? jump.velocity.length() : velocity.length();
+    footwork.fly(dt, flying.front, true, false, animal.jump.reachTime, speed);
+    footwork.fly(dt, flying.rear, false, true, animal.jump.reachTime, speed);
     if (jump) {
       if (flight.time >= jump.duration) {
         const at = jumpPathPoint(jump, jump.duration, new Vector3());
