@@ -293,6 +293,8 @@ export interface CreatureDefinition {
   wingbeat?: WingbeatDefinition;
   /** needed with wings */
   flying?: FlyingDefinition;
+  /** its pose goes through the resolver, so no part of it gets into the world; so far only on the trial animal */
+  isSolid?: boolean;
   eyes?: readonly EyeDefinition[];
   /** of every joint; left out = the skin of its leg or appendage */
   jointSkin?: Skin;

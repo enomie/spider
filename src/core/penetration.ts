@@ -88,11 +88,14 @@ export function createPenetration(rapier: typeof RAPIER, world: RAPIER.World, is
       reach.subVectors(to, from);
       reach.set(Math.abs(reach.x), Math.abs(reach.y), Math.abs(reach.z)).multiplyScalar(0.5).addScalar(radius);
     }
+    // further from the middle than the part extends: nothing to narrow down
+    const bound = half ? reach.x : from.distanceTo(to) / 2 + radius;
     near.length = 0;
     world.collidersWithAabbIntersectingAabb(middle, reach, collect);
     let deepest = 0;
     for (const collider of near) {
-      const depth = half ? ellipsoidDepth(collider, part) : capsuleDepth(collider, part);
+      if (distance(collider, middle) > bound) continue;
+      const depth = (half ? ellipsoidDepth(collider, part) : capsuleDepth(collider, part)) - part.give;
       if (depth <= deepest) continue;
       deepest = depth;
       normal?.copy(found);

@@ -68,7 +68,22 @@ mantis' tree climbing.
 Posture must never glitch into geometry only because one state forgot to check. Contact is a property of the body,
 present in every state from the start, not a feature added per state.
 
-**State:** contact is up to each state. `surface.keepOutside` holds the trunk of creatures in some states and of bending
+**State:** work steps 1 to 3 built.
+- Measure: `penetration.ts`, run over every body and state by `penetration-bench.ts`; table with
+  `node scripts/penetration-report.mjs`.
+- Body volume: `body-volume.ts` (skeletons: `skeleton/skeleton-volume.ts`), drawn in the debug view of every body.
+  Thickness is that of the segments, not of the drawn skin. The last segment of a leg may sink to its axis, as the foot
+  point lies on the surface.
+- Resolver: `resolver.ts`, on for creatures marked `isSolid` (the trial animal), and only while it walks or stands on
+  the floor with whole legs; after leaving the floor only once it is steered again. Against the world only.
+- Not covered: every other state (they are unchanged), self and other bodies, other animals, skeletons, bending of a
+  long body, rotation in the sweep, the drawing between two ticks. Under a height field the measure sees only what is
+  near its surface.
+- Found: switched on after a landing, the resolver keeps the legs out of rocks, but the body then rests further from the
+  target than `landing.test.ts` allows; without it the legs end deep inside. Switched on on walls and in jumps, climbing,
+  jumping and rough-ground checks failed. A thin rod at head height can now stop the trial animal for good.
+
+Elsewhere contact is up to each state. `surface.keepOutside` holds the trunk of creatures in some states and of bending
 bodies; `body-clearance.ts` keeps their drawn trunk nodes out; neck, head and tail of skeletons give way
 (`skeleton/spine-chain.ts`); feet find their own footholds; limp bodies have colliders, but most of their parts pass
 through each other; blended getting up (`rise.ts`) ignores colliders. Legs, appendages, wings and skeleton trunks can
@@ -163,14 +178,15 @@ checks, and the unused one of `roll-over.ts` and `turn-over.ts`.
 | Skipped footwork checks: neighbors lifting together (four paws, centipedes, zebra spider turning), feet slipping while turning (zebra spider, sci-fi mantis, gecko) | `footwork.test.ts` |
 | Living joint ranges are very wide, some a full circle; hands, feet, toes, shoulder blade unchecked | `shared/skeleton/` |
 | Muscle turn-over not used by the game | `turn-over.ts`, `reach.ts`, `scripts/tune-turn-over.ts` |
-| A creature has a `LimbBody` only when limp | `creature-ragdoll.ts` |
+| A creature's `LimbBody` is described alive too (`describeCreature`), but only its ragdoll and volume read it | `creature-ragdoll.ts` |
 | Getting up is still blended, also shortly at the wolf spider's hand-over | `rise.ts` |
 | One wolf spider lie, tipped toward head or tail, stood up before and no longer does | `get-up.ts`, `stand-up.ts` |
 | The user saw a spider lying on its belly try to turn over; not reproduced, a tilted one was the closest | `get-up.ts` |
 | Not judged by eye: foot lift-off change for all arthropods, breathing and head turning, the humanoid's turn-over | demo |
 | Step rate of arthropods other than the wolf spider | `shared/` presets |
 | M23 asks for other bodies too; the non-goals exclude pushing dynamic bodies | [REQUIREMENTS.md](REQUIREMENTS.md) |
-| Tolerance of stage 3 and accepted cost | stage 3 |
+| Tolerance of stage 3 (10 mm used by `resolver.test.ts`, not agreed) and accepted cost | stage 3 |
+| Two landing checks of `landing.test.ts` conflict with M23: they pass only because the legs may end inside rocks | stage 3, step 4 |
 
 ## Tests
 - Meaningful, targeted and fast: shared behavior is tested once on the shared module, per animal only where animals

@@ -41,7 +41,7 @@ const [BODY, LEG, HIP] = [0x0002, 0x0004, 0x0008];
 const meeting = (own: number, others: number): number => (own << 16) | (0xffff & ~(BODY | LEG | HIP)) | others;
 const NONE = [0, 0] as const;
 /** a segment points back along the body: its y against the node's z */
-const BACKWARD = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
+export const BACKWARD = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
 
 /** how the segments of a chain lie at rest, in body space: y along each, x the axis its joint turns about */
 function orientAtRest(chain: LegChain, points: readonly Vector3[]): Quaternion[] {

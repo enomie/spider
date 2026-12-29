@@ -76,6 +76,8 @@ export const WOLF_SPIDER: CreatureDefinition = scaleCreature(withMarking(
   withSkin(
     {
       id: 'wolfSpider',
+      // the trial animal of the resolver
+      isSolid: true,
       stanceHeight: 0.32,
       // grizzled grey brown
       colors: { body: 0x6e5c46, legs: 0x77654d, marking: 0xdccca6 },

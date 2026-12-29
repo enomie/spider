@@ -7,7 +7,7 @@ import { MathUtils, Quaternion, Vector3 } from 'three';
 import { nodeThicknesses, type CreatureDefinition } from '../shared/creature-definition';
 import { expandAppendages } from './appendage';
 import type { CreaturePose } from './creature/types';
-import { describeCreature } from './creature-ragdoll';
+import { BACKWARD, describeCreature } from './creature-ragdoll';
 import type { RagdollPose, RagdollSegment } from './ragdoll';
 
 /** pieces a tapering segment is cut into, each as thick as the segment is in its middle */
@@ -33,13 +33,15 @@ export interface VolumePart {
   half?: Vector3;
   position: Vector3;
   rotation: Quaternion;
+  /** how far it may sink without counting, meters: a foot presses into what it stands on */
+  give: number;
   /** false for what is not there now, as a severed segment */
   isPresent: boolean;
 }
 
 const part = (name: string, kind: PartKind, index: number, segment: number, radius: number, half?: Vector3): VolumePart => ({
   name, kind, index, segment, radius, half,
-  from: new Vector3(), to: new Vector3(), position: new Vector3(), rotation: new Quaternion(), isPresent: true,
+  from: new Vector3(), to: new Vector3(), position: new Vector3(), rotation: new Quaternion(), give: 0, isPresent: true,
 });
 
 /** a tapering segment as capsules one after another */
@@ -84,18 +86,23 @@ export function createSegmentVolume(
 
 /** The body volume of a creature; `update` puts it where the pose is. */
 export function createCreatureVolume(definition: CreatureDefinition, pose: CreaturePose) {
-  const { body, toPoses, chains, legs, appendages } = describeCreature(definition, pose);
-  const labels = body.segments.map((_, i) => ({ name: `node ${i}`, kind: 'trunk' as PartKind, index: -1, segment: i }));
+  const { body, chains, legs, appendages } = describeCreature(definition, pose);
+  const { segments } = body;
+  const labels = segments.map((_, i) => ({ name: `node ${i}`, kind: 'trunk' as PartKind, index: -1, segment: i }));
   legs.forEach((indices, leg) => indices.forEach((i, segment) => (labels[i] = { name: `leg ${leg}`, kind: 'leg', index: leg, segment })));
   appendages.forEach((indices, a) =>
     indices?.forEach((i, segment) => (labels[i] = { name: `${chains[a]!.definition.tip} ${a}`, kind: 'appendage', index: a, segment })),
   );
   // what is left are the large tips, riding on the end of their arm
-  labels.forEach((label, i) => {
-    if (label.kind === 'trunk' && i >= definition.body.length) Object.assign(label, { name: `tip ${i}`, kind: 'appendage' });
-  });
-  const volume = createSegmentVolume(body.segments, (i) => labels[i]!);
+  const tips = segments.flatMap(({ isTip }, i) => (isTip ? [i] : []));
+  const tipped = expandAppendages(definition).flatMap(({ definition: { tip } }, a) => (tip === 'pincer' || tip === 'stinger' || tip === 'blade' ? [a] : []));
+  tips.forEach((i, t) => (labels[i] = { name: `tip ${tipped[t]}`, kind: 'appendage', index: tipped[t]!, segment: -1 }));
+  const volume = createSegmentVolume(segments, (i) => labels[i]!);
   const parts = [...volume.parts];
+  // the foot point lies on the surface and the last segment may rest along it, so that one may sink to its axis
+  for (const piece of parts) {
+    if (piece.kind === 'leg' && piece.segment === legs[piece.index]!.length - 1) piece.give = piece.radius;
+  }
   const extras: ((of: CreaturePose) => void)[] = [];
 
   expandAppendages(definition).forEach((chain, a) => {
@@ -109,13 +116,13 @@ export function createCreatureVolume(definition: CreatureDefinition, pose: Creat
   });
 
   pose.wings.forEach((_, w) => {
-    const { segments, outline } = definition.wings![Math.floor(w / 2)]!;
+    const { segments: bones, outline } = definition.wings![Math.floor(w / 2)]!;
     // the leading edge, then around the outline and back to the mount
-    const edge = [...segments.map((_, i) => [i, i + 1] as const)];
-    const around = [segments.length, ...outline.map((_, i) => segments.length + 1 + i), 0];
+    const edge = bones.map((_, i) => [i, i + 1] as const);
+    const around = [bones.length, ...outline.map((_, i) => bones.length + 1 + i), 0];
     for (let i = 1; i < around.length; i++) edge.push([around[i - 1]!, around[i]!]);
     edge.forEach(([a, b], segment) => {
-      const radius = segments[Math.min(segment, segments.length - 1)]!.thickness * (segment < segments.length ? 1 : 0.5);
+      const radius = bones[Math.min(segment, bones.length - 1)]!.thickness * (segment < bones.length ? 1 : 0.5);
       const rod = createRod(`wing ${w}`, 'wing', w, segment, [radius, radius]);
       parts.push(...rod.parts);
       extras.push((of) => rod.place(of.wings[w]!.points[a]!, of.wings[w]!.points[b]!));
@@ -136,13 +143,50 @@ export function createCreatureVolume(definition: CreatureDefinition, pose: Creat
     });
   });
 
+  // where each segment of the limb body lies in a pose; kept, so a tick allocates nothing
+  const lying = { start: new Vector3(), end: new Vector3(), orientation: new Quaternion() };
+  const along = new Vector3();
+  const placers = segments.map(({ length }, i) => {
+    const { kind, index, segment } = labels[i]!;
+    if (kind === 'trunk') {
+      return (of: CreaturePose): void => {
+        lying.orientation.copy(of.bodyOrientations[i]!).multiply(BACKWARD);
+        along.set(0, length / 2, 0).applyQuaternion(lying.orientation);
+        lying.start.subVectors(of.bodyNodes[i]!, along);
+        lying.end.addVectors(of.bodyNodes[i]!, along);
+        volume.place(i, lying);
+      };
+    }
+    if (segment < 0) {
+      return (of: CreaturePose): void => {
+        const { points } = of.appendages[index]!;
+        lying.start.copy(points.at(-1)!);
+        lying.end.subVectors(lying.start, points.at(-2)!).setLength(length).add(lying.start);
+        volume.place(i, lying);
+      };
+    }
+    return (of: CreaturePose): void => {
+      const limb = kind === 'leg' ? of.legs[index]! : null;
+      const points = limb ? limb.points : of.appendages[index]!.points;
+      lying.start.copy(points[segment]!);
+      lying.end.copy(points[segment + 1]!);
+      volume.place(i, lying, !limb || segment < limb.segmentCount);
+    };
+  });
+  /** the placers of each leg, to move one alone */
+  const ofLeg = legs.map((indices) => indices.map((i) => placers[i]!));
+
   const update = (of: CreaturePose): void => {
-    toPoses(of).forEach((lying, i) => {
-      const { kind, index, segment } = labels[i]!;
-      volume.place(i, lying, kind !== 'leg' || segment < of.legs[index]!.segmentCount);
-    });
+    for (const place of placers) place(of);
     for (const place of extras) place(of);
   };
   update(pose);
-  return { parts, update };
+  return {
+    parts,
+    update,
+    /** puts only the parts of one leg where the pose has it */
+    updateLeg(of: CreaturePose, leg: number): void {
+      for (const place of ofLeg[leg]!) place(of);
+    },
+  };
 }

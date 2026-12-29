@@ -233,6 +233,8 @@ src/
 │   ├── posture.ts
 │   ├── ragdoll.ts
 │   ├── reach.ts
+│   ├── resolver.test.ts
+│   ├── resolver.ts
 │   ├── resting.test.ts
 │   ├── rise.ts
 │   ├── roll-over.test.ts
