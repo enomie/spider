@@ -1,10 +1,12 @@
 # Behavior and attacks: planning draft
 
+Purpose: how creatures behave and attack, and what Swarmfront needs. Read before adding attacks or AI.
+
 Status: planning. Only what [Already there](#already-there) names is built. Concerns all creatures. First game that
 uses it: Swarmfront, with two sides: [Soldiers](#soldiers) and [Enemies](#enemies).
 
 ## Binding rules
-From [REQUIREMENTS.md](REQUIREMENTS.md) (M17 to M22) and [CLAUDE.md](../../CLAUDE.md):
+From [REQUIREMENTS.md](REQUIREMENTS.md) (M17 to M24) and [CLAUDE.md](../../CLAUDE.md):
 - No blended poses. A creature acts by its own legs and body.
 - Behavior follows position: what it can do is read from how it stands or lies now. No fixed timeline.
 - One system for all animals; they differ in data.

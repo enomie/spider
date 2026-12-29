@@ -1,7 +1,11 @@
 # Architecture
 
+Purpose: how the built code works: layers, a tick, folders. Read before changing the structure. Status: **describes what
+is built**; what changes is planned in [UNIFICATION.md](UNIFICATION.md).
+
 ## Approach
-**Procedural kinematic animation on a node skeleton.** Not physical joints with motors.
+**Procedural kinematic animation on a node skeleton.** Walking does not use physical joints with motors; only a limp
+body getting up does.
 
 | Option | Speed and agility | Walls, ceilings, jumps | Effort | Choice |
 |---|---|---|---|---|
@@ -60,13 +64,13 @@ animal apart on the stage is in `app/animal-kinds.ts`.
 | move input, steering on any surface | `core/move-input.ts`, `core/control-frame.ts` |
 | what counts as ground, ray casts | `core/surface.ts` |
 | jump paths, the held jump key, hard impacts | `core/jump.ts`, `core/charge.ts`, `core/impact.ts` |
-| absorbing a landing, getting up over key poses | `core/absorber.ts`, `core/rise.ts` |
+| absorbing a landing, blended getting up (to be replaced) | `core/absorber.ts`, `core/rise.ts` |
 
 Standing, a skeleton animal breathes and looks around or at the pointer (`core/skeleton/idle.ts`); a creature of the kit
 breathes with its rear (`core/creature/presentation.ts`) and looks with its eye stalks or turns as a whole.
 
-The IK solvers and the climbing of the body plans are deliberately separate: many-segment legs, legs of vertebrates and
-two arms on a face are different problems.
+Walking, looking ahead, jumping, climbing and getting up still differ by body plan; [UNIFICATION.md](UNIFICATION.md) says
+how they become one. IK and body description are shared already.
 
 ## Modes
 | Mode | Meaning | Leaves when |
@@ -106,12 +110,12 @@ the weight, unless its muscles work. Its parts do not collide with each other, e
 writes the result back into its pose; while limp the host updates the ragdoll instead of the creature.
 
 A wolf spider gets up by its own strength: its joints have motors (`drive` in `core/ragdoll.ts`), so it moves only by
-what it pushes against. While limp its joints allow more than when walking (`WOLF_LIMBER`). On its back,
-`core/get-up.ts` runs the sequence. On its back `core/roll-over.ts` acts by the posture: each leg by its role, the pushing side stroking in time with
+what it pushes against. While limp its joints allow more than when walking (`WOLF_LIMBER`). `core/get-up.ts`
+decides by how it lies. Only on its back `core/roll-over.ts` turns it over, acting by the posture: each leg by its role, the pushing side stroking in time with
 the body, starting over (every second time over the other side) when the body gets no further. On its belly,
 `core/stand-up.ts` draws the feet in and pushes up to the angles it stood with, aiming further where a joint gives under
 the load. Once it stands (`hasStoodUp`), the movement takes over, over a short blend for what is left. A try that fails
-leaves it limp. See [PLAN.md](PLAN.md#getting-up-by-its-own-strength) for what is left.
+leaves it limp. See [GETTING_UP.md](GETTING_UP.md) for what is left.
 
 All others still use `core/rise.ts`: from how it lies through key poses to the pose the movement goes on from, the parts staying
 joined. It is blended, not simulated. A creature with too few legs stays lying. The skeleton animals use both through

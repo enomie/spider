@@ -1,7 +1,16 @@
-# Getting up: design draft
+# Getting up: design
 
-Status: in work. Step 1 is built (`core/posture.ts`, `core/creature-posture.ts`, `render/posture-view.ts`): it only senses
-and shows the roles, nothing moves by them yet.
+Purpose: how a limp body gets back into its movement; the home of this topic (stage 7 of
+[UNIFICATION.md](UNIFICATION.md)). Read before changing posture, turning over or standing up. Status: **design, partly
+built**; the rules under Goal are binding.
+
+Built so far:
+- Posture and roles are sensed and shown (`core/posture.ts`, `core/creature-posture.ts`, `render/posture-view.ts`).
+- The wolf spider gets up by its muscles (`core/get-up.ts`): on its belly it stands up (`core/stand-up.ts`), only on its
+  back it turns over first by its posture (`core/roll-over.ts`), from a side only where standing up fails. It often
+  fails from its back or side.
+- A muscle turn-over for any body (`core/turn-over.ts`, `core/reach.ts`) is drafted; the game does not use it.
+- All other animals and the humanoid are still blended between poses (`core/rise.ts`). This breaks M17.
 
 ## Goal
 A limp creature, skeleton animal or humanoid gets back into its movement by acting on how it lies right now.
@@ -40,9 +49,16 @@ than without. Other places were not tried this way. `solveLeg` does not find suc
 A shift of the start by a hair changes the count noticeably, so a test set this small cannot show small gains: it needs
 many more positions.
 
-Turning over now acts by the posture (`core/roll-over.ts`): on many positions not used for tuning it succeeds clearly
-more often and faster than the timed sequence, though still only about every second time. The leg angles are still
-fixed ones found by search, not places for the feet.
+Turning over now acts by the posture (`core/roll-over.ts`): on positions not used for tuning it succeeds more often and
+faster than the timed sequence, far from always. The leg angles are still fixed ones found by search, not places for the
+feet.
+
+### Search for moves (`scripts/tune-turn-over`)
+`node scripts/tune-turn-over.mjs <animal id | all> [generations]` bundles and runs `scripts/tune-turn-over.ts`: a random
+search (cross entropy) for the moves of `core/turn-over.ts`, front and hind limbs apart for each roll side. It counts
+from how many lies on the back they work and measures on lies not seen while searching; the `OUT` environment variable
+names a file for the result. It takes long and loads the whole machine. First short runs worked for the wolf spider and
+the humanoid in part, not for crab and tiger; no result is taken into the game.
 
 ### Vertebrates (general knowledge, not yet checked against a study)
 1. Side to belly: head and neck lift and lead, the trunk follows segment by segment, the legs gather under it.
@@ -77,8 +93,7 @@ There is no timetable. A role changes when what is sensed changes.
 
 ### Act
 - A limb gets a target point for its end, not fixed angles.
-- Angles come from the solvers that walking uses already: `solveLeg` (`core/leg-solver.ts`) for creatures, the two-bone
-  solver in `core/skeleton/limbs.ts` for skeletons.
+- Angles come from the one IK core that walking uses (`core/ik.ts`; for the muscles of a ragdoll `core/reach.ts`).
 - Targets move at a limited speed; motors are as strong as needed to carry the body, not stronger.
 
 ## Body plan as data
@@ -94,16 +109,16 @@ The movement takes over the feet where they stand and the trunk where it is. Thi
 (start from a given pose); today a fresh creature is built and blended over.
 
 ## Order of work, each step checked before the next
-| # | Step | Done when |
-|---|---|---|
-| 1 | Sense: show per limb contact, role and down in the debug view | roles look right in every lying position |
-| 2 | Wolf spider: plant and lift from the belly | stands on flat ground, slope and bumps |
-| 3 | Wolf spider: from the side, then the back | succeeds in most positions of the test set, rate agreed first |
-| 4 | Hand over without rebuild | nothing moves at the moment of hand over |
-| 5 | Tiger, as second body plan | same controller, only data added |
-| 6 | Other arthropods and animals | same |
-| 7 | Humanoid and chimpanzee | same; balance on two legs |
-| 8 | Delete the old systems | one system left |
+| # | Step | Done when | State |
+|---|---|---|---|
+| 1 | Sense: show per limb contact, role and down in the debug view | roles look right in every lying position | built |
+| 2 | Wolf spider: plant and lift from the belly | stands on flat ground, slope and bumps | flat ground only |
+| 3 | Wolf spider: from the side, then the back | succeeds in most positions of the test set, rate agreed first | open |
+| 4 | Hand over without rebuild | nothing moves at the moment of hand over | a short blend is left |
+| 5 | Tiger, as second body plan; the crab must turn onto its belly too | same controller, only data added | open |
+| 6 | Other arthropods and animals | same | open |
+| 7 | Humanoid and chimpanzee | same; balance on two legs | open |
+| 8 | Delete the old systems | one system left | open |
 
 Test set: a fixed list of lying positions on flat ground, slopes and bumps. Every change reports how many of them
 succeed and how long it takes.
@@ -117,4 +132,4 @@ succeed and how long it takes.
 ## Open questions
 1. How often must it succeed before it counts, and may a rare position stay unsolved?
 2. May joints and waist give more while limp than while walking?
-3. May the old blended getting up stay for the other animals until their step is done?
+3. May the old blended getting up stay for the other animals until their step is done? It does so today.

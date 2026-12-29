@@ -1,5 +1,8 @@
 # Plan: skeleton animals
 
+Purpose: the vertebrates and the humanoid: what they do, their skeleton, movement and milestones. Read before changing
+`core/skeleton/`. Status: **partly built**; merging with the arthropods is planned in [UNIFICATION.md](UNIFICATION.md).
+
 | Animal | Does | Open |
 |---|---|---|
 | Tiger | walks, trots, gallops, leaps, climbs walls, ceilings and trunks | branches; milestones below |
@@ -15,7 +18,7 @@ milestone 6 walls, ceilings and trunks. Cat references: [REFERENCES.md](REFERENC
 Vertebrates on their own skeleton (`core/skeleton/`, `shared/skeleton/`, `render/skeleton/`) that move over the existing terrain with a
 visibly working back. The tiger is the reference for later animals (horse, elephant, humanoid).
 
-The spider code stays as it is, apart from targeted extensions covered by its tests.
+Movement, IK and body description are to be one with the arthropods (M21, M24).
 
 ## Reuse and new
 | Reuse | New |
@@ -50,7 +53,8 @@ The ragdoll knows no creature (`core/ragdoll.ts`); `core/skeleton/skeleton-ragdo
 the pose and speed of the motion, carries the smallest segments rigidly, and its parts do not collide with each other.
 Every animal here goes limp by key (`main.ts`) or after a hard fall (`limpSpeed` in its motion). A joint that only
 bends and twists, as the humanoid's forearm, keeps its twist. The creatures of the kit go limp through `core/creature-ragdoll.ts`, which writes the ragdoll back into their pose.
-Getting up blends from the lying pose through key poses (`core/rise.ts`). Four legged ones roll onto the belly and
+Getting up still blends from the lying pose through key poses (`core/rise.ts`), against M17; to be replaced
+([GETTING_UP.md](GETTING_UP.md)). Four legged ones are brought onto the belly and
 push up (`core/skeleton/quadruped-rise.ts`). The humanoid pushes itself up, turning onto its belly first only from its back
 (`isOnBack` in `core/posture.ts`), then goes through a squat (`core/skeleton/upright-rise.ts`). The creatures of the kit roll over one body node after the other
 (`core/creature-ragdoll.ts`); with too few legs they stay lying.
@@ -79,8 +83,8 @@ animal in `shared/skeleton/*-motion.ts`).
   unchanged.
 
 A vertebrate is long against what it walks over, so it does not run on the creature core of the spiders, which carries a
-creature as one point. Floor, walls, ceilings, edges and trunks are still one walk, without a climbing mode. Values:
-the mover settings of each animal.
+creature as one point. Floor, walls, ceilings, edges and trunks are still one walk; on steep ground it has its own
+speed and paw order. Values: the mover settings of each animal.
 
 - `core/skeleton/body-path.ts`: the shoulders lead over the surfaces, turning up early before a wall and wrapping around outer
   edges; the hips follow their trail. What is low it walks over, what is high and broad it climbs.
@@ -88,8 +92,8 @@ the mover settings of each animal.
   pair when fast. It steps once per gait cycle, early if the leg runs out of reach.
 - `core/skeleton/locomotion.ts` wires its parts: walking (`walk.ts`), leaping and falling (`flight.ts`) and posing the
   skeleton (`skeleton-pose.ts`). `upright.ts` is split the same way into `upright-*.ts`.
-- `core/skeleton/locomotion.ts`: the skeleton over both. What any limb needs is apart: `core/skeleton/limbs.ts` (bending and swinging
-  two bones), `core/skeleton/grasp.ts` (digits closing around what they hold).
+- What any limb needs is apart: `core/skeleton/limbs.ts` (laying and swinging bones), `core/skeleton/living-limbs.ts`
+  (the shared IK), `core/skeleton/grasp.ts` (digits closing around what they hold).
 - `core/skeleton/spine-chain.ts`: neck, head and tail hang on the trunk at their posed angles and give way to obstacles. It knows
   nothing of the tiger, so later animals (humanoid, ape, gecko) can use it. Parts listed with a spring there have
   weight (`shared/skeleton/quadruped-spine.ts`).
@@ -146,4 +150,3 @@ the course, to the side of the others (`world/test-obstacles.ts`, placed by `wor
   decision.
 - Ball joint ranges rest on internal Rapier calls; an update of Rapier can break them.
 - Limbs of a ragdoll can pass through its own trunk.
-- Moving spiders to the new skeleton is decided only once the tiger walks well.

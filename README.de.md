@@ -35,4 +35,5 @@ Unter [src/plants/](src/plants/PLAN.md) liegt ein eigenes, nodebasiertes Pflanze
 Demo ist die Seite `plants.html`.
 
 ## Dokumentation (Englisch)
-Siehe die Übersicht in [README.md](README.md).
+Einstieg ist der Index [src/docs/README.md](src/docs/README.md). Der Plan für das eine Bewegungssystem für alle Tiere
+steht in [src/docs/UNIFICATION.md](src/docs/UNIFICATION.md).

@@ -1,5 +1,8 @@
 # Requirements
 
+Purpose: what the kit must do and when it is done; the home of all requirements. Read before any change. Status:
+**binding**. How far movement meets M17 to M24: [UNIFICATION.md](UNIFICATION.md).
+
 ## Goal
 Creatures that are genuinely fast and agile, unlike typical walking robots. References for the feel:
 - **House centipede** (Scutigera coleoptrata) and **Mediterranean banded centipede** (Scolopendra cingulata): speed, many legs, flexible body.
@@ -24,13 +27,14 @@ Creatures that are genuinely fast and agile, unlike typical walking robots. Refe
 | M14 | Resting | A standing creature comes to rest, also on obstacles |
 | M15 | Going limp | Falls as a ragdoll out of its motion without jerking, joints in their ranges |
 | M16 | Getting up | Gets from lying back to standing without jumping |
-| M17 | No fake animation | No movement is blended between poses; only the creature's own legs and body move it, in the physics world |
-| M18 | Behavior by position | On its belly it stands up; only on its back it turns over first; the same for every animal |
+| M17 | No fake animation | No movement is blended between poses; only the creature's own legs and body move it. Walking is computed with planted feet (M20), not physically simulated; falling, lying and getting up happen in the physics world |
+| M18 | Behavior by position | On its belly it stands up; only on its back it turns over first; the same for every animal, the crab included |
 | M19 | Mass and rotation | Every move out of an awkward lie takes the center of mass and the rotation of the body into account |
-| M20 | Planted feet | A foot that touched down stays on that spot while the body moves past it; then it lifts, swings ahead and plants again. Neighboring legs never lift at once, and the pace of the steps rises with the speed |
+| M20 | Planted feet | A foot that touched down stays on that spot while the body moves past it; then it lifts, swings ahead and plants again. Neighboring legs never lift at once, legs do not cross or tangle, and the pace of the steps rises with the speed |
 | M21 | One movement system | Walking, terrain sensing, looking ahead, jumping and landing are one system for every animal, with no solution of its own per animal |
 | M22 | Hands of humans | Only humans carry crates and hold weapons and objects, with one hand or both: an extension on top of the one movement system, not a movement system of its own |
 | M23 | No penetration, ever | No part of any body (trunk, head, limbs, tail, appendages, carried objects) enters the world or another body, in any state, posture or transition. Contact is a property of the body itself, checked every tick for every part, not something a state has to remember. A state may only ask for a movement; the body carries out as much of it as the world allows. |
+| M24 | One body and one IK | Every animal and the humanoid is described by one body description and solved by one IK; a body differs by data, never by a path of its own |
 
 ## Creatures
 | ID | Requirement | Done when |
@@ -73,10 +77,10 @@ See [FLIGHT.md](FLIGHT.md); what is still planned is named there.
 Keyboard moves relative to the camera, holding a key charges a jump and releasing it jumps to the aimed point; a winged
 creature that keeps holding takes off, then climbs and sinks by key and lands where it is flown to; further keys sprint, let go of the surface and show
 the debug view, mouse orbits and zooms, dropdown selects the
-creature. Browser shortcuts are blocked while playing, as far as a page may. Bindings: see the keyboard module.
+creature. For testing, one key lets the body go limp and get up, another lays any animal or the humanoid on its back. Browser shortcuts are blocked while playing, as far as a page may. Bindings: see the keyboard module.
 
 ## Non-goals (first version)
-- No motor-driven movement or balance simulation; physical joints only in the ragdoll
+- No motor-driven walking; physical joints and motors only in a limp body and its getting up
 - No aerodynamic simulation
 - No creatures pushing or being pushed by dynamic bodies
 - No autonomous AI or pathfinding

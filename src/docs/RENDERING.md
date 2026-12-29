@@ -1,5 +1,7 @@
 # Rendering
 
+Purpose: the look of creatures, ground and sky. Read before changing drawing. Status: **proposal, partly built**.
+
 Proposal for the look of the creatures. Built so far: the skin in the definition and gloss with its environment map
 (`src/render/skin-materials.ts`, `sky.ts`), velvet, fur on all body parts with distance levels (`fur.ts`,
 `distance-level.ts`), and markings, backlight and wet gloss (`decoration.ts`).

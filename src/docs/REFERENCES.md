@@ -1,6 +1,8 @@
 # Cat references
 
-Sources for the proportions and gaits of the tiger ([PLAN.md](PLAN.md)). Found by web search; only search summaries were
+Purpose: sources for the tiger. Read before taking proportions or gaits. Status: **reference**, unchecked.
+
+Sources for the proportions and gaits of the tiger ([SKELETON_ANIMALS.md](SKELETON_ANIMALS.md)). Found by web search; only search summaries were
 read, not the papers. Read a source before taking a value from it.
 
 ## Proportions
@@ -24,5 +26,5 @@ read, not the papers. Read a source before taking a value from it.
 - Body length, tail, shoulder height, mass and skull length ranges: https://en.wikipedia.org/wiki/Tiger
 
 ## What the sources do not give
-No measured limb segment lengths of a whole tiger were found in the pages read; [shared/tiger.ts](shared/tiger.ts) holds
+No measured limb segment lengths of a whole tiger were found in the pages read; [shared/tiger.ts](../shared/skeleton/tiger.ts) holds
 estimates for them.

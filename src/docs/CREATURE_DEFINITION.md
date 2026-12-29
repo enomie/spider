@@ -1,5 +1,7 @@
 # Creature definition
 
+Purpose: the structure of a creature's data. Read before changing types or presets. Status: **describes what is built**.
+
 A creature is plain data. Types: `src/shared/creature-definition.ts`, values: `src/shared/presets.ts`, `centipedes.ts`, `ants.ts`, `dragonfly.ts`, `cockchafer.ts`, `crabs.ts` and `metal-spider.ts`. This file only
 explains the structure.
 

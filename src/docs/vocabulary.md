@@ -1,5 +1,7 @@
 # Vocabulary
 
+Purpose: the one name of each concept. Read before naming anything; add a term here first. Status: **binding**.
+
 One name per concept. Add a term here before using it in code.
 
 | Term | Meaning | German (UI) | Do not use |
@@ -57,7 +59,7 @@ One name per concept. Add a term here before using it in code.
 | ragdoll | a creature lying or falling without control, moved by physics alone, its joints kept in their ranges | Ragdoll | physics body, puppet |
 | limp | going into the ragdoll, from the motion it was in | erschlaffen | collapse, die |
 | carried segment | segment of a ragdoll too small for a body of its own, riding rigidly on its parent | – | merged bone, welded |
-| get up | going from the ragdoll back into the movement, over key poses | aufstehen | recover, stand up as a term in code (`rise`) |
+| get up | going from the ragdoll back into the movement | aufstehen | recover, stand up as a term in code (`rise`) |
 | rise | the blend that gets a creature up: from how it lies through key poses | – | recovery animation |
 | key pose | a pose the rise passes through, with the time it takes to reach it | – | keyframe |
 | turn over | a ragdoll on its back working its legs until it lies on its belly, by their push alone | auf den Bauch drehen | flip, roll upright |
@@ -67,6 +69,8 @@ One name per concept. Add a term here before using it in code.
 | posture | how a limp body lies: on its belly, on a side or on its back | Lage | pose (the angles of the segments), position |
 | front limb | a walking limb of the front half of the leg pairs, rounded up: the arms; `isFront` | Vorderbein, Arm | head legs, appendage |
 | hind limb | every other walking limb | Hinterbein, Bein | rear leg |
+| body volume | the shapes around every segment of a body that keep it out of everything, alive as limp (planned) | Körpervolumen | hitbox, clearance (that is the body node) |
+| resolver | the one last step of a tick that turns a proposed pose into one that penetrates nothing (planned) | – | collision fix, clamp |
 | body description | the one type saying what a body is, for every creature and skeleton: segments, trunk, limbs (`LimbBody`) | Körperbeschreibung | rig, turning body |
 | limb | a walking leg or arm as a chain of segments from the trunk outwards, with its mount, length, side, front or hind (`Limb`); pincers and tails are none | Gliedmaße | appendage, extremity |
 | trunk | the segments of the back and body that limbs hang from; the first says how the body lies | Rumpf | torso, spine as this term |

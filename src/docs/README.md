@@ -1,0 +1,23 @@
+# Documentation index
+
+Which doc answers what. **Binding** must be followed; **plan** says what is to come; **record** describes what is built.
+Each topic has one home; other docs point there.
+
+| Doc | Answers | Read it when | Kind |
+|---|---|---|---|
+| [REQUIREMENTS.md](REQUIREMENTS.md) | what the kit must do | before any change | binding |
+| [vocabulary.md](vocabulary.md) | the name of a concept | before naming anything | binding |
+| [UNIFICATION.md](UNIFICATION.md) | one movement system: state, stages, contact, open points | walking, IK, contact, jumping, climbing | binding plan |
+| [GETTING_UP.md](GETTING_UP.md) | posture, turning over, standing up, the move search | getting up, ragdoll | plan, rules binding |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | how the code works | changing structure | record |
+| [PLAN.md](PLAN.md) | milestones, assumptions, known limits | what is built | plan and record |
+| [SKELETON_ANIMALS.md](SKELETON_ANIMALS.md) | vertebrates and humanoid | `core/skeleton/` | plan and record |
+| [CREATURE_DEFINITION.md](CREATURE_DEFINITION.md) | data of a creature | types, presets | record |
+| [FLIGHT.md](FLIGHT.md) | wings, flying, landing | flight | plan and record |
+| [BEHAVIOR.md](BEHAVIOR.md) | behavior, attacks, Swarmfront | attacks, AI | plan |
+| [RENDERING.md](RENDERING.md) | look and drawing | rendering | plan and record |
+| [SWARMFRONT_UNIFORM.md](SWARMFRONT_UNIFORM.md) | soldier outfit | its parts | plan, design binding |
+| [IMPROVEMENTS.md](IMPROVEMENTS.md) | improvements after the milestones | feel and reach | record |
+| [REFERENCES.md](REFERENCES.md) | cat sources | tiger proportions, gaits | record |
+
+Plants have their own docs in [../plants/](../plants/PLAN.md). Project rules: [../../CLAUDE.md](../../CLAUDE.md).

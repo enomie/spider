@@ -1,6 +1,6 @@
 # Flight
 
-Design for wings and flying. **Built:** wings, wing cases, flight preparation, flying, landing, the winged ant, the dragonfly and
+Purpose: design of wings, flying and landing; read before changing them. Status: **mostly built**. **Built:** wings, wing cases, flight preparation, flying, landing, the winged ant, the dragonfly and
 the cockchafer. Milestones: [PLAN.md](PLAN.md); requirements:
 [REQUIREMENTS.md](REQUIREMENTS.md). How the built part works: [ARCHITECTURE.md](ARCHITECTURE.md) and
 [CREATURE_DEFINITION.md](CREATURE_DEFINITION.md).

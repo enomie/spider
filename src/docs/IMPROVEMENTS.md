@@ -1,5 +1,7 @@
 # Improvements after the milestones
 
+Purpose: record of improvements and what is left of them. Status: **record**, not binding.
+
 Topics taken up after the planned milestones, all implemented. How they work: [ARCHITECTURE.md](ARCHITECTURE.md).
 Values live in the files named there.
 

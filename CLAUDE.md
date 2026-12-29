@@ -5,13 +5,14 @@ Full guidelines: https://github.com/enomie/General-Project-Guidelines (README.md
 ## Before every task
 - **Clarify before building.** No guesswork. If you find the likely answer yourself, confirm it. Decide trivia yourself and state the assumption. For bigger tasks, summarize the plan and wait for an OK.
 - **Reuse before building.** Read `src/src-tree.txt` (once it exists) and `src/docs/vocabulary.md`, search the code, extend before creating. No parallel systems; replace old code when superseding it.
+- **Find the doc** in [src/docs/README.md](src/docs/README.md): one line per doc, which are binding.
 - **Vocabulary first.** Add new terms before using them in code.
 
 ## Do only what was asked
 - Change only what the request names. If more is needed, say what and why and wait for a yes.
 
 ## No fake animation
-- **Never blend or interpolate between poses to fake a movement.** A creature acts only by the push of its own legs and body, in the physics world.
+- **Never blend or interpolate between poses to fake a movement.** A creature acts only by the push of its own legs and body. Walking is computed with planted feet; falling, lying and getting up happen in the physics world.
 - **Behavior follows position:** read how it lies or stands now, then act on that. No fixed timeline.
 - **Same rule for every animal:** getting up and turning over from the back work alike for all of them.
 - Old blended code is no template; do not extend it. Design: [src/docs/GETTING_UP.md](src/docs/GETTING_UP.md).

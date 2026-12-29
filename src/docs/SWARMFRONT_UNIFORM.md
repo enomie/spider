@@ -1,5 +1,7 @@
 # SwarmFront uniform
 
+Purpose and status of the outfit: **binding design, partly made**; read before changing its parts.
+
 The humanoid's own soldier outfit, an original design. Each part of it is a part variant, so the base body stays as it
 is.
 

@@ -34,17 +34,8 @@ A separate node-based plant system lives in [src/plants/](src/plants/PLAN.md) an
 the page `plants.html`.
 
 ## Documentation
-| File | Contents |
-|---|---|
-| [src/docs/REQUIREMENTS.md](src/docs/REQUIREMENTS.md) | What the kit must do, what it does not do |
-| [src/docs/ARCHITECTURE.md](src/docs/ARCHITECTURE.md) | Approach, layers, frame flow, folders |
-| [src/docs/CREATURE_DEFINITION.md](src/docs/CREATURE_DEFINITION.md) | The data that describes a creature, default creatures |
-| [src/docs/FLIGHT.md](src/docs/FLIGHT.md) | Wings, flying and landing; what is built and what is planned |
-| [src/docs/PLAN.md](src/docs/PLAN.md) | Milestones, decisions, known limits, open questions |
-| [src/docs/IMPROVEMENTS.md](src/docs/IMPROVEMENTS.md) | Improvements after the milestones and what is left of them |
-| [src/docs/vocabulary.md](src/docs/vocabulary.md) | One name per concept |
-| [src/docs/RENDERING.md](src/docs/RENDERING.md) | How the scene is drawn |
-| [src/docs/SKELETON_ANIMALS.md](src/docs/SKELETON_ANIMALS.md) | The skeleton animals: state, movement, open points |
+Start at the index: [src/docs/README.md](src/docs/README.md). Plan for one movement system:
+[src/docs/UNIFICATION.md](src/docs/UNIFICATION.md).
 
 `prototype/` holds an earlier single-file experiment; it is reference only.
 

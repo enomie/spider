@@ -1,5 +1,8 @@
 # Plan
 
+Purpose: milestones of the kit, assumptions, known limits and open questions. Read to see what is built. Status: **plan and
+record**. The one movement system is planned in [UNIFICATION.md](UNIFICATION.md).
+
 ## Milestones
 Each one ends runnable and tested.
 
@@ -16,31 +19,19 @@ Each one ends runnable and tested.
 Milestone 3 carries the most risk (edge transitions); it comes before anything that builds on it.
 
 ## Ragdoll and getting up
-Built for every creature and skeleton animal (M15, M16; approach in [ARCHITECTURE.md](ARCHITECTURE.md#ragdoll-and-getting-up)).
+Ragdoll and blended getting up are built for every creature and skeleton animal (M15, M16; see
+[ARCHITECTURE.md](ARCHITECTURE.md#ragdoll-and-getting-up)). Getting up by own strength replaces the blend: design, order
+and state in [GETTING_UP.md](GETTING_UP.md).
+
 Left open:
-- Getting up is blended between poses: hands and feet do not really bear it and can slide or dip into the ground.
+- Blended getting up: hands and feet do not bear it and can slide or dip into the ground.
 - The parts of an animal's ragdoll pass through each other; a creature's legs and body do not, its hips excepted.
 - A ragdoll steps the physics world itself, so breaking wood that moves at the same time runs too fast.
 - The ragdoll tests are heavy and can time out on a busy machine.
 
-## Getting up by its own strength
-The next approach, position based and for all body plans, is designed in [GETTING_UP.md](GETTING_UP.md) and being built step by step.
-Rule: a creature that lies limp gets up by pushing against what is there. No pose is blended through colliders, nothing
-moves it from outside, it is never put somewhere else. Applies to every creature, skeleton animal and humanoid.
-
-Steps per body plan: turn over from the back (by the posture, starting over when stuck), gather the legs, push up, hand over to
-the movement where it stands. A step that fails leaves it limp, to try again.
-
-| # | Milestone | State |
-|---|---|---|
-| 21 | Wolf spider turns over (`core/roll-over.ts`) | works from part of the starts, see the test |
-| 22 ✓ | Wolf spider stands up (`core/stand-up.ts`) and hands over | checked on flat ground only; a short blend is left at the hand-over |
-| 23 | Other arthropods | open |
-| 24 | Tiger and gecko | open |
-| 25 | Humanoid and chimpanzee, balance on two legs is the risk | open |
-| 26 | Remove the blended getting up (`rise.ts` and its key poses) | open |
-
-Until milestone 26, those without their own movements still get up by the old blend, which ignores colliders.
+## One movement system
+Stages, state and open points: [UNIFICATION.md](UNIFICATION.md). Milestone numbers 21 to 26 (getting up) are now the
+steps in [GETTING_UP.md](GETTING_UP.md).
 
 ## Ants and crab
 Ants are mostly data; the crab needed a change in the core.
@@ -118,7 +109,8 @@ Planned, not built. Planning, open decisions and order: [BEHAVIOR.md](BEHAVIOR.m
 ## Known limits
 - On obstacles a planted leg sometimes cannot reach its foothold (joint ranges, footholds close to the body); it
   stops short until the next step.
-- The body node is kept out of geometry; legs and the rest of the body can clip corners.
+- The body node is kept out of geometry; legs and the rest of the body can clip corners. M23 forbids this; see stage 3 of
+  [UNIFICATION.md](UNIFICATION.md#stages).
 - A leg that finds no surface follows the body. The creature falls only when the body is far from every surface or
   lets go.
 - A jump cannot be steered once started.
@@ -134,7 +126,7 @@ Planned, not built. Planning, open decisions and order: [BEHAVIOR.md](BEHAVIOR.m
 
 ## Open questions
 - Should several creatures run at once (swarm)? This affects the budget for ray casts.
-- Should creatures later be hit or pushed by physics objects (e.g. a ragdoll on death)?
+- Should creatures later be hit or pushed by physics objects?
 
 ## Versions
 - TypeScript is held at the newest major the linter tooling supports (see `package.json`); raise it when possible.

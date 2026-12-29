@@ -1,68 +1,180 @@
 # One movement system for all
 
-What works for which body today, and what it takes to make it one system (M17 to M23 in
-[REQUIREMENTS.md](REQUIREMENTS.md)). Checked by imports and [ARCHITECTURE.md](ARCHITECTURE.md), not line by line.
+Purpose: the plan for making movement one system for every animal and the humanoid: state today, work per stage, open
+points. Read before any change to walking, IK, contact, jumping, climbing or getting up. Status: **binding plan**, stages
+1 and 2 partly built. The requirements themselves are in [REQUIREMENTS.md](REQUIREMENTS.md) (M17 to M24).
 
-Paths are under `src/core/`. "Four paws" are tiger, chimpanzee and gecko.
+"Arthropods" are the creature kit (`core/creature/`), "four paws" are tiger, chimpanzee and gecko, both they and the
+humanoid are skeletons (`core/skeleton/`). Paths are under `src/core/`.
 
-| Task | Arthropods | Four paws | Humanoid | To do |
+## Rules for every stage
+- No fake animation, behavior by position, the same for every animal (M17, M18; [CLAUDE.md](../../CLAUDE.md)). The old
+  blended code is no template.
+- Walking is computed with planted feet, not physically simulated (decided); physics is for falling, lying and getting up.
+- One solution for all; a body differs by its data, not by its own code path. Only hands of humans are an addition (M22).
+- An improvement is built into the shared code and checked on the other animals.
+- A change to how an animal feels is tried on one animal and judged by the user before the others get it.
+- A stage is done when every animal passes the same tests for it. No check is loosened or skipped without saying so.
+
+## Today
+| Task | Arthropods | Four paws | Humanoid | Stage |
 |---|---|---|---|---|
-| Body description | leg pairs from data | skeleton | skeleton | done: `LimbBody` (`limb.ts`); used to turn over, walking takes it next |
-| IK | `leg-solver` on `ik` | `ik` for living limbs; muscles `reach` on `ik` | like four paws | done; ragdoll and living ranges still differ |
-| Planting feet | `creature/stepping` | `skeleton/footwork` | `skeleton/footwork` | partly shared: `takeStep`; see stage 2 |
-| Gait | `gait` | `gait` | `gait` | shared already |
-| Ground sensing | `surface` | `surface` | `surface` | shared already |
-| Looking ahead | `perception` | along the body path | `skeleton/upright-ahead` | one |
-| Trunk and steering | `creature/steering` | `skeleton/walk` | `skeleton/upright-walk` | one trunk model, posture as data |
-| Jumping | `creature/jumping` | `skeleton/flight` | `skeleton/upright-leap` | one; the path (`jump`) is partly shared |
-| Falling, landing | `creature/falling`, `creature/airborne` | `skeleton/flight` | `skeleton/upright-leap` | one; `absorber` is shared already |
-| Climbing | like walking | a mode of its own | `skeleton/upright-climb`, `skeleton/upright-mantle` | a wall is ground, grip is an addition |
-| Getting up | wolf spider by muscles, others blended (`rise`) | blended | blended | by muscles for all |
-| Breathing, looking around | `creature/presentation`, `gaze` | `skeleton/idle` | `skeleton/idle` | one idle behavior |
-| Hands, carrying, weapons | – | – | `skeleton/grasp` | stays an addition for humans (M22) |
+| Body description | `LimbBody`, only once limp | `LimbBody` | `LimbBody` | 1 |
+| IK | `ik` (`leg-solver`, `reach`) | `ik` (`skeleton/living-limbs`, `reach`) | like four paws | 1 |
+| Planting feet | `creature/stepping` | `skeleton/footwork` | `skeleton/footwork` | 2 |
+| Gait, ground sensing | `gait`, `surface` | same | same | shared |
+| Contact with the world | some states | some states | some states | 3 |
+| Looking ahead | `perception` (reported only) | `skeleton/body-path` | `skeleton/upright-ahead` | 4 |
+| Trunk and steering | `creature/steering`, trunk follows feet | `skeleton/walk`, trunk leads | `skeleton/upright-walk` | 4 |
+| Jumping, falling, landing | `creature/jumping`, `falling`, `airborne` | `skeleton/flight` | `skeleton/upright-leap` | 5 (`jump`, `absorber` shared partly) |
+| Climbing | like walking | the walk, with own speed and paw order | `skeleton/upright-climb`, `upright-mantle` | 6 |
+| Getting up | wolf spider by muscles, others blended | blended | blended | 7 |
+| Breathing, looking around | `creature/presentation`, `gaze` | `skeleton/idle` | `skeleton/idle` | 4 |
+| Hands, carrying, weapons | – | – | `skeleton/grasp` | stays, humans only |
 
 Wings, flying and severed legs are abilities of single bodies, not a movement system, and stay as they are.
 
-## No penetration (M23)
-Today contact is up to each state: `keepOutside` holds the trunk points of creatures in some of them, feet find their
-own footholds, a limp body has colliders, and the rest is drawn wherever the pose says. A state that forgets it glitches.
+## Stages
+The order matters: each stage builds on the ones before. "Trial" is the first animal a visible change is tried on;
+"proposed" means the user has not chosen it.
 
-What it takes:
-- **One body volume** for every body, built from `LimbBody`: a capsule per segment, alive as limp.
-- **One last step for every pose.** States only propose a pose; one resolver moves it from the last valid pose toward
-  the proposed one, sweeping the volumes so nothing thin is skipped, and only its result is drawn. No state writes a
-  drawn pose itself.
-- **What cannot go there is felt:** the body stops, slides or bends at the joints (the IK solves against the contact),
-  and the state reads back where it really is instead of where it wanted to be.
-- **A way out** for a body already inside (spawn, moving object): pushed out over a few ticks, never jumped.
-- **One test for all:** every animal through every state among obstacles; no segment ever deeper than the tolerance.
-- **Cost:** many queries per tick. Coarse check first, fine only near something; measured before it is kept.
+### 1. One body description and one IK
+**State:** `limb.ts` describes every body; `ik.ts` solves walking legs, living skeleton limbs (within `living` ranges)
+and the muscles of ragdolls. `limb.test.ts`, `ik.test.ts` and `skeleton/limb-motion.test.ts` guard it.
+**Work:** give a creature its `LimbBody` while alive; narrow the living joint ranges by changing the poses that need
+them; solve hands, feet, toes and shoulder blade within ranges too.
+**Done when:** every living and limp body is read through `LimbBody`, and every drawn joint is range checked, with no
+joint free to turn all the way round without a reason in its anatomy.
+**Risks:** narrower ranges change how animals stand and move; the gecko's elbow and knee need sideways play.
+**Depends on:** nothing. **Trial:** gecko, the furthest outside its ragdoll ranges (proposed).
 
-## Order
-Each stage is done when every animal passes the same tests for it.
+### 2. One footwork for all (M20)
+**State:** only the turn to step is shared (`takeStep`, `gait.ts`). `footwork.test.ts` measures the drawn feet; some
+checks are skipped (see open points). Waiting for neighbors and stepping instead of dragging work only for creatures
+walking on an open floor. The wolf spider walks calmer with longer strides (accepted by the user); other arthropods
+still step so often that a planted foot hardly shows.
+**Ideas sent with the requirement, not yet checked against the code:** a fixed beat (eight legs in alternating groups of
+four, four legs in diagonal pairs or singly), an own reach for every leg, touching down ahead of the rest point.
+**Work:** decide the step rate of the other arthropods; one module for foothold, swing and replanting; then neighbors
+waiting for the four paws; then the same rules while climbing, at obstacles, charging a jump and limping; legs must not
+cross or tangle.
+**Done when:** `footwork.test.ts` has no skip except wave gaits by design, checks that legs do not cross, and also
+asserts sprint, climbing and rough ground.
+**Risks:** holding paws back broke climbing, ledge grabs and smooth paws when tried; moving feet closer in broke the
+mantis' tree climbing.
+**Depends on:** 1. **Trial:** wolf spider for step rate, tiger for the four paws.
 
-1. One body description and one IK. Done: every limb is solved by the chain in `ik.ts` within joint ranges. Open: the
-   living ranges of skeleton limbs are much wider than the ragdoll ones, partly all the way round, since the living poses
-   ask for it; narrowing them means changing those poses. Hands, feet and toes are laid by direction, not solved. The
-   living creature body is described only once it goes limp.
-2. One footwork for all (M20). Begun: both footworks take their turns to step from `takeStep` (`gait.ts`), and
-   `footwork.test.ts` measures the drawn feet. Whole creatures walking on an open floor also wait for their neighbors and
-   step instead of dragging; a creature leg looks ahead while the body turns, and lifts off from where it held the foot.
-   Open: one module for footholds, swing and climbing; neighbors waiting for the four paws; the new rules for climbing,
-   obstacles and limping; the bodies skipped in the test; a creature's `LimbBody` while alive. Arthropods step so often
-   that a planted foot hardly shows: they need longer strides or less speed, tried on the wolf spider first.
-3. No penetration (M23): body volume, resolver and test, before the states are merged, so each merged one goes through it.
-4. One looking ahead, trunk and steering. Decided: the trunk follows the planted feet for every animal, tried on the
-   tiger first.
-5. One course for jumping, falling and landing.
-6. Climbing as walking on steep ground, plus grip.
-7. Getting up by muscles for all.
-8. Delete the old systems.
+### 3. No penetration, ever (M23)
+Posture must never glitch into geometry only because one state forgot to check. Contact is a property of the body,
+present in every state from the start, not a feature added per state.
 
-Stages 2 to 6 may change how single animals feel to move. Each such change is tried on one animal and judged by the
-user before the others get it.
+**State:** contact is up to each state. `surface.keepOutside` holds the trunk of creatures in some states and of bending
+bodies; `body-clearance.ts` keeps their drawn trunk nodes out; neck, head and tail of skeletons give way
+(`skeleton/spine-chain.ts`); feet find their own footholds; limp bodies have colliders, but most of their parts pass
+through each other; blended getting up (`rise.ts`) ignores colliders. Legs, appendages, wings and skeleton trunks can
+clip. Laying on the back and handing over write a pose without any check.
+
+**Design**
+- **Body volume:** one set of shapes for every body, built from `LimbBody` plus head, tail, appendages, wings and
+  carried objects: a capsule or the like per segment, the same alive and limp.
+- **One resolver, the last step of every tick:** states only *propose* a pose. The resolver moves the body from its last
+  valid pose toward the proposal, sweeping the volumes so that nothing thin is skipped. Only its result is drawn and
+  becomes the next last valid pose. No state writes a drawn pose itself.
+- **Contact is felt:** what cannot go there stops, slides or bends at the joints (the IK solves against the contact),
+  and the state reads back where the body really is.
+- **World, self and others:** terrain and obstacles, the body's own parts (neighbors at a joint excepted), other bodies
+  and moving objects.
+- **Already inside** (spawn, moving object, edit, preset change): pushed out over several ticks, never moved in one.
+
+**Work, in this order**
+1. A measure first: deepest penetration of any segment, per body and state, in a shared test bench. It shows what
+   glitches today.
+2. Body volume for every body; drawn in the debug view.
+3. Resolver with sweep, against the world, on the trial animal, walking and standing.
+4. The other states of the trial animal: jump, fall, landing, climbing, getting up, limp, hand-over, laying on the back.
+5. IK and footholds answer to contact; then self and other bodies.
+6. All other animals; remove the per state checks that the resolver replaces.
+
+**Done when:** one test drives every animal through every state and transition among thin, sharp, low and moving
+obstacles, and no segment is ever deeper than the agreed tolerance; a new state cannot draw a pose without the
+resolver; the cost per tick is measured and accepted.
+**Risks:** many queries per tick (coarse check first, fine only near something); a body stuck or jittering in narrow
+places; folded poses that tuned gaits and climbing rely on become impossible; blended getting up may stall against
+geometry until stage 7; ragdoll self collision can blow up light bodies.
+**Depends on:** 1. Comes before 4 to 7, so every merged state goes through it. **Trial:** wolf spider (proposed).
+
+### 4. One looking ahead, trunk and steering
+**State:** three ways to look ahead; three trunk models; steering shares only small helpers (`control-frame.ts`).
+**Work:** one look ahead from `perception.ts` reporting for every animal step, wall (wide or narrow), drop, gap,
+obstacle at head height and slope; whether an animal climbs, stops or walks down is data. One steering: direction, turn,
+speed up, brake with a braking distance; walking sideways is a data value. One trunk that **follows the planted feet**
+(decided): height and pitch come from the ground under front and hind feet, the humanoid being one pair under an upright
+trunk. One idle behavior (breathing, looking around).
+**Done when:** step, wall, edge, gap, slope and turning on the spot are tested for every animal against the same module.
+**Risks:** tiger, chimpanzee, gecko and humanoid feel different, most when climbing.
+**Depends on:** 2, 3. **Trial:** tiger.
+
+### 5. One course for jumping, falling and landing
+**State:** three implementations; the jump path (`jump.ts`), charge and absorbing are partly shared.
+**Work:** one sequence of charge, push off by the legs, flight, reaching, touch down and absorbing, with timing and limbs
+from data; front and hind limbs may act differently; the humanoid's mantle stays an addition.
+**Done when:** jump on the spot, running jump, jump to wall, fall from height and landing on a slope pass for every
+animal from one module.
+**Risks:** tuned leaps and landings change. **Depends on:** 4. **Trial:** tiger (proposed).
+
+### 6. Climbing as walking on steep ground, plus grip
+**State:** arthropods climb by walking; four paws use the walk with their own climbing speed and paw order; the humanoid
+has its own climb and mantle. Climbing speeds were raised and accepted by the user (values:
+`shared/skeleton/*-motion.ts`, `tiger-mover.ts`); keep them.
+**Work:** one walk on any surface; grip (closing hands, paws, claws) as an ability in the data.
+**Done when:** floor, wall, ceiling and edges are one walk for every animal that can climb, and no climbing speed is
+lost.
+**Risks:** faster tiger paws jittered and failed the way under the ceiling. **Depends on:** 2, 4. **Trial:** tiger
+(proposed).
+
+### 7. Getting up by muscles for all
+Design and get-up order: [GETTING_UP.md](GETTING_UP.md).
+**State:** in the game only the wolf spider uses muscles (`get-up.ts`, `roll-over.ts`, `stand-up.ts`), often failing from
+its back or side. All others are blended (`rise.ts`, `skeleton/quadruped-rise.ts`, `skeleton/upright-rise.ts`). On the
+belly every animal just stands up, only on its back it turns over first. A shared muscle turn-over (`turn-over.ts`,
+`reach.ts`) exists but only the search script uses it.
+**Work:** rate to reach agreed first; turn over by front and hind limbs, center of mass and rotation, for wolf spider,
+crab and tiger; standing up from the belly by the same IK; hand over where it stands, without blend; then humanoid and
+all others.
+**Done when:** every animal reaches the agreed rate on a fixed set of lies (flat, slope, bumps) by its own limbs only,
+and nothing moves at the hand-over.
+**Risks:** one set of moves may not turn every body (crab and tiger had no success in the first short search); balance on
+two legs; joint ranges; a trained set that only fits the lies it was tuned on.
+**Depends on:** 1, 3. **Trial:** wolf spider and tiger.
+
+### 8. Delete the old systems
+**State:** all old paths are live.
+**Work:** remove blended getting up and its key poses, the replaced footworks, look aheads, trunks, jumps and contact
+checks, and the unused one of `roll-over.ts` and `turn-over.ts`.
+**Done when:** each task of the table has one module, and no unused one is left.
+**Risks:** behavior that only the old code had gets lost; compare by the tests first.
+**Depends on:** 2 to 7.
+
+## Open points
+| Point | Where |
+|---|---|
+| A sideways climbing check got looser (more time to reach the top) with the calmer wolf spider; a smaller stride was not tried | `sideways.test.ts` |
+| The limp test of the banded centipede failed once, not reproduced; a timeout under load is only a guess | `creature-ragdoll.test.ts` |
+| Skipped footwork checks: neighbors lifting together (four paws, centipedes, zebra spider turning), feet slipping while turning (zebra spider, sci-fi mantis, gecko) | `footwork.test.ts` |
+| Living joint ranges are very wide, some a full circle; hands, feet, toes, shoulder blade unchecked | `shared/skeleton/` |
+| Muscle turn-over not used by the game | `turn-over.ts`, `reach.ts`, `scripts/tune-turn-over.ts` |
+| A creature has a `LimbBody` only when limp | `creature-ragdoll.ts` |
+| Getting up is still blended, also shortly at the wolf spider's hand-over | `rise.ts` |
+| One wolf spider lie, tipped toward head or tail, stood up before and no longer does | `get-up.ts`, `stand-up.ts` |
+| The user saw a spider lying on its belly try to turn over; not reproduced, a tilted one was the closest | `get-up.ts` |
+| Not judged by eye: foot lift-off change for all arthropods, breathing and head turning, the humanoid's turn-over | demo |
+| Step rate of arthropods other than the wolf spider | `shared/` presets |
+| M23 asks for other bodies too; the non-goals exclude pushing dynamic bodies | [REQUIREMENTS.md](REQUIREMENTS.md) |
+| Tolerance of stage 3 and accepted cost | stage 3 |
 
 ## Tests
-- Shared behavior is tested once, on the shared module; per-animal cases only where animals differ.
+- Meaningful, targeted and fast: shared behavior is tested once on the shared module, per animal only where animals
+  differ; a run is simulated once and judged for every question.
 - How long a run takes is derived from the animal's speed, so a tuned speed does not weaken a check.
 - A requirement not yet met stays visible as a skipped test.
+- The turn-over test over many starts is the slowest file and sets the wall time.
