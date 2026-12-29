@@ -80,6 +80,26 @@ Three kinds of spiders, built in this order (`shared/scifi-bugs.ts`):
 
 A swarm of tough enemies is the most expensive case: severing and hit tests run on many at once.
 
+### Spawning (game)
+Enemies come up from the depth: nobody sees them appear, only crawl out.
+- Deep in a cave no soldier can see into, player or comrade.
+- Far enough away, close enough to arrive soon, and only where a way to the soldiers exists.
+- Without a cave nearby they dig out of the sand behind a rock or a crest. Digging out in plain view is a rare,
+  deliberate shock.
+
+### Way finding (game)
+- A net of points on floors, walls and ceilings, built piece by piece with the terrain.
+- One calculation from the soldiers gives every point its direction; each enemy follows it.
+- The net changes only when the terrain does (crater, removed boulder): first the terrain is rebuilt, then that area of
+  the net, beside the frame (worker). Blasts close together are handled once. It can open a new way or bury one.
+- The directions also depend on where the soldiers are: recalculated when one has moved a good way, not every frame.
+- An enemy standing where a crater opens needs no net: its legs find no ground and it falls.
+- Enemies are not all-knowing: they go where they last saw or heard a soldier.
+- Warriors walk and climb, the harvestman comes over ceilings and steep walls, the tanker needs wide, flat ways.
+
+Risk, to check before way finding: how often the terrain has no suitable cave nearby, or none leading up. Swarmfront
+may have to make its own nests or shafts.
+
 ### Without attacking
 Rest (also on walls and ceilings), groom, move palps and antennae, look around, roam, search, pause, threaten, flee.
 
