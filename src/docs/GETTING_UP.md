@@ -25,8 +25,8 @@ Rules (binding, see M17 to M19 and C7 in [REQUIREMENTS.md](REQUIREMENTS.md)):
 - Where a limb should go is a point; the joint angles for it are searched within the joint ranges. No angles per animal.
 
 ## Open
-- **Turning over from the back does not succeed** in the check (wolf spider, crab, tiger, humanoid): the joint motors of
-  the ragdoll do not get the weight over the edge of its box shaped trunk. It keeps trying and stays lying.
+- **Turning over from the back does not succeed** in the check for wolf spider, crab and tiger: the joint motors of
+  their ragdolls do not get the weight over the edge of its box shaped trunk. It keeps trying and stays lying.
 - The humanoid gets onto its front but does not push itself up to standing; balance on two legs is unsolved.
 - At the hand over the knees of a creature can jump as its legs are solved anew, and a skeleton can jump by what is left
   to standing height.
