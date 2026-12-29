@@ -8,7 +8,7 @@ is.
 | Part | State | File |
 |---|---|---|
 | head with helmet | made | `../shared/skeleton/bodies/humanoid-head-swarmfront-helmet.json` |
-| torso | open | – |
+| torso with jetpack | made | `../shared/skeleton/bodies/humanoid-torso-swarmfront-jetpack.json` |
 | legs with boots | made | `../shared/skeleton/bodies/humanoid-legs-swarmfront-boots.json` |
 
 ## Head
@@ -22,6 +22,18 @@ is.
   Swapping the diagonal of two triangles often helps more than another point.
 - **Seam:** the ring at the foot of the neck is shared with the torso and never moved.
 
+## Torso
+
+- **One surface** with arms and hands: every detail is shaped out of it. No added pieces.
+- **Few triangles** and no complicated spots.
+- **Jacket:** dark like the trousers, with a dark collar band.
+- **Chest:** a flat plate; nothing like suspenders or straps.
+- **Back:** the jetpack as a light backpack with two short nozzles.
+- **Forearms:** a flat device with a screen on each, on the side of the back of the hand.
+- **Hands:** dark gloves.
+- **No magazines** on the body.
+- **Seams:** the rings at the neck and the waist are shared and never moved.
+
 ## Legs
 
 - **One surface** from the waist to the soles: trousers, boots and every detail. No added pieces.
@@ -34,15 +46,17 @@ is.
 ## Editing
 
 In the body editor choose humanoid, the part and the variant, or open it directly:
-`editor.html?figure=humanoid&variant=swarmfront-helmet` and
+`editor.html?figure=humanoid&variant=swarmfront-helmet`,
+`editor.html?figure=humanoid&part=torso&variant=swarmfront-jetpack` and
 `editor.html?figure=humanoid&part=legs&variant=swarmfront-boots`. The colors are those of the body palette and the figure colors
 (`../shared/skeleton/body-palette.ts`).
 
-The head is built by `../../scripts/build-swarmfront-head.mjs`. The legs are built by
+The head is built by `../../scripts/build-swarmfront-head.mjs`. The torso is built by
+`../../scripts/build-swarmfront-torso.mjs`, the legs by
 `../../scripts/build-swarmfront-legs.mjs`. Running a script replaces its file, edits made in the body editor included.
 
 ## Open
 
 - The head has not been checked in motion.
-- The legs have been looked at running, not yet jumping or climbing.
+- Torso and legs have been looked at running, not yet jumping or climbing.
 - The helmet has no further details yet.
