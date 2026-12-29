@@ -24,6 +24,13 @@ Creatures that are genuinely fast and agile, unlike typical walking robots. Refe
 | M14 | Resting | A standing creature comes to rest, also on obstacles |
 | M15 | Going limp | Falls as a ragdoll out of its motion without jerking, joints in their ranges |
 | M16 | Getting up | Gets from lying back to standing without jumping |
+| M17 | No fake animation | No movement is blended between poses; only the creature's own legs and body move it, in the physics world |
+| M18 | Behavior by position | On its belly it stands up; only on its back it turns over first; the same for every animal |
+| M19 | Mass and rotation | Every move out of an awkward lie takes the center of mass and the rotation of the body into account |
+| M20 | Planted feet | A foot that touched down stays on that spot while the body moves past it; then it lifts, swings ahead and plants again. Neighboring legs never lift at once, and the pace of the steps rises with the speed |
+| M21 | One movement system | Walking, terrain sensing, looking ahead, jumping and landing are one system for every animal, with no solution of its own per animal |
+| M22 | Hands of humans | Only humans carry crates and hold weapons and objects, with one hand or both: an extension on top of the one movement system, not a movement system of its own |
+| M23 | No penetration, ever | No part of any body (trunk, head, limbs, tail, appendages, carried objects) enters the world or another body, in any state, posture or transition. Contact is a property of the body itself, checked every tick for every part, not something a state has to remember. A state may only ask for a movement; the body carries out as much of it as the world allows. |
 
 ## Creatures
 | ID | Requirement | Done when |
@@ -34,6 +41,7 @@ Creatures that are genuinely fast and agile, unlike typical walking robots. Refe
 | C4 | Multi-part body | Any number of body segments, bending along the path (centipedes) |
 | C5 | Default creatures | Selectable in a dropdown, editable, see [CREATURE_DEFINITION.md](CREATURE_DEFINITION.md) |
 | C6 | Live editing | A changed setting rebuilds the creature without reload |
+| C7 | Front and hind limbs | Every creature knows which walking limbs are front (arms) and which hind: the front half of the leg pairs, rounded up (`core/limb.ts`) |
 
 ## Flight
 See [FLIGHT.md](FLIGHT.md); what is still planned is named there.

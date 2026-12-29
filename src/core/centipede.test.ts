@@ -45,32 +45,33 @@ describe.each([HOUSE_CENTIPEDE, BANDED_CENTIPEDE])('centipede $id', (definition:
         if (leg.points.at(-1)!.distanceTo(leg.foot) > 0.05) missed++;
       }
     }
-    return { stretch, bend, missed: missed / planted };
+    return { stretch, bend, planted, missed: missed / planted };
   };
 
   const circles = (time: number): MoveInput => ({ x: Math.sin(time * 2), z: Math.cos(time * 2) });
 
-  it('keeps node spacing and bend limits while turning', () => {
-    const { stretch, bend } = run(create(30), 4, circles);
-    expect(stretch).toBeLessThan(0.01);
-    expect(bend).toBeLessThan(definition.body[1]!.bend! + 1);
-    expect(bend).toBeGreaterThan(3);
-  });
-
-  it.each([
-    ['straight', () => ({ x: 0, z: 1 })],
-    ['in circles', circles],
-  ])('puts its feet where they belong running %s', (_name, input) => {
-    expect(run(create(30), 3, input).missed).toBeLessThan(0.05);
-  });
-
-  it('runs fast with the body trailing the head', () => {
+  it('keeps node spacing and bend limits and puts its feet where they belong running in circles', () => {
     const creature = create(30);
-    run(creature, 2, () => ({ x: 0, z: 1 }));
+    // feet are judged over the first three seconds, the body over four
+    const early = run(creature, 3, circles);
+    expect(early.missed).toBeLessThan(0.05);
+    const later = run(creature, 1, (time) => circles(time + 3));
+    expect(Math.max(early.stretch, later.stretch)).toBeLessThan(0.01);
+    expect(Math.max(early.bend, later.bend)).toBeLessThan(definition.body[1]!.bend! + 1);
+    expect(Math.max(early.bend, later.bend)).toBeGreaterThan(3);
+  });
+
+  it('runs straight and fast, the body trailing the head, its feet where they belong', () => {
+    const creature = create(30);
+    const ahead = () => ({ x: 0, z: 1 });
+    const early = run(creature, 2, ahead);
     const nodes = creature.pose.bodyNodes;
     expect(nodes[0]!.z).toBeGreaterThan(definition.movement.speed * 1.8);
     expect(nodes.at(-1)!.z).toBeLessThan(nodes[0]!.z - 2);
     expect(nodes.at(-1)!.x).toBeCloseTo(nodes[0]!.x, 1);
+    // on for a third second: the share of missed feet over the whole run
+    const later = run(creature, 1, ahead);
+    expect((early.missed * early.planted + later.missed * later.planted) / (early.planted + later.planted)).toBeLessThan(0.05);
   });
 
   it('takes the whole body up a wall', () => {

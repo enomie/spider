@@ -14,6 +14,11 @@ export interface JointDefinition {
   side?: Range;
   /** shift along the segment, meters */
   slide?: Range;
+  /**
+   * how far the living limb turns where that is beyond the ranges above, which hold for the ragdoll; degrees, as the
+   * left side has them
+   */
+  living?: Partial<Record<'bend' | 'twist' | 'side', Range>>;
 }
 
 export interface SegmentDefinition {

@@ -14,7 +14,7 @@ const leg = (mountZ: number, heading: number, phase: readonly [number, number]):
   bodyNode: 0,
   mount: [0.36, -0.05, mountZ],
   heading,
-  reach: 0.88,
+  reach: 0.72,
   phase,
   segments: legSegments,
   tipThickness: 0.006,

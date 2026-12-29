@@ -11,11 +11,11 @@ export interface Stand {
   heading: number;
 }
 
-/** the middle of its trunk, facing as its trunk lies; backwards for `facing` -1 */
-export function findStand(segments: readonly Segment[], lying: readonly SegmentPose[], facing: 1 | -1 = 1): Stand {
+/** the middle of its trunk, the head staying where it lies */
+export function findStand(segments: readonly Segment[], lying: readonly SegmentPose[]): Stand {
   const [hips, shoulders] = [lying[segments.findIndex((s) => s.id === 'pelvis')]!.start, lying[segments.findIndex((s) => s.id === 'chest')]!.end];
   return {
     position: hips.clone().add(shoulders).multiplyScalar(0.5),
-    heading: Math.atan2(facing * (shoulders.x - hips.x), facing * (shoulders.z - hips.z)),
+    heading: Math.atan2(shoulders.x - hips.x, shoulders.z - hips.z),
   };
 }

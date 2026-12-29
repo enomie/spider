@@ -26,6 +26,7 @@ export function createCreaturePostureSense(rapier: typeof RAPIER, world: RAPIER.
       const [width, height] = definition.body[leg.bodyNode]!.size;
       limbs.push({
         side: i % 2 === 0 ? 1 : -1,
+        isFront: leg.isFront,
         end,
         isTouching: ground !== null && end.y - ground < thickness + reach,
         isTrapped: Math.hypot(end.x - node.x, end.z - node.z) < width / 2 && end.y < node.y - height / 4,

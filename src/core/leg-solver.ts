@@ -1,5 +1,6 @@
 import { MathUtils, Vector3 } from 'three';
 import type { SegmentDefinition } from '../shared/creature-definition';
+import { solveChain } from './ik';
 
 const ITERATIONS = 24;
 const TOLERANCE = 1e-4;
@@ -32,36 +33,32 @@ export function computeLegPoints(leg: LegChain, angles: readonly number[], point
 }
 
 const axis = new Vector3();
-const toFoot = new Vector3();
-const toTarget = new Vector3();
-const cross = new Vector3();
+const along = new Vector3();
 
 /**
- * Cyclic coordinate descent in joint-angle space, so joint ranges always hold. Starts from the rest angles, which keeps
- * the leg shape stable. `target` is in body space.
+ * The IK core in the joint angles of a leg, so joint ranges always hold. Starts from the rest angles, which keeps the
+ * leg shape stable. `target` is in body space.
  */
 export function solveLeg(leg: LegChain, target: Vector3, angles: number[], points: Vector3[]): void {
-  leg.segments.forEach(({ joint }, i) => (angles[i] = joint.rest));
-  const foot = points[leg.segments.length]!;
-  computeLegPoints(leg, angles, points);
-
-  for (let n = 0; n < ITERATIONS && foot.distanceTo(target) > TOLERANCE; n++) {
-    for (let i = leg.segments.length - 1; i >= 0; i--) {
-      const { joint } = leg.segments[i]!;
-      if (joint.axis === 'yaw') {
+  const { segments, side } = leg;
+  segments.forEach(({ joint }, i) => (angles[i] = joint.rest));
+  angles.length = segments.length;
+  solveChain({
+    angles,
+    ranges: segments.map(({ joint }) => [joint.min, joint.max] as const),
+    order: segments.map((_, i) => segments.length - 1 - i),
+    place: () => computeLegPoints(leg, angles, points)[segments.length]!,
+    hinge(i) {
+      const isYaw = segments[i]!.joint.axis === 'yaw';
+      if (isYaw) {
         axis.copy(UP);
       } else {
         // normal of the vertical plane the segment lies in
-        toFoot.subVectors(points[i + 1]!, points[i]!);
-        const theta = Math.atan2(toFoot.x, toFoot.z);
+        along.subVectors(points[i + 1]!, points[i]!);
+        const theta = Math.atan2(along.x, along.z);
         axis.set(-Math.cos(theta), 0, Math.sin(theta));
       }
-      toFoot.subVectors(foot, points[i]!).projectOnPlane(axis);
-      toTarget.subVectors(target, points[i]!).projectOnPlane(axis);
-      let delta = MathUtils.radToDeg(Math.atan2(cross.crossVectors(toFoot, toTarget).dot(axis), toFoot.dot(toTarget)));
-      if (joint.axis === 'yaw') delta *= leg.side;
-      angles[i] = MathUtils.clamp(angles[i]! + delta, joint.min, joint.max);
-      computeLegPoints(leg, angles, points);
-    }
-  }
+      return { pivot: points[i]!, axis, perRadian: MathUtils.RAD2DEG * (isYaw ? side : 1) };
+    },
+  }, target, { rounds: ITERATIONS, tolerance: TOLERANCE });
 }

@@ -25,8 +25,16 @@ beforeAll(async () => {
   world.step();
 });
 
+const runs = new Map<string, ReturnType<typeof play>>();
+/** each run is simulated once, however many questions are asked of it */
+function run(lane: number, seconds: number, isSprinting = false): ReturnType<typeof play> {
+  const key = `${lane} ${seconds} ${isSprinting}`;
+  if (!runs.has(key)) runs.set(key, play(lane, seconds, isSprinting));
+  return runs.get(key)!;
+}
+
 /** holds "forward" down a lane and records what the body did */
-function run(lane: number, seconds: number, isSprinting = false) {
+function play(lane: number, seconds: number, isSprinting = false) {
   const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, animal: TIGER_MOTION, segments, position: new Vector3(lane, 0, 0) });
   const trail: { position: Vector3; up: Vector3 }[] = [];
   let before = tiger.pose();

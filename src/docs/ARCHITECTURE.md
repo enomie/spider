@@ -90,6 +90,15 @@ to the impact, and the speed along the surface carries on while the move input i
 path of a jump turns it into a fall. Bending body nodes do not touch down with the head: they are lowered one after
 another, their legs riding on them until they are down.
 
+## Body description and IK
+`core/limb.ts` describes every body the same way: segments, trunk, limbs with mount, length, side and front or hind.
+`core/creature-ragdoll.ts` builds it for creature definitions, `core/skeleton/limb-body.ts` for skeletons. `core/ik.ts`
+is the one IK core: a chain of joint axes within ranges, used by the walking legs of creatures (`core/leg-solver.ts`)
+by the muscles of every ragdoll (`core/reach.ts`), and by the living legs and arms of skeletons
+(`core/skeleton/living-limbs.ts`). Those start from the bend their pole asks for and stay in their living ranges, which
+the skeleton definition gives where they go beyond the ragdoll ones. `core/skeleton/limb-motion.test.ts` holds where
+their joints are against a recording in `core/skeleton/limb-motion/`.
+
 ## Ragdoll and getting up
 A creature goes limp by key or after a hard impact. `core/ragdoll.ts` knows no creature: it takes segments, their poses
 and joint ranges, builds Rapier bodies from them and steps the world itself. It turns back a joint that gives way under

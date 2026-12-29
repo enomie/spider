@@ -10,6 +10,8 @@ import { expandAppendages } from './appendage';
 import { balanceOf } from './balance';
 import type { CreaturePose } from './creature';
 import { computeLegPoints, type LegChain } from './leg-solver';
+import { createLimb, isFrontPair, type LimbBody } from './limb';
+import { isOnBack } from './posture';
 import { createRagdoll, type RagdollPose, type RagdollSegment } from './ragdoll';
 import { createRise } from './rise';
 import { GRAVITY } from '../shared/constants';
@@ -20,7 +22,7 @@ const DENSITY = 1000;
 const LEAST_MASS = 0.01;
 /** degrees a bending body node twists */
 const TWIST = 10;
-/** seconds to roll onto the belly and to push up from there, and by which each node of a long body is late */
+/** seconds to get onto the belly and to push up from there, and by which each node of a long body turning over is late */
 const ROLL = 0.7;
 const PUSH = 0.6;
 const ROLL_DELAY = 0.07;
@@ -105,6 +107,9 @@ export function findCreatureStand({ bodyNodes, orientation }: CreaturePose): { p
   const position = bodyNodes[0]!.clone();
   const [head, tail] = [bodyNodes[0]!, bodyNodes.at(-1)!];
   const facing = head.distanceToSquared(tail) > 0 ? head.clone().sub(tail) : new Vector3(0, 0, 1).applyQuaternion(orientation);
+  // what rises or hangs from the back says nothing about the way it faces, and points sideways once it lies on a side
+  const back = UP.clone().applyQuaternion(orientation);
+  facing.addScaledVector(back, -facing.dot(back));
   return { position, heading: Math.atan2(facing.x, facing.z) };
 }
 
@@ -346,9 +351,10 @@ export function createCreatureRagdoll({ rapier, world, definition: walking, pose
    */
   const takeLying = (isStanding = false) => {
     const from = ragdoll.pose();
+    const isTurningOver = isOnBack(UP.clone().applyQuaternion(pose.bodyOrientations[0]!).y);
     return (standing: CreaturePose, ground: number) => {
-      // a long body rolls over one node after the other
-      const delays = new Map(definition.body.length > 2 ? definition.body.map((_, i) => [i, i * ROLL_DELAY] as const) : []);
+      // from its back a long body rolls over one node after the other; in any other lie it just gets up
+      const delays = new Map(isTurningOver && definition.body.length > 2 ? definition.body.map((_, i) => [i, i * ROLL_DELAY] as const) : []);
       // long legs have further to swing
       const reach = Math.max(...definition.legs.map((leg) => leg.segments.reduce((sum, { length }) => sum + length, 0)));
       const pace = Math.max(1, Math.sqrt(reach / QUICK_REACH));
@@ -385,7 +391,20 @@ export function createCreatureRagdoll({ rapier, world, definition: walking, pose
   /** of the whole body, newton meters: what its legs can turn with */
   const weight = segments.reduce((sum, { mass }) => sum + mass, 0) * GRAVITY;
 
+  const body: LimbBody = {
+    segments,
+    limbs: legs.flatMap((indices, leg) => (indices.length > 0
+      ? [createLimb(segments, indices, leg % 2 === 0 ? 1 : -1, isFrontPair(Math.floor(leg / 2), definition.legs.length))]
+      : [])),
+    // its body nodes, from the head back; a segment points back along its node
+    trunk: definition.body.map((_, i) => i),
+    facing: BACKWARD.clone().invert(),
+  };
+
   return {
+    /** the one body description, see `limb.ts` */
+    body,
+    muscles: ragdoll,
     /**
      * Works the legs: the angle of each leg segment in degrees as the definition counts them, `strength` in body weights
      * times a meter.

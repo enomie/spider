@@ -2,7 +2,7 @@ import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { airbornePose, liftBlend } from '../jump-pose';
 import { chargedSpeed } from '../jump';
 import { CROUCH_DEPTH, HARD_LANDING, type CreatureContext } from './context';
-import { unrest } from './legs';
+import { holdFoot, unrest } from './legs';
 import type { Probe } from './probe';
 
 /** speed away from the surface when letting go */
@@ -101,6 +101,7 @@ export function createAirborne(ctx: CreatureContext, prober: Probe) {
       leg.isOnGround = !isRaised && ctx.hasLandingFeet && planned.hasGround;
       leg.state.isSwinging = false;
       leg.isRaised = isRaised;
+      holdFoot(chain, leg);
     });
   };
 

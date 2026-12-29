@@ -51,8 +51,8 @@ the pose and speed of the motion, carries the smallest segments rigidly, and its
 Every animal here goes limp by key (`main.ts`) or after a hard fall (`limpSpeed` in its motion). A joint that only
 bends and twists, as the humanoid's forearm, keeps its twist. The creatures of the kit go limp through `core/creature-ragdoll.ts`, which writes the ragdoll back into their pose.
 Getting up blends from the lying pose through key poses (`core/rise.ts`). Four legged ones roll onto the belly and
-push up (`core/skeleton/quadruped-rise.ts`). The humanoid pushes up from its belly or sits up from its back, then goes through a
-squat (`core/skeleton/upright-rise.ts`). The creatures of the kit roll over one body node after the other
+push up (`core/skeleton/quadruped-rise.ts`). The humanoid pushes itself up, turning onto its belly first only from its back
+(`isOnBack` in `core/posture.ts`), then goes through a squat (`core/skeleton/upright-rise.ts`). The creatures of the kit roll over one body node after the other
 (`core/creature-ragdoll.ts`); with too few legs they stay lying.
 
 ## Motion layers

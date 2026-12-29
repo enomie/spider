@@ -4,7 +4,8 @@ import type { Surface } from '../surface';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
 import type { Girdle } from './body-path';
 import { addAngles, createGrasp } from './grasp';
-import { bendLeg, createBoneSwing, lay } from './limbs';
+import { createLimbSolver } from './living-limbs';
+import { createBoneSwing, lay } from './limbs';
 import { computePose, type JointAngles, type Segment, type SegmentPose } from './skeleton';
 import type { createArms } from './upright-arms';
 import type { UprightBones } from './upright-bones';
@@ -36,6 +37,7 @@ export interface PoseOptions {
 export function createPose({ surface, segments, bones, girdle, state, arms, footOf, idle, leap, mantle, climb }: PoseOptions) {
   const motion = HUMANOID_MOTION;
   const { legs, lengthOf } = bones;
+  const solve = createLimbSolver(segments);
   const grasp = createGrasp(segments, legs.map(({ meta, toes }, i) => ({ side: SIDES[i]!, isFront: false, meta, toes })), surface);
   const damp = createBoneSwing();
   const swung = SIDES.map(() => ({ upper: new Vector3(), lower: new Vector3() }));
@@ -85,7 +87,7 @@ export function createPose({ surface, segments, bones, girdle, state, arms, foot
       const pole = ahead.clone();
       const splay = mantle.ledge ? mantle.state.splay : climb.isClimbing ? climb.state.splay : 0;
       pole.addScaledVector(new Vector3().crossVectors(UP, ahead), (i === 0 ? 1 : -1) * 2 * splay);
-      const [bent, reached] = bendLeg(hip, foot.ankle, pole, lengthOf(thigh), lengthOf(shank));
+      const [bent, reached] = solve(posedSkeleton, thigh, shank, hip, foot.ankle, pole);
       const own = swung[i]!;
       const knee = damp(own.upper, bent.clone().sub(hip), frame, state.elapsed).multiplyScalar(lengthOf(thigh)).add(hip);
       const ankle = damp(own.lower, reached.sub(bent), frame, state.elapsed).multiplyScalar(lengthOf(shank)).add(knee);

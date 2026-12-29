@@ -1,5 +1,5 @@
-/** What any limb of a skeleton is posed with: laying a bone, bending two of them to a target and swinging them calmly. */
-import { MathUtils, Quaternion, Vector3 } from 'three';
+/** What any limb of a skeleton is posed with: laying a bone and swinging two of them calmly. */
+import { Quaternion, Vector3 } from 'three';
 import type { SegmentPose } from './skeleton';
 
 /** fastest an upper bone of a leg swings, radians per second: a folded leg would whip around */
@@ -10,20 +10,6 @@ export const lay = (pose: SegmentPose, start: Vector3, end: Vector3): SegmentPos
   const along = new Vector3(0, 1, 0).applyQuaternion(pose.orientation);
   const turn = new Quaternion().setFromUnitVectors(along, new Vector3().subVectors(end, start).normalize());
   return { start: start.clone(), end: end.clone(), orientation: turn.multiply(pose.orientation) };
-};
-
-/**
- * Knee and hock of a leg from `hip` toward `target` with bones of `first` and `second` length, the knee on the side
- * `elbow` points to.
- */
-export const bendLeg = (hip: Vector3, target: Vector3, elbow: Vector3, first: number, second: number): [Vector3, Vector3] => {
-  const way = target.clone().sub(hip);
-  const distance = MathUtils.clamp(way.length(), Math.abs(first - second) + 1e-3, (first + second) * 0.999);
-  way.normalize();
-  const out = elbow.addScaledVector(way, -elbow.dot(way)).normalize();
-  const along = (first ** 2 - second ** 2 + distance ** 2) / (2 * distance);
-  const knee = hip.clone().addScaledVector(way, along).addScaledVector(out, Math.sqrt(Math.max(0, first ** 2 - along ** 2)));
-  return [knee, hip.clone().addScaledVector(way, distance)];
 };
 
 /**

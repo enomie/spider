@@ -6,7 +6,8 @@ import { HUMANOID } from '../../shared/skeleton/humanoid';
 import { buildSkeleton, computePose, type SegmentPose } from './skeleton';
 import { createSkeletonRagdoll } from './skeleton-ragdoll';
 import { createUpright } from './upright';
-import { createUprightRise, findUprightStand } from './upright-rise';
+import { findStand } from './stand';
+import { createUprightRise } from './upright-rise';
 
 const FRAME = 1 / 60;
 const segments = buildSkeleton(HUMANOID);
@@ -31,7 +32,7 @@ describe('humanoid getting up', () => {
     ragdoll.dispose();
     expect(Math.sign(-new Vector3(0, 0, 1).applyQuaternion(lying[chest]!.orientation).y)).toBe(sign);
 
-    const { position, heading } = findUprightStand(segments, lying);
+    const { position, heading } = findStand(segments, lying);
     const standing = createUpright({ rapier: RAPIER, world, definition: HUMANOID, segments, position: position.clone().setY(0), heading }).pose();
     const rise = createUprightRise({ segments, lying, standing, ground: 0 });
     let last: SegmentPose[] = rise.update(0);

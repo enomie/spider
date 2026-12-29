@@ -15,7 +15,8 @@ import type { Girdle } from './body-path';
 import { mountHeight, steepness } from './footwork';
 import type { GaitState } from './gait-state';
 import { addAngles, createGrasp } from './grasp';
-import { bendLeg, createBoneSwing, lay } from './limbs';
+import { createLimbSolver } from './living-limbs';
+import { createBoneSwing, lay } from './limbs';
 import { FORWARD, LATERAL, RADIANS, UP } from './locomotion-axes';
 import { NAMES, type Paw, type Rig } from './rig';
 import { computePose, type JointAngles, type Segment, type SegmentPose } from './skeleton';
@@ -60,10 +61,11 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
 
   const hands = chains.map(({ meta, toes }, i) => ({
     side: NAMES[i]!.endsWith('Left') ? ('Left' as const) : ('Right' as const),
-    isFront: i < 2,
+    isFront: rig.feet[i]!.isFront,
     meta,
     toes,
   }));
+  const solve = createLimbSolver(segments);
   const grasp = createGrasp(segments, hands, surface);
   const isLeg = new Set(segments.filter((s) => s.definition.part === 'leg').map((s) => s.definition.name));
 
@@ -172,7 +174,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
         ? outward
         : lateral.cross(ankle.clone().sub(hip)).multiplyScalar(paw.isFront ? 1 : -1).normalize()
           .lerp(outward.normalize(), animal.mover.climbSprawl * steepness(up));
-      const [bent, reached] = bendLeg(hip, ankle, pole, first, second);
+      const [bent, reached] = solve(posedSkeleton, upper, lower, hip, ankle, pole);
       const own = swung[NAMES.indexOf(paw.name)]!;
       const knee = damp(own.upper, bent.clone().sub(hip), frame, elapsed).multiplyScalar(first).add(hip);
       const hock = damp(own.lower, reached.sub(bent), frame, elapsed).multiplyScalar(second).add(knee);

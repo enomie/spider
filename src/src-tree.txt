@@ -1,4 +1,5 @@
 src/
+├── animals/
 ├── app/
 │   ├── locales/
 │   │   ├── de.json
@@ -55,6 +56,31 @@ src/
 │   │   ├── stepping.ts
 │   │   └── types.ts
 │   ├── skeleton/
+│   │   ├── limb-motion/
+│   │   │   ├── chimpanzee-box.json
+│   │   │   ├── chimpanzee-climb.json
+│   │   │   ├── chimpanzee-jump.json
+│   │   │   ├── chimpanzee-run.json
+│   │   │   ├── chimpanzee-stand.json
+│   │   │   ├── chimpanzee-walk.json
+│   │   │   ├── gecko-box.json
+│   │   │   ├── gecko-climb.json
+│   │   │   ├── gecko-jump.json
+│   │   │   ├── gecko-run.json
+│   │   │   ├── gecko-stand.json
+│   │   │   ├── gecko-walk.json
+│   │   │   ├── humanoid-box.json
+│   │   │   ├── humanoid-climb.json
+│   │   │   ├── humanoid-jump.json
+│   │   │   ├── humanoid-run.json
+│   │   │   ├── humanoid-stand.json
+│   │   │   ├── humanoid-walk.json
+│   │   │   ├── tiger-box.json
+│   │   │   ├── tiger-climb.json
+│   │   │   ├── tiger-jump.json
+│   │   │   ├── tiger-run.json
+│   │   │   ├── tiger-stand.json
+│   │   │   └── tiger-walk.json
 │   │   ├── back.ts
 │   │   ├── ball-joint.test.ts
 │   │   ├── body-file.test.ts
@@ -90,16 +116,23 @@ src/
 │   │   ├── idle.ts
 │   │   ├── leap-wall.test.ts
 │   │   ├── leap.test.ts
+│   │   ├── limb-body.ts
+│   │   ├── limb-motion.test.ts
 │   │   ├── limbs.ts
+│   │   ├── living-limbs.ts
 │   │   ├── locomotion-axes.ts
 │   │   ├── locomotion.test.ts
 │   │   ├── locomotion.ts
 │   │   ├── magnified.ts
+│   │   ├── motion-bench.ts
+│   │   ├── on-back.test.ts
+│   │   ├── on-back.ts
 │   │   ├── paw-contact.test.ts
 │   │   ├── quadruped-rise.ts
 │   │   ├── ragdoll-animals.test.ts
 │   │   ├── ragdoll.test.ts
 │   │   ├── rig.ts
+│   │   ├── rise-posture.test.ts
 │   │   ├── rise.test.ts
 │   │   ├── running.test.ts
 │   │   ├── shift.test.ts
@@ -147,7 +180,9 @@ src/
 │   ├── cockchafer.test.ts
 │   ├── control-frame.ts
 │   ├── crab.test.ts
+│   ├── creature-getting-up.test.ts
 │   ├── creature-posture.ts
+│   ├── creature-ragdoll-bench.ts
 │   ├── creature-ragdoll-tips.test.ts
 │   ├── creature-ragdoll.test.ts
 │   ├── creature-ragdoll.ts
@@ -160,6 +195,8 @@ src/
 │   ├── flying.test.ts
 │   ├── flying.ts
 │   ├── footfall.test.ts
+│   ├── footwork-bench.ts
+│   ├── footwork.test.ts
 │   ├── gait.test.ts
 │   ├── gait.ts
 │   ├── gaze.test.ts
@@ -168,6 +205,8 @@ src/
 │   ├── get-up.ts
 │   ├── grip.test.ts
 │   ├── harvestman.test.ts
+│   ├── ik.test.ts
+│   ├── ik.ts
 │   ├── impact.ts
 │   ├── index.ts
 │   ├── jump-pose.ts
@@ -177,6 +216,8 @@ src/
 │   ├── landing.test.ts
 │   ├── leg-solver.test.ts
 │   ├── leg-solver.ts
+│   ├── limb.test.ts
+│   ├── limb.ts
 │   ├── look.test.ts
 │   ├── math.test.ts
 │   ├── math.ts
@@ -187,6 +228,7 @@ src/
 │   ├── posture.test.ts
 │   ├── posture.ts
 │   ├── ragdoll.ts
+│   ├── reach.ts
 │   ├── resting.test.ts
 │   ├── rise.ts
 │   ├── roll-over.test.ts
@@ -205,10 +247,12 @@ src/
 │   ├── stand-up.ts
 │   ├── surface.ts
 │   ├── threat.test.ts
+│   ├── turn-over.ts
 │   ├── wings.test.ts
 │   └── wings.ts
 ├── docs/
 │   ├── ARCHITECTURE.md
+│   ├── BEHAVIOR.md
 │   ├── CREATURE_DEFINITION.md
 │   ├── FLIGHT.md
 │   ├── GETTING_UP.md
@@ -219,6 +263,7 @@ src/
 │   ├── REQUIREMENTS.md
 │   ├── SKELETON_ANIMALS.md
 │   ├── SWARMFRONT_UNIFORM.md
+│   ├── UNIFICATION.md
 │   └── vocabulary.md
 ├── editor/
 │   ├── body-net-rules.test.ts

@@ -10,6 +10,8 @@ import { createTestFloor } from '../world/test-floor';
 import { createCreature, TICK, type Creature, type MoveInput } from './creature';
 
 const SIDEWAYS: CreatureDefinition = { ...WOLF_SPIDER, movement: { ...WOLF_SPIDER.movement, travelAngle: 90 } };
+/** seconds it takes at full speed to cover a way, so a slower preset is held to the same ground */
+const secondsFor = (way: number): number => way / SIDEWAYS.movement.speed;
 
 describe('sideways walking', () => {
   let world: RAPIER.World;
@@ -34,7 +36,7 @@ describe('sideways walking', () => {
 
   it('goes where the input points with its side ahead', () => {
     const creature = create();
-    run(creature, { x: 0, z: 0.6 }, 2);
+    run(creature, { x: 0, z: 0.6 }, secondsFor(8.2));
     const at = creature.pose.bodyNodes[0]!;
     expect(at.z).toBeGreaterThan(4);
     expect(at.x).toBeCloseTo(-20, 0);
@@ -64,7 +66,7 @@ describe('sideways walking', () => {
   it('climbs the wall sideways, walks under the ceiling and rounds its edge', () => {
     const creature = create(LANES.ceiling);
     const seen = { wall: false, ceiling: false, top: false };
-    run(creature, { x: 0, z: 0.8 }, 6, () => {
+    run(creature, { x: 0, z: 0.8 }, secondsFor(27), () => {
       const up = upOf(creature);
       const { y } = creature.pose.bodyNodes[0]!;
       seen.wall ||= up.z < -0.9 && y > 1.5;

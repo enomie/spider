@@ -2,6 +2,7 @@
 import { Vector3 } from 'three';
 import { createSurface } from '../core/surface';
 import { mirrorBodyNet } from '../core/skeleton/body-net';
+import { layOnBack } from '../core/skeleton/on-back';
 import { computePose, type JointAngles, type Proportions, type SegmentPose } from '../core/skeleton/skeleton';
 import { createSkeletonRagdoll } from '../core/skeleton/skeleton-ragdoll';
 import { createBodyVisual } from '../render/skeleton/body-visual';
@@ -220,6 +221,14 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     aim: (pointer) =>
       pointer && limp.isUp && !body.walker.isAirborne ? { at: pointer, isReachable: body.walker.canJump(pointer.point, pointer.normal) } : null,
     toggleLimp: () => limp.toggle(createLimpBody),
+    layOnBack() {
+      if (!limp.isUp) return;
+      const { position, heading: facing } = body.walker;
+      const ground = createSurface(rapier, world).groundBelow(position, 0.5, 3) ?? groundAt(position.x, position.z);
+      poses = layOnBack(body.segments, body.walker.pose(settings.angles), facing, ground);
+      walked = { poses: [...poses], before: [...poses], dt: 1 / 60 };
+      limp.goLimp(createLimpBody);
+    },
     letGo() {
       if (limp.isUp) body.walker.letGo();
     },

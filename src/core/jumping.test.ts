@@ -64,7 +64,8 @@ describe('jumping and falling', () => {
     creature.jump(v(LANES.ceiling, 2, 9), v(0, 0, -1));
     fly(creature);
     const height = body(creature).y;
-    for (let i = 0; i < 20; i++) creature.update(TICK, { x: 0, z: 1 });
+    // long enough at its own speed to climb well past half a unit
+    for (let time = 0; time < 0.84 / WOLF_SPIDER.movement.speed; time += TICK) creature.update(TICK, { x: 0, z: 1 });
     expect(body(creature).y).toBeGreaterThan(height + 0.5);
   });
 

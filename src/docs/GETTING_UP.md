@@ -6,7 +6,10 @@ and shows the roles, nothing moves by them yet.
 ## Goal
 A limp creature, skeleton animal or humanoid gets back into its movement by acting on how it lies right now.
 
-Rules:
+Rules (binding, see M17 to M19 and C7 in [REQUIREMENTS.md](REQUIREMENTS.md)):
+- Every creature has front limbs (arms) and hind limbs; turning over from the back may give them different moves.
+- Always read the center of mass and the rotation of the body, and act on both.
+- Behavior follows position: on its belly it only stands up, only on its back it turns over first. Alike for every animal.
 - It moves only by the push of its own limbs. No blended poses, no forces from outside, no rebuild somewhere else.
 - No collider is ever ignored, including its own parts.
 - One system for all body plans. It replaces `rise.ts`, the key poses, and the timed sequences in `roll-over.ts` and

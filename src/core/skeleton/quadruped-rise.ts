@@ -1,7 +1,8 @@
 /** How a four legged animal gets up: it rolls onto its belly, paws under it, and pushes itself up to stand. */
 import { Vector3 } from 'three';
 import { createRise } from '../rise';
-import { bendLeg, lay } from './limbs';
+import { createLimbSolver } from './living-limbs';
+import { lay } from './limbs';
 import type { Segment, SegmentPose } from './skeleton';
 import { toRiseSegments } from './stand';
 
@@ -20,11 +21,11 @@ export function lieOnBelly(segments: readonly Segment[], standing: readonly Segm
   const poses = standing.map(({ start, end, orientation }) => ({ start: lowered(start), end: lowered(end), orientation }));
   const find = (id: string) => segments.findIndex((s) => s.id === id);
   const along = standing[find('chest')]!.end.clone().sub(standing[find('pelvis')]!.start).setY(0).normalize();
+  const solve = createLimbSolver(segments);
   for (const side of ['Left', 'Right']) {
     for (const [upperName, lowerName] of LEGS) {
       const [upper, lower] = [find(`${upperName}${side}`), find(`${lowerName}${side}`)];
       const hip = poses[upper]!.start;
-      const [first, second] = [segments[upper]!.definition.length, segments[lower]!.definition.length];
       // wrist or hock and all below stay where they stand, the elbow or knee on the side it was
       const target = standing[lower]!.end;
       const pole = standing[upper]!.end.clone().sub(standing[upper]!.start.clone().lerp(standing[lower]!.end, 0.5));
@@ -32,9 +33,9 @@ export function lieOnBelly(segments: readonly Segment[], standing: readonly Segm
       const out = hip.clone().sub(poses[find('pelvis')]!.start).setY(0);
       out.addScaledVector(along, -out.dot(along)).normalize().setY(0.5).normalize();
       const floor = ground + segments[lower]!.definition.thickness[0];
-      let [knee, reached] = bendLeg(hip, target, pole.clone(), first, second);
+      let [knee, reached] = solve(poses, upper, lower, hip, target, pole.clone());
       for (let share = 0.25; knee.y < floor && share <= 1; share += 0.25) {
-        [knee, reached] = bendLeg(hip, target, pole.clone().normalize().lerp(out, share), first, second);
+        [knee, reached] = solve(poses, upper, lower, hip, target, pole.clone().normalize().lerp(out, share));
       }
       poses[upper] = lay(poses[upper]!, hip, knee);
       poses[lower] = lay(poses[lower]!, knee, reached);

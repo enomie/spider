@@ -65,7 +65,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     return {
       name,
       chain: chains[i]!,
-      isFront: i < 2,
+      isFront: feet[i]!.isFront,
       rest: { x: feet[i]!.rest.x, z: restAt(chains[i]!.toes).z, height: feet[i]!.rest.height },
       point: foot.point,
       normal: foot.normal,

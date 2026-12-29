@@ -98,8 +98,8 @@ export const WOLF_SPIDER: CreatureDefinition = scaleCreature(withMarking(
         ...eyePair(0.22, 0.46, 0.042),
         ...eyePair(0.46, 0.72, 0.028),
       ],
-      gait: { swingFraction: 0.45, maxStride: 0.45, stepHeight: 0.18, sprintStride: 0.65, sprintStepHeight: 0.24, minCadence: 3 },
-      movement: { speed: 5, sprintSpeed: 11, acceleration: 60, turnRate: 540, jumpSpeed: 12, sprintJumpSpeed: 15, chargeTime: 0.8 },
+      gait: { swingFraction: 0.45, maxStride: 0.6, stepHeight: 0.18, sprintStride: 0.85, sprintStepHeight: 0.24, minCadence: 3 },
+      movement: { speed: 3.5, sprintSpeed: 8, acceleration: 60, turnRate: 540, jumpSpeed: 12, sprintJumpSpeed: 15, chargeTime: 0.8 },
     },
     'fur',
   ),
@@ -121,7 +121,7 @@ const zebraLeg = (
   heading: number,
   phase: readonly [number, number],
   segments: readonly SegmentDefinition[],
-): LegPairDefinition => ({ bodyNode: 0, mount: [0.15, -0.04, mountZ], heading, reach: 1.05, phase, segments });
+): LegPairDefinition => ({ bodyNode: 0, mount: [0.15, -0.04, mountZ], heading, reach: 0.9, phase, segments });
 
 export const ZEBRA_SPIDER: CreatureDefinition = scaleCreature(withMarking(
   withSkin(
@@ -150,7 +150,7 @@ export const ZEBRA_SPIDER: CreatureDefinition = scaleCreature(withMarking(
         ...eyePair(0.66, 0.6, 0.018),
         ...eyePair(0.46, 0.79, 0.028),
       ],
-      gait: { swingFraction: 0.45, maxStride: 0.3, stepHeight: 0.12, sprintStride: 0.45, sprintStepHeight: 0.16, minCadence: 4 },
+      gait: { swingFraction: 0.45, maxStride: 0.21, stepHeight: 0.12, sprintStride: 0.32, sprintStepHeight: 0.16, minCadence: 4 },
       // the jump reaches about twenty body lengths
       movement: { speed: 3, sprintSpeed: 7, acceleration: 60, turnRate: 720, jumpSpeed: 14, sprintJumpSpeed: 17, chargeTime: 0.5 },
     },

@@ -5,7 +5,7 @@
  */
 import { MathUtils, Vector3 } from 'three';
 import type { Surface } from '../surface';
-import { swingProgress } from '../gait';
+import { createStepTurn, takeStep } from '../gait';
 import type { GaitDefinition } from '../../shared/creature-definition';
 import type { Girdle } from './body-path';
 import type { MoverSettings, FootworkSettings } from '../../shared/skeleton/animal-motion';
@@ -98,8 +98,8 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     duration: 0,
     /** how far a swinging paw is raised over what lies in its way */
     over: 0,
-    /** the gait cycle it last stepped in: it steps once in each */
-    stepped: -Infinity,
+    /** its turns to step */
+    turn: createStepTurn(),
   }));
   type Leg = (typeof feet)[number];
 
@@ -238,9 +238,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
       if (leg.isSwinging) return;
       const girdle = girdleOf(leg);
       const isTorn = jointOf(leg, girdle, anchor).distanceTo(leg.point) > leg.definition.length || !isOnSurface(leg);
-      const progress = swingProgress(stride.gait, stride.cycle, stride.phases[i]!);
       const turn = Math.floor(stride.cycle - stride.phases[i]!);
-      const isDue = !isClimbing && progress !== null && progress < 0.5 && turn !== leg.stepped && (stride.isMoving || errors[i]! > SETTLE);
       // climbing, a torn paw waits its turn: the body holds still for it
       const isBusy = isClimbing && feet.some((other) => other.isSwinging && !(stride.isSprinting && other.definition.isFront === leg.definition.isFront));
       // a paw with nothing under it cannot wait
@@ -249,12 +247,13 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
       if (isTorn && (!isBusy || !isOnSurface(leg))) {
         // walking, a leg stretched out just before its turn takes that step early instead of two short ones
         const isEarly = !isClimbing && stride.isMoving && until < EARLY;
-        if (isEarly) leg.stepped = turn + 1;
+        if (isEarly) leg.turn.taken = turn + 1;
         lift(leg, isClimbing ? (stride.isSprinting ? boundTime : time) : isEarly ? (until + stride.gait.swingFraction) / stride.cadence : 0.12);
       }
-      else if (isDue) {
-        leg.stepped = turn;
-        lift(leg, (stride.gait.swingFraction * (1 - progress)) / stride.cadence);
+      else if (!isClimbing) {
+        // no leg is held back here yet: these gaits let neighbors overlap
+        const cycles = takeStep(leg.turn, stride.gait, stride.cycle, stride.phases[i]!, stride.isMoving || errors[i]! > SETTLE, false);
+        if (cycles !== null) lift(leg, cycles / stride.cadence);
       }
     });
     if (isClimbing && feet.every((leg) => !leg.isSwinging)) {

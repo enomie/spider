@@ -86,13 +86,15 @@ export const HUMANOID: SkeletonDefinition = {
     {
       name: 'upperArm', parent: 'shoulderBlade', part: 'leg', isMirrored: true, at: 1, offset: [0.01, 0, 0],
       direction: -90, splay: 6, length: 0.31, thickness: [0.052, 0.038], mass: 2, isSeverable: true,
-      joint: { kind: 'ball', bend: [-180, 60], twist: [-60, 60], side: [-90, 90] },
+      joint: { kind: 'ball', bend: [-180, 60], twist: [-60, 60], side: [-90, 90],
+        living: { twist: [-95, 90], side: [-145, 90] } },
     },
     {
       name: 'forearm', parent: 'upperArm', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0],
       direction: -90, splay: 4, length: 0.26, thickness: [0.038, 0.026], mass: 1.2, isSeverable: true,
       // the twist turns the palm over
-      joint: { kind: 'ball', bend: [-145, 0], twist: [-85, 85] },
+      joint: { kind: 'ball', bend: [-145, 0], twist: [-85, 85],
+        living: { bend: [-175, 25] } },
     },
     {
       name: 'metacarpus', parent: 'forearm', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0],
@@ -113,7 +115,8 @@ export const HUMANOID: SkeletonDefinition = {
     {
       name: 'thigh', parent: 'pelvis', part: 'leg', isMirrored: true, at: 0, offset: [0.095, 0, 0],
       direction: -90, length: 0.43, thickness: [0.08, 0.052], mass: 8, isSeverable: true,
-      joint: { kind: 'ball', bend: [-120, 30], twist: [-40, 40], side: [-45, 45] },
+      joint: { kind: 'ball', bend: [-120, 30], twist: [-40, 40], side: [-45, 45],
+        living: { bend: [-120, 75], twist: [-100, 40], side: [-100, 45] } },
     },
     {
       name: 'shank', parent: 'thigh', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0],

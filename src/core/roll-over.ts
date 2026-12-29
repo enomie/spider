@@ -4,6 +4,7 @@
  * Design: `docs/GETTING_UP.md`.
  */
 import type { Limber } from './creature-ragdoll';
+import { isFrontPair } from './limb';
 import { createPosture, type PostureSense } from './posture';
 
 export interface Muscles {
@@ -48,6 +49,7 @@ const WOLF_ROLL: RollPoses = {
   patience: 2.5,
 };
 
+const WOLF_PAIRS = 4;
 const STAND: LegAngles = [0, 35, -70, -30];
 const UPRIGHT = 0.8;
 const BRACE = 0.65;
@@ -101,7 +103,7 @@ export function createRollOver(muscles: Muscles, sense: () => PostureSense, pose
       muscles.drive((leg, segment) => {
         if (isCatching) return STAND[segment]!;
         const side = leg % 2 === 0 ? 1 : -1;
-        if (side === rollSide) return (leg >= 4 ? poses.rearUnder : poses.frontUnder)[segment]!;
+        if (side === rollSide) return (isFrontPair(Math.floor(leg / 2), WOLF_PAIRS) ? poses.frontUnder : poses.rearUnder)[segment]!;
         // past the upright side the free legs reach over and carry the weight across
         if (up > 0 && !sensed.limbs[leg]?.isTouching) return poses.swing[segment]!;
         return (isPushing ? poses.push : poses.back)[segment]!;

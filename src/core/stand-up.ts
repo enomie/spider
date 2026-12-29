@@ -30,6 +30,9 @@ export const hasStoodUp = (muscles: Muscles & { angles(): number[][] }, standing
 /** `standing` holds the angle of each segment of each leg as the movement stands */
 export function createStandUp(muscles: Muscles & { angles(): number[][] }, standing: readonly (readonly number[])[]) {
   const lying = muscles.angles();
+  const lean = muscles.lean();
+  /** tilted, the legs of the raised side reach for the ground: drawn in, they would let it tip on over; 0 for the even legs */
+  const raised = lean.up < LEVEL ? (lean.side > 0 ? 0 : 1) : undefined;
   const past = standing.map((leg) => leg.map(() => 0));
   let time = 0;
   return {
@@ -49,7 +52,7 @@ export function createStandUp(muscles: Muscles & { angles(): number[][] }, stand
         const to = standing[leg]![segment]!;
         const gathered = segment === 0 ? to : GATHERED[segment - 1]!;
         const aim = time < GATHER ? MathUtils.lerp(lying[leg]![segment]!, gathered, drawn) : MathUtils.lerp(gathered, to, share);
-        return aim + past[leg]![segment]!;
+        return (leg % 2 === raised ? to : aim) + past[leg]![segment]!;
       }, STRENGTH);
       return time < GATHER + PUSH + SETTLE || (time < GATHER + PUSH + HOLD && !hasStoodUp(muscles, standing));
     },

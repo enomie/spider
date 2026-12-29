@@ -63,6 +63,7 @@ const ORIGIN = { x: 0, y: 0, z: 0 };
 
 interface RawJointSet {
   jointSetLimits(handle: number, axis: number, min: number, max: number): void;
+  jointConfigureMotorModel(handle: number, axis: number, model: number): void;
   jointConfigureMotorPosition(handle: number, axis: number, target: number, stiffness: number, damping: number): void;
 }
 
@@ -188,6 +189,8 @@ export function createRagdoll({ rapier, world, segments, poses, before, dt = 0, 
   };
 
   let age = 0;
+  /** what the muscles of ball joints aim at, by the segment they move */
+  const aims = new Map<number, { angles: readonly number[]; strength: number; damping: number }>();
   const holdRanges = (): void => {
     const left = 1 - MathUtils.smoothstep(age, 0, TIGHTEN);
     for (const held of joints) {
@@ -204,8 +207,16 @@ export function createRagdoll({ rapier, world, segments, poses, before, dt = 0, 
         const [min, max] = limits[i]!;
         const target = MathUtils.clamp(angles[i]!, min, max);
         const isOutside = target !== angles[i];
+        const aim = isOutside ? undefined : aims.get(held.child);
         raw.jointSetLimits(joint.handle, axis, min, max);
-        raw.jointConfigureMotorPosition(joint.handle, axis, isOutside ? target : 0, isOutside ? STIFFNESS : 0, isOutside ? DAMPING : 0);
+        raw.jointConfigureMotorModel(joint.handle, axis, rapier.MotorModel.ForceBased);
+        raw.jointConfigureMotorPosition(
+          joint.handle,
+          axis,
+          aim ? MathUtils.clamp(aim.angles[i]!, min, max) : isOutside ? target : 0,
+          aim ? aim.strength : isOutside ? STIFFNESS : 0,
+          aim ? aim.damping : isOutside ? DAMPING : 0,
+        );
       });
     }
   };
@@ -280,16 +291,22 @@ export function createRagdoll({ rapier, world, segments, poses, before, dt = 0, 
       world.integrationParameters.numSolverIterations = numSolverIterations;
     },
     /**
-     * Turns hinges toward angles with their muscles, radians from the rest frame by segment. `strength` and `damping`
-     * are newton meters per radian and per radian a second: the body moves only by what it pushes against.
+     * Turns joints toward angles with their muscles, radians from the rest frame by segment: the bend alone for a hinge,
+     * bend, twist and side for a ball joint. `strength` and `damping` are newton meters per radian and per radian a
+     * second: the body moves only by what it pushes against.
      */
-    drive(angles: ReadonlyMap<number, number>, strength: number, damping: number): void {
+    drive(angles: ReadonlyMap<number, number | readonly number[]>, strength: number, damping: number): void {
       isDriven = true;
       for (const { joint, child, ranges } of joints) {
         const angle = angles.get(child);
-        if (angle === undefined || !(joint instanceof rapier.RevoluteImpulseJoint)) continue;
-        joint.configureMotorModel(rapier.MotorModel.ForceBased);
-        joint.configureMotorPosition(MathUtils.clamp(angle, ...ranges[0]!), strength, damping);
+        if (angle === undefined) continue;
+        const three = typeof angle === 'number' ? [angle, 0, 0] : angle;
+        if (joint instanceof rapier.RevoluteImpulseJoint) {
+          joint.configureMotorModel(rapier.MotorModel.ForceBased);
+          joint.configureMotorPosition(MathUtils.clamp(three[0]!, ...ranges[0]!), strength, damping);
+        } else {
+          aims.set(child, { angles: three, strength, damping });
+        }
         rides[child]!.body.wakeUp();
       }
     },

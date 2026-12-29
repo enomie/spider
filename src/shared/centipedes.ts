@@ -116,7 +116,7 @@ const houseShape = centipede({
   antenna: [1.2, 0.012],
   forcipule: [0.18, 0.025],
   wave: 0.13,
-  gait: { swingFraction: 0.4, maxStride: 0.36, stepHeight: 0.12, sprintStride: 0.5, sprintStepHeight: 0.16, minCadence: 3 },
+  gait: { isOverlapping: true, swingFraction: 0.4, maxStride: 0.36, stepHeight: 0.12, sprintStride: 0.5, sprintStepHeight: 0.16, minCadence: 3 },
   movement: { speed: 6, sprintSpeed: 12, acceleration: 60, turnRate: 420, jumpSpeed: 6, sprintJumpSpeed: 8, chargeTime: 0.8 },
 });
 
@@ -146,7 +146,7 @@ export const BANDED_CENTIPEDE: CreatureDefinition = scaleCreature(withMarking(
     antenna: [0.65, 0.022],
     forcipule: [0.28, 0.045],
     wave: 0.12,
-    gait: { swingFraction: 0.4, maxStride: 0.2, stepHeight: 0.08, sprintStride: 0.28, sprintStepHeight: 0.11, minCadence: 3 },
+    gait: { isOverlapping: true, swingFraction: 0.4, maxStride: 0.2, stepHeight: 0.08, sprintStride: 0.28, sprintStepHeight: 0.11, minCadence: 3 },
     movement: { speed: 4, sprintSpeed: 8, acceleration: 45, turnRate: 360, jumpSpeed: 5, sprintJumpSpeed: 7, chargeTime: 0.8 },
   }),
   'bands',

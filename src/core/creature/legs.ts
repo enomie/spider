@@ -1,8 +1,10 @@
-import { MathUtils, Vector3 } from 'three';
+import { MathUtils, Quaternion, Vector3 } from 'three';
 import type { CreatureDefinition } from '../../shared/creature-definition';
 import type { BodyChain } from '../body-chain';
 import type { LegChain } from '../leg-solver';
 import type { LegPose } from './types';
+import { isFrontPair } from '../limb';
+import { createStepTurn, type StepTurn } from '../gait';
 
 /** steps a standing leg may take to get comfortable; then it rests, or footholds and body chase each other */
 const SETTLE_STEPS = 2;
@@ -25,11 +27,19 @@ export interface Leg {
   angles: number[];
   /** foot position at liftoff, relative to the rest point, in body space */
   liftoff: Vector3;
+  /** the standing foot in the space of its frame, as of the latest tick it stood */
+  held: Vector3;
   /** where the probe currently finds ground for this leg */
   foothold: Vector3;
   normal: Vector3;
   /** where the swing is heading: follows the foothold, but never leaps after it */
   swingEnd: Vector3;
+  /** its turns to step, and of the swing under way the cycles done and to take */
+  turn: StepTurn;
+  swung: number;
+  swingCycles: number;
+  /** its swing runs on its own time, not by its place in the cycle */
+  isTimed: boolean;
   /** the swing time is over but the foot has not arrived */
   isLate: boolean;
   hasGround: boolean;
@@ -66,6 +76,10 @@ export function createLegs(definition: CreatureDefinition, chain: BodyChain): Le
         foothold: new Vector3(),
         normal: new Vector3(0, 1, 0),
         swingEnd: new Vector3(),
+        turn: createStepTurn(),
+        swung: 0,
+        swingCycles: definition.gait.swingFraction,
+        isTimed: false,
         isLate: false,
         hasGround: false,
         isOnGround: false,
@@ -76,9 +90,11 @@ export function createLegs(definition: CreatureDefinition, chain: BodyChain): Le
         phase: pair.phase[i]!,
         angles: [],
         liftoff: new Vector3(),
+        held: new Vector3(),
         cutAt: 0,
         state: {
           bodyNode: pair.bodyNode,
+          isFront: isFrontPair(pairIndex, definition.legs.length),
           points: Array.from({ length: pair.segments.length + 1 }, () => new Vector3()),
           segmentCount: pair.segments.length,
           foot: new Vector3(),
@@ -87,6 +103,14 @@ export function createLegs(definition: CreatureDefinition, chain: BodyChain): Le
       };
     }),
   );
+}
+
+const inverse = new Quaternion();
+
+/** Remembers where the standing foot is against its frame, for the lift-off to start from. */
+export function holdFoot(chain: BodyChain, leg: Leg): void {
+  const node = chain.nodes[leg.frame]!;
+  leg.held.subVectors(leg.state.foot, node.position).applyQuaternion(inverse.copy(node.orientation).invert());
 }
 
 /** Something changed: every leg may settle again. */

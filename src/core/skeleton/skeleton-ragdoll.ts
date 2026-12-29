@@ -9,7 +9,8 @@ import { computePose, type Segment, type SegmentPose } from './skeleton';
 const CARRIED = /^(ear|eye|(front|hind)(Toes|Tips|Digit|Middle|Inner|InnerTips|Outer|OuterTips|Outmost|OutmostTips)\d*|\w*[Tt]humb\w*)$/;
 const NONE: Range = [0, 0];
 
-export function toRagdollSegments(segments: readonly Segment[]): RagdollSegment[] {
+/** `use` picks the ranges: of the ragdoll, or with what the living limb adds */
+export function toRagdollSegments(segments: readonly Segment[], use: 'ragdoll' | 'living' = 'ragdoll'): RagdollSegment[] {
   const rest = computePose(segments, {}, new Vector3());
   return segments.map(({ parent, sign, definition }, i) => {
     const { joint, length, thickness, mass, name } = definition;
@@ -19,6 +20,7 @@ export function toRagdollSegments(segments: readonly Segment[]): RagdollSegment[
     };
     const frame = rest[i]!.orientation.clone();
     if (parent >= 0) frame.premultiply(rest[parent]!.orientation.clone().invert());
+    const own = (axis: 'bend' | 'twist' | 'side'): Range => (use === 'living' && joint?.living?.[axis]) || joint?.[axis] || NONE;
     return {
       parent,
       isCarried: CARRIED.test(name),
@@ -28,9 +30,9 @@ export function toRagdollSegments(segments: readonly Segment[]): RagdollSegment[
       frame,
       joint: {
         isHinge: joint?.kind !== 'ball',
-        bend: radians(joint?.bend ?? NONE),
-        twist: radians(joint?.twist ?? NONE, sign),
-        side: radians(joint?.side ?? NONE, sign),
+        bend: radians(own('bend')),
+        twist: radians(own('twist'), sign),
+        side: radians(own('side'), sign),
       },
     };
   });

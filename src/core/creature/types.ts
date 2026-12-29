@@ -8,6 +8,8 @@ import type { GroundFilter, Ray } from '../surface';
 
 export interface LegPose {
   bodyNode: number;
+  /** a front limb (arm) or a hind limb, see `core/limb.ts` */
+  isFront: boolean;
   /** world positions from mount to foot */
   points: Vector3[];
   /** segments still on the leg; points beyond them have no meaning */

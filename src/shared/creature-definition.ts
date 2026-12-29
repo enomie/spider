@@ -144,6 +144,8 @@ export interface BodyNodeDefinition {
 }
 
 export interface GaitDefinition {
+  /** neighboring legs swing in waves that overlap, as those of a centipede or a gallop do */
+  isOverlapping?: boolean;
   /** share of the cycle a foot is in the air, at most half */
   swingFraction: number;
   /** longest distance the body may travel over a planted foot; faster movement raises the cadence */

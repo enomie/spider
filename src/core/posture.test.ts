@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createPosture, type LimbSense } from './posture';
 
-const limb = (side: 1 | -1, over: Partial<LimbSense> = {}): LimbSense => ({ side, end: new Vector3(), isTouching: false, isTrapped: false, ...over });
+const limb = (side: 1 | -1, over: Partial<LimbSense> = {}): LimbSense => ({ side, isFront: true, end: new Vector3(), isTouching: false, isTrapped: false, ...over });
 const lying = (up: number, sideDown: number, limbs: LimbSense[]) => ({
   up: new Vector3(0, up, 0),
   side: new Vector3(0, sideDown, 0),

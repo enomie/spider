@@ -65,6 +65,17 @@ One name per concept. Add a term here before using it in code.
 | stand up | a ragdoll on its belly gathering its legs and pushing itself up with its muscles | hochdrücken | rise, blend |
 | hand over | the movement taking over from a ragdoll that stands, where it stands | Übergabe | respawn, teleport |
 | posture | how a limp body lies: on its belly, on a side or on its back | Lage | pose (the angles of the segments), position |
+| front limb | a walking limb of the front half of the leg pairs, rounded up: the arms; `isFront` | Vorderbein, Arm | head legs, appendage |
+| hind limb | every other walking limb | Hinterbein, Bein | rear leg |
+| body description | the one type saying what a body is, for every creature and skeleton: segments, trunk, limbs (`LimbBody`) | Körperbeschreibung | rig, turning body |
+| limb | a walking leg or arm as a chain of segments from the trunk outwards, with its mount, length, side, front or hind (`Limb`); pincers and tails are none | Gliedmaße | appendage, extremity |
+| trunk | the segments of the back and body that limbs hang from; the first says how the body lies | Rumpf | torso, spine as this term |
+| IK core | the one place joint angles are solved for a target (`core/ik.ts`) | IK-Kern | solver per animal |
+| pole | the direction the elbow or knee of a living limb bends to | Beugerichtung | hint, elbow vector |
+| turn to step | the one moment in each gait cycle at which a leg may lift; it waits while it is held by a neighbor (`takeStep`) | Schrittfolge | beat, slot |
+| overlapping gait | a gait whose neighboring legs swing together by design, as a centipede's wave or a gallop (`isOverlapping`) | überlappender Gang | – |
+| living range | how far the joint of a living limb turns where that is beyond its ragdoll range (`living` of a joint) | Bewegungsbereich im Leben | soft limit, animation range |
+| center of mass | where the weight of the whole body acts | Schwerpunkt | center of the trunk, position |
 | role | what a limb is to do in the posture it is in, read anew every tick | Rolle | state, phase, beat |
 | collider refresh | making new or moved colliders visible to ray casts without moving any body | – | world step, tick |
 | absorb | the body carrying its speed on into the legs after touching down, and coming back like a damped spring | Abfedern | cushion |

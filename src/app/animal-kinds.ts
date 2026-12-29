@@ -5,7 +5,7 @@ import type { BindSkeleton } from '../core/skeleton/body-fit';
 import { createQuadrupedRise } from '../core/skeleton/quadruped-rise';
 import type { Segment, SegmentPose } from '../core/skeleton/skeleton';
 import { findStand, type Stand } from '../core/skeleton/stand';
-import { createUprightRise, findUprightStand } from '../core/skeleton/upright-rise';
+import { createUprightRise } from '../core/skeleton/upright-rise';
 import { createSkeletonVisual, TIGER_FLUSH_JOINTS } from '../render/skeleton/skeleton-visual';
 import { ANIMAL_COATS, type AnimalCoat } from '../shared/skeleton/animal-coats';
 import { HUMANOID_BIND } from '../shared/skeleton/body-bind';
@@ -71,7 +71,7 @@ export const ANIMAL_KINDS: Record<AnimalName, AnimalKind> = {
     bindAngles: HUMANOID_BIND,
     bindHeight: (legs) => HUMANOID.rootHeight * legs,
     loadBody: (target) => loadHumanoidBody(target, loadPartChoice()),
-    findStand: findUprightStand,
+    findStand,
     createRise: createUprightRise,
   },
 };

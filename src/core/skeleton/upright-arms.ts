@@ -3,7 +3,8 @@ import { MathUtils, Quaternion, Vector3 } from 'three';
 import type { Surface } from '../surface';
 import type { Girdle } from './body-path';
 import { createGrasp } from './grasp';
-import { bendLeg, lay } from './limbs';
+import { createLimbSolver } from './living-limbs';
+import { lay } from './limbs';
 import type { SegmentPose, Segment } from './skeleton';
 import type { UprightBones } from './upright-bones';
 import type { createClimb } from './upright-climb';
@@ -30,6 +31,7 @@ export function createArms({ surface, segments, bones, girdle, mantle, climb }: 
   /** how far the hands hold a face upright rather than the top of a ledge, 0..1 */
   let wallShare = 0;
   const grips = SIDES.map(() => new Vector3());
+  const solve = createLimbSolver(segments);
   const hands = createGrasp(segments, arms.map(({ meta, toes }, i) => ({ side: SIDES[i]!, isFront: true, meta, toes })), surface);
 
   /** the hands come onto what holds them and off it again without a jump */
@@ -72,7 +74,7 @@ export function createArms({ surface, segments, bones, girdle, mantle, climb }: 
       poses[blade] = lay(poses[blade]!, root, raised);
       // elbows out and down
       const pole = side.clone().multiplyScalar(sign).addScaledVector(UP, -0.6).addScaledVector(ahead, -0.4);
-      const [elbow, reached] = bendLeg(shoulder, wrist, pole, lengthOf(upper), lengthOf(lower));
+      const [elbow, reached] = solve(poses, upper, lower, shoulder, wrist, pole);
       const knuckle = reached.clone().addScaledVector(along, lengthOf(meta));
       knuckle.lerpVectors(poses[meta]!.end.clone().sub(poses[meta]!.start).add(reached), knuckle, share);
       poses[upper] = lay(poses[upper]!, shoulder, elbow);

@@ -1,9 +1,10 @@
-import { MathUtils, Vector3 } from 'three';
+import { MathUtils, Quaternion, Vector3 } from 'three';
 import { TICK } from '../../shared/constants';
-import { cadenceFor, swingProgress } from '../gait';
+import { cadenceFor, isNeighborSwinging, legNeighbors, swingProgress, takeStep } from '../gait';
 import { dampShare } from '../math';
-import type { CreatureContext } from './context';
-import { unrest } from './legs';
+import { FLOOR_UP, type CreatureContext } from './context';
+import { solveLeg } from '../leg-solver';
+import { holdFoot, unrest, type Leg } from './legs';
 import type { Probe } from './probe';
 
 /** a standing creature steps until every foot is this close to its foothold */
@@ -18,6 +19,10 @@ const COMMITTED = 0.5;
 const RETARGET_RATE = 30;
 /** fastest a swing target moves, on top of twice the body speed */
 const RETARGET_SPEED = 16;
+/** a planted foot this far from the end of its drawn leg, in leg lengths, is out of its reach */
+const MISSED = 0.03;
+/** cycles a foot stands before it may be torn off again, so it does not flutter */
+const STAND = 0.15;
 /** surfaces whose normals agree less than this (cosine) are different ones */
 const OTHER_SURFACE = 0.7;
 /** how fast the legs of a node coming down leave their jump pose, per second */
@@ -29,6 +34,23 @@ export function createStepping(ctx: CreatureContext, prober: Probe) {
   const { probe, turned, anchor } = prober;
   /** distance of the outermost foot from the body, for the foot speed while turning */
   const footRadius = Math.max(0, ...legs.map((leg) => Math.hypot(leg.rest.x, leg.rest.z)));
+  const isSwinging = (i: number): boolean => legs[i]!.state.isSwinging;
+
+  const target = new Vector3();
+  const reached: Vector3[] = [];
+  const angles: number[] = [];
+  const unturned = new Quaternion();
+  /** how far the leg would miss its planted foot with the body as it is now */
+  const missOf = ({ chain: limb, anchor: hip, frame, state }: Leg): number => {
+    const node = chain.nodes[frame]!;
+    target.subVectors(state.foot, node.position).applyQuaternion(unturned.copy(node.orientation).invert());
+    // into the space of the node the leg hangs on, as far behind the frame as the mount says
+    target.sub(hip).add(limb.mount);
+    while (reached.length <= limb.segments.length) reached.push(new Vector3());
+    solveLeg(limb, target, angles, reached);
+    return reached[limb.segments.length]!.distanceTo(target);
+  };
+
   /** contacts of the standing feet; a foot whose ground is gone lets go */
   const feel = (): void => {
     legs.forEach((leg, i) => {
@@ -74,12 +96,13 @@ export function createStepping(ctx: CreatureContext, prober: Probe) {
     const cadence = cadenceFor({ ...ctx.walking, maxStride }, footSpeed);
     if (isStepping || legs.some(({ state }) => state.isSwinging)) ctx.cycle += cadence * TICK;
 
-    for (const leg of legs) {
+    const neighbors = legNeighbors(legs.map(() => true));
+    // the rules for planted feet hold for a whole one walking on an open floor; climbing, obstacles ahead, gathering to
+    // jump and limping keep their own ways
+    const isRuled = ctx.up.y > FLOOR_UP && !ctx.isCharging && !ctx.perception.ahead && legs.every((leg) => leg.plantedNormal.y > FLOOR_UP && leg.state.segmentCount === leg.chain.segments.length);
+    for (const [i, leg] of legs.entries()) {
       const { state } = leg;
       const node = chain.nodes[leg.frame]!;
-      const phase = swingProgress(ctx.walking, ctx.cycle, leg.phase);
-      // a late foot finishes its swing before the cycle counts for it again
-      const progress = leg.isLate ? null : phase;
       if (leg.isRaised) {
         if (chain.isLowering(leg.frame)) {
           // from the jump pose to the standing one, riding on the descending node
@@ -95,28 +118,58 @@ export function createStepping(ctx: CreatureContext, prober: Probe) {
         leg.isOnGround = leg.hasGround;
         continue;
       }
-      // a swing only starts at its beginning, so no foot jumps into the middle of an arc
-      const starts =
-        !state.isSwinging && isStepping && (isMoving || leg.settleSteps > 0) && progress !== null && progress <= (cadence * TICK) / ctx.walking.swingFraction;
-      if (starts) {
+      // off the floor the cycle alone times a swing, which starts only at the beginning of its window
+      const phase = swingProgress(ctx.walking, ctx.cycle, leg.phase);
+      let starts = false;
+      if (!state.isSwinging) {
+        leg.swung += cadence * TICK;
+        anchor.copy(leg.anchor).applyQuaternion(node.orientation).add(node.position);
+        const isLost = !leg.isOnGround;
+        const isWanted = isStepping && (isMoving || leg.settleSteps > 0);
+        let cycles: number | null = null;
+        if (isRuled) {
+          const tip = state.points[state.segmentCount]!;
+          // the leg as drawn no longer gets to it: that cannot wait for a neighbor
+          // turning, the body carries a leg past its joint ranges within a tick: look ahead of the drawn pose
+          const isMissed = isMoving && (tip.distanceTo(state.foot) > MISSED * leg.span || (ctx.turnSpeed !== 0 && missOf(leg) > MISSED * leg.span));
+          const isTorn = isLost || isMissed || anchor.distanceTo(state.foot) > leg.span;
+          const isHeld = !ctx.walking.isOverlapping && isNeighborSwinging(neighbors, isSwinging, i);
+          cycles = takeStep(leg.turn, ctx.walking, ctx.cycle, leg.phase, isWanted, isHeld);
+          if (cycles === null && isTorn && isStepping && (isLost || (leg.swung - leg.swingCycles > STAND && (isMissed || !isHeld)))) {
+            cycles = ctx.walking.swingFraction;
+            leg.turn.isWaiting = false;
+          }
+        } else if (isWanted && phase !== null && phase <= (cadence * TICK) / ctx.walking.swingFraction) {
+          cycles = ctx.walking.swingFraction;
+        }
+        if (cycles === null) {
+          // the last resort: one that cannot step now travels with the body rather than be left behind
+          if (isLost || anchor.distanceTo(state.foot) > leg.span) {
+            leg.isOnGround = false;
+            rest.copy(leg.rest).applyQuaternion(node.orientation).add(node.position);
+            state.foot.add(change.subVectors(rest, state.foot).clampLength(0, (RETARGET_SPEED * pace + 2 * velocity.length()) * TICK));
+          }
+          continue;
+        }
+        starts = true;
         state.isSwinging = true;
+        leg.isTimed = isRuled;
+        leg.swung = 0;
+        leg.swingCycles = cycles;
         if (!isMoving) leg.settleSteps--;
         rest.copy(leg.rest).applyQuaternion(node.orientation).add(node.position);
-        leg.liftoff.subVectors(state.foot, rest).applyQuaternion(turned.copy(node.orientation).invert());
+        // the lifting foot leaves with the body from where the leg held it a tick ago: the body may have turned past what
+        // the leg can still reach
+        leg.liftoff.copy(leg.held).sub(leg.rest);
       }
-      if (!state.isSwinging) {
-        // a foot without ground, or left out of reach by the body, lets go and travels with the body until it steps
-        anchor.copy(leg.anchor).applyQuaternion(node.orientation).add(node.position);
-        if (!leg.isOnGround || anchor.distanceTo(state.foot) > leg.span) {
-          leg.isOnGround = false;
-          rest.copy(leg.rest).applyQuaternion(node.orientation).add(node.position);
-          state.foot.add(change.subVectors(rest, state.foot).clampLength(0, (RETARGET_SPEED * pace + 2 * velocity.length()) * TICK));
-        }
-        continue;
-      }
+      leg.swung += cadence * TICK;
+      // a late foot finishes its swing before the cycle counts for it again
+      const progress = leg.isTimed
+        ? (leg.swung < leg.swingCycles ? leg.swung / leg.swingCycles : null)
+        : leg.isLate ? null : phase;
 
       const t = progress ?? 1;
-      const remaining = ((1 - t) * ctx.walking.swingFraction) / cadence;
+      const remaining = ((1 - t) * leg.swingCycles) / cadence;
       const stance = (1 - ctx.walking.swingFraction) / cadence;
       // land ahead of the rest point by half of what the body will travel during the stance
       held.copy(leg.foothold);
@@ -159,6 +212,7 @@ export function createStepping(ctx: CreatureContext, prober: Probe) {
         state.isSwinging = false;
       }
     }
+    for (const leg of legs) if (!leg.state.isSwinging) holdFoot(chain, leg);
   };
 
   /** puts every foot on the ground under it */
@@ -168,6 +222,7 @@ export function createStepping(ctx: CreatureContext, prober: Probe) {
       leg.state.foot.copy(leg.foothold);
       leg.plantedNormal.copy(leg.normal);
       leg.isOnGround = leg.hasGround;
+      holdFoot(chain, leg);
     }
   };
 

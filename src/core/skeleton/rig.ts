@@ -3,6 +3,7 @@ import { Quaternion, Vector3 } from 'three';
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import type { SkeletonDefinition } from '../../shared/skeleton/skeleton-definition';
 import type { FootDefinition } from './footwork';
+import { isFrontPair } from '../limb';
 import { LATERAL } from './locomotion-axes';
 import { computePose, levelPitch, measureGroundOffset, type Segment } from './skeleton';
 
@@ -52,7 +53,7 @@ export function createRig(definition: SkeletonDefinition, animal: AnimalMotion, 
     const mount = restAt(chain.upper);
     const girdleZ = i < 2 ? frontZ : hindZ;
     return {
-      isFront: i < 2,
+      isFront: isFrontPair(Math.floor(i / 2), 2),
       side: i % 2 === 0 ? 1 : -1,
       rest: { x: toe.x, z: toe.z - girdleZ, height: segments[chain.toes]!.definition.thickness[0] },
       mount: new Vector3(mount.x, mount.y - animal.mover.squat - height, mount.z - girdleZ),

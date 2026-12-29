@@ -8,6 +8,8 @@ import { atModelSize } from '../shared/creature-scale';
 import { createCreature, TICK } from './creature';
 
 const WOLF_SPIDER = atModelSize(SHIPPED_WOLF_SPIDER);
+/** seconds it takes at full speed to cover a way, so a slower preset is held to the same ground */
+const secondsFor = (way: number): number => way / WOLF_SPIDER.movement.speed;
 
 describe('climbing creature', () => {
   let world: RAPIER.World;
@@ -20,7 +22,8 @@ describe('climbing creature', () => {
   });
 
   /** holds "forward" at a share of top speed and records where the body went */
-  const run = (lane: number, seconds: number, strength = 0.8) => {
+  const run = (lane: number, way: number, strength = 0.8) => {
+    const seconds = secondsFor(way);
     const creature = createCreature({ rapier: RAPIER, world, definition: WOLF_SPIDER, position: new Vector3(lane, 0, 0) });
     const trail: { position: Vector3; up: Vector3 }[] = [];
     let clearance = Infinity;
@@ -40,14 +43,14 @@ describe('climbing creature', () => {
   };
 
   it('scrambles over logs, a step and rocks', () => {
-    const { end, clearance, some } = run(LANES.logs, 6);
+    const { end, clearance, some } = run(LANES.logs, 30);
     expect(end.z).toBeGreaterThan(18);
     expect(some((p) => p.y > 0.8 && p.z > 9 && p.z < 11)).toBe(true);
     expect(clearance).toBeGreaterThan(0.1);
   });
 
   it('climbs the wall, walks under the ceiling and rounds its edge onto the top', () => {
-    const { clearance, some } = run(LANES.ceiling, 6);
+    const { clearance, some } = run(LANES.ceiling, 30);
     expect(some((p, up) => up.z < -0.9 && p.y > 1.5)).toBe(true);
     expect(some((p, up) => up.y < -0.9 && p.y > 3)).toBe(true);
     expect(some((p, up) => up.y > 0.9 && p.y > 4.6)).toBe(true);
@@ -55,34 +58,34 @@ describe('climbing creature', () => {
   });
 
   it('gets across the gap', () => {
-    const { end, clearance } = run(LANES.gap, 6);
+    const { end, clearance } = run(LANES.gap, 30);
     expect(end.z).toBeGreaterThan(14);
     expect(clearance).toBeGreaterThan(0.1);
   });
 
   it('goes up the pillar', () => {
-    expect(run(LANES.pillar, 4).some((p) => p.y > 3)).toBe(true);
+    expect(run(LANES.pillar, 20).some((p) => p.y > 3)).toBe(true);
   });
 
   it('passes through the tunnel', () => {
-    const { end, clearance } = run(LANES.tunnel, 4);
+    const { end, clearance } = run(LANES.tunnel, 20);
     expect(end.z).toBeGreaterThan(13);
     expect(clearance).toBeGreaterThan(0.1);
   });
 
   it('climbs the overhang', () => {
-    const { some, clearance } = run(LANES.overhang, 4);
+    const { some, clearance } = run(LANES.overhang, 20);
     expect(some((p, up) => up.y < -0.2 && p.y > 2)).toBe(true);
     expect(clearance).toBeGreaterThan(0.1);
   });
 
   it('climbs the stairs', () => {
-    const { some, clearance } = run(LANES.stairs, 4);
+    const { some, clearance } = run(LANES.stairs, 20);
     expect(some((p) => p.y > 2.1 && p.z > 10)).toBe(true);
     expect(clearance).toBeGreaterThan(0.1);
   });
 
   it.each(Object.entries(LANES))('never gets inside geometry at top speed (%s)', (_name, lane) => {
-    expect(run(lane, 3, 1).clearance).toBeGreaterThan(0.1);
+    expect(run(lane, 15, 1).clearance).toBeGreaterThan(0.1);
   });
 });
