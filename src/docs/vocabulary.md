@@ -336,3 +336,5 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | SwarmFront uniform | the humanoid's own soldier outfit, made of part variants | SwarmFront-Uniform | trooper, armor (that is a skin) |
 | bead | the slight swelling around the lower edge of the helmet | Wulst | brim |
 | view link | an address of the body editor that says what to show and from where | Direktlink | deep link |
+| soldier | a humanoid fighter of Swarmfront: the player or an NPC comrade | Soldat | trooper, marine |
+| enemy | a hostile creature of Swarmfront, one of the spider kinds | Gegner | monster, mob |
