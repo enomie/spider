@@ -1,5 +1,6 @@
 import { MathUtils, Vector3 } from 'three';
 import type { AppendageDefinition, CreatureDefinition } from '../shared/creature-definition';
+import { computeIdleWave } from './idle-wave';
 import { computeLegPoints, type LegChain } from './leg-solver';
 
 /** sway cycles per second of a standing creature */
@@ -36,7 +37,8 @@ export const expandAppendages = (definition: CreatureDefinition): AppendageChain
  * raise and spread the chain.
  */
 export function computeAppendagePoints(chain: AppendageChain, time: number, cycle: number, charge: number, threat: number, points: Vector3[]): Vector3[] {
-  const phase = time * SWAY_RATE + cycle + (chain.side === 1 ? 0 : 0.5);
+  // the walk carries the sway on; left and right go against each other
+  const lag = -cycle - (chain.side === 1 ? 0 : 0.5);
   const share = chain.definition.sway / chain.segments.length;
   const { twitch = 0, chargeLift = 0, chargeSpread = 0, threatLift = 0, threatSpread = 0 } = chain.definition;
   // a short burst once per period, at different times left and right
@@ -45,7 +47,7 @@ export function computeAppendagePoints(chain: AppendageChain, time: number, cycl
   const lifted = chain.segments.findIndex(({ joint }) => joint.axis === 'pitch');
   const spread = chain.segments.findIndex(({ joint }) => joint.axis === 'yaw');
   const angles = chain.segments.map(({ joint }, i) => {
-    let angle = joint.rest + share * Math.sin(2 * Math.PI * (phase - i * SWAY_LAG));
+    let angle = joint.rest + share * computeIdleWave(time, 1 / SWAY_RATE, lag + i * SWAY_LAG);
     if (i > 0) angle += shake;
     angle = MathUtils.clamp(angle, joint.min, joint.max);
     // threatening may leave the calm joint range

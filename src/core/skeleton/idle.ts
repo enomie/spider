@@ -6,6 +6,7 @@ import { MathUtils, Vector3 } from 'three';
 import type { IdleSettings } from '../../shared/skeleton/animal-motion';
 import { scatter } from './back';
 import type { JointAngles } from './skeleton';
+import { computeIdleWave } from '../idle-wave';
 import { dampShare, signedAngle } from '../math';
 import { RADIANS } from './locomotion-axes';
 
@@ -71,7 +72,7 @@ export function createIdle(idle: IdleSettings) {
     /** the pelvis over one foot: meters to the left and degrees it drops on the other side, and the joints */
     read(motion: number): { sway: number; roll: number; angles: Record<string, NonNullable<JointAngles[string]>> } {
       const share = amount * motion;
-      const breath = Math.sin((time / idle.breath.period) * Math.PI * 2) * share;
+      const breath = computeIdleWave(time, idle.breath.period) * share;
       const lean = weight.at * share;
       const turn = gaze.headTurn * share;
       const nod = gaze.headNod * share;

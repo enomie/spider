@@ -1,4 +1,5 @@
 src/
+├── animals/
 ├── app/
 │   ├── locales/
 │   │   ├── de.json
@@ -66,13 +67,10 @@ src/
 │   │   │   ├── chimpanzee-stand.json
 │   │   │   ├── chimpanzee-walk.json
 │   │   │   ├── gecko-box.json
-│   │   │   ├── gecko-climb.json
 │   │   │   ├── gecko-jump.json
 │   │   │   ├── gecko-run.json
 │   │   │   ├── gecko-stand.json
 │   │   │   ├── gecko-walk.json
-│   │   │   ├── humanoid-box.json
-│   │   │   ├── humanoid-climb.json
 │   │   │   ├── humanoid-jump.json
 │   │   │   ├── humanoid-run.json
 │   │   │   ├── humanoid-stand.json
@@ -208,6 +206,8 @@ src/
 │   ├── get-up.ts
 │   ├── grip.test.ts
 │   ├── harvestman.test.ts
+│   ├── idle-breathing.test.ts
+│   ├── idle-wave.ts
 │   ├── ik.test.ts
 │   ├── ik.ts
 │   ├── impact.ts
