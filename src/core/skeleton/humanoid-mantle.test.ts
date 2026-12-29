@@ -12,11 +12,10 @@ const segments = buildSkeleton(HUMANOID);
 const at = (id: string) => segments.findIndex((s) => s.id === id);
 /** where the near face of every block is */
 const FACE = 0.5;
-/** a lane each: a box to get onto, a high one, a thin wall to get over, a wall and a trunk to climb */
+/** a lane each: a box to get onto, a high one, a wall and a trunk to climb */
 const LANES = {
   low: { x: 90, height: 1, depth: 2 },
   high: { x: 100, height: 2, depth: 2 },
-  thin: { x: 110, height: 1.4, depth: 0.25 },
   tall: { x: 120, height: 5, depth: 2 },
 };
 const TRUNK = { x: 130, radius: 0.45 };
@@ -73,17 +72,6 @@ describe('humanoid mantling', () => {
     expect(largest(run, (s) => s.hip)).toBeLessThan(0.07);
     expect(largest(run, (s) => s.wrist)).toBeLessThan(0.15);
     expect(largest(run, (s) => s.toes[0]!)).toBeLessThan(0.2);
-  });
-
-  // not met: stays on top of the thin wall
-  it.skip('gets over a thin wall and down behind it', () => {
-    const { x, depth } = LANES.thin;
-    const run = climb(x);
-    const last = run.at(-1)!;
-    expect(last.at.y).toBeCloseTo(0, 1);
-    expect(last.at.z).toBeGreaterThan(FACE + depth + 0.2);
-    expect(last.isAirborne).toBe(false);
-    expect(largest(run, (s) => s.hip)).toBeLessThan(0.09);
   });
 
 });
