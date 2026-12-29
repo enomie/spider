@@ -28,7 +28,7 @@ The next approach, position based and for all body plans, is designed in [GETTIN
 Rule: a creature that lies limp gets up by pushing against what is there. No pose is blended through colliders, nothing
 moves it from outside, it is never put somewhere else. Applies to every creature, skeleton animal and humanoid.
 
-Steps per body plan: turn over from the back (several movements tried in turn), gather the legs, push up, hand over to
+Steps per body plan: turn over from the back (by the posture, starting over when stuck), gather the legs, push up, hand over to
 the movement where it stands. A step that fails leaves it limp, to try again.
 
 | # | Milestone | State |

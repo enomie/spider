@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { WOLF_SPIDER } from '../shared/presets';
 import { createTestFloor } from '../world/test-floor';
 import { createCreature } from './creature';
+import { createCreaturePostureSense } from './creature-posture';
 import { createCreatureRagdoll, snapshotPose } from './creature-ragdoll';
 import { createRollOver, WOLF_LIMBER } from './roll-over';
 
@@ -38,7 +39,8 @@ describe('turning over', () => {
     const ragdoll = createCreatureRagdoll({ rapier: RAPIER, world, definition: WOLF_SPIDER, pose, limber: WOLF_LIMBER });
     const up = () => new Vector3(0, 1, 0).applyQuaternion(pose.bodyOrientations[0]!).y;
     for (let i = 0; i < 180; i++) ragdoll.update(FRAME);
-        const roll = createRollOver(ragdoll);
+        const sense = createCreaturePostureSense(RAPIER, world, WOLF_SPIDER);
+    const roll = createRollOver(ragdoll, () => sense(pose));
     while (roll.update(FRAME)) {
       ragdoll.update(FRAME);
       lowest = Math.min(lowest, ...pose.legs.flatMap((leg) => leg.points.map((point) => point.y)));

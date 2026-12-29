@@ -37,6 +37,10 @@ than without. Other places were not tried this way. `solveLeg` does not find suc
 A shift of the start by a hair changes the count noticeably, so a test set this small cannot show small gains: it needs
 many more positions.
 
+Turning over now acts by the posture (`core/roll-over.ts`): on many positions not used for tuning it succeeds clearly
+more often and faster than the timed sequence, though still only about every second time. The leg angles are still
+fixed ones found by search, not places for the feet.
+
 ### Vertebrates (general knowledge, not yet checked against a study)
 1. Side to belly: head and neck lift and lead, the trunk follows segment by segment, the legs gather under it.
 2. Standing up: which end rises first depends on the animal; the head and neck shift the weight.

@@ -61,7 +61,7 @@ One name per concept. Add a term here before using it in code.
 | rise | the blend that gets a creature up: from how it lies through key poses | – | recovery animation |
 | key pose | a pose the rise passes through, with the time it takes to reach it | – | keyframe |
 | turn over | a ragdoll on its back working its legs until it lies on its belly, by their push alone | auf den Bauch drehen | flip, roll upright |
-| beat | one stretch of turning over in which the muscles aim for the same angles | Takt | key pose, frame |
+| stroke | one push of the legs while turning over, in time with the body, followed by drawing back | Schwungschlag | key pose, frame |
 | stand up | a ragdoll on its belly gathering its legs and pushing itself up with its muscles | hochdrücken | rise, blend |
 | hand over | the movement taking over from a ragdoll that stands, where it stands | Übergabe | respawn, teleport |
 | posture | how a limp body lies: on its belly, on a side or on its back | Lage | pose (the angles of the segments), position |

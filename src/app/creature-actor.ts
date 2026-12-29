@@ -77,7 +77,7 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
       },
       getUpByItself() {
         if (!limber || isStanding) return false;
-        gettingUp ??= createGetUp(ragdoll, stance);
+        gettingUp ??= createGetUp(ragdoll, stance, () => sense(creature.pose));
         return true;
       },
       get isStanding() {
