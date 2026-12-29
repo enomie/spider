@@ -155,5 +155,6 @@ Measured on a desktop Apple GPU with WebGPU, frames rendered back to back:
 
 ## Open questions
 - Which presets get which skin?
-- What frame rate and which device set the budget?
+- What frame rate and which device set the budget? The values in `src/shared/budgets.ts` are assumed, not decided
+  ([PERFORMANCE.md](PERFORMANCE.md)).
 - One creature or several at once? This limits the number of shells.

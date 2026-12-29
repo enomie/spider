@@ -18,6 +18,9 @@ npm run dev
 ```
 Port: siehe `vite.config.ts`. Die Steuerung steht in der Demo, auch die Debug-Ansicht der Wahrnehmung.
 
+Die Demo hat eingebaute Messungen und einen Benchmark: siehe [src/docs/PERFORMANCE.md](src/docs/PERFORMANCE.md) (Englisch).
+`src/measure/vendor/` ist eine erzeugte Kopie, die hier nie bearbeitet wird; `npm run sync:measure` erneuert sie.
+
 ## Idee
 Ein Tier ist reine Datenbeschreibung: eine Kette von Rumpf-Nodes, daran die Beine, jedes Bein eine Kette von
 Segmenten mit Gelenkbereichen. Das System setzt die Füße auf die vorhandene Oberfläche und leitet daraus die Lage des

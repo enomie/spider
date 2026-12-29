@@ -18,6 +18,9 @@ npm run dev
 Port: see `vite.config.ts`. Tests: `npm test`. Build (runs the tests first): `npm run build`.
 Controls are shown in the demo, including a debug view of what the creature senses.
 
+The demo has built-in measurements and a benchmark: see [src/docs/PERFORMANCE.md](src/docs/PERFORMANCE.md).
+`src/measure/vendor/` is a generated copy, never edited here; `npm run sync:measure` renews it.
+
 ## Idea
 A creature is data: a chain of body nodes, legs attached to them, each leg a chain of segments with joint ranges.
 The kit places the feet on whatever surface is there and derives the body pose from them. Movement is animation
