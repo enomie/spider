@@ -31,7 +31,7 @@ is.
 - **Jacket:** dark like the trousers, with a dark collar band.
 - **Chest:** a flat plate; nothing like suspenders or straps.
 - **Back:** the jetpack as a light backpack with straight sides, a status light near its top and two short nozzles.
-- **Glow:** the status light and the forearm screens shine by themselves. The status light shows the fuel of the jetpack; the game sets it (`STATUS_LOOKS` in `../shared/skeleton/body-palette.ts`).
+- **Glow:** the status light and the forearm screens shine by themselves, see [Glow and status light](#glow-and-status-light).
 - **Forearms:** a flat device with a screen on each, on the side of the back of the hand.
 - **Hands:** dark gloves.
 - **No magazines** on the body.
@@ -45,6 +45,26 @@ is.
 - **Details:** a belt, a pad on each knee that stands out a little, high black boots on a sole with a slight edge.
 - **No holster:** the right half mirrors the left one.
 - **Seam:** the waist ring is shared with the torso and never moved.
+
+## Glow and status light
+
+Some colors of the body palette are **glow colors**: what is painted with them stays bright in the dark. It only shines
+itself and lights nothing around it. There is one for the status light and one for screens. Any face can be painted
+with them in the body editor.
+
+The **status light** shows every other soldier how much fuel its wearer's jetpack has:
+
+| State | Jetpack | Light |
+|---|---|---|
+| `full` | enough fuel | calm |
+| `low` | little fuel | calm, in a warning color |
+| `sputter` | about to cut out | in an alarm color, blinking |
+
+- Colors and strengths: `GLOW_COLORS` and `STATUS_LOOKS` in `../shared/skeleton/body-palette.ts`.
+- Drawing: `../render/skeleton/body-glow.ts`.
+- **The game chooses the state**, for each soldier on its own, with `setStatus` of the body visual
+  (`../render/skeleton/body-visual.ts`). From which fuel level on it counts as low is the game's choice.
+- **To try it out**, the body editor offers the states in a dropdown while the humanoid is shown.
 
 ## Editing
 
@@ -63,3 +83,4 @@ The head is built by `../../scripts/build-swarmfront-head.mjs`. The torso is bui
 - The head has not been checked in motion.
 - Torso and legs have been looked at running, not yet jumping or climbing.
 - The helmet has no further details yet.
+- SwarmFront does not show this figure yet, so no game sets the status light.
