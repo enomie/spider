@@ -109,6 +109,16 @@ describe('humanoid jumping', () => {
     expect(largest(samples, (s) => s.hip)).toBeLessThan(0.16);
   });
 
+  it('takes off from a planted foot, and the free foot does not jump', () => {
+    const samples = run({ walk: true, isSprinting: true, seconds: 2.5, jump: { at: 1.5, held: 0.5 } });
+    const first = samples.findIndex((s) => s.isAirborne);
+    const before = samples[first - 1]!;
+    expect(before.swinging).toContain(false);
+    const free = before.swinging.indexOf(true);
+    expect(free).toBeGreaterThanOrEqual(0);
+    for (let i = first; i < first + 6; i++) expect(samples[i]!.toes[free]!.distanceTo(samples[i - 1]!.toes[free]!)).toBeLessThan(0.25);
+  });
+
   it('falls off a ledge, lands below and walks on', () => {
     const samples = run({ x: LEDGE.x, y: LEDGE.height, walk: true, seconds: 4 });
     expect(flight(samples).length * DT).toBeGreaterThan(0.3);

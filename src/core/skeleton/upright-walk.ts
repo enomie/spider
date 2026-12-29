@@ -58,8 +58,7 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     const climbing = Math.min(1, Math.abs(state.slope) / (motion.steepest * RADIANS));
     const fast = input.isSprinting ? state.runSpeed : motion.walk.speed;
     const blocked = isBlocked();
-    // gathering itself from a stand it stays where it is
-    const goal = blocked || (leap.coil > 0 && state.speed < motion.walk.speed / 2) ? 0 : strength * state.facing * fast * (1 - climbing / 2);
+    const goal = blocked ? 0 : strength * state.facing * fast * (1 - climbing / 2);
     const up = (state.running > 0 ? motion.run.acceleration : motion.walk.acceleration) * dt;
     const down = (blocked || state.running > 0 ? motion.run.brake : motion.walk.acceleration) * dt;
     state.speed += MathUtils.clamp(goal - state.speed, -down, up);

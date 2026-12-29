@@ -1,5 +1,4 @@
 src/
-├── animals/
 ├── app/
 │   ├── locales/
 │   │   ├── de.json
@@ -234,6 +233,7 @@ src/
 │   ├── perception.ts
 │   ├── posture.test.ts
 │   ├── posture.ts
+│   ├── push-off.ts
 │   ├── ragdoll.ts
 │   ├── reach.ts
 │   ├── resolver.test.ts

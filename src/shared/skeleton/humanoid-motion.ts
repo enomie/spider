@@ -38,9 +38,14 @@ export const HUMANOID_MOTION = {
     push: 55,
   },
   jump: {
-    /** seconds to full power, and from letting go until the feet leave the ground */
+    /** seconds to full power */
     chargeTime: 0.6,
-    pushTime: 0.14,
+    /** seconds the legs take to stretch after the push off */
+    stretchTime: 0.14,
+    /** a planted foot this far behind its place can no longer push, meters */
+    trail: 0.15,
+    /** share of the full push one leg alone gives */
+    lonePush: 0.85,
     /** fastest take-off, standing and with Shift, meters per second, and the room the path keeps */
     speed: 5.2,
     sprintSpeed: 6.2,
