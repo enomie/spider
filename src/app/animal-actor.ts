@@ -23,8 +23,6 @@ import { createLimpState, type LimpBody } from './limp-state';
 
 /** how far from wood a hand or foot still counts as holding it, meters, for a big one */
 const HOLD_REACH = 0.15;
-/** share of its standing height it pushes up to before the movement, which starts upright, takes over */
-const HIGH = 0.9;
 /** what it stands and holds on */
 const FEET = /^(frontToes|hindToes)$/;
 
@@ -96,8 +94,9 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
   let poses: readonly SegmentPose[] = body.walker.pose(settings.angles);
 
   const limp = createLimpState();
-  /** as it stands, to stand up to */
+  /** as it stands, to stand up to, and the way it faced then */
   let stance: readonly SegmentPose[] = poses;
+  let stanceHeading = heading;
   /** the last two poses it walked in give the ragdoll its speed */
   let walked: { poses: SegmentPose[]; before: SegmentPose[]; dt: number } = { poses: [], before: [], dt: 0 };
   const dropRagdoll = (): void => {
@@ -117,6 +116,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     heading = at.heading;
     poses = body.walker.pose(settings.angles);
     stance = poses;
+    stanceHeading = at.heading;
   };
 
   const createLimpBody = (): LimpBody | undefined => {
@@ -127,21 +127,15 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     const ragdoll = createSkeletonRagdoll({ rapier, world, segments: body.segments, scale, ...walked });
     const limbBody = toLimbBody(body.segments, stance, body.walker.heading);
     const surface = createSurface(rapier, world, scale);
-    let gettingUp: ReturnType<typeof createGetUp> | undefined;
+    const gettingUp = createGetUp({ body: limbBody, muscles: ragdoll, standing: stance, groundBelow: (point, depth) => surface.groundBelow(point, depth) });
     return {
       update(dt) {
-        gettingUp?.update(dt);
+        gettingUp.update(dt);
         ragdoll.update(dt);
         poses = ragdoll.pose();
       },
-      getUp() {
-        gettingUp ??= createGetUp({ body: limbBody, muscles: ragdoll, standing: stance, high: HIGH, groundBelow: (point, depth) => surface.groundBelow(point, depth) });
-      },
       get isStanding() {
-        return gettingUp?.isStanding ?? false;
-      },
-      get speed() {
-        return ragdoll.speed;
+        return gettingUp.isStanding;
       },
       shift(x, z) {
         ragdoll.shift(x, z);
@@ -150,13 +144,14 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       dispose: () => ragdoll.dispose(),
       takeStanding() {
         const stood = ragdoll.pose();
-        const stand = findStand(body.segments, stood);
+        const stand = findStand(body.segments, stance, stanceHeading, stood);
+        const hips = stood[body.segments.findIndex((s) => s.id === 'pelvis')]!.start.y;
         const ends = limbBody.limbs.map(({ isFront, side, segments }) => ({ isFront, side, point: stood[segments.at(-1)!]!.end }));
         // the movement is built anew under it, its feet where they are
         return () => {
           const ground = createSurface(rapier, world).groundBelow(stand.position, 0.5, 3) ?? groundAt(stand.position.x, stand.position.z);
           rebuild({ position: stand.position.setY(ground), heading: stand.heading });
-          body.walker.takeOver(ends);
+          body.walker.takeOver(ends, hips);
           poses = body.walker.pose(settings.angles);
         };
       },
@@ -235,7 +230,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     cancelCharge: () => body.walker.cancelCharge(),
     aim: (pointer) =>
       pointer && limp.isUp && !body.walker.isAirborne ? { at: pointer, isReachable: body.walker.canJump(pointer.point, pointer.normal) } : null,
-    toggleLimp: () => limp.toggle(createLimpBody),
+    toggleLimp: () => limp.goLimp(createLimpBody),
     layOnBack() {
       if (!limp.isUp) return;
       const { position, heading: facing } = body.walker;

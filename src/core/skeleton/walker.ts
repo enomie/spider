@@ -30,7 +30,7 @@ export interface Walker {
   /** whether it has hit something hard enough to go limp since last asked */
   takeImpact(): boolean;
   /** goes on with its feet where the limbs of a body that got up are */
-  takeOver(ends: readonly LimbEnd[]): void;
+  takeOver(ends: readonly LimbEnd[], hips: number): void;
   /** the floating origin moved by (x, z) */
   shift(x: number, z: number): void;
   /** how much the back and upper body move: 0 stiff, 1 as meant */

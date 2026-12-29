@@ -7,11 +7,14 @@ export interface Stand {
   heading: number;
 }
 
-/** the middle of its trunk, the head staying where it lies */
-export function findStand(segments: readonly Segment[], lying: readonly SegmentPose[]): Stand {
-  const [hips, shoulders] = [lying[segments.findIndex((s) => s.id === 'pelvis')]!.start, lying[segments.findIndex((s) => s.id === 'chest')]!.end];
+/** the middle of its trunk, facing as its chest is turned from the way it stood */
+export function findStand(segments: readonly Segment[], standing: readonly SegmentPose[], heading: number, lying: readonly SegmentPose[]): Stand {
+  const chest = segments.findIndex((s) => s.id === 'chest');
+  const [hips, shoulders] = [lying[segments.findIndex((s) => s.id === 'pelvis')]!.start, lying[chest]!.end];
+  const turn = lying[chest]!.orientation.clone().multiply(standing[chest]!.orientation.clone().invert());
+  const ahead = new Vector3(Math.sin(heading), 0, Math.cos(heading)).applyQuaternion(turn);
   return {
     position: hips.clone().add(shoulders).multiplyScalar(0.5),
-    heading: Math.atan2(shoulders.x - hips.x, shoulders.z - hips.z),
+    heading: Math.atan2(ahead.x, ahead.z),
   };
 }
