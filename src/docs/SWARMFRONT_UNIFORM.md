@@ -30,7 +30,7 @@ is.
 - **Few triangles** and no complicated spots.
 - **Jacket:** dark like the trousers, with a dark collar band.
 - **Chest:** a flat plate; nothing like suspenders or straps.
-- **Back:** the jetpack as a light backpack with two short nozzles.
+- **Back:** the jetpack as a light backpack with straight sides, a status light near its top and two short nozzles.
 - **Forearms:** a flat device with a screen on each, on the side of the back of the hand.
 - **Hands:** dark gloves.
 - **No magazines** on the body.

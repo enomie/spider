@@ -51,6 +51,9 @@ const walls = extrude(
   'gray', 'black',
 );
 
+// a status light: a narrow strip that stands out of the upper part of the back
+extrude([42, 43], ([x, y]) => [x === 0 ? 0 : 0.07, y > 1.4 ? 1.402 : 1.38, -0.175], 'orange', 'gray');
+
 // its nozzles: the walls underneath are pulled down and narrowed
 const height = (wall) => wall.flatMap((i) => triangles[i].slice(0, 3)).reduce((sum, id) => sum + points[id].p[1], 0) / 6;
 const bottom = walls.reduce((low, wall) => (height(wall) < height(low) ? wall : low));
