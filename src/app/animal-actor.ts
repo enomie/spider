@@ -145,13 +145,11 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       takeStanding() {
         const stood = ragdoll.pose();
         const stand = findStand(body.segments, stance, stanceHeading, stood);
-        const hips = stood[body.segments.findIndex((s) => s.id === 'pelvis')]!.start.y;
-        const ends = limbBody.limbs.map(({ isFront, side, segments }) => ({ isFront, side, point: stood[segments.at(-1)!]!.end }));
-        // the movement is built anew under it, its feet where they are
+        // the movement is built anew under it, and goes on from the pose it is in
         return () => {
           const ground = createSurface(rapier, world).groundBelow(stand.position, 0.5, 3) ?? groundAt(stand.position.x, stand.position.z);
           rebuild({ position: stand.position.setY(ground), heading: stand.heading });
-          body.walker.takeOver(ends, hips);
+          body.walker.takeOver(stood);
           poses = body.walker.pose(settings.angles);
         };
       },
