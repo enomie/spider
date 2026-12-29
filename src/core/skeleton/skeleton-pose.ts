@@ -8,7 +8,7 @@ import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import { groupOf } from '../../shared/skeleton/skeleton-definition';
 import type { createAbsorber } from '../absorber';
 import type { createSurface } from '../surface';
-import { computeBackMotion, computeCurve, computeIdleTail, computeRunMotion, computeTail } from './back';
+import { computeBackMotion, computeCurve, computeRunMotion, computeTail } from './back';
 import type { createBodyMotion } from './body-motion';
 import type { BodyFrame } from './body-frame';
 import type { Girdle } from './body-path';
@@ -21,7 +21,7 @@ import { FORWARD, LATERAL, RADIANS, UP } from './locomotion-axes';
 import { NAMES, type Paw, type Rig } from './rig';
 import { computePose, type JointAngles, type Segment, type SegmentPose } from './skeleton';
 import { createSpineChain } from './spine-chain';
-import type { createIdle } from './idle';
+import { computeIdleTail, type createIdle } from './idle';
 
 /** how far gripping toes turn into the surface, against their length along it */
 const TOE_CURL = 0.7;

@@ -67,7 +67,7 @@ animal apart on the stage is in `app/animal-kinds.ts`.
 | absorbing a landing, blended getting up (to be replaced) | `core/absorber.ts`, `core/rise.ts` |
 
 Standing, a skeleton animal breathes and looks around or at the pointer (`core/skeleton/idle.ts`); a creature of the kit
-breathes with its free rear, else with its whole body on its planted legs (`core/creature/presentation.ts`) and looks with its eye stalks or turns as a whole. The base of all idle motion is one circle function
+breathes with its free rear, else with its whole body on its planted legs (`core/creature/breathing.ts`) and looks with its eye stalks or turns as a whole. The base of all idle motion is one circle function
 (`core/idle-wave.ts`).
 
 Walking, looking ahead, jumping, climbing and getting up still differ by body plan; [UNIFICATION.md](UNIFICATION.md) says

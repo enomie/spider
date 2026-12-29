@@ -31,22 +31,22 @@ export const expandAppendages = (definition: CreatureDefinition): AppendageChain
     }),
   );
 
-/**
- * Joint positions in the space of its body node. The joints swing around their rest angles, inside their ranges;
- * `time` in seconds and the gait `cycle` drive the sway, so it quickens while walking. `charge` and `threat` 0..1
- * raise and spread the chain.
- */
-export function computeAppendagePoints(chain: AppendageChain, time: number, cycle: number, charge: number, threat: number, points: Vector3[]): Vector3[] {
+/** a short burst of shaking once per period, at different times left and right; degrees */
+function computeShake(amount: number, side: number, time: number): number {
+  const burst = Math.max(0, Math.sin(2 * Math.PI * time * TWITCH_RATE + side * 2)) ** 24;
+  return amount * burst * Math.sin(2 * Math.PI * time * SHAKE_RATE);
+}
+
+/** swinging around their rest angles inside their ranges, then raised and spread by `charge` and `threat` */
+function computeJointAngles({ definition, segments, side }: AppendageChain, time: number, cycle: number, charge: number, threat: number): number[] {
+  const { sway, twitch = 0, chargeLift = 0, chargeSpread = 0, threatSpread = 0 } = definition;
   // the walk carries the sway on; left and right go against each other
-  const lag = -cycle - (chain.side === 1 ? 0 : 0.5);
-  const share = chain.definition.sway / chain.segments.length;
-  const { twitch = 0, chargeLift = 0, chargeSpread = 0, threatLift = 0, threatSpread = 0 } = chain.definition;
-  // a short burst once per period, at different times left and right
-  const flick = Math.max(0, Math.sin(2 * Math.PI * time * TWITCH_RATE + chain.side * 2)) ** 24;
-  const shake = twitch * flick * Math.sin(2 * Math.PI * time * SHAKE_RATE);
-  const lifted = chain.segments.findIndex(({ joint }) => joint.axis === 'pitch');
-  const spread = chain.segments.findIndex(({ joint }) => joint.axis === 'yaw');
-  const angles = chain.segments.map(({ joint }, i) => {
+  const lag = -cycle - (side === 1 ? 0 : 0.5);
+  const share = sway / segments.length;
+  const shake = computeShake(twitch, side, time);
+  const lifted = segments.findIndex(({ joint }) => joint.axis === 'pitch');
+  const spread = segments.findIndex(({ joint }) => joint.axis === 'yaw');
+  return segments.map(({ joint }, i) => {
     let angle = joint.rest + share * computeIdleWave(time, 1 / SWAY_RATE, lag + i * SWAY_LAG);
     if (i > 0) angle += shake;
     angle = MathUtils.clamp(angle, joint.min, joint.max);
@@ -55,12 +55,22 @@ export function computeAppendagePoints(chain: AppendageChain, time: number, cycl
     if (i === spread) angle += chargeSpread * charge + threatSpread * threat;
     return angle;
   });
-  computeLegPoints(chain, angles, points);
-  if (threat * threatLift !== 0) {
-    // the whole chain tips up about its mount, also one that has no joint to lift it
-    const root = points[0]!;
-    const axis = new Vector3().subVectors(points.at(-1)!, root).cross(UP).normalize();
-    for (const point of points.slice(1)) point.sub(root).applyAxisAngle(axis, MathUtils.degToRad(threatLift * threat)).add(root);
-  }
+}
+
+/** tips the whole chain up about its mount, also one that has no joint to lift it */
+function tipUp(points: Vector3[], degrees: number): void {
+  const root = points[0]!;
+  const axis = new Vector3().subVectors(points.at(-1)!, root).cross(UP).normalize();
+  for (const point of points.slice(1)) point.sub(root).applyAxisAngle(axis, MathUtils.degToRad(degrees)).add(root);
+}
+
+/**
+ * Joint positions in the space of its body node. `time` in seconds and the gait `cycle` drive the sway, so it quickens
+ * while walking. `charge` and `threat` 0..1 raise and spread the chain.
+ */
+export function computeAppendagePoints(chain: AppendageChain, time: number, cycle: number, charge: number, threat: number, points: Vector3[]): Vector3[] {
+  computeLegPoints(chain, computeJointAngles(chain, time, cycle, charge, threat), points);
+  const lift = (chain.definition.threatLift ?? 0) * threat;
+  if (lift !== 0) tipUp(points, lift);
   return points;
 }

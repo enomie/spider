@@ -1,5 +1,4 @@
 /** The back of a walking animal, as joint angles over the gait cycle. */
-import { computeIdleWave } from '../idle-wave';
 import type { AnimalMotion, BackSettings } from '../../shared/skeleton/animal-motion';
 import { legPhase } from '../gait';
 import type { JointAngles } from './skeleton';
@@ -94,24 +93,4 @@ export function computeCurve({ curve }: BackSettings, tailCount: number, turning
   };
   for (let i = 1; i <= tailCount; i++) angles[`tail${i}`] = { side: -bend * tail };
   return { yaw: bend, bend, angles };
-}
-
-/** a fixed scatter 0..1 for each whole number: irregular, yet the same every run */
-export const scatter = (n: number) => Math.abs(Math.sin(n * 91.7) * 43758.5) % 1;
-
-/** how far each tail segment lags behind the one before while standing, turns */
-const IDLE_TAIL_LAG = 0.45 / TURN;
-
-/** the tail of a standing animal `time` seconds on: a slow wave, and now and then a flick of the tip */
-export function computeIdleTail({ idle }: BackSettings, tailCount: number, time: number, amount: number) {
-  const { sway, period, twitch, every, lasts, flicks } = idle;
-  const slot = Math.floor(time / every);
-  const since = time - slot * every - scatter(slot) * (every - lasts);
-  const flick = since > 0 && since < lasts ? Math.sin((Math.PI * since) / lasts) * Math.sin(TURN * flicks * since) : 0;
-  const angles: Record<string, { side: number }> = {};
-  for (let i = 1; i <= tailCount; i++) {
-    const tipward = Math.max(0, i - tailCount + 3) / 3;
-    angles[`tail${i}`] = { side: amount * (sway * computeIdleWave(time, period, i * IDLE_TAIL_LAG) + twitch * flick * tipward) };
-  }
-  return angles;
 }
