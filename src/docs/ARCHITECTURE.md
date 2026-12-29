@@ -50,6 +50,24 @@ paths with the core. It draws each frame as long as the frame lasts, in equal st
 
 The demo drives both through one interface (`app/actor.ts`): input, jumping, going limp, debug view and origin shift.
 
+Every skeleton animal moves as a walker (`core/skeleton/walker.ts`), built in `app/animal-walkers.ts`; what else sets an
+animal apart on the stage is in `app/animal-kinds.ts`.
+
+## Shared by all movement
+| What | Where |
+|---|---|
+| angles, damping, steps toward a goal | `core/math.ts` |
+| move input, steering on any surface | `core/move-input.ts`, `core/control-frame.ts` |
+| what counts as ground, ray casts | `core/surface.ts` |
+| jump paths, the held jump key, hard impacts | `core/jump.ts`, `core/charge.ts`, `core/impact.ts` |
+| absorbing a landing, getting up over key poses | `core/absorber.ts`, `core/rise.ts` |
+
+Standing, a skeleton animal breathes and looks around or at the pointer (`core/skeleton/idle.ts`); a creature of the kit
+breathes with its rear (`core/creature/presentation.ts`) and looks with its eye stalks or turns as a whole.
+
+The IK solvers and the climbing of the body plans are deliberately separate: many-segment legs, legs of vertebrates and
+two arms on a face are different problems.
+
 ## Modes
 | Mode | Meaning | Leaves when |
 |---|---|---|
@@ -106,7 +124,7 @@ path breaks it off.
 | Folder | May import | Contents |
 |---|---|---|
 | `src/shared/` | only `shared/` | creature data types, presets, constants |
-| `src/core/` | `shared/`, three.js math, Rapier | skeleton, gait, footholds, perception, leg solver, jump, wings, flying, ragdoll, getting up |
+| `src/core/` | `shared/`, three.js math, Rapier | the creature (`creature.ts`, parts in `creature/`), skeleton, gait, footholds, perception, leg solver, jump, wings, flying, ragdoll, getting up |
 | `src/render/creature/` | `shared/`, `core/`, three.js | meshes and materials from creature data; another game copies it with the kit, a test enforces the imports |
 | `src/render/` | `shared/`, three.js | aim marker, debug view, camera, sun and shadows, scenery |
 | `src/app/` | everything | input, browser controls, panels, i18n |

@@ -5,7 +5,7 @@
 | Tiger | walks, trots, gallops, leaps, climbs walls, ceilings and trunks | branches; milestones below |
 | Gecko | trots on sprawled legs with a winding trunk, climbs | ceilings not tried; flicking pauses, spreading toes, debug view |
 | Chimpanzee | walks on its knuckles | grasping around thin wood, walking upright, swinging from hand to hand; leaps are still the tiger's |
-| Humanoid | walks, runs, jumps and falls upright over slopes, stairs and low obstacles (`core/skeleton/upright.ts`, `core/skeleton/upright-leap.ts`), pulls itself up onto ledges and over thin walls with Space (`core/skeleton/upright-mantle.ts`), climbs high walls and trunks (`core/skeleton/upright-climb.ts`); standing, breathes and looks around (`core/skeleton/upright-idle.ts`) | ducking, running, jumping, idle motion |
+| Humanoid | walks, runs, jumps and falls upright over slopes, stairs and low obstacles (`core/skeleton/upright.ts`, `core/skeleton/upright-leap.ts`), pulls itself up onto ledges and over thin walls with Space (`core/skeleton/upright-mantle.ts`), climbs high walls and trunks (`core/skeleton/upright-climb.ts`); standing, breathes and looks around (`core/skeleton/idle.ts`, used by all skeleton animals) | ducking, running, jumping, idle motion |
 
 All are in the dropdown of the demo and are posed by sliders in the side panel. The tiger led the way: milestones 0 to 5
 are done (back motion: `core/skeleton/back.ts`; gaits: `shared/skeleton/tiger-gaits.ts`; jumps: `core/jump.ts` of the kit), and of
@@ -86,6 +86,8 @@ the mover settings of each animal.
   edges; the hips follow their trail. What is low it walks over, what is high and broad it climbs.
 - `core/skeleton/footwork.ts`: a planted paw is within reach and has a surface under it; on steep surfaces one paw at a time, a
   pair when fast. It steps once per gait cycle, early if the leg runs out of reach.
+- `core/skeleton/locomotion.ts` wires its parts: walking (`walk.ts`), leaping and falling (`flight.ts`) and posing the
+  skeleton (`skeleton-pose.ts`). `upright.ts` is split the same way into `upright-*.ts`.
 - `core/skeleton/locomotion.ts`: the skeleton over both. What any limb needs is apart: `core/skeleton/limbs.ts` (bending and swinging
   two bones), `core/skeleton/grasp.ts` (digits closing around what they hold).
 - `core/skeleton/spine-chain.ts`: neck, head and tail hang on the trunk at their posed angles and give way to obstacles. It knows
