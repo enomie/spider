@@ -281,7 +281,8 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
         leg.liftoff.subVectors(leg.point, place).applyQuaternion(limbAt().frame.invert());
       }
       leg.isGripping = false;
-      swingFoot(surface, leg, leg.point, limbAt, {
+      if (!leg.isSwinging) return;
+      leg.isSwinging = !swingFoot(surface, leg, leg.point, limbAt, {
         dt, cadence: 1 / duration, stance: 0, stepHeight: 0, fastest: PAW_SPEED, settle: SETTLE,
         isAwaited: false, isClearing: false,
       });

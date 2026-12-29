@@ -17,6 +17,8 @@ import { createFlight } from './flight';
 import { createFootwork } from './footwork';
 import { createGaitState } from './gait-state';
 import { FLOOR, UP } from './locomotion-axes';
+import { airLimits } from '../air-body';
+import { toRagdollSegments } from './skeleton-ragdoll';
 import { createRig, NAMES, type Paw } from './rig';
 import type { Segment } from './skeleton';
 import { createSkeletonPose } from './skeleton-pose';
@@ -97,7 +99,9 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   const impact = createImpact(animal.mover.limpSpeed ?? Infinity);
   const idle = createIdle(animal.idle);
   let lookAt: Vector3 | null = null;
-  const flight = createFlight({ animal, rig, surface, path, footwork, body, state, charge, absorber, impact });
+  const flight = createFlight({ animal, rig, surface, path, footwork, body, state, charge, absorber, impact,
+    limits: airLimits(toRagdollSegments(segments), segments.flatMap((s, i) => (s.definition.part === 'trunk' ? [i] : []))),
+  });
   const walk = createWalk({ animal, path, footwork, body, state, charge, drop: flight.drop });
   const movement = createBodyMotion(animal, body, paws);
   const skeleton = createSkeletonPose({
@@ -115,6 +119,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     if (body.isAirborne) flight.fly(dt);
     else {
       walk(dt, input);
+      flight.finishTurn(dt);
       flight.pushOff();
     }
     body.read();

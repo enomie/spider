@@ -64,6 +64,7 @@ export function createAirborne(ctx: CreatureContext, prober: Probe) {
     absorber.release();
     ctx.pending = null;
     ctx.spin.set(0, 0, 0);
+    ctx.settling = null;
     // a planted leg pushes until it is stretched
     for (const leg of legs) leg.isOnGround = false;
   };
@@ -106,7 +107,7 @@ export function createAirborne(ctx: CreatureContext, prober: Probe) {
     lost.addScaledVector(up, -speed - lost.dot(up));
     absorber.hit(lost, definition.stanceHeight * CROUCH_DEPTH, MathUtils.lerp(...ABSORB_TIME, impact));
     unrest(ctx);
-    chain.lower();
+    chain.lower(ctx.airLimits);
     // the legs that have arrived stand where they are; the others swing on to their footholds
     const reach = SETTLE_DISTANCE * scale;
     const gaps = legs.map((leg) => surface.distanceTo(leg.state.foot));

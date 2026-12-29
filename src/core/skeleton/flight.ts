@@ -6,7 +6,7 @@ import type { createAbsorber } from '../absorber';
 import type { createCharge } from '../charge';
 import type { createImpact } from '../impact';
 import { jumpPathPoint, planJumpPath, type JumpPath, chargedSpeed, LEAP_SHARE } from '../jump';
-import { turnAirBody } from '../air-body';
+import { turnAirBody, type AirLimits } from '../air-body';
 import { findPushLimbs, pushShare, LONE_PUSH, TRAIL } from '../push-off';
 import type { createSurface } from '../surface';
 import type { BodyFrame } from './body-frame';
@@ -22,6 +22,8 @@ import type { Rig } from './rig';
 const RIGHTING = 8;
 /** speed away from the surface when letting go, meters per second */
 const LET_GO_SPEED = 0.8;
+/** a landing turn this close is done, radians */
+const SETTLED = 0.05;
 
 export interface FlightOptions {
   animal: AnimalMotion;
@@ -34,9 +36,10 @@ export interface FlightOptions {
   charge: ReturnType<typeof createCharge>;
   absorber: ReturnType<typeof createAbsorber>;
   impact: ReturnType<typeof createImpact>;
+  limits: AirLimits;
 }
 
-export function createFlight({ animal, rig, surface, path, footwork, body, state, charge, absorber, impact }: FlightOptions) {
+export function createFlight({ animal, rig, surface, path, footwork, body, state, charge, absorber, impact, limits }: FlightOptions) {
   const { height, frontZ, hindZ } = rig;
   const { center, forward, up, flying, girdles } = body;
   const velocity = new Vector3();
@@ -78,6 +81,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     absorber.release();
     state.curving = 0;
     body.isAirborne = true;
+    body.isTurning = false;
     setFlying();
   };
 
@@ -94,6 +98,9 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     state.carried.copy(path.tilt);
     body.isAirborne = false;
     state.unsupported = 0;
+    // what the air did not finish of the turn goes on at the same rate
+    frameOf(normal, along, flight.frame);
+    body.isTurning = true;
     // what it does not run on with, the legs take up
     absorber.hit(arrival.clone().addScaledVector(along, -state.movingSpeed), height * animal.jump.crouchDepth, animal.jump.absorbTime);
     // the paws that have arrived take hold; the others swing on to their footholds
@@ -138,6 +145,15 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     return false;
   };
 
+  const finishTurn = (dt: number): void => {
+    if (!body.isTurning) return;
+    if (turnAirBody(turned, spin, flight.frame, 0, dt, limits) < SETTLED) body.isTurning = false;
+    air.up.set(0, 1, 0).applyQuaternion(turned);
+    air.forward.set(0, 0, 1).applyQuaternion(turned);
+    air.center.addVectors(path.front.point, path.rear.point).multiplyScalar(0.5);
+    setFlying();
+  };
+
   const fly = (dt: number): void => {
     flight.time += dt;
     const jump = flight.path;
@@ -148,7 +164,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
       if (strike(dt)) return;
       air.center.addScaledVector(velocity, dt);
     }
-    turnAirBody(turned, spin, flight.frame, jump ? jump.duration - flight.time : 1 / RIGHTING, dt);
+    turnAirBody(turned, spin, flight.frame, jump ? jump.duration - flight.time : 1 / RIGHTING, dt, limits);
     air.up.set(0, 1, 0).applyQuaternion(turned);
     air.forward.set(0, 0, 1).applyQuaternion(turned);
     setFlying();
@@ -214,6 +230,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
 
   return {
     fly,
+    finishTurn,
     jumpTo,
     release,
     pushOff,

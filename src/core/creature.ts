@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import { MAX_FRAME, TICK } from '../shared/constants';
 import { canHold } from './balance';
+import { airLimits, turnAirBody } from './air-body';
 import { toCreatureLimbBody } from './creature-ragdoll';
 import { hitLegs } from './severing';
 import type { MoveInput } from './move-input';
@@ -24,6 +25,8 @@ export type { Creature, CreatureMode, CreatureOptions, CreaturePerception, Creat
 
 /** with no surface this close to the body there is nothing to hold, in stance heights */
 const DETACH = 3;
+/** a landing turn this close is done, radians */
+const SETTLED = 0.05;
 
 export function createCreature(options: CreatureOptions): Creature {
   const ctx = createContext(options);
@@ -51,6 +54,8 @@ export function createCreature(options: CreatureOptions): Creature {
   chain.reset();
   stepping.plant();
   solve();
+  const limbBody = toCreatureLimbBody(definition, current);
+  ctx.airLimits = airLimits(limbBody.segments, limbBody.trunk);
   const resolver = definition.isSolid ? createResolver(options.rapier, options.world, definition, current, legs, options.isGround) : null;
   /** off from leaving the floor until it walks on it again: what a landing or a fall leaves is not resolved yet */
   let isResolving = true;
@@ -115,12 +120,19 @@ export function createCreature(options: CreatureOptions): Creature {
         if (!ctx.balance.isDowned && !ctx.isCharging && !ctx.isSteered) steering.turnToLook();
         else ctx.isTurningToLook = false;
         chain.follow(TICK);
+        // what the air did not finish of the turn
+        if (ctx.settling) {
+          const left = turnAirBody(ctx.orientation, ctx.spin, ctx.settling, 0, TICK, ctx.airLimits);
+          ctx.up.set(0, 1, 0).applyQuaternion(ctx.orientation);
+          ctx.forward.set(0, 0, 1).applyQuaternion(ctx.orientation);
+          if (left < SETTLED) ctx.settling = null;
+        }
         stepping.feel();
         stepping.step();
         jumping.pushOff();
         // a resting body keeps its pose, so it cannot tip back and forth on its own
         ctx.stillTime = legs.some(({ state }) => state.isSwinging) ? 0 : ctx.stillTime + TICK;
-        if (ctx.stillTime < REST_AFTER) steering.align();
+        if (ctx.stillTime < REST_AFTER && !ctx.settling) steering.align();
         watch();
         perception.body.distance = surface.distanceTo(position);
         if (perception.body.distance > definition.stanceHeight * DETACH) {
