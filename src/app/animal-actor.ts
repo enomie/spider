@@ -18,11 +18,10 @@ import { GECKO_MAGNIFIED } from '../shared/skeleton/gecko-motion';
 import { HUMANOID_BIND } from '../shared/skeleton/body-bind';
 import { HUMANOID } from '../shared/skeleton/humanoid';
 import { createTiger } from '../shared/skeleton/tiger';
-import { TIGER_RUN } from '../shared/skeleton/tiger-gaits';
 import { TIGER_MOTION } from '../shared/skeleton/tiger-motion';
 import { isMostlyOnWood } from '../world/losing-hold';
 import type { Actor, ActorContext, Place } from './actor';
-import { ANIMAL_DEFINITIONS, type AnimalName } from './animals';
+import { ANIMAL_DEFINITIONS, RUN_SPEEDS, type AnimalName } from './animals';
 import { loadChimpanzeeBody, loadGeckoBody, loadHumanoidBody, loadTigerBody } from './body-library';
 import { loadFigureColors } from './figure-colors';
 import { loadPartChoice } from './part-variants';
@@ -51,7 +50,12 @@ export interface PoseSettings {
   runSpeed: number;
 }
 
-export const DEFAULT_POSE: PoseSettings = { angles: {}, proportions: { size: 1, legs: 1, trunk: 1 }, backMotion: 1, runSpeed: TIGER_RUN.speed };
+export const defaultPose = (name: AnimalName): PoseSettings => ({
+  angles: {},
+  proportions: { size: 1, legs: 1, trunk: 1 },
+  backMotion: 1,
+  runSpeed: RUN_SPEEDS[name],
+});
 
 export interface AnimalActor extends Actor {
   configure(next: PoseSettings): void;
@@ -60,7 +64,7 @@ export interface AnimalActor extends Actor {
 }
 
 export function createAnimalActor({ rapier, world, scene, groundAt }: ActorContext, name: AnimalName, start: Place): AnimalActor {
-  let settings = DEFAULT_POSE;
+  let settings = defaultPose(name);
   const scale = name === 'gecko' ? 1 / GECKO_MAGNIFIED : 1;
   const physics = createPhysicsView(rapier, world);
   scene.add(physics.root);
@@ -130,8 +134,9 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
 
   const place = (): Place => {
     const { x, z } = body.walker.center;
-    const at = body.tiger?.position ?? body.upright?.position ?? new Vector3(x, groundAt(x, z), z);
-    heading = body.tiger?.heading ?? body.upright?.heading ?? heading;
+    const moving = body.tiger ?? body.gecko ?? body.upright;
+    const at = moving?.position ?? new Vector3(x, groundAt(x, z), z);
+    heading = moving?.heading ?? heading;
     return { position: at.clone(), heading };
   };
 

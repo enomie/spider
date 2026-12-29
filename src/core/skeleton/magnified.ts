@@ -28,6 +28,7 @@ export function createMagnified({ rapier, world, position = new Vector3(), ...op
   const inner = createLocomotion({ ...options, rapier, world: magnify(rapier, world, scale), position: position.clone().divideScalar(scale) });
   const center = new Vector3();
   const spot = new Vector3();
+  const trunk = new Vector3();
   const small = (pose: SegmentPose): SegmentPose => ({
     start: pose.start.multiplyScalar(scale),
     end: pose.end.multiplyScalar(scale),
@@ -41,6 +42,12 @@ export function createMagnified({ rapier, world, position = new Vector3(), ...op
       return center.copy(inner.center).multiplyScalar(scale);
     },
     up: inner.up,
+    get position(): Vector3 {
+      return trunk.copy(inner.position).multiplyScalar(scale);
+    },
+    get heading() {
+      return inner.heading;
+    },
     get isAirborne() {
       return inner.isAirborne;
     },

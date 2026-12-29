@@ -2,7 +2,7 @@
 import type { JointAngles, Proportions } from '../core/skeleton/skeleton';
 import { groupOf } from '../shared/skeleton/skeleton-definition';
 import { NECK_SEGMENTS } from '../shared/skeleton/tiger';
-import { DEFAULT_POSE, type PoseSettings } from './animal-actor';
+import { defaultPose, type PoseSettings } from './animal-actor';
 import { ANIMAL_DEFINITIONS, type AnimalName } from './animals';
 import { t } from './i18n';
 import { createSlider, type PanelContent } from './side-panel';
@@ -30,7 +30,7 @@ const segmentName = (animal: AnimalName, name: string): string => {
 export function createPosePanel(animal: AnimalName, onChange: (settings: PoseSettings) => void, onReset: () => void) {
   let angles: Record<string, Record<string, number> | undefined> = {};
   let proportions = { ...DEFAULT_PROPORTIONS };
-  let { backMotion, runSpeed } = DEFAULT_POSE;
+  let { backMotion, runSpeed } = defaultPose(animal);
   const report = () => onChange({ angles: angles as JointAngles, proportions: { ...proportions }, backMotion, runSpeed });
 
   const slider = (label: string, range: readonly [number, number], value: number, set: (next: number) => void, step?: number) =>
@@ -82,7 +82,7 @@ export function createPosePanel(animal: AnimalName, onChange: (settings: PoseSet
         onReset: () => {
           angles = {};
           proportions = { ...DEFAULT_PROPORTIONS };
-          ({ backMotion, runSpeed } = DEFAULT_POSE);
+          ({ backMotion, runSpeed } = defaultPose(animal));
           report();
           onReset();
         },

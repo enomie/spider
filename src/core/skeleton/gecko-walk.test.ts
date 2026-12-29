@@ -86,3 +86,11 @@ describe('gecko walking', () => {
     expect(run.some((s) => s.up.z < -0.9 && s.center.y > 0.3)).toBe(true);
   });
 });
+
+describe('gecko placed anew', () => {
+  it('tells where it is and which way it faces', () => {
+    const gecko = createGecko(RAPIER, world, new Vector3(5, 0, 0), undefined, 1);
+    expect(gecko.heading).toBeCloseTo(1, 1);
+    expect(gecko.position.distanceTo(gecko.center)).toBeLessThan(0.1);
+  });
+});

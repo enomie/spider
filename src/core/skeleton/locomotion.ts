@@ -794,8 +794,13 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     shift(x: number, z: number): void {
       path.shift(x, z);
       footwork.shift(x, z);
-      lastCenter.x -= x;
-      lastCenter.z -= z;
+      // what a leap keeps in world coordinates
+      const points = [lastCenter, air.center, flying.front.point, flying.rear.point, stance.front.point, stance.rear.point, flight.path?.from];
+      for (const point of points) {
+        if (!point) continue;
+        point.x -= x;
+        point.z -= z;
+      }
       read();
     },
   };
