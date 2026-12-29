@@ -65,6 +65,14 @@ export const HUMANOID_MOTION = {
     /** looking around: the eyes go first, as far as `eyes` ahead of the head */
     look: { first: 1.5, every: [2, 5] as const, turn: 55, nod: 10, eyes: 22, eyeRate: 12, headRate: 2.5 },
   },
+  /** how a hand hangs that holds nothing: degrees its joints are bent, from the knuckle to the tip */
+  relaxedHand: {
+    /** from the index to the little finger */
+    fingers: [[7, 11, 7], [10, 16, 9], [14, 22, 12], [18, 27, 15]],
+    thumb: [8, 10, 12],
+    /** so much more closed in a full run */
+    running: 1.6,
+  },
   mantle: {
     /** ledges it gets onto, meters over its feet, and how far ahead of its hips they may be */
     lowest: 0.5,

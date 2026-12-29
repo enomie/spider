@@ -79,3 +79,24 @@ describe('humanoid standing', () => {
     expect(range(run, (s) => s.head.y)).toBeLessThan(0.002);
   });
 });
+
+describe('a relaxed hand', () => {
+  const pose = () => {
+    const humanoid = createUpright({ rapier: RAPIER, world, definition: HUMANOID, segments, position: new Vector3() });
+    for (let i = 0; i < 2 / DT; i++) humanoid.update(DT, { x: 0, z: 0 });
+    return humanoid.pose();
+  };
+  const way = (of: { start: Vector3; end: Vector3 }) => of.end.clone().sub(of.start).normalize();
+
+  it('has its fingers a little curled toward the palm, the little finger most', () => {
+    const poses = pose();
+    const hand = poses[at('metacarpusLeft')]!;
+    const bends = [1, 2, 3, 4].map((i) => way(hand).angleTo(way(poses[at(`frontTips${i}Left`)]!)));
+    expect(bends[0]).toBeGreaterThan(0.2);
+    expect(bends[3]).toBeLessThan(1.4);
+    for (let i = 1; i < 4; i++) expect(bends[i]!).toBeGreaterThan(bends[i - 1]!);
+    // the palm faces the thigh: a curled tip comes nearer the middle than a straight finger would
+    const tip = poses[at('frontTips2Left')]!;
+    expect(way(tip).x).toBeLessThan(way(hand).x - 0.1);
+  });
+});

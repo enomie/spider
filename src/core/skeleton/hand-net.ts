@@ -34,6 +34,8 @@ const PALM = [
   [0.63, 0.043, 0.017],
   [0.84, 0.04, 0.013],
 ] as const;
+/** how much the two sides of the palm come forward of its middle, as a hand hollows, meters */
+const CUP = 0.005;
 /** how much lower the two pads of the heel reach, meters */
 const PAD_DEPTH = 0.004;
 /** the thumb grows out of the side of the palm between these two of its rings */
@@ -171,7 +173,8 @@ export function createHandNet(
       const a = isBack ? 1 - (2 * k) / (half + 1) : -1 + (2 * (k - half - 1)) / (half + 1);
       const round = Math.sqrt(Math.max(0, 1 - a ** 4));
       const pad = isBack || along > 0.7 ? 0 : PAD_DEPTH * Math.sin(Math.PI * Math.abs(a));
-      return add(offset(center, a * width, (isBack ? 1 : -1) * (height * round + pad)), weights);
+      const cup = isFolded ? 0 : CUP * a * a * Math.sin(Math.PI * along);
+      return add(offset(center, a * width, (isBack ? 1 : -1) * (height * round + pad) - cup), weights);
     });
   });
 

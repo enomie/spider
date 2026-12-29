@@ -103,6 +103,16 @@ export function createPose({ surface, segments, bones, girdle, state, arms, foot
     // the toes go along with the balls of the feet, the fingers with the hands, closing on a ledge
     const holds = bones.arms.map(() => ({ hold: arms.gripShare, normal: UP }));
     const grip = { ...moved, ...arms.hands.gripAngles(moved, holds, motion.mantle.fingers) };
+    // what holds nothing hangs loosely curled; a grip takes over from there
+    const { fingers, thumb, running } = motion.relaxedHand;
+    const loose = (1 - arms.gripShare) * MathUtils.lerp(1, running, state.running);
+    for (const name of SIDES) {
+      const joints = [
+        ...fingers.flatMap((bends, i) => ['frontDigit', 'frontMiddle', 'frontTips'].map((bone, j) => [`${bone}${i + 1}${name}`, bends[j]!] as const)),
+        ...['thumb', 'thumbMiddle', 'thumbTip'].map((bone, j) => [`${bone}${name}`, thumb[j]!] as const),
+      ];
+      for (const [id, degrees] of joints) grip[id] = addAngles(grip[id], { bend: degrees * loose });
+    }
     return computePose(segments, grip, root, orientation, posedSkeleton, new Set([...grasp.digits, ...arms.hands.digits]));
   };
 }
