@@ -128,6 +128,6 @@ export const HUMANOID_MOTION = {
     climbClearance: 0,
     embrace: { ahead: 0, width: 0 },
     turnSpread: { front: 0, rear: 0.05, still: 1, fullSpeed: 1 },
-    climb: { time: 0.3, boundTime: 0.3, slack: 0.1 },
+    climb: { time: 0.3, boundTime: 0.3 },
   } satisfies FootworkSettings,
 };

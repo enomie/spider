@@ -64,7 +64,7 @@ export interface MoverSettings {
    */
   turnSpread: { front: number; rear: number; still: number; fullSpeed: number };
   embrace: { ahead: number; width: number };
-  climb: { time: number; boundTime: number; slack: number };
+  climb: { time: number; boundTime: number };
   climbSpeed: number;
   climbSprintSpeed: number;
   jumpSpeed: number;
