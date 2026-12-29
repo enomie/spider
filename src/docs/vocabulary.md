@@ -295,6 +295,8 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | paw | the foot of a cat: toes and pads | Pfote | hand |
 | digit | a toe, finger or thumb: a base bone and a tip bone | Finger oder Zehe | phalanx |
 | thumb | the inner digit of a paw that closes against the others | Daumen | dewclaw |
+| hand net | the part of a body net that is one hand: palm, fingers and thumb as one surface | Handnetz | hand mesh, glove |
+| palm | the flat of the hand between wrist and knuckles | Handfläche | metacarpus (that is the bone) |
 | grip curl | digits closing around what is climbed, each until it touches the surface | Greifen | clench |
 | test bench | a scripted scene that measures where paws and trunk really are | Prüfstand | sandbox |
 | turn spread | paws set wider apart while turning | Kurvenspreizen | lean |

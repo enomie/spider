@@ -1,4 +1,5 @@
 src/
+├── animals/
 ├── app/
 │   ├── locales/
 │   │   ├── de.json
@@ -107,6 +108,8 @@ src/
 │   │   ├── gecko.test.ts
 │   │   ├── grasp.test.ts
 │   │   ├── grasp.ts
+│   │   ├── hand-net.test.ts
+│   │   ├── hand-net.ts
 │   │   ├── hips.test.ts
 │   │   ├── humanoid-idle.test.ts
 │   │   ├── humanoid-jumping.test.ts
