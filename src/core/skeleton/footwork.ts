@@ -8,7 +8,7 @@ import type { Surface } from '../surface';
 import { swingProgress } from '../gait';
 import type { GaitDefinition } from '../../shared/creature-definition';
 import type { Girdle } from './body-path';
-import type { MoverSettings } from '../../shared/skeleton/animal-motion';
+import type { MoverSettings, FootworkSettings } from '../../shared/skeleton/animal-motion';
 
 /** a surface leaning further than this (vertical part of its normal) is climbed */
 const STEEP = 0.7;
@@ -75,9 +75,6 @@ export interface Stride {
   /** look all along the next part of a swing, not at one spot of it, for what a foot has to get over */
   isClearing?: boolean;
 }
-
-/** what the footwork needs to know of how an animal moves */
-export type FootworkSettings = Pick<MoverSettings, 'climb' | 'climbClearance' | 'embrace' | 'turnSpread'>;
 
 /** how far a girdle is from standing on level ground, 0..1 */
 export const steepness = (up: Vector3): number => MathUtils.smoothstep(1 - up.y, 0.2, 1);

@@ -1,6 +1,6 @@
 /** How the humanoid walks. Meters, seconds and degrees. All estimates, to be tuned by eye. */
 import type { GaitDefinition } from '../creature-definition';
-import type { FootworkSettings } from '../../core/skeleton/footwork';
+import type { FootworkSettings } from './animal-motion';
 
 /** at its fastest; speeds between walking and this blend the two */
 const RUN: GaitDefinition = { swingFraction: 0.68, maxStride: 0.8, stepHeight: 0.24, sprintStride: 0.8, sprintStepHeight: 0.24, minCadence: 1.35 };

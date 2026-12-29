@@ -4,22 +4,8 @@
  */
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Quaternion, Vector3 } from 'three';
+import type { SpineSettings } from '../../shared/skeleton/animal-motion';
 import type { Segment, SegmentPose } from './skeleton';
-
-export interface SpineSettings {
-  turnRate: number;
-  relax: number;
-  margin: Partial<Record<Segment['definition']['part'], number>>;
-  spring?: Partial<Record<Segment['definition']['part'], SpringSettings>>;
-}
-
-export interface SpringSettings {
-  root: number;
-  tip: number;
-  damping: number;
-  droop: number;
-  most: number;
-}
 
 /** rounds of giving way per pose */
 const PASSES = 10;
