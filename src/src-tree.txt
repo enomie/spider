@@ -1,5 +1,4 @@
 src/
-├── animals/
 ├── app/
 │   ├── locales/
 │   │   ├── de.json
@@ -56,6 +55,7 @@ src/
 │   │   ├── probe.ts
 │   │   ├── steering.ts
 │   │   ├── stepping.ts
+│   │   ├── takeover.ts
 │   │   └── types.ts
 │   ├── skeleton/
 │   │   ├── limb-motion/
@@ -94,6 +94,7 @@ src/
 │   │   ├── body-net.ts
 │   │   ├── body-path.ts
 │   │   ├── body.test.ts
+│   │   ├── carried.ts
 │   │   ├── chimpanzee.test.ts
 │   │   ├── climb-gait.test.ts
 │   │   ├── climbing.test.ts
@@ -248,6 +249,7 @@ src/
 │   ├── sprint.test.ts
 │   ├── step-planner.ts
 │   ├── surface.ts
+│   ├── takeover.ts
 │   ├── threat.test.ts
 │   ├── touch-down.ts
 │   ├── wings.test.ts

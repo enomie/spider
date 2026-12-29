@@ -3,6 +3,7 @@ import { MAX_FRAME, TICK } from '../shared/constants';
 import { canHold } from './balance';
 import { airLimits, turnAirBody } from './air-body';
 import { toCreatureLimbBody } from './creature-ragdoll';
+import { createCreatureTakeover } from './creature/takeover';
 import { hitLegs } from './severing';
 import type { MoveInput } from './move-input';
 import { createResolver } from './resolver';
@@ -80,7 +81,9 @@ export function createCreature(options: CreatureOptions): Creature {
   const pose = emptyPose();
   copyPose(previous, current);
   copyPose(pose, current);
-  const { sever, heal } = createCondition(ctx, pose, [current, previous, pose], jumping.cancelCharge);
+  const condition = createCondition(ctx, pose, [current, previous, pose], jumping.cancelCharge);
+  /** from the pose it got up in to the one of the movement */
+  let takeover: ReturnType<typeof createCreatureTakeover> | null = null;
 
   let pending = 0;
   let isDebug = false;
@@ -147,6 +150,8 @@ export function createCreature(options: CreatureOptions): Creature {
       pending -= TICK;
     }
     blendPose(pose, previous, current, pending / TICK);
+    takeover?.apply(pose, Math.min(dt, MAX_FRAME));
+    if (takeover?.isDone) takeover = null;
   };
 
   const shift = (x: number, z: number): void => {
@@ -171,18 +176,22 @@ export function createCreature(options: CreatureOptions): Creature {
     for (const point of points) point.add(move);
     chain.shift(x, z);
     resolver?.shift(x, z);
+    takeover?.shift(x, z);
   };
 
   const lookTarget = new Vector3();
 
   /**
-   * The movement goes on from a pose it stands in, as getting up leaves it: the body where it is, every foot where it is
-   * planted. From there the step planner moves them.
+   * The movement goes on from the pose a body got up to: it stands level over that spot with its feet where they are,
+   * and what is shown goes from that pose to it, see `takeover.ts`. From there the step planner moves the feet.
    */
   const takeOver = (from: CreaturePose): void => {
+    const next = createCreatureTakeover(definition, from);
     position.copy(from.bodyNodes[0]!);
-    up.set(0, 1, 0).applyQuaternion(from.bodyOrientations[0]!);
-    ctx.forward.set(0, 0, 1).applyQuaternion(from.bodyOrientations[0]!);
+    const ground = surface.groundBelow(position, definition.stanceHeight, definition.stanceHeight * DETACH);
+    if (ground !== null) position.y = ground + definition.stanceHeight;
+    up.set(0, 1, 0);
+    ctx.forward.set(0, 0, 1).applyQuaternion(from.bodyOrientations[0]!).setY(0).normalize();
     steering.orient();
     velocity.set(0, 0, 0);
     ctx.control.identity();
@@ -196,7 +205,7 @@ export function createCreature(options: CreatureOptions): Creature {
     legs.forEach((leg, i) => {
       leg.state.foot.copy(from.legs[i]!.points[leg.state.segmentCount]!);
       leg.state.isSwinging = false;
-      leg.isOnGround = true;
+      leg.isOnGround = senses.isTouching(leg.state.foot);
       leg.plantedNormal.set(0, 1, 0);
     });
     chain.reset();
@@ -205,6 +214,8 @@ export function createCreature(options: CreatureOptions): Creature {
     solve();
     copyPose(previous, current);
     copyPose(pose, current);
+    takeover = next;
+    takeover.apply(pose, 0);
   };
 
   return {
@@ -216,8 +227,14 @@ export function createCreature(options: CreatureOptions): Creature {
     },
     takeImpact: () => ctx.impact.take(),
     hit: (origin, direction, margin) => hitLegs(definition, pose, origin, direction, margin),
-    sever,
-    heal,
+    sever: (leg, segment) => {
+      takeover = null;
+      return condition.sever(leg, segment);
+    },
+    heal: () => {
+      takeover = null;
+      condition.heal();
+    },
     perception,
     setDebug: (isOn) => {
       isDebug = isOn;

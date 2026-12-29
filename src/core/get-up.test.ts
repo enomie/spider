@@ -35,7 +35,13 @@ describe('getting up', () => {
     }
     expect(gettingUp.isStanding).toBe(true);
     ragdoll.dispose();
+    const lying = snapshotPose(creature.pose);
     creature.takeOver(creature.pose);
+    // the first pose of the movement is the one it lay in
+    for (const [i, { points }] of creature.pose.legs.entries()) {
+      for (const [j, point] of points.entries()) expect(point.distanceTo(lying.legs[i]!.points[j]!)).toBeLessThan(1e-3);
+    }
+    expect(creature.pose.bodyNodes[0]!.distanceTo(lying.bodyNodes[0]!)).toBeLessThan(1e-3);
     for (let i = 0; i < 90; i++) creature.update(FRAME);
     expect(creature.pose.bodyNodes[0]!.y).toBeCloseTo(standing, 2);
   });

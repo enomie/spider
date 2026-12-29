@@ -23,8 +23,6 @@ const GENTLE = 0.8;
 const EDGE_ROUNDING = 0.25;
 /** samples of the trail kept */
 const TRAIL = 200;
-/** share of what is left to rise that a second takes off, and the least speed, meters a second */
-const [RISE_EASE, RISE_LEAST] = [5, 0.1];
 
 /** where shoulders or hips are: a point over the surface, away from it, and the way ahead along it */
 export interface Girdle {
@@ -205,27 +203,11 @@ export function createBodyPath({ surface, height, length, rounding, stepOver }: 
     rear.forward.copy(front.forward);
   };
 
-  /** how far it still is below its height */
-  let sunk = 0;
-  const raise = (by: number): void => {
-    for (const { point } of [front, rear, ...trail]) point.y += by;
-  };
-
   return {
     front: front as Readonly<Girdle>,
     rear: rear as Readonly<Girdle>,
     tilt,
     reset,
-    /** puts the body this far below its height, to rise from there */
-    sink(depth: number): void {
-      sunk = Math.max(0, depth);
-      raise(-sunk);
-    },
-    rise(dt: number): void {
-      const by = Math.min(sunk, (sunk * RISE_EASE + RISE_LEAST) * dt);
-      sunk -= by;
-      if (by > 0) raise(by);
-    },
     /** something too high to step over is within `range` meters ahead */
     isWallAhead: (range: number): boolean => obstacle(wall, range) < range,
     /** turns the way ahead, radians, positive to the left */
@@ -234,8 +216,6 @@ export function createBodyPath({ surface, height, length, rounding, stepOver }: 
     },
     /** moves the shoulders `distance` along the surfaces */
     move(distance: number): void {
-      // on the move the ground under the shoulders sets the height
-      if (distance > 0) sunk = 0;
       held.copy(rear.point);
       heldUp.copy(rear.up);
       for (let rest = distance; rest > 1e-6; rest -= STEP) {
