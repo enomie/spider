@@ -89,3 +89,4 @@ creature. For testing, one key lets the body go limp and get up, another lays an
 
 ## Quality
 Project rules: see [CLAUDE.md](../../CLAUDE.md). UI texts in English and German. The build runs the tests.
+- The shared built-in measurements and benchmark of the guidelines give quick figures without improvising.

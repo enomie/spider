@@ -1,8 +1,10 @@
+import './measure/vendor/display.css';
 import './style.css';
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import type { Actor, ActorContext, Place } from './app/actor';
 import { createAim } from './app/aim';
+import { createBenchmarkScene, type SceneOptions } from './app/benchmark-scene';
 import { createAnimalActor } from './app/animal-actor';
 import { isAnimalName } from './app/animals';
 import { blockBrowserControls } from './app/browser-controls';
@@ -18,6 +20,9 @@ import { createShooting } from './app/shooting';
 import { createSidePanel, type PanelContent } from './app/side-panel';
 import { createToolbar } from './app/toolbar';
 import { PRESETS, type CreatureDefinition } from './core';
+import { meter } from './measure/vendor/meter';
+import { createMeasuring, isMeasuringWanted } from './measure/vendor/three-webgpu';
+import { budgets } from './shared/budgets';
 import { createSurface } from './core/surface';
 import { createAimMarker } from './render/aim-marker';
 import { createStage } from './render/stage';
@@ -37,6 +42,7 @@ function setDocumentTexts(): void {
 
 async function boot(): Promise<void> {
   setDocumentTexts();
+  meter.isOn = isMeasuringWanted();
 
   await RAPIER.init();
   const world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 });
@@ -194,23 +200,44 @@ async function boot(): Promise<void> {
     menu.isOpen,
   );
 
+  const bench = createBenchmarkScene({
+    camera: stage.camera, controls: stage.controls,
+    actor: () => ({ id: shownId, view: actor!.view }),
+    isPaused: () => menu.isOpen(),
+  });
+  const measuring = meter.isOn
+    ? createMeasuring<SceneOptions>({ renderer: stage.renderer, budgets, isBuilt: () => forest.isBuilt(), setUpScene: (options) => bench.setUp(options) })
+    : null;
+  if (measuring) Object.assign(window, { debug: { benchmark: measuring.benchmark, meter } });
+
   let last = performance.now();
   void stage.renderer.setAnimationLoop((now: number) => {
     const dt = Math.max(0, now - last) / 1000;
     last = now;
+    const whole = meter.start();
+    measuring?.begin();
+    meter.add('frame', dt * 1000);
     const current = actor!;
     const { x, z } = current.center;
+    let at = meter.start();
     forest.update(x, z);
     meadow.update(x, z);
     // steps the world too: ray casts see new colliders only after that
     terrain.update(x, z);
+    meter.stop('view.world', at);
     // paused: the world stands still, but is still drawn
     if (!menu.isOpen()) {
       // once flying, the key only climbs: held on through a landing it must not charge again
       if (current.isFlying) isSpaceHeld = false;
-      current.update(dt, keyboard.read(stage.camera), aim.read(stage.camera), stage.camera, isSpaceHeld);
+      const tick = meter.start();
+      current.update(dt, bench.input() ?? keyboard.read(stage.camera), aim.read(stage.camera), stage.camera, isSpaceHeld);
+      meter.stop('tick.actor', tick);
+      at = meter.start();
       shooting!.update(dt);
+      meter.stop('tick.shooting', at);
+      meter.stop('tick', tick);
     }
+    at = meter.start();
     current.draw(stage.camera);
     const target = !menu.isOpen() && !shooting!.isActive() ? current.aim(aim.read(stage.camera)) : null;
     marker.update(target?.at ?? null, target?.isReachable ?? false);
@@ -218,8 +245,16 @@ async function boot(): Promise<void> {
     marker.mesh.scale.setScalar(current.markerScale);
     const { point, floor } = current.focus(stage.camera);
     stage.follow(point, floor);
-    terrain.render(stage.renderer, stage.camera);
-    stage.render();
+    meter.stop('view.actor', at);
+    at = meter.start();
+    meter.pass('terrain', () => terrain.render(stage.renderer, stage.camera));
+    meter.pass('world', () => stage.render());
+    meter.stop('render', at);
+    meter.stop('cpu', whole);
+    measuring?.end(dt);
+    const display = measuring?.display() ?? null;
+    if (display && !display.isConnected) document.body.append(display);
+    if (!display) document.querySelector('.meter')?.remove();
   });
 }
 

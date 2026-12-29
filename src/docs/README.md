@@ -18,6 +18,7 @@ Each topic has one home; other docs point there.
 | [RENDERING.md](RENDERING.md) | look and drawing | rendering | plan and record |
 | [SWARMFRONT_UNIFORM.md](SWARMFRONT_UNIFORM.md) | soldier outfit | its parts | plan, design binding |
 | [IMPROVEMENTS.md](IMPROVEMENTS.md) | improvements after the milestones | feel and reach | record |
+| [PERFORMANCE.md](PERFORMANCE.md) | budgets and how to measure | anything about speed | record |
 | [REFERENCES.md](REFERENCES.md) | cat sources | tiger proportions, gaits | record |
 
 Plants have their own docs in [../plants/](../plants/PLAN.md). Project rules: [../../CLAUDE.md](../../CLAUDE.md).

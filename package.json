@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",
+    "sync:measure": "node scripts/sync-measure.mjs",
     "tree": "node scripts/src-tree.mjs",
     "backup": "node scripts/backup.mjs"
   },

@@ -171,3 +171,16 @@ optgroup {
 .part-picker[hidden] {
   display: none;
 }
+
+/* the measurements, a dev tool */
+.meter {
+  position: fixed;
+  z-index: 2;
+  right: calc(12px + env(safe-area-inset-right));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: #fff;
+  background: rgb(0 0 0 / 45%);
+  pointer-events: none;
+}

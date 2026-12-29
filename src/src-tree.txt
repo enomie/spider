@@ -13,6 +13,8 @@ src/
 │   ├── animal-walkers.ts
 │   ├── animals.test.ts
 │   ├── animals.ts
+│   ├── benchmark-scene.test.ts
+│   ├── benchmark-scene.ts
 │   ├── body-library.test.ts
 │   ├── body-library.ts
 │   ├── browser-controls.ts
@@ -257,6 +259,7 @@ src/
 │   ├── FLIGHT.md
 │   ├── GETTING_UP.md
 │   ├── IMPROVEMENTS.md
+│   ├── PERFORMANCE.md
 │   ├── PLAN.md
 │   ├── README.md
 │   ├── REFERENCES.md
@@ -286,6 +289,15 @@ src/
 │   ├── fullscreen-exit.svg
 │   ├── menu.svg
 │   └── tabler-license.txt
+├── measure/
+│   └── vendor/
+│       ├── benchmark.ts
+│       ├── budgets.ts
+│       ├── config.ts
+│       ├── display.css
+│       ├── display.ts
+│       ├── meter.ts
+│       └── three-webgpu.ts
 ├── mesh-edit/
 │   ├── mesh-edit-session.ts
 │   ├── mesh-face-highlight.ts
@@ -419,6 +431,7 @@ src/
 │   │   ├── tiger-walk.ts
 │   │   └── tiger.ts
 │   ├── ants.ts
+│   ├── budgets.ts
 │   ├── centipedes.ts
 │   ├── cockchafer.ts
 │   ├── constants.ts

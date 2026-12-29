@@ -185,6 +185,8 @@ export function createForest(
 
   return {
     root,
+    /** whether no tile is waiting to be built */
+    isBuilt: (): boolean => job === null,
     /** the first plant of the forest a shot meets, among those drawn as geometry */
     hit(origin: Vector3, direction: Vector3): TreeHit | null {
       if (!breakable) return null;

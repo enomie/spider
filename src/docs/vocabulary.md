@@ -226,6 +226,9 @@ One name per concept. Add a term here before using it in code.
 | vertebrate | skeleton animal in the dropdown | Wirbeltier | – |
 | actor | what the demo has on the stage, creature or skeleton animal, driven the same way | – | entity, player |
 | side panel | the folding editor at the left | Seitenleiste | sidebar in code |
+| meter | times named parts and keeps the latest samples of each | – | profiler, monitor |
+| budget | the most a measured part may reach | – | limit as a term for the value set |
+| benchmark | a repeatable run that records the meter for a while and returns a report | – | |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`, `grow`.
 | sever | cutting a leg off from a segment outward | Abtrennen | amputate, destroy |
