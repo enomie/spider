@@ -40,12 +40,6 @@ export const HUMANOID_MOTION = {
     chargeTime: 0.6,
     /** seconds the legs take to stretch after the push off */
     stretchTime: 0.14,
-    /** a planted foot this far behind its place can no longer push, meters */
-    trail: 0.15,
-    /** share of the full push one leg alone gives */
-    lonePush: 0.85,
-    /** coming down after one leg pushed, how far that leg has reached down when the other lands, share */
-    trailingReach: 0.6,
     /** a foot this close to the ground has arrived as the hips land, meters; the others follow in these seconds */
     touchReach: 0.06,
     followTime: 0.18,
@@ -55,12 +49,6 @@ export const HUMANOID_MOTION = {
     clearance: 0.35,
     /** gathered: the pelvis goes down, meters, and the trunk forward and the arms back, degrees */
     crouch: { depth: 0.3, lean: 35, arms: 50 },
-    /** in the air: how far below the hips the drawn up feet are, as a share of standing, and how fast they get there */
-    drawn: 0.62,
-    tuck: 14,
-    /** how long before the end of a path, and how high above the ground in a fall, the feet reach down */
-    reachTime: 0.25,
-    reachHeight: 0.6,
     /** the arms raised in the air, degrees */
     arms: 60,
     /** most the legs give way on landing, meters, and the longest until they have, seconds */

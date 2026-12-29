@@ -75,6 +75,10 @@ export function createOffFeet({ footwork, girdle, state, idle, leap, mantle, cli
     }
   };
 
+  /** back on its feet: each takes hold where it is in reach, else gets there by its own swing */
+  const stand = (): void =>
+    footwork.touchDown(girdle, girdle, [0, 1], motion.jump.followTime, state.cycle, BIPED_PHASES);
+
   /** one tick on a wall: the held direction into it goes up, away from it down */
   const scale = (dt: number, input: MoveInput): void => {
     const into = girdle.forward;
@@ -84,7 +88,7 @@ export function createOffFeet({ footwork, girdle, state, idle, leap, mantle, cli
     offFeet(dt);
     if (isDown) {
       climb.stop();
-      footwork.place(girdle, girdle);
+      stand();
       return;
     }
     // the top within reach: over it
@@ -100,7 +104,7 @@ export function createOffFeet({ footwork, girdle, state, idle, leap, mantle, cli
   const pullUp = (dt: number): void => {
     const end = mantle.step(dt);
     offFeet(dt);
-    if (end === 'stands') footwork.place(girdle, girdle);
+    if (end === 'stands') stand();
     else if (end === 'drops') leap.fall(forward, 0.8);
   };
 

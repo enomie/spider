@@ -4,6 +4,7 @@
  */
 import { MathUtils, Vector3 } from 'three';
 import type { Surface } from '../surface';
+import { createHold } from './upright-hold';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
 import type { Girdle } from './body-path';
 import type { createFootwork } from './footwork';
@@ -33,7 +34,8 @@ export function createClimb({ surface, footwork, girdle, height }: ClimbOptions)
   const goal = new Vector3();
 
   let isClimbing = false;
-  const holds = LIMBS.map(() => ({ point: new Vector3(), from: new Vector3(), to: new Vector3(), share: 1 }));
+  const holds = LIMBS.map(({ isHand }) =>
+    createHold(surface, girdle, isHand ? 0.03 : footwork.feet[0]!.definition.rest.height, settings.reach, height * 1.5));
   const state = { hands: 0, lean: 0, splay: 0 };
 
   /** the face ahead of `point`: where it is and the way into it, level */
@@ -56,15 +58,18 @@ export function createClimb({ surface, footwork, girdle, height }: ClimbOptions)
     return true;
   };
 
-  const move = (i: number): void => {
-    const limb = holds[i]!;
-    limb.from.copy(limb.point);
-    limb.share = 0;
+  const lead = new Vector3();
+  const away = new Vector3();
+  const placed = new Vector3();
+  /** where hold `i` is headed now */
+  const placeOf = (i: number): Vector3 => {
+    if (!spot(i, lead, placed)) placed.copy(holds[i]!.point);
+    return placed;
   };
+  const move = (i: number): void => holds[i]!.move(placeOf(i), away.copy(girdle.forward).negate(), settings.swingTime);
 
   const wanted = new Vector3();
   const wantedSpot = new Vector3();
-  const lead = new Vector3();
   return {
     get isClimbing() {
       return isClimbing;
@@ -118,14 +123,14 @@ export function createClimb({ surface, footwork, girdle, height }: ClimbOptions)
       // it waits for a hand or foot left too far behind, and goes nowhere the face ends
       lead.set(0, 0, 0);
       const isHeld = holds.every((limb, i) =>
-        limb.share < 1 || !spot(i, lead, wantedSpot) || wantedSpot.sub(limb.point).dot(wanted) < settings.behind);
+        limb.isMoving || !spot(i, lead, wantedSpot) || wantedSpot.sub(limb.point).dot(wanted) < settings.behind);
       if (isMoving && isHeld && state.hands >= 1 && faceAt(from.copy(girdle.point).addScaledVector(wanted, 0.3).clone(), girdle.forward)) {
         girdle.point.addScaledVector(wanted, settings.speed * dt);
       }
       lead.copy(wanted).multiplyScalar(isMoving ? settings.lead : 0);
 
       // the next hand or foot to move: the one furthest from its place
-      if (holds.every((limb) => limb.share >= 1)) {
+      if (holds.every((limb) => !limb.isMoving)) {
         let most = isMoving ? settings.lead + 0.05 : 0.12;
         let next = -1;
         holds.forEach((limb, i) => {
@@ -134,14 +139,8 @@ export function createClimb({ surface, footwork, girdle, height }: ClimbOptions)
         });
         if (next >= 0) move(next);
       }
-      holds.forEach((limb, i) => {
-        if (limb.share < 1) {
-          limb.share = Math.min(1, limb.share + dt / settings.swingTime);
-          if (!spot(i, lead, limb.to)) limb.to.copy(limb.from);
-          // out from the face and back onto it
-          limb.point.lerpVectors(limb.from, limb.to, MathUtils.smoothstep(limb.share, 0, 1))
-            .addScaledVector(girdle.forward, -Math.sin(Math.PI * limb.share) * 0.08);
-        }
+      holds.forEach((hold, i) => {
+        if (hold.isMoving) hold.step(dt, placeOf(i), away.copy(girdle.forward).negate());
       });
       for (const [foot, i] of [[0, 3], [1, 1]] as const) {
         footwork.feet[foot]!.point.copy(holds[i]!.point);
@@ -153,12 +152,7 @@ export function createClimb({ surface, footwork, girdle, height }: ClimbOptions)
       return up < -0.2 && ground !== null;
     },
     shift(x: number, z: number): void {
-      for (const limb of holds) {
-        for (const point of [limb.point, limb.from, limb.to]) {
-          point.x -= x;
-          point.z -= z;
-        }
-      }
+      for (const hold of holds) hold.shift(x, z);
     },
   };
 }

@@ -1,5 +1,5 @@
 /** The frame of the whole body over its two girdles: those of the body path, or its own in the air. */
-import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import { createGirdle, type createBodyPath, type Girdle } from './body-path';
 
@@ -15,22 +15,7 @@ export function createBodyFrame(path: ReturnType<typeof createBodyPath>, animal:
   const side = new Vector3();
   /** the girdles in the air: rigid with the body */
   const flying = { front: createGirdle(), rear: createGirdle() };
-  /** how far the girdles were from the ground's when it touched down: given up while the hind legs come down */
-  const touched = [createGirdle(), createGirdle()] as const;
-  const settling = [createGirdle(), createGirdle()] as const;
-  const girdles = (): readonly [Girdle, Girdle] => {
-    if (body.isAirborne) return [flying.front, flying.rear];
-    if (body.settle === null) return [path.front, path.rear];
-    const left = 1 - MathUtils.smoothstep(body.settle / animal.jump.hindTime, 0, 1);
-    for (const [i, ground] of [path.front, path.rear].entries()) {
-      const shown = settling[i]!;
-      const before = touched[i]!;
-      shown.point.copy(ground.point).addScaledVector(before.point, left);
-      shown.up.copy(ground.up).lerp(before.up, left).normalize();
-      shown.forward.copy(ground.forward).lerp(before.forward, left).normalize();
-    }
-    return settling;
-  };
+  const girdles = (): readonly [Girdle, Girdle] => (body.isAirborne ? [flying.front, flying.rear] : [path.front, path.rear]);
   const body = {
     center,
     forward,
@@ -38,11 +23,8 @@ export function createBodyFrame(path: ReturnType<typeof createBodyPath>, animal:
     frame,
     position,
     flying,
-    touched,
     girdles,
     isAirborne: false,
-    /** since it touched down, seconds; null once the hind legs are down */
-    settle: null as number | null,
     get heading() {
       return heading;
     },

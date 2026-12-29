@@ -1,8 +1,10 @@
-import { MathUtils, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { GRAVITY, TICK } from '../../shared/constants';
+import { turnAirBody } from '../air-body';
 import { canHold } from '../balance';
+import { findPushLimbs, pushShare, LONE_PUSH, TRAIL } from '../push-off';
 import { jumpPathPoint, planJumpPath, type JumpPath } from '../jump';
-import { PREPARE_TIME, type Airborne } from './airborne';
+import type { Airborne } from './airborne';
 import { CLEARANCE, type CreatureContext } from './context';
 import { MIN_TURN_TIME, SUPPORT, type Flight } from './flight';
 import type { Probe } from './probe';
@@ -12,32 +14,30 @@ export type Jumping = ReturnType<typeof createJumping>;
 
 /** Charging, planning and following a jump. */
 export function createJumping(ctx: CreatureContext, prober: Probe, steering: Steering, air: Airborne, flight: Flight) {
-  const { definition, surface, senses, position, up, forward, orientation, velocity, chain, legs, takeOff, touchDown, landingUp, landingForward, landingFrame } = ctx;
+  const { definition, surface, senses, position, up, forward, orientation, velocity, chain, legs, touchDown, landingUp, landingForward, landingFrame } = ctx;
   const { orient, leadWith, travelDirection, sideFor, carryControl } = steering;
-  const { findLandingFeet } = prober;
-  const { landingOn, takeToAir, land, poseLegs, prepare, jumpSpeed } = air;
+  const { findLandingFeet, limbOf } = prober;
+  const { landingOn, takeToAir, land, moveLegs, jumpSpeed } = air;
   const { startLanding } = flight;
   const heading = new Vector3();
 
-  const planJump = (point: Vector3, normal: Vector3, share: number): JumpPath | null => {
+  const planJump = (point: Vector3, normal: Vector3, share: number, strength = 1): JumpPath | null => {
     if (ctx.mode !== 'attached' || ctx.balance.isDowned || !canHold(ctx.balance, normal.clone().normalize().y)) return null;
     const target = point.clone().addScaledVector(normal, definition.stanceHeight);
     // the speed already made toward the target adds to the push of the legs
     const runUp = Math.max(0, velocity.dot(heading.subVectors(target, position).normalize()));
-    const planned = planJumpPath(surface, position, target, jumpSpeed(share) + runUp, definition.stanceHeight * CLEARANCE);
+    const planned = planJumpPath(surface, position, target, jumpSpeed(share, strength) + runUp, definition.stanceHeight * CLEARANCE);
     if (!planned) return null;
     const up = normal.clone().normalize();
-    ctx.hasLandingFeet = false;
     const supported = findLandingFeet(point, up, landingOn(up, planned.velocity, sideFor(planned.velocity, up), landingFrame));
     return supported >= legs.length * SUPPORT ? planned : null;
   };
 
-  const jump = (point: Vector3, normal: Vector3, share = 1): boolean => {
+  const jump = (point: Vector3, normal: Vector3, share = 1, strength = 1): boolean => {
     if (ctx.mode === 'flying') return startLanding(point, normal);
-    const planned = planJump(point, normal, share);
+    const planned = planJump(point, normal, share, strength);
     if (!planned) return false;
     ctx.jumpPath = planned;
-    takeOff.copy(orientation);
     landingUp.copy(normal).normalize();
     // lead with the same side along the direction of travel on the landing surface
     const side = sideFor(planned.velocity, landingUp);
@@ -51,18 +51,37 @@ export function createJumping(ctx: CreatureContext, prober: Probe, steering: Ste
   const cancelCharge = (): void => {
     ctx.isCharging = false;
     ctx.power = 0;
+    ctx.pending = null;
   };
 
   const release = (target?: { point: Vector3; normal: Vector3 } | null): void => {
     if (!ctx.isCharging) return;
     const share = ctx.power;
     cancelCharge();
-    if (target && jump(target.point, target.normal, share)) return;
+    ctx.pending = { share, target: target ? { point: target.point.clone(), normal: target.normal.clone() } : null };
+    pushOff();
+  };
+
+  const spot = new Vector3();
+  /** the planted limbs push; with none that can, it waits for the next footfall */
+  const pushOff = (): void => {
+    if (!ctx.pending) return;
+    const limbs = legs.map((leg) => ({
+      isFront: leg.state.isFront,
+      isSwinging: leg.state.isSwinging,
+      ahead: spot.subVectors(leg.state.foot, limbOf(leg, 0, 0).home).dot(forward),
+    }));
+    const pushing = findPushLimbs(limbs, (TRAIL * legs.reduce((sum, leg) => sum + leg.limb.length, 0)) / legs.length);
+    if (pushing.length === 0) return;
+    const { share, target } = ctx.pending;
+    const strength = pushShare(pushing.length, limbs.length, LONE_PUSH);
+    ctx.pending = null;
+    if (target && jump(target.point, target.normal, share, strength)) return;
     // not enough power for the target, or none aimed at: leap as far as it carries, and let the fall find the ground
     const toward = target ? target.point.clone().sub(position) : travelDirection().clone();
     toward.addScaledVector(up, -toward.dot(up));
     if (toward.lengthSq() < 1e-6) toward.copy(travelDirection());
-    velocity.add(toward.normalize().add(up).setLength(jumpSpeed(share) * 0.75));
+    velocity.add(toward.normalize().add(up).setLength(jumpSpeed(share, strength) * 0.75));
     ctx.jumpPath = null;
     takeToAir();
   };
@@ -77,17 +96,16 @@ export function createJumping(ctx: CreatureContext, prober: Probe, steering: Ste
     if (ahead && ahead.time < left - MIN_TURN_TIME && ahead.point.distanceTo(target) > definition.stanceHeight * 2) {
       velocity.copy(planned.velocity);
       velocity.y -= GRAVITY * ctx.airTime;
-      ctx.hasLandingFeet = false;
       return false;
     }
     const progress = Math.min(1, ctx.airTime / planned.duration);
     jumpPathPoint(planned, progress * planned.duration, position);
-    orientation.slerpQuaternions(takeOff, touchDown, MathUtils.smoothstep(progress, 0, 1));
+    turnAirBody(orientation, ctx.spin, touchDown, left, TICK);
     up.set(0, 1, 0).applyQuaternion(orientation);
     forward.set(0, 0, 1).applyQuaternion(orientation);
     chain.follow(TICK);
-    if (left <= PREPARE_TIME) prepare(target.addScaledVector(landingUp, -definition.stanceHeight), landingUp, touchDown);
-    poseLegs(progress, Math.max(0, left));
+    velocity.copy(planned.velocity).y -= GRAVITY * ctx.airTime;
+    moveLegs();
     if (progress === 1) {
       ctx.jumpPath = null;
       const arrival = planned.velocity.clone();
@@ -101,5 +119,5 @@ export function createJumping(ctx: CreatureContext, prober: Probe, steering: Ste
     return true;
   };
 
-  return { planJump, jump, cancelCharge, release, followJumpPath };
+  return { planJump, jump, cancelCharge, release, pushOff, followJumpPath };
 }

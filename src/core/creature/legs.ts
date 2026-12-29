@@ -30,8 +30,6 @@ export interface Leg extends Stepper {
   held: Vector3;
   limb: Limb;
   isOnGround: boolean;
-  /** its body node is still coming down from a landing */
-  isRaised: boolean;
   /** surface direction under the planted foot */
   plantedNormal: Vector3;
   /** how often it may still step while the creature stands */
@@ -65,7 +63,6 @@ export function createLegs(definition: CreatureDefinition, chain: BodyChain): Le
           length: pair.segments.reduce((sum, segment) => sum + segment.length, 0),
         }),
         isOnGround: false,
-        isRaised: false,
         plantedNormal: new Vector3(0, 1, 0),
         settleSteps: SETTLE_STEPS,
         chain: { mount: new Vector3(x * side, y, z), side, heading: pair.heading, segments: pair.segments },

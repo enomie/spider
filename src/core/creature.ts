@@ -28,7 +28,7 @@ const DETACH = 3;
 export function createCreature(options: CreatureOptions): Creature {
   const ctx = createContext(options);
   const { definition, movement, surface, senses, position, up, velocity, chain, legs, appendages, wings, flyStep, perception, absorber } = ctx;
-  const { takeOffFeet, landingFeet, plannedFor, landingSpot, chargeToward } = ctx;
+  const { landingSpot, chargeToward } = ctx;
 
   const states = legs.map((leg) => leg.state);
   const segmentCounts = appendages.map((appendage) => appendage.segments.length);
@@ -117,6 +117,7 @@ export function createCreature(options: CreatureOptions): Creature {
         chain.follow(TICK);
         stepping.feel();
         stepping.step();
+        jumping.pushOff();
         // a resting body keeps its pose, so it cannot tip back and forth on its own
         ctx.stillTime = legs.some(({ state }) => state.isSwinging) ? 0 : ctx.stillTime + TICK;
         if (ctx.stillTime < REST_AFTER) steering.align();
@@ -145,7 +146,7 @@ export function createCreature(options: CreatureOptions): Creature {
       ...p.wings.flatMap(({ points, samples }) => [...points, ...samples.flat()]),
     ]);
     // `current.legs` shares its vectors with the leg states, so each vector is moved once
-    const points = new Set([position, ...posed, ...legs.flatMap((leg) => [leg.foothold, leg.swingEnd]), ...takeOffFeet, plannedFor, ...landingFeet.map((foot) => foot.point)]);
+    const points = new Set([position, ...posed, ...legs.flatMap((leg) => [leg.foothold, leg.swingEnd])]);
     if (ctx.jumpPath) points.add(ctx.jumpPath.from);
     for (const point of ctx.landing?.path.points ?? []) points.add(point);
     points.add(landingSpot);

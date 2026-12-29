@@ -7,7 +7,7 @@ export type Probe = ReturnType<typeof createProbe>;
 
 /** Hands the limbs of a creature to the step planner. */
 export function createProbe(ctx: CreatureContext) {
-  const { definition, surface, up, orientation, velocity, chain, legs, landingFeet } = ctx;
+  const { definition, surface, up, orientation, velocity, chain, legs } = ctx;
   const reach = new Vector3();
   const travel = new Vector3();
   /** the limb of a leg `ahead` seconds from now at the current movement, looking `shift` seconds of travel further */
@@ -34,11 +34,12 @@ export function createProbe(ctx: CreatureContext) {
     leg.hasGround = findFoothold(surface, limbOf(leg, 0, 0), leg.foothold, leg.footholdNormal);
   };
   const landingBody = new Vector3();
-  /** looks for the footholds around a landing at `point`; returns how many legs find one */
+  const spot = new Vector3();
+  const spotNormal = new Vector3();
+  /** looks for footholds around a landing at `point`; returns how many legs find one */
   const findLandingFeet = (point: Vector3, normal: Vector3, frame: Quaternion): number => {
     landingBody.copy(point).addScaledVector(normal, definition.stanceHeight);
-    return legs.filter((leg, i) => {
-      const foot = landingFeet[i]!;
+    return legs.filter((leg) => {
       const behind = leg.frame === 0 ? 0 : chain.offsets[leg.frame]!;
       const { limb } = leg;
       limb.frame.copy(frame);
@@ -46,8 +47,7 @@ export function createProbe(ctx: CreatureContext) {
       limb.body.set(0, 0, -behind).applyQuaternion(frame).add(landingBody);
       limb.home.copy(limb.place.copy(reach.copy(leg.rest).applyQuaternion(frame).add(limb.body)));
       limb.joint.copy(leg.anchor).applyQuaternion(frame).add(limb.body);
-      foot.hasGround = findFoothold(surface, limb, foot.point, foot.normal);
-      return foot.hasGround;
+      return findFoothold(surface, limb, spot, spotNormal);
     }).length;
   };
 

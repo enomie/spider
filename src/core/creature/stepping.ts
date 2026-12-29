@@ -7,15 +7,13 @@ import { holdFoot, unrest } from './legs';
 import type { Probe } from './probe';
 
 /** a standing creature steps until every foot is this close to its foothold */
-const SETTLE_DISTANCE = 0.08;
+export const SETTLE_DISTANCE = 0.08;
 /** ticks from one look at the feet of a resting creature to the next */
 const REST_CHECK_TICKS = 30;
 /** seconds without movement or a swinging foot after which the body holds its pose */
 export const REST_AFTER = 0.4;
 /** fastest a swinging foot moves, on top of twice the body speed */
-const FOOT_SPEED = 16;
-/** how fast the legs of a node coming down leave their jump pose, per second */
-const RAISED_RATE = 20;
+export const FOOT_SPEED = 16;
 
 /** The gait on the ground: which feet swing, and where to. */
 export function createStepping(ctx: CreatureContext, prober: Probe) {
@@ -71,21 +69,6 @@ export function createStepping(ctx: CreatureContext, prober: Probe) {
     for (const [i, leg] of legs.entries()) {
       const { state } = leg;
       const node = chain.nodes[leg.frame]!;
-      if (leg.isRaised) {
-        if (chain.isLowering(leg.frame)) {
-          // from the jump pose to the standing one, riding on the descending node
-          leg.liftoff.multiplyScalar(Math.exp(-RAISED_RATE * TICK));
-          state.foot.copy(leg.rest).add(leg.liftoff).applyQuaternion(node.orientation).add(node.position);
-          continue;
-        }
-        leg.isRaised = false;
-        // down: take the ground under the foot
-        probe(leg);
-        state.foot.copy(leg.foothold);
-        leg.plantedNormal.copy(leg.footholdNormal);
-        leg.isOnGround = leg.hasGround;
-        continue;
-      }
       if (!state.isSwinging) {
         anchor.copy(leg.anchor).applyQuaternion(node.orientation).add(node.position);
         const isLost = !leg.isOnGround;

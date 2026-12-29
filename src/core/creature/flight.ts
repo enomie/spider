@@ -1,10 +1,10 @@
 import { MathUtils, Quaternion, Vector3 } from 'three';
 import { TICK } from '../../shared/constants';
 import { planApproach, type Approach } from '../approach';
+import { turnAirBody } from '../air-body';
 import { canHold } from '../balance';
-import { dampShare } from '../math';
 import type { MoveInput } from '../move-input';
-import { PREPARE_TIME, type Airborne } from './airborne';
+import type { Airborne } from './airborne';
 import { CLEARANCE, FLOOR_UP, forwardAxis, HARD_LANDING, leftAxis, RIGHTING_RATE, worldUp, type CreatureContext } from './context';
 import type { Probe } from './probe';
 import type { Steering } from './steering';
@@ -26,10 +26,10 @@ export type Flight = ReturnType<typeof createFlight>;
 
 /** Flying, and the approach that lands on a surface from the air. */
 export function createFlight(ctx: CreatureContext, prober: Probe, steering: Steering, air: Airborne) {
-  const { definition, pace, surface, senses, position, up, forward, orientation, velocity, chain, legs, perception, flyStep, takeOff, touchDown, landingUp, landingForward, landingSpot, landingFrame, rearing } = ctx;
+  const { definition, pace, surface, senses, position, up, forward, orientation, velocity, chain, legs, perception, flyStep, touchDown, landingUp, landingForward, landingSpot, landingFrame, rearing } = ctx;
   const { orient, leadWith, sideFor, carryControl } = steering;
   const { findLandingFeet } = prober;
-  const { frameOn, landingOn, prepare, poseLegs, land } = air;
+  const { frameOn, landingOn, moveLegs, land } = air;
   const course = new Vector3();
 
   /** the approach onto a surface point, if the legs find footholds there and the way is clear */
@@ -43,7 +43,6 @@ export function createFlight(ctx: CreatureContext, prober: Probe, steering: Stee
     course.normalize();
     // head up on a wall; onto a ceiling the front legs catch first and the body swings up, facing back
     const ahead = surfaceNormal.y < -FLOOR_UP / 2 ? course.clone().negate() : Math.abs(surfaceNormal.y) < FLOOR_UP / 2 ? worldUp : course;
-    ctx.hasLandingFeet = false;
     const side = sideFor(ahead, surfaceNormal);
     if (findLandingFeet(point, surfaceNormal, landingOn(surfaceNormal, ahead, side, landingFrame)) < legs.length * SUPPORT) return null;
     const clearance = definition.stanceHeight * CLEARANCE;
@@ -60,7 +59,7 @@ export function createFlight(ctx: CreatureContext, prober: Probe, steering: Stee
     touchDown.copy(landingFrame);
     landingForward.set(0, 0, 1).applyQuaternion(touchDown);
     frameOn(course.clone().negate(), worldUp, rearing);
-    takeOff.copy(orientation);
+    ctx.spin.set(0, 0, 0);
     ctx.landing = { path, course: course.clone(), time: 0, isArmed: !ctx.isSteered };
     return true;
   };
@@ -105,18 +104,16 @@ export function createFlight(ctx: CreatureContext, prober: Probe, steering: Stee
     path.at(time, position);
     velocity.subVectors(position, before).divideScalar(TICK);
     if (left > TURN_TIME) {
-      frameOn(worldUp, state.course, upright);
-      orientation.slerp(upright, dampShare(RIGHTING_RATE, TICK));
+      turnAirBody(orientation, ctx.spin, frameOn(worldUp, state.course, upright), 1 / RIGHTING_RATE, TICK);
     } else if (ctx.isCeiling && left > TURN_TIME / 2) {
-      orientation.slerp(rearing, Math.min(1, TICK / (left - TURN_TIME / 2 + TICK)));
+      turnAirBody(orientation, ctx.spin, rearing, left - TURN_TIME / 2, TICK);
     } else {
-      orientation.slerp(touchDown, Math.min(1, TICK / (left + TICK)));
+      turnAirBody(orientation, ctx.spin, touchDown, left, TICK);
     }
     up.set(0, 1, 0).applyQuaternion(orientation);
     forward.set(0, 0, 1).applyQuaternion(orientation);
     chain.follow(TICK);
-    if (left <= PREPARE_TIME) prepare(landingSpot, landingUp, touchDown);
-    poseLegs(0, left);
+    moveLegs();
     if (left > 0) return;
     ctx.landing = null;
     up.copy(landingUp);
@@ -152,10 +149,10 @@ export function createFlight(ctx: CreatureContext, prober: Probe, steering: Stee
     frameOn(worldUp, forward, aloft);
     // a negative turn about the left axis lifts the nose, a negative one about forward lowers the left side
     aloft.multiply(leaning.setFromAxisAngle(leftAxis, -pitch)).multiply(leaning.setFromAxisAngle(forwardAxis, -roll));
-    orientation.slerp(aloft, dampShare(RIGHTING_RATE, TICK));
+    turnAirBody(orientation, ctx.spin, aloft, 1 / RIGHTING_RATE, TICK);
     up.set(0, 1, 0).applyQuaternion(orientation);
     chain.follow(TICK);
-    poseLegs(0, Infinity);
+    moveLegs();
     for (const foot of perception.feet) foot.isTouching = false;
     perception.ahead = perception.impact = null;
     perception.body.distance = surface.distanceTo(position);

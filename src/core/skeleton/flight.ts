@@ -1,16 +1,19 @@
-/** Off the surfaces: rearing up and pushing off, leaping and falling, and taking hold again. */
-import { MathUtils, Vector3 } from 'three';
+/** Off the surfaces: pushing off, leaping and falling, and taking hold again. */
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import { GRAVITY } from '../../shared/constants';
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import type { createAbsorber } from '../absorber';
 import type { createCharge } from '../charge';
 import type { createImpact } from '../impact';
 import { jumpPathPoint, planJumpPath, type JumpPath, chargedSpeed, LEAP_SHARE } from '../jump';
-import { dampShare } from '../math';
+import { turnAirBody } from '../air-body';
+import { findPushLimbs, pushShare, LONE_PUSH, TRAIL } from '../push-off';
 import type { createSurface } from '../surface';
 import type { BodyFrame } from './body-frame';
-import { createGirdle, type createBodyPath } from './body-path';
-import type { createFootwork } from './footwork';
+import { type createBodyPath } from './body-path';
+import { SETTLE, type createFootwork } from './footwork';
+import { cycleAtTouchDown, findArrivedLimbs } from '../touch-down';
+import { PAW_PHASES } from './walk';
 import type { GaitState } from './gait-state';
 import { FLOOR, UP } from './locomotion-axes';
 import type { Rig } from './rig';
@@ -35,15 +38,24 @@ export interface FlightOptions {
 
 export function createFlight({ animal, rig, surface, path, footwork, body, state, charge, absorber, impact }: FlightOptions) {
   const { height, frontZ, hindZ } = rig;
-  const { center, forward, up, flying, touched, girdles } = body;
+  const { center, forward, up, flying, girdles } = body;
   const velocity = new Vector3();
-  let flight: { path: JumpPath | null; time: number; up: Vector3; forward: Vector3; push: number } = {
-    path: null, time: 0, up: new Vector3(0, 1, 0), forward: new Vector3(0, 0, 1), push: 0,
+  /** the path it flies, and the frame it wants to land in */
+  let flight: { path: JumpPath | null; time: number; frame: Quaternion } = { path: null, time: 0, frame: new Quaternion() };
+  /** let go of the jump key: it pushes off as soon as a limb can */
+  let pending: { share: number; target: { point: Vector3; normal: Vector3 } | null } | null = null;
+  const turned = new Quaternion();
+  const spin = new Vector3();
+  const basis = new Matrix4();
+  const side = new Vector3();
+  const frameOf = (up: Vector3, forward: Vector3, out: Quaternion): Quaternion => {
+    // square onto a wall there is no way along it but up
+    side.crossVectors(up, forward);
+    if (side.lengthSq() < 1e-4) side.crossVectors(up, UP);
+    if (side.lengthSq() < 1e-4) side.set(1, 0, 0);
+    side.normalize();
+    return out.setFromRotationMatrix(basis.makeBasis(side, up, new Vector3().crossVectors(side, up)));
   };
-  /** the girdles as the push off began */
-  const stance = { front: createGirdle(), rear: createGirdle() };
-  /** from the start of the jump path to where the reared body is */
-  const offset = new Vector3();
   const air = { center: new Vector3(), up: new Vector3(), forward: new Vector3() };
 
   const setFlying = (): void => {
@@ -59,25 +71,14 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     air.center.copy(center);
     air.up.copy(up);
     air.forward.copy(forward);
-    // off a floor it rears up first, hind paws still down
-    const push = jump && up.y >= FLOOR ? animal.jump.pushTime : 0;
-    const [front, rear] = girdles();
-    for (const [kept, girdle] of [[stance.front, front], [stance.rear, rear]] as const) {
-      kept.point.copy(girdle.point);
-      kept.up.copy(girdle.up);
-      kept.forward.copy(girdle.forward);
-    }
-    flight = { path: jump, time: 0, up: landingUp.clone(), forward: travel.clone(), push };
-    offset.set(0, 0, 0);
-    body.settle = null;
+    frameOf(up, forward, turned);
+    spin.set(0, 0, 0);
+    flight = { path: jump, time: 0, frame: frameOf(landingUp, travel, new Quaternion()) };
+    pending = null;
     absorber.release();
     state.curving = 0;
     body.isAirborne = true;
     setFlying();
-    if (push > 0) {
-      flying.front.point.copy(stance.front.point);
-      flying.rear.point.copy(stance.rear.point);
-    }
   };
 
   /** holds a surface again, its normal `normal`, facing along `travel` */
@@ -95,43 +96,14 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     state.unsupported = 0;
     // what it does not run on with, the legs take up
     absorber.hit(arrival.clone().addScaledVector(along, -state.movingSpeed), height * animal.jump.crouchDepth, animal.jump.absorbTime);
-    for (const [i, air] of [flying.front, flying.rear].entries()) {
-      const ground = i === 0 ? path.front : path.rear;
-      touched[i]!.point.subVectors(air.point, ground.point);
-      touched[i]!.up.copy(air.up);
-      touched[i]!.forward.copy(air.forward);
-    }
-    body.settle = 0;
-    footwork.land(path.front, path.rear, animal.jump.secondPawTime, animal.jump.hindTime);
+    // the paws that have arrived take hold; the others swing on to their footholds
+    const arrived = findArrivedLimbs(footwork.gaps(), SETTLE);
+    const { swingFraction } = animal.gaits[0];
+    state.cycle = cycleAtTouchDown(state.cycle, PAW_PHASES[arrived[0]!]!, swingFraction);
+    footwork.touchDown(path.front, path.rear, arrived, animal.jump.secondPawTime, state.cycle, PAW_PHASES);
   };
 
-  const axis = new Vector3();
   const aim = new Vector3();
-  const drive = new Vector3();
-  /** the forepaws are up, the shoulders rise about the hips */
-  const pushOff = (dt: number, turn: number): void => {
-    flight.time += dt;
-    const share = Math.min(1, flight.time / flight.push);
-    const span = aim.subVectors(stance.front.point, stance.rear.point);
-    axis.crossVectors(span, stance.rear.up).normalize();
-    const rear = animal.jump.rearUp * MathUtils.smoothstep(share, 0, 1);
-    flying.front.point.copy(stance.rear.point).add(span.applyAxisAngle(axis, rear));
-    // the hips drive forward and up, as fast at the end as the flight begins
-    const { velocity: away, from } = flight.path!;
-    drive.copy(away).multiplyScalar((flight.push * share ** 2) / 2).clampLength(0, animal.jump.drive);
-    flying.front.point.add(drive);
-    flying.front.forward.copy(stance.front.forward).applyAxisAngle(axis, rear);
-    flying.front.up.copy(stance.front.up).applyAxisAngle(axis, rear);
-    flying.rear.point.copy(stance.rear.point).add(drive);
-    footwork.tuck(flying.front, true, turn * 2, 0);
-    if (share < 1) return;
-    air.center.addVectors(flying.front.point, flying.rear.point).multiplyScalar(0.5);
-    air.forward.copy(span).normalize();
-    air.up.copy(stance.rear.up).applyAxisAngle(axis, rear);
-    offset.subVectors(air.center, from);
-    flight.push = 0;
-    flight.time = 0;
-  };
 
   const ahead = new Vector3();
   const struck = new Vector3();
@@ -167,50 +139,27 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
   };
 
   const fly = (dt: number): void => {
-    const turn = dampShare(RIGHTING, dt);
-    if (flight.push > 0) {
-      pushOff(dt, turn);
-      return;
-    }
     flight.time += dt;
     const jump = flight.path;
-    /** how far it has stretched for the landing */
-    let reach = 0;
-    /** onto a floor it comes nose down */
-    const isDiving = jump !== null && flight.up.y >= FLOOR;
-    const dive = (frontZ - hindZ) * Math.sin(animal.jump.landPitch);
     if (jump) {
-      const share = Math.min(1, flight.time / jump.duration);
-      jumpPathPoint(jump, share * jump.duration, air.center);
-      air.center.addScaledVector(offset, 1 - share);
-      reach = MathUtils.smoothstep(flight.time, jump.duration - 2 * animal.jump.reachTime, jump.duration);
-      if (isDiving) air.center.y += (dive / 2) * reach;
+      jumpPathPoint(jump, Math.min(flight.time, jump.duration), air.center);
     } else {
       velocity.y -= GRAVITY * dt;
       if (strike(dt)) return;
       air.center.addScaledVector(velocity, dt);
     }
-    air.up.lerp(flight.up, turn).normalize();
-    aim.copy(flight.forward);
-    if (isDiving) {
-      // the nose follows the flight, then goes down for the forepaws
-      const level = Math.hypot(jump.velocity.x, jump.velocity.z);
-      const along = Math.atan2(jump.velocity.y - GRAVITY * flight.time, level);
-      const pitch = MathUtils.lerp(MathUtils.clamp(along, -animal.jump.landPitch, animal.jump.rearUp), -animal.jump.landPitch, reach);
-      aim.setY(0).normalize().multiplyScalar(Math.cos(pitch)).setY(Math.sin(pitch));
-      air.forward.lerp(aim, turn * 2).normalize();
-      air.up.addScaledVector(air.forward, -air.up.dot(air.forward)).normalize();
-    } else {
-      air.forward.lerp(aim, turn).addScaledVector(air.up, -air.forward.dot(air.up)).normalize();
-    }
+    turnAirBody(turned, spin, flight.frame, jump ? jump.duration - flight.time : 1 / RIGHTING, dt);
+    air.up.set(0, 1, 0).applyQuaternion(turned);
+    air.forward.set(0, 0, 1).applyQuaternion(turned);
     setFlying();
-    footwork.tuck(flying.front, true, turn * 2, reach);
-    footwork.tuck(flying.rear, false, turn * 2, reach);
+    const speed = jump ? jump.velocity.length() : velocity.length();
+    footwork.fly(dt, flying.front, true, true, animal.jump.reachTime, speed);
+    footwork.fly(dt, flying.rear, false, true, animal.jump.reachTime, speed);
     if (jump) {
       if (flight.time >= jump.duration) {
         const at = jumpPathPoint(jump, jump.duration, new Vector3());
         const arrival = jump.velocity.clone().setY(jump.velocity.y - GRAVITY * jump.duration);
-        land(at, flight.up, flight.forward, arrival);
+        land(at, aim.set(0, 1, 0).applyQuaternion(flight.frame).clone(), aim.set(0, 0, 1).applyQuaternion(flight.frame).clone(), arrival);
       }
       return;
     }
@@ -223,10 +172,10 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
 
   const fullSpeed = (share: number): number => chargedSpeed(state.isSprinting ? animal.mover.sprintJumpSpeed : animal.mover.jumpSpeed, share);
 
-  const jumpTo = (point: Vector3, normal: Vector3, share: number): JumpPath | null => {
+  const jumpTo = (point: Vector3, normal: Vector3, share: number, strength = 1): JumpPath | null => {
     if (body.isAirborne) return null;
     const target = point.clone().addScaledVector(normal, height);
-    const most = fullSpeed(share);
+    const most = fullSpeed(share) * strength;
     return planJumpPath(surface, center, target, most + state.movingSpeed, height * 0.65);
   };
 
@@ -234,7 +183,24 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     if (!charge.isHeld) return;
     const share = charge.take();
     if (body.isAirborne) return;
-    const jump = target && jumpTo(target.point, target.normal, share);
+    pending = { share, target: target && { point: target.point.clone(), normal: target.normal.clone() } };
+  };
+
+  /** the planted limbs push; with none that can, it waits for the next footfall */
+  const pushOff = (): void => {
+    if (!pending || body.isAirborne) return;
+    const [front, rear] = girdles();
+    const limbs = footwork.feet.map(({ point, isSwinging, definition }) => {
+      const girdle = definition.isFront ? front : rear;
+      return { isFront: definition.isFront, isSwinging, ahead: aim.subVectors(point, girdle.point).dot(girdle.forward) - definition.rest.z };
+    });
+    const length = footwork.feet.reduce((sum, foot) => sum + foot.definition.length, 0) / footwork.feet.length;
+    const pushing = findPushLimbs(limbs, TRAIL * length);
+    if (pushing.length === 0) return;
+    const { share, target } = pending;
+    const strength = pushShare(pushing.length, limbs.length, LONE_PUSH);
+    pending = null;
+    const jump = target && jumpTo(target.point, target.normal, share, strength);
     if (jump) {
       takeOff(jump, target.normal, jump.velocity.clone().setY(0).normalize());
       return;
@@ -242,7 +208,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     // no target in reach: a leap ahead as far as it carries
     const toward = target ? target.point.clone().sub(center) : forward.clone();
     toward.addScaledVector(up, -toward.dot(up)).normalize();
-    velocity.copy(toward).multiplyScalar(state.movingSpeed).add(toward.clone().add(up).setLength(fullSpeed(share) * LEAP_SHARE));
+    velocity.copy(toward).multiplyScalar(state.movingSpeed).add(toward.clone().add(up).setLength(fullSpeed(share) * strength * LEAP_SHARE));
     takeOff(null, UP, toward.clone().setY(0).normalize());
   };
 
@@ -250,6 +216,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     fly,
     jumpTo,
     release,
+    pushOff,
     /** drops, moving at `from` */
     drop: (from: Vector3, travel: Vector3): void => {
       velocity.copy(from);
@@ -259,12 +226,13 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     letGo: (): void => {
       if (body.isAirborne || up.y >= FLOOR) return;
       charge.cancel();
+      pending = null;
       velocity.copy(up).multiplyScalar(LET_GO_SPEED);
       takeOff(null, UP, forward);
     },
     /** the floating origin moved by (x, z): what a leap keeps in world coordinates */
     shift(x: number, z: number): void {
-      for (const point of [air.center, flying.front.point, flying.rear.point, stance.front.point, stance.rear.point, flight.path?.from]) {
+      for (const point of [air.center, flying.front.point, flying.rear.point, flight.path?.from, pending?.target?.point]) {
         if (!point) continue;
         point.x -= x;
         point.z -= z;

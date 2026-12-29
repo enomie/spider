@@ -2,6 +2,10 @@
  * Push off out of the gait, for any body with legs: which limbs push now, and how much of the body's full push they
  * give. There is no timer: a jump waits until a limb that can push is planted.
  */
+/** a planted limb that has trailed this share of its length is spent; one limb alone gives this share of the full push */
+export const TRAIL = 0.17;
+export const LONE_PUSH = 0.85;
+
 export interface PushLimb {
   isFront: boolean;
   isSwinging: boolean;

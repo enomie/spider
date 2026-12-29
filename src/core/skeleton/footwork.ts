@@ -14,7 +14,7 @@ import type { MoverSettings, FootworkSettings } from '../../shared/skeleton/anim
 /** a surface leaning further than this (vertical part of its normal) is climbed */
 const STEEP = 0.7;
 /** a standing paw this far from where it belongs steps there, meters */
-const SETTLE = 0.08;
+export const SETTLE = 0.08;
 /** share of its full length a leg reaches */
 const REACH = 0.96;
 /** and the least: closer in, the leg would fold up and whip around */
@@ -159,7 +159,6 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     leg.normal.copy(leg.footholdNormal);
   };
 
-  const wanted = new Vector3();
   const anchor = new Vector3();
 
   /** a standing paw was out of place at the latest update: the cycle has to run on for it */
@@ -226,8 +225,10 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
         const girdle = leg.definition.isFront ? front : rear;
         const ahead = anchor.copy(leg.point).sub(girdle.point).dot(girdle.forward) - leg.definition.rest.z;
         const isFound = find(leg, girdle, down.includes(i) ? ahead : 0, 0);
-        if (down.includes(i) && isFound) {
-          plant(leg);
+        // only a paw that is there takes hold; any other gets there by its own swing
+        if (down.includes(i) && isFound && leg.foothold.distanceTo(leg.point) <= SETTLE) {
+          leg.isSwinging = false;
+          leg.normal.copy(leg.footholdNormal);
           continue;
         }
         lift(leg, girdle, seconds);
@@ -235,7 +236,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
         aimAt(leg);
       }
     },
-    /** every paw onto its foothold, without a step */
+    /** every paw onto its foothold without a step: only for a body that is put somewhere (spawn) */
     place(front: Girdle, rear: Girdle): void {
       for (const leg of feet) {
         const girdle = leg.definition.isFront ? front : rear;
@@ -244,36 +245,50 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
       }
     },
     /**
-     * In the air, the fore or hind paws: `reach` 0 as they come off the ground, 1 as they stretch for the landing.
+     * Off the ground, the fore or hind paws: a pushing one stays until it is stretched, then each swings toward its place
+     * under the body, or to the ground where that is in reach.
      */
-    tuck(girdle: Girdle, isFront: boolean, share: number, reach: number): void {
+    fly(dt: number, girdle: Girdle, isFront: boolean, isPushing: boolean, duration: number, speed: number): void {
       for (const leg of feet) {
         if (leg.definition.isFront !== isFront) continue;
-        const down = isFront ? MathUtils.lerp(0.45, 0.85, reach) : MathUtils.lerp(0.85, 0.55, reach);
-        const ahead = isFront ? MathUtils.lerp(0.1, 0.35, reach) : MathUtils.lerp(-0.4, 0.1, reach);
-        jointOf(leg, girdle, wanted).addScaledVector(girdle.up, -leg.definition.length * down);
-        leg.point.lerp(wanted.addScaledVector(girdle.forward, ahead), share);
-        leg.normal.copy(girdle.up);
-        leg.isSwinging = true;
         leg.isGripping = false;
-        leg.progress = 1;
-      }
-    },
-    /** touching down: one forepaw now, the other `second` seconds on, the hind paws `hind` seconds on */
-    land(front: Girdle, rear: Girdle, second: number, hind: number): void {
-      for (const [i, leg] of feet.entries()) {
-        const { isFront } = leg.definition;
-        const girdle = isFront ? front : rear;
-        if (i > 0) {
-          lift(leg, girdle, isFront ? second : hind);
-          find(leg, girdle, 0, 0);
-          aimAt(leg);
-        } else {
-          leg.isSwinging = false;
-          if (find(leg, girdle, 0, 0)) plant(leg);
+        if (!leg.isSwinging) {
+          if (isPushing && jointOf(leg, girdle, anchor).distanceTo(leg.point) <= leg.definition.length) continue;
+          lift(leg, girdle, duration);
         }
+        swingFoot(surface, leg, leg.point, () => limbOf(leg, girdle, 0, 0), {
+          dt, cadence: 1 / duration, stance: 0, stepHeight: 0, fastest: PAW_SPEED + 2 * speed, settle: SETTLE,
+          isAwaited: false, isClearing: false,
+        });
+        leg.normal.copy(girdle.up);
       }
     },
+    /**
+     * One tick of a paw toward `place`, a spot the body chooses for it (on a ledge, over a wall); `isNew` starts a swing
+     * of `duration` seconds.
+     */
+    reach(dt: number, i: number, girdle: Girdle, place: Vector3, isNew: boolean, duration: number): void {
+      const leg = feet[i]!;
+      const limbAt = (): Limb => {
+        const limb = limbOf(leg, girdle, 0, 0);
+        limb.home.copy(place);
+        limb.place.copy(place);
+        return limb;
+      };
+      if (isNew) {
+        leg.isSwinging = true;
+        liftFoot(leg, duration);
+        leg.liftoff.subVectors(leg.point, place).applyQuaternion(limbAt().frame.invert());
+      }
+      leg.isGripping = false;
+      swingFoot(surface, leg, leg.point, limbAt, {
+        dt, cadence: 1 / duration, stance: 0, stepHeight: 0, fastest: PAW_SPEED, settle: SETTLE,
+        isAwaited: false, isClearing: false,
+      });
+      leg.normal.copy(girdle.up);
+    },
+    /** how far each paw is above the surface */
+    gaps: (): number[] => feet.map((leg) => surface.distanceTo(leg.point) - leg.definition.rest.height),
     shift(x: number, z: number): void {
       for (const { point, foothold, swingEnd } of feet) {
         for (const each of [point, foothold, swingEnd]) {

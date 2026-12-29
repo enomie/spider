@@ -129,21 +129,19 @@ export function createContext(options: CreatureOptions) {
     isCharging: false,
     power: 0,
     chargeToward: new Vector3(),
+    /** let go of the jump key: it pushes off as soon as a limb can */
+    pending: null as { share: number; target: { point: Vector3; normal: Vector3 } | null } | null,
+    /** of the body in the air */
+    spin: new Vector3(),
     /** latest move input, so a landing knows whether to run on */
     isSteered: false,
     isSprinting: false,
     lookAt: null as Vector3 | null,
     isTurningToLook: false,
     isGliding: false,
-    takeOff: new Quaternion(),
     touchDown: new Quaternion(),
     landingUp: new Vector3(),
     landingForward: new Vector3(),
-    takeOffFeet: legs.map(() => new Vector3()),
-    /** where each leg will stand once the body has touched down */
-    landingFeet: legs.map(() => ({ point: new Vector3(), normal: new Vector3(), hasGround: false })),
-    plannedFor: new Vector3(),
-    hasLandingFeet: false,
     landingFrame: new Quaternion(),
     landingSpot: new Vector3(),
     landing: null as Landing | null,
