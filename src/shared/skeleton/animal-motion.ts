@@ -3,7 +3,7 @@
  * segments go by the shared vertebrate names (pelvis, lowerBack, chest, neck, skull, tail, and those of the legs).
  */
 import type { GaitDefinition } from '../creature-definition';
-import type { SpineSettings } from '../../core/skeleton/spine-chain';
+import type { SegmentDefinition } from './skeleton-definition';
 
 export type PawName = 'frontLeft' | 'frontRight' | 'hindLeft' | 'hindRight';
 type Phases = Readonly<Record<PawName, number>>;
@@ -79,6 +79,21 @@ export interface MoverSettings {
   limpSpeed?: number;
 }
 
+export interface SpineSettings {
+  turnRate: number;
+  relax: number;
+  margin: Partial<Record<SegmentDefinition['part'], number>>;
+  spring?: Partial<Record<SegmentDefinition['part'], SpringSettings>>;
+}
+
+export interface SpringSettings {
+  root: number;
+  tip: number;
+  damping: number;
+  droop: number;
+  most: number;
+}
+
 export interface JumpSettings {
   chargeTime: number;
   crouchDepth: number;
@@ -104,3 +119,6 @@ export interface AnimalMotion {
   jump: JumpSettings;
   spine: SpineSettings;
 }
+
+/** what the footwork needs to know of how an animal moves */
+export type FootworkSettings = Pick<MoverSettings, 'climb' | 'climbClearance' | 'embrace' | 'turnSpread'>;
