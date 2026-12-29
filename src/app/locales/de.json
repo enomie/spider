@@ -192,5 +192,15 @@
   "editor.variant.base": "Grundform",
   "editor.variant.ask": "Name der Variante (leer für die Grundform):",
   "editor.view.run": "Laufen",
-  "editor.view.jump": "Springen"
+  "editor.view.jump": "Springen",
+  "posture.belly": "Lage: Bauch",
+  "posture.side": "Lage: Seite",
+  "posture.back": "Lage: Rücken",
+  "role.clear": "aus dem Weg",
+  "role.push": "stemmen",
+  "role.swing": "hinüberschwingen",
+  "role.catch": "abfangen",
+  "role.free": "befreien",
+  "role.plant": "aufsetzen",
+  "role.lift": "hochdrücken"
 }

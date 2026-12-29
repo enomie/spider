@@ -1,0 +1,117 @@
+# Getting up: design draft
+
+Status: in work. Step 1 is built (`core/posture.ts`, `core/creature-posture.ts`, `render/posture-view.ts`): it only senses
+and shows the roles, nothing moves by them yet.
+
+## Goal
+A limp creature, skeleton animal or humanoid gets back into its movement by acting on how it lies right now.
+
+Rules:
+- It moves only by the push of its own limbs. No blended poses, no forces from outside, no rebuild somewhere else.
+- No collider is ever ignored, including its own parts.
+- One system for all body plans. It replaces `rise.ts`, the key poses, and the timed sequences in `roll-over.ts` and
+  `stand-up.ts`.
+- Failing is allowed: it stays limp, rests and tries something else.
+
+## Mechanics first
+Rolling over means getting the centre of mass over an edge of the body. Gravity does the rest.
+
+- **Which way:** over the long axis. Over head or tail the centre of mass would have to rise much higher.
+- **What it costs:** the more the body's cross section is wider than high, or has edges, the higher the lift. A rounded
+  trunk is cheaper than the box colliders used now.
+- **What is in the way:** a leg stretched out on the roll side props the body like an outrigger. It has to go under
+  the trunk.
+- **Where the weight is:** a spider's sits in the abdomen, behind the legs' hips, so the rear legs have the leverage.
+  The waist lets the front turn ahead of the abdomen.
+- **Past the edge** nothing has to push any more; the legs only catch the fall.
+
+### Spiders (tarantula studies)
+They roll sideways. On the roll side the rear legs are pulled far under the front body as a prop, the legs opposite
+push; front legs may hook into the ground and pull. Which way and which leg varies between tries: no fixed sequence.
+Sources: [McBride et al.](https://sicb.org/?p=25819), [O'Donnell et al.](https://sicb.org/?p=11020) (abstracts only).
+
+### Tried
+A rounded trunk and fixed prop angles for the rear legs, put into the timed sequence: no reliable gain. Then the prop
+was aimed at a place beside the front body on the ground side, and the rear feet came close to it: clearly fewer turns
+than without. Other places were not tried this way. `solveLeg` does not find such folded poses from the rest angles.
+A shift of the start by a hair changes the count noticeably, so a test set this small cannot show small gains: it needs
+many more positions.
+
+Turning over now acts by the posture (`core/roll-over.ts`): on many positions not used for tuning it succeeds clearly
+more often and faster than the timed sequence, though still only about every second time. The leg angles are still
+fixed ones found by search, not places for the feet.
+
+### Vertebrates (general knowledge, not yet checked against a study)
+1. Side to belly: head and neck lift and lead, the trunk follows segment by segment, the legs gather under it.
+2. Standing up: which end rises first depends on the animal; the head and neck shift the weight.
+
+## Three layers
+```
+sense  ->  decide (per limb)  ->  act (joint motors)
+   ^                                        |
+   +------------ physics world <------------+
+```
+
+### Sense, every tick
+- Where down is, seen from the trunk: on belly, on a side, on the back, head up or down.
+- The ground under and around it, by ray casts, so slopes, steps and logs count.
+- Per limb: does its end touch something, is it free, is it trapped under the body.
+- Is the trunk turning, and which way.
+
+### Decide: one role per limb
+| Role | When | Aim of the limb's end |
+|---|---|---|
+| prop | rear legs on the side it rolls towards | far under the trunk, carrying the edge it rolls over |
+| clear | other limbs on that side | close to the trunk, out of the way |
+| push | touching ground on the other side | down and outward, turning the trunk on |
+| swing | free and high | across the trunk, to carry the weight over |
+| catch | trunk tipping towards it | to the ground, ahead of the fall |
+| free | trapped under the trunk | out from under it |
+| plant | on the belly | on the ground where it would stand |
+| lift | all planted | stretch until the trunk is at standing height |
+
+There is no timetable. A role changes when what is sensed changes.
+
+### Act
+- A limb gets a target point for its end, not fixed angles.
+- Angles come from the solvers that walking uses already: `solveLeg` (`core/leg-solver.ts`) for creatures, the two-bone
+  solver in `core/skeleton/limbs.ts` for skeletons.
+- Targets move at a limited speed; motors are as strong as needed to carry the body, not stronger.
+
+## Body plan as data
+The controller knows no animal. Each body plan lists: its limbs (end segment, side, front or back), which segments are
+trunk, which may bend while getting up (waist, spine, neck), and its standing foot positions from the movement.
+
+## Stuck
+If the trunk has not turned or risen for a while: relax, then change one thing: the other side, a wider swing, or first
+drawing all limbs free. Downhill is tried first.
+
+## Hand over
+The movement takes over the feet where they stand and the trunk where it is. This needs a new entry into the movement
+(start from a given pose); today a fresh creature is built and blended over.
+
+## Order of work, each step checked before the next
+| # | Step | Done when |
+|---|---|---|
+| 1 | Sense: show per limb contact, role and down in the debug view | roles look right in every lying position |
+| 2 | Wolf spider: plant and lift from the belly | stands on flat ground, slope and bumps |
+| 3 | Wolf spider: from the side, then the back | succeeds in most positions of the test set, rate agreed first |
+| 4 | Hand over without rebuild | nothing moves at the moment of hand over |
+| 5 | Tiger, as second body plan | same controller, only data added |
+| 6 | Other arthropods and animals | same |
+| 7 | Humanoid and chimpanzee | same; balance on two legs |
+| 8 | Delete the old systems | one system left |
+
+Test set: a fixed list of lying positions on flat ground, slopes and bumps. Every change reports how many of them
+succeed and how long it takes.
+
+## Risks
+- Rules per role may not turn a body with a heavy abdomen over. Step 3 shows this early; fallback is to tune how far and
+  fast limbs swing by search, keeping the rules.
+- Balance on two legs may need more than roles per limb (shifting the weight on purpose). Unproven.
+- Joint ranges made for walking are too tight for getting up; each body plan states the wider ones.
+
+## Open questions
+1. How often must it succeed before it counts, and may a rare position stay unsolved?
+2. May joints and waist give more while limp than while walking?
+3. May the old blended getting up stay for the other animals until their step is done?

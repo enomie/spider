@@ -75,10 +75,18 @@ another, their legs riding on them until they are down.
 ## Ragdoll and getting up
 A creature goes limp by key or after a hard impact. `core/ragdoll.ts` knows no creature: it takes segments, their poses
 and joint ranges, builds Rapier bodies from them and steps the world itself. It turns back a joint that gives way under
-the weight. Its parts do not collide with each other. `core/creature-ragdoll.ts` makes these segments from a creature and
+the weight, unless its muscles work. Its parts do not collide with each other, except legs and body of a creature's. `core/creature-ragdoll.ts` makes these segments from a creature and
 writes the result back into its pose; while limp the host updates the ragdoll instead of the creature.
 
-`core/rise.ts` gets it up: from how it lies through key poses to the pose the movement goes on from, the parts staying
+A wolf spider gets up by its own strength: its joints have motors (`drive` in `core/ragdoll.ts`), so it moves only by
+what it pushes against. While limp its joints allow more than when walking (`WOLF_LIMBER`). On its back,
+`core/get-up.ts` runs the sequence. On its back `core/roll-over.ts` acts by the posture: each leg by its role, the pushing side stroking in time with
+the body, starting over (every second time over the other side) when the body gets no further. On its belly,
+`core/stand-up.ts` draws the feet in and pushes up to the angles it stood with, aiming further where a joint gives under
+the load. Once it stands (`hasStoodUp`), the movement takes over, over a short blend for what is left. A try that fails
+leaves it limp. See [PLAN.md](PLAN.md#getting-up-by-its-own-strength) for what is left.
+
+All others still use `core/rise.ts`: from how it lies through key poses to the pose the movement goes on from, the parts staying
 joined. It is blended, not simulated. A creature with too few legs stays lying. The skeleton animals use both through
 `core/skeleton/skeleton-ragdoll.ts` and their own key poses.
 
