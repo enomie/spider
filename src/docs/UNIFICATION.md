@@ -143,7 +143,7 @@ Requirements: M7, M8, M11, M12, M25, M26, M27.
 | Speed at take-off | planned path or a formula | same | same |
 | Legs in flight | pose by time and progress, blended to the footholds (`jump-pose.ts`, `airborne`) | paws blended to set places (`footwork` `tuck`) | pushed leg trails, free leg swings on; from a stand one tuck |
 | Righting | orientation blended (`jumping`, `falling`) | girdle axes blended | none, it cannot tilt |
-| Touch down | snaps to footholds, `absorber` | paws plant in a fixed order, trunk offset blended out | both feet placed side by side at once |
+| Touch down | snaps to footholds, `absorber` | paws plant in a fixed order, trunk offset blended out | each foot as it arrives, the others swing on (`touch-down.ts`) |
 | Tumbles | hard fall only, one limit for all | hard fall or wall strike, limit per animal | hard fall or wall strike |
 
 A planned jump never tumbles in any group; a flown landing neither.

@@ -119,6 +119,16 @@ describe('humanoid jumping', () => {
     for (let i = first; i < first + 6; i++) expect(samples[i]!.toes[free]!.distanceTo(samples[i - 1]!.toes[free]!)).toBeLessThan(0.25);
   });
 
+  it('feet do not jump at touch-down', () => {
+    const samples = run({ walk: true, isSprinting: true, seconds: 3, jump: { at: 1.5, held: 0.5 } });
+    const down = samples.findIndex((s, i) => i > 0 && !s.isAirborne && samples[i - 1]!.isAirborne);
+    // one foot first, the other still on its way
+    expect(samples[down]!.swinging.filter(Boolean)).toHaveLength(1);
+    for (let i = down - 1; i < down + 8; i++) {
+      for (const side of [0, 1]) expect(samples[i]!.toes[side]!.distanceTo(samples[i - 1]!.toes[side]!)).toBeLessThan(0.25);
+    }
+  });
+
   it('falls off a ledge, lands below and walks on', () => {
     const samples = run({ x: LEDGE.x, y: LEDGE.height, walk: true, seconds: 4 });
     expect(flight(samples).length * DT).toBeGreaterThan(0.3);

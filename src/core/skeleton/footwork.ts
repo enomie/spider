@@ -293,6 +293,24 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
       }
       return room;
     },
+    /**
+     * Coming down: the paws in `down` take hold below where they are, the others swing on to their footholds in
+     * `seconds`, from where they are.
+     */
+    touchDown(front: Girdle, rear: Girdle, down: readonly number[], seconds: number, cycle: number, phases: readonly number[]): void {
+      for (const [i, leg] of feet.entries()) {
+        const girdle = leg.definition.isFront ? front : rear;
+        const ahead = anchor.copy(leg.point).sub(girdle.point).dot(girdle.forward) - leg.definition.rest.z;
+        if (down.includes(i) && find(leg, girdle, ahead, 0, leg.to, leg.toNormal)) {
+          plant(leg);
+          continue;
+        }
+        lift(leg, seconds);
+        leg.turn.taken = Math.floor(cycle - phases[i]!);
+        if (find(leg, girdle, 0, 0, leg.to, leg.toNormal)) continue;
+        jointOf(leg, girdle, leg.to).addScaledVector(girdle.up, -leg.definition.length * 0.7);
+      }
+    },
     /** every paw onto its foothold, without a step */
     place(front: Girdle, rear: Girdle): void {
       for (const leg of feet) {

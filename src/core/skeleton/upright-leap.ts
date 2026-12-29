@@ -14,6 +14,7 @@ import { dampShare } from '../math';
 import { createCharge } from '../charge';
 import { createImpact } from '../impact';
 import { findPushLimbs, pushShare } from '../push-off';
+import { findArrivedLimbs } from '../touch-down';
 
 const UP = new Vector3(0, 1, 0);
 
@@ -37,6 +38,8 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
   let isPending = false;
   /** the feet that pushed off last */
   let pushing: readonly number[] = [];
+  /** the feet that came down first at the last landing */
+  let arrived: readonly number[] = [];
   let aimed: { point: Vector3; normal: Vector3 } | null = null;
   let isAirborne = false;
   let path: JumpPath | null = null;
@@ -65,14 +68,16 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
     footwork.feet.forEach((foot, i) => {
       const { rest } = foot.definition;
       const isFree = isLone && !pushing.includes(i);
+      // the free leg reaches for the ground first, the one that pushed follows
+      const own = isLone && !isFree ? reach * jump.trailingReach : reach;
       // the free leg swings on with the body, the one that pushed trails
       const drawn = !isLone ? -0.12 : isFree ? 0.15 : -0.25;
-      if (isFree) foot.point.add(goal.subVectors(girdle.point, before));
+      if (isFree || (isLone && reach > 0)) foot.point.add(goal.subVectors(girdle.point, before));
       goal.copy(girdle.point)
         .addScaledVector(side, rest.x)
-        .addScaledVector(girdle.forward, MathUtils.lerp(drawn, rest.z, reach))
-        .addScaledVector(UP, -MathUtils.lerp(jump.drawn * height, height - rest.height, reach));
-      foot.point.lerp(goal, share);
+        .addScaledVector(girdle.forward, MathUtils.lerp(drawn, rest.z, own))
+        .addScaledVector(UP, -MathUtils.lerp(jump.drawn * height, height - rest.height, own));
+      foot.point.lerp(goal, isLone && !isFree ? dampShare(jump.tuck, dt) : share);
       foot.normal.copy(UP);
       foot.isSwinging = true;
     });
@@ -95,13 +100,18 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
     const kept = Math.min(level, speed);
     const lost = arrival.clone().addScaledVector(girdle.forward, -kept);
     absorber.hit(lost, jump.depth, jump.absorbTime);
-    footwork.place(girdle, girdle);
+    const gaps = footwork.feet.map(({ point, definition }) => point.y - ground - definition.rest.height);
+    arrived = findArrivedLimbs(gaps, jump.touchReach);
     return kept;
   };
 
   return {
     /** whether it has hit something hard enough to go limp since last asked */
     takeImpact: (): boolean => impact.take(),
+    /** the feet that came down first at the last landing; the others have yet to */
+    get arrived() {
+      return arrived;
+    },
     get isAirborne() {
       return isAirborne;
     },
@@ -121,7 +131,10 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
       isPending = false;
     },
     canJump(point: Vector3, normal: Vector3, speed: number): boolean {
-      return !isAirborne && plan(point, normal, most(charge.isHeld ? charge.power : 1), speed) !== null;
+      // on the move one leg may be all there is to push with
+      const isMoving = speed > 0.05 || footwork.feet.some((foot) => foot.isSwinging);
+      const full = most(charge.isHeld ? charge.power : 1) * (isMoving ? jump.lonePush : 1);
+      return !isAirborne && plan(point, normal, full, speed) !== null;
     },
     release(target: { point: Vector3; normal: Vector3 } | null): void {
       if (!charge.isHeld) return;

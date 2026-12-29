@@ -46,6 +46,11 @@ export const HUMANOID_MOTION = {
     trail: 0.15,
     /** share of the full push one leg alone gives */
     lonePush: 0.85,
+    /** coming down after one leg pushed, how far that leg has reached down when the other lands, share */
+    trailingReach: 0.6,
+    /** a foot this close to the ground has arrived as the hips land, meters; the others follow in these seconds */
+    touchReach: 0.06,
+    followTime: 0.18,
     /** fastest take-off, standing and with Shift, meters per second, and the room the path keeps */
     speed: 5.2,
     sprintSpeed: 6.2,

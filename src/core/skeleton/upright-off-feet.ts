@@ -1,6 +1,7 @@
 /** One tick off its feet: in the air, on a wall or pulling up onto a ledge. */
 import { MathUtils } from 'three';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
+import { cycleAtTouchDown } from '../touch-down';
 import type { MoveInput } from '../move-input';
 import type { Girdle } from './body-path';
 import type { createFootwork } from './footwork';
@@ -33,7 +34,17 @@ export function createOffFeet({ footwork, girdle, state, idle, leap, mantle, cli
     const landed = leap.fly(dt, state.speed);
     forward.copy(girdle.forward);
     state.heading = Math.atan2(forward.x, forward.z);
-    if (landed !== null) state.speed = landed;
+    if (landed !== null) {
+      state.speed = landed;
+      const { walk, run, jump } = motion;
+      const [first, ...more] = leap.arrived;
+      // the gait goes on from the foot that came down
+      if (more.length === 0) {
+        const swing = MathUtils.lerp(walk.gait.swingFraction, run.gait.swingFraction, state.running);
+        state.cycle = cycleAtTouchDown(state.cycle, walk.phases[first!]!, swing);
+      }
+      footwork.touchDown(girdle, girdle, leap.arrived, jump.followTime, state.cycle, walk.phases);
+    }
     read();
     state.rise = girdle.point.y + (landed === null ? carried * Math.exp(-EASE * dt) : 0);
     state.bounceHeight = 0;
