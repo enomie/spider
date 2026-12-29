@@ -5,7 +5,7 @@
  * The trunk, neck, head, legs and tail are one smoothly joined volume, so shoulders and hips have no seams. Fingers,
  * toes and thumbs are too thin for that and are closed tubes of their own.
  */
-import { Vector3 } from 'three';
+import { Line3, Vector3 } from 'three';
 import type { BodyColor } from '../../shared/skeleton/body-palette';
 import type { Segment, SegmentPose } from './skeleton';
 
@@ -42,7 +42,12 @@ const PLAIN: BodyColor = 'orange';
 const ON_PLANE = 1e-6;
 
 const isEye = ({ definition }: Segment) => definition.name === 'eye';
-const isDigit = ({ definition }: Segment) => /(Digit|Tips|Middle)\d*$|^(hindThumb|thumb)(Tip|Middle)?$/.test(definition.name);
+const DIGIT_NAME = /(Digit|Tips|Middle)\d*$|^(hindThumb|thumb)(Tip|Middle)?$/;
+/** by its name, or as the base of a toe: the bone a `Tips` segment of its own name hangs on */
+function findDigits(segments: readonly Segment[]): (segment: Segment) => boolean {
+  const names = new Set(segments.map(({ definition }) => definition.name));
+  return ({ definition: { name } }) => DIGIT_NAME.test(name) || names.has(`${name}Tips`);
+}
 
 interface Capsule {
   index: number;
@@ -57,14 +62,32 @@ function distanceTo(point: Vector3, { start, axis, near, far }: Capsule): number
   const x = point.x - start.x;
   const y = point.y - start.y;
   const z = point.z - start.z;
-  const along = Math.min(1, Math.max(0, (x * axis.x + y * axis.y + z * axis.z) / axis.lengthSq()));
+  const along = Math.min(1, Math.max(0, (x * axis.x + y * axis.y + z * axis.z) / (axis.lengthSq() || 1)));
   return Math.hypot(x - axis.x * along, y - axis.y * along, z - axis.z * along) - (near + (far - near) * along);
 }
 
 /** smallest of the distances, with a fillet where two come close */
-function join(a: number, b: number): number {
-  const share = Math.max(BLEND - Math.abs(a - b), 0) / BLEND;
-  return Math.min(a, b) - share * share * BLEND * 0.25;
+function join(a: number, b: number, blend = BLEND): number {
+  const share = Math.max(blend - Math.abs(a - b), 0) / blend;
+  return Math.min(a, b) - share * share * blend * 0.25;
+}
+
+/** a form no bone gives, such as a brow: a tapered capsule in the pose the net is made in, x >= 0 */
+export interface BodyForm {
+  from: readonly [number, number, number];
+  to: readonly [number, number, number];
+  radius: readonly [from: number, to: number];
+  /** cut out of the volume instead of added to it */
+  isHollow?: boolean;
+}
+
+/** forms melt in less than bones, or they would be smoothed away */
+const FORM_BLEND = 0.012;
+
+export interface BodyNetOptions {
+  /** share of the usual grid cell; smaller shows finer forms */
+  detail?: number;
+  forms?: readonly BodyForm[];
 }
 
 /** segments within two joints of each other; only those share a point, so one leg never drags the other */
@@ -155,34 +178,137 @@ function meshVolume(field: (point: Vector3) => number, min: Vector3, max: Vector
   return { points, triangles };
 }
 
-/** a closed tube with few sides along one digit, bound to it alone */
-function addTube(points: BodyNetPoint[], triangles: [number, number, number][], pose: SegmentPose, segment: Segment, index: number): void {
+/** a tip wider than its root ends in a toe pad, as a gecko's does */
+const isPad = ({ definition: { thickness } }: Segment) => thickness[1] > thickness[0];
+/** the toe that carries a pad is this much thinner than its bone, so the pads stand apart */
+const SLENDER = 0.7;
+/** rings of a pad: share of the length, then width and height as shares of the end's radius */
+const PAD = [
+  [0.3, 1, 0.55],
+  [0.65, 1.35, 0.5],
+  [1, 1.15, 0.4],
+  [1.2, 0.6, 0.25],
+] as const;
+
+/** a closed tube with few sides along one digit, bound to it alone; `slim` thins one that carries a pad */
+function addTube(
+  points: BodyNetPoint[],
+  triangles: [number, number, number][],
+  pose: SegmentPose,
+  segment: Segment,
+  index: number,
+  slim: number,
+): void {
   const [near, thick] = segment.definition.thickness;
-  // a tip narrows as on the bones, so the claw drawn on it stands out
-  const far = /Tip/.test(segment.definition.name) ? thick * TIP : thick;
+  const isTip = /Tip/.test(segment.definition.name);
+  // a claw tip narrows as on the bones, so the claw drawn on it stands out
+  const far = isTip ? thick * TIP : thick;
+  // a pad lies flat: the axis across the tube that points more up or down is its height
+  const isHighX = Math.abs(new Vector3(1, 0, 0).applyQuaternion(pose.orientation).y) > Math.abs(new Vector3(0, 0, 1).applyQuaternion(pose.orientation).y);
+  const rings: readonly (readonly [along: number, x: number, z: number])[] = isPad(segment)
+    ? [
+        [0, near * SLENDER, near * SLENDER],
+        ...PAD.map(([along, width, height]) => [along, thick * (isHighX ? height : width), thick * (isHighX ? width : height)] as const),
+      ]
+    : [
+        [0, near * slim, near * slim],
+        [1, far * slim, far * slim],
+      ];
   const base = points.length;
   const add = (at: Vector3) => points.push({ p: [at.x, at.y, at.z], w: [[index, 1]] });
-  for (const [end, radius] of [[pose.start, near], [pose.end, far]] as const) {
+  const axis = new Vector3().subVectors(pose.end, pose.start);
+  const centerOf = (along: number) => pose.start.clone().addScaledVector(axis, along);
+  for (const [along, x, z] of rings) {
     for (let k = 0; k < DIGIT_SIDES; k++) {
       const angle = (k / DIGIT_SIDES) * Math.PI * 2;
-      add(new Vector3(Math.cos(angle) * radius, 0, Math.sin(angle) * radius).applyQuaternion(pose.orientation).add(end));
+      add(new Vector3(Math.cos(angle) * x, 0, Math.sin(angle) * z).applyQuaternion(pose.orientation).add(centerOf(along)));
     }
   }
   const startCap = add(pose.start) - 1;
-  const endCap = add(pose.end) - 1;
+  const endCap = add(centerOf(rings.at(-1)![0])) - 1;
+  const last = base + (rings.length - 1) * DIGIT_SIDES;
   for (let k = 0; k < DIGIT_SIDES; k++) {
     const next = (k + 1) % DIGIT_SIDES;
-    const [a, b, c, d] = [base + k, base + next, base + DIGIT_SIDES + next, base + DIGIT_SIDES + k];
-    // the tube runs along +y, the angle from +x to +z
-    triangles.push([a, c, b], [a, d, c], [startCap, a, b], [endCap, c, d]);
+    triangles.push([startCap, base + k, base + next], [endCap, last + next, last + k]);
+    for (let ring = base; ring < last; ring += DIGIT_SIDES) {
+      const [a, b, c, d] = [ring + k, ring + next, ring + DIGIT_SIDES + next, ring + DIGIT_SIDES + k];
+      // the tube runs along +y, the angle from +x to +z
+      triangles.push([a, c, b], [a, d, c]);
+    }
   }
 }
 
-export function createBodyNet(segments: readonly Segment[], poses: readonly SegmentPose[]): BodyNet {
+/** a finger folded back under the hand, as a knuckle walker carries it */
+const CURLED = -0.9;
+/** radius of such a finger as a share of its bone's, so four stand side by side */
+const FOLDED = 0.82;
+
+/**
+ * A folded finger as one tube: forward over the knuckle along the hand bone it hangs on, then back under it. The bones
+ * lie on top of each other there, so the way out runs above them and the way back below, or neither would show.
+ */
+function addKnuckleFinger(
+  points: BodyNetPoint[],
+  triangles: [number, number, number][],
+  poses: readonly SegmentPose[],
+  segments: readonly Segment[],
+  index: number,
+): void {
+  const segment = segments[index]!;
+  const hand = segment.parent;
+  const tip = segments.findIndex((s) => s.parent === index);
+  const radius = segment.definition.thickness[0] * FOLDED;
+  const along = new Vector3().subVectors(poses[hand]!.end, poses[hand]!.start);
+  const up = new Vector3(0, 1, 0).projectOnPlane(along.clone().normalize()).normalize();
+  const across = new Vector3().crossVectors(up, along).normalize();
+  const knuckle = poses[index]!.start;
+  const lift = (at: Vector3, height: number) => at.clone().addScaledVector(up, height * radius);
+  // center, width, height, the bone it follows
+  const rings: [Vector3, number, number, number][] = [
+    [lift(knuckle.clone().sub(along), 0.8), 1, 0.9, hand],
+    [lift(knuckle, 0.8), 1.1, 1, hand],
+    [knuckle.clone().addScaledVector(along.clone().normalize(), radius), 1, 1.1, index],
+    [lift(knuckle, -0.9), 1, 0.9, index],
+    [lift(poses[index]!.end, -1), 0.9, 0.8, index],
+    [lift(poses[tip]!.end, -0.9), 0.6, 0.5, tip],
+  ];
+  const base = points.length;
+  const add = (at: Vector3, bone: number) => points.push({ p: [at.x, at.y, at.z], w: [[bone, 1]] });
+  rings.forEach(([center, width, height, bone], i) => {
+    // each ring stands square to the way through it
+    const way = new Vector3().subVectors(rings[Math.min(i + 1, rings.length - 1)]![0], rings[Math.max(i - 1, 0)]![0]).normalize();
+    const side = new Vector3().crossVectors(way, across).normalize();
+    for (let k = 0; k < DIGIT_SIDES; k++) {
+      const angle = (k / DIGIT_SIDES) * Math.PI * 2;
+      add(center.clone().addScaledVector(across, Math.cos(angle) * width * radius).addScaledVector(side, Math.sin(angle) * height * radius), bone);
+    }
+  });
+  const startCap = add(rings[0]![0], hand) - 1;
+  const endCap = add(rings.at(-1)![0], tip) - 1;
+  const last = base + (rings.length - 1) * DIGIT_SIDES;
+  // the angle turns from `across` to `side`, and the way runs along across x side
+  for (let k = 0; k < DIGIT_SIDES; k++) {
+    const next = (k + 1) % DIGIT_SIDES;
+    triangles.push([startCap, base + next, base + k], [endCap, last + k, last + next]);
+    for (let ring = base; ring < last; ring += DIGIT_SIDES) {
+      const [a, b, c, d] = [ring + k, ring + next, ring + DIGIT_SIDES + next, ring + DIGIT_SIDES + k];
+      triangles.push([a, b, c], [a, c, d]);
+    }
+  }
+}
+
+export function createBodyNet(segments: readonly Segment[], poses: readonly SegmentPose[], { detail = 1, forms = [] }: BodyNetOptions = {}): BodyNet {
   // a small skeleton gets a finer grid, so it is as detailed as a big one
   const trunk = Math.max(...segments.map((s) => s.definition.thickness[0]));
-  const cell = CELL * Math.min(1, trunk / 0.21);
-  const solid = segments.flatMap((segment, index) => (isEye(segment) || isDigit(segment) ? [] : [{ segment, index }]));
+  const cell = CELL * detail * Math.min(1, trunk / 0.21);
+  const isDigit = findDigits(segments);
+  const direction = (i: number) => new Vector3().subVectors(poses[i]!.end, poses[i]!.start).normalize();
+  const isCurled = (segment: Segment, i: number) =>
+    isDigit(segment) && segment.parent >= 0 && !isDigit(segments[segment.parent]!) && direction(i).dot(direction(segment.parent)) < CURLED;
+  // the bone under folded fingers is made of them alone
+  const knuckles = new Set(segments.flatMap((segment, i) => (isCurled(segment, i) ? [segment.parent] : [])));
+  const isTube = new Set(segments.flatMap((segment, i) => (segment.parent >= 0 && isCurled(segments[segment.parent]!, segment.parent) ? [i] : [])));
+  const solid = segments.flatMap((segment, index) => (isEye(segment) || isDigit(segment) || knuckles.has(index) ? [] : [{ segment, index }]));
   const capsules: Capsule[] = solid.map(({ segment, index }) => ({
     index,
     start: poses[index]!.start,
@@ -199,7 +325,15 @@ export function createBodyNet(segments: readonly Segment[], poses: readonly Segm
       max.max(end.clone().add(radius));
     }
   }
-  const volume = meshVolume((point) => capsules.reduce((d, capsule) => join(d, distanceTo(point, capsule)), Infinity), min, max, cell);
+  const shapes = forms.map(({ from, to, radius: [near, far], isHollow }) => {
+    const start = new Vector3(...from);
+    return { index: -1, start, axis: new Vector3(...to).sub(start), near, far, isHollow };
+  });
+  const field = (point: Vector3): number => {
+    const bones = capsules.reduce((d, capsule) => join(d, distanceTo(point, capsule)), Infinity);
+    return shapes.reduce((d, shape) => (shape.isHollow ? Math.max(d, -distanceTo(point, shape)) : join(d, distanceTo(point, shape), FORM_BLEND)), bones);
+  };
+  const volume = meshVolume(field, min, max, cell);
 
   const kin = findKin(segments);
   const kept = new Map<number, number>();
@@ -217,8 +351,23 @@ export function createBodyNet(segments: readonly Segment[], poses: readonly Segm
     corners.every((i) => kept.has(i)) ? [[...(corners.map((i) => kept.get(i)!) as [number, number, number]), PLAIN] as const] : [],
   );
   const tubes: [number, number, number][] = [];
+  /** a thumb set beside its bone starts on that bone's axis, so it does not float */
+  const rootInHand = (segment: Segment, i: number): SegmentPose => {
+    const pose = poses[i]!;
+    const hand = segments[segment.parent];
+    if (!hand || isDigit(hand)) return pose;
+    const { start, end } = poses[segment.parent]!;
+    const onAxis = new Line3(start, end).closestPointToPoint(pose.start, true, new Vector3());
+    return onAxis.distanceTo(pose.start) > hand.definition.thickness[1] / 2 ? { ...pose, start: onAxis } : pose;
+  };
   segments.forEach((segment, i) => {
-    if (segment.sign === 1 && isDigit(segment)) addTube(points, tubes, poses[i]!, segment, i);
+    if (segment.sign !== 1 || !isDigit(segment) || isTube.has(i)) return;
+    if (isCurled(segment, i)) {
+      addKnuckleFinger(points, tubes, poses, segments, i);
+      return;
+    }
+    const carriesPad = segments.some((s) => s.parent === i && isPad(s));
+    addTube(points, tubes, rootInHand(segment, i), segment, i, carriesPad ? SLENDER : 1);
   });
   return { points, triangles: [...triangles, ...tubes.map(([a, b, c]) => [a, b, c, PLAIN] as const)] };
 }

@@ -28,6 +28,8 @@ export interface SkeletonColors {
   joint: number;
   /** false for one that grips with fingers and has no claws to show */
   hasClaws?: boolean;
+  /** color of the eyes around the pupil */
+  iris?: number;
 }
 
 /** the thigh balls are the buttocks, so the pelvis ball between them stays flush with its stick */
@@ -48,7 +50,7 @@ export function createSkeletonVisual(
     root.add(mesh);
     return mesh;
   };
-  const iris = new MeshStandardNodeMaterial({ color: 0xe8b923, roughness: 0.2 });
+  const iris = new MeshStandardNodeMaterial({ color: colors.iris ?? 0xe8b923, roughness: 0.2 });
   const pupil = new MeshStandardNodeMaterial({ color: 0x0b0b0b, roughness: 0.2 });
   const parts = segments.map(({ definition }) => {
     const [near, far] = definition.thickness;
@@ -122,6 +124,16 @@ export function createSkeletonVisual(
         const pose = poses[i]!;
         start.position.copy(pose.start);
         end.position.copy(pose.end);
+        const { name, length, thickness: [near, far] } = segments[i]!.definition;
+        // an eyeball as large as a gecko's would swallow its pupil: it sits on the front instead, a slit
+        if (name === 'eye' && length + far * PUPIL < near) {
+          end.position.sub(pose.start).setLength(near * 0.93).add(pose.start);
+          // upright, facing the way the eye looks
+          hook.subVectors(pose.end, pose.start).normalize();
+          point.copy(UP).projectOnPlane(hook).normalize();
+          end.quaternion.setFromRotationMatrix(basis.makeBasis(lateral.crossVectors(point, hook), point, hook));
+          end.scale.set(far * PUPIL * 0.3, far * PUPIL * 1.3, far * PUPIL * 0.3);
+        }
         stick.position.lerpVectors(pose.start, pose.end, 0.5);
         stick.quaternion.setFromUnitVectors(UP, new Vector3().subVectors(pose.end, pose.start).normalize());
       });

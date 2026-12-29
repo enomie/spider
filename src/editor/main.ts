@@ -1,4 +1,4 @@
-/** The body editor: shapes and paints body nets in the pose they are made in, and plays the tiger in motion. */
+/** The body editor: shapes and paints body nets in the pose they are made in, and plays the figures in motion. */
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   DirectionalLight, GridHelper, Group, HemisphereLight, PerspectiveCamera, Scene, Timer, Vector3, WebGPURenderer,
@@ -18,6 +18,9 @@ import { createPanel } from './panel';
 import { createPreview, type Movement } from './preview';
 import { createSubjects, type Figure, type Subject } from './subjects';
 import './style.css';
+
+/** nails instead of claws */
+const BARE_HANDS = { bone: 0x7a6a60, joint: 0x3a2f2a, hasClaws: false, iris: 0x4a2c17 };
 
 const host = document.getElementById('app')!;
 document.documentElement.lang = language;
@@ -63,8 +66,8 @@ const showSubject = (): void => {
       return ghost;
     });
   // the humanoid's eyes are part of its head
-  if (subject.figure === 'tiger') {
-    const eyes = createSkeletonVisual(subject.bind.segments, undefined, TIGER_FLUSH_JOINTS);
+  if (subject.figure !== 'humanoid') {
+    const eyes = createSkeletonVisual(subject.bind.segments, subject.figure === 'chimpanzee' ? BARE_HANDS : undefined, subject.figure === 'tiger' ? TIGER_FLUSH_JOINTS : []);
     eyes.showBones(false);
     eyes.update(subject.bind.poses);
     anchor.add(eyes.root);
@@ -90,11 +93,11 @@ const heightsOf = (items: readonly Subject[]): number[] => items.flatMap((item) 
 const frameSubject = (): void => {
   const heights = heightsOf([subject]);
   const [low, high] = [Math.min(...heights), Math.max(...heights)];
-  const isTiger = subject.figure === 'tiger';
-  controls.target.set(0, isTiger ? -0.2 : (low + high) / 2, isTiger ? 0.2 : 0);
+  const isAnimal = subject.figure === 'tiger' || subject.figure === 'gecko';
+  controls.target.set(0, isAnimal ? -0.2 : (low + high) / 2, isAnimal ? 0.2 : 0);
   // a torso with its arms out is wider than it is high
   const width = 2 * Math.max(...subject.net.points.map(({ p }) => p[0]));
-  const distance = isTiger ? 4.3 : Math.max(1.2, Math.max(high - low, width) * 2.2);
+  const distance = isAnimal ? 4.3 : Math.max(1.2, Math.max(high - low, width) * 2.2);
   camera.position.set(0.83, 0.23, 0.55).normalize().multiplyScalar(distance).add(controls.target);
   grid.position.y = Math.min(...heightsOf(subjects.filter((other) => other.figure === subject.figure)));
   controls.update();
@@ -113,7 +116,7 @@ const show = async (movement: Movement | undefined): Promise<void> => {
   }
   wanted = movement;
   // the humanoid moves as a whole, in the parts last looked at, saved or not
-  const worn = subject.figure === 'tiger' ? [subject] : subjects.filter((item) => item.part && item.variant === variants[item.part]);
+  const worn = subject.figure !== 'humanoid' ? [subject] : subjects.filter((item) => item.part && item.variant === variants[item.part]);
   const next = movement && (await createPreview(subject.figure, joinNets(worn.map((item) => item.net)), subject.bind, movement, figureColors));
   if (wanted !== movement) {
     next?.dispose();
@@ -170,7 +173,7 @@ const load = async (file: File): Promise<void> => {
 
 const choose = (figure: Figure, part: HumanoidPart, variant = variants[part]): void => {
   variants[part] = variant;
-  const next = subjects.find((other) => other.figure === figure && (figure === 'tiger' || (other.part === part && other.variant === variant)))!;
+  const next = subjects.find((other) => other.figure === figure && (figure !== 'humanoid' || (other.part === part && other.variant === variant)))!;
   if (next === subject) return;
   if (preview) void show(undefined);
   subject = next;

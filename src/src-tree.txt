@@ -45,6 +45,7 @@ src/
 │   │   ├── digits.test.ts
 │   │   ├── fall.test.ts
 │   │   ├── footwork.ts
+│   │   ├── gecko-body.test.ts
 │   │   ├── gecko-walk.test.ts
 │   │   ├── gecko-walker.ts
 │   │   ├── gecko.test.ts
@@ -278,9 +279,13 @@ src/
 │   │   ├── animal-motion.ts
 │   │   ├── body-bind.ts
 │   │   ├── body-palette.ts
+│   │   ├── chimpanzee-coat.ts
+│   │   ├── chimpanzee-face.ts
 │   │   ├── chimpanzee-motion.ts
 │   │   ├── chimpanzee.ts
 │   │   ├── digits.ts
+│   │   ├── gecko-coat.ts
+│   │   ├── gecko-head.ts
 │   │   ├── gecko-motion.ts
 │   │   ├── gecko.ts
 │   │   ├── humanoid-motion.ts
