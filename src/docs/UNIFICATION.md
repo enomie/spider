@@ -52,13 +52,14 @@ joint free to turn all the way round without a reason in its anatomy.
 ### 2. One footwork for all (M20)
 **State:** the turn to step, waiting for neighbors included, is shared (`takeStepInTurn`, `gait.ts`). `footwork.test.ts`
 measures the drawn feet; some checks are skipped (see open points). Waiting for neighbors works for creatures walking on
-an open floor and, on trial and not yet judged by the user, for the tiger walking and turning on an open flat floor
-(data: `isWaitingForNeighbors`, `shared/skeleton/tiger-mover.ts`). The wolf spider walks calmer with longer strides (accepted by the user); other arthropods
+an open floor and for the tiger (accepted by the user) and the chimpanzee (not yet judged) walking and turning on an open
+flat floor (data: `isWaitingForNeighbors`, `shared/skeleton/`). The gecko keeps the old rule: with the new one a limb
+left its living range while walking and its recorded climb changed. The wolf spider walks calmer with longer strides (accepted by the user); other arthropods
 still step so often that a planted foot hardly shows.
 **Ideas sent with the requirement, not yet checked against the code:** a fixed beat (eight legs in alternating groups of
 four, four legs in diagonal pairs or singly), an own reach for every leg, touching down ahead of the rest point.
 **Work:** decide the step rate of the other arthropods; one module for foothold, swing and replanting; then neighbors
-waiting for the four paws; then the same rules while climbing, at obstacles, charging a jump and limping; legs must not
+waiting for the gecko; then the same rules while climbing, at obstacles, charging a jump and limping; legs must not
 cross or tangle.
 **Done when:** `footwork.test.ts` has no skip except wave gaits by design, checks that legs do not cross, and also
 asserts sprint, climbing and rough ground.
@@ -165,9 +166,10 @@ checks, and the unused one of `roll-over.ts` and `turn-over.ts`.
 |---|---|
 | A sideways climbing check got looser (more time to reach the top) with the calmer wolf spider; a smaller stride was not tried | `sideways.test.ts` |
 | The limp test of the banded centipede failed once, not reproduced; a timeout under load is only a guess | `creature-ragdoll.test.ts` |
-| Skipped footwork checks: neighbors lifting together (four paws, centipedes, zebra spider turning), feet slipping while turning (zebra spider, sci-fi mantis, gecko) | `footwork.test.ts` |
+| Skipped footwork checks: neighbors lifting together (gecko, centipedes, zebra spider turning), feet slipping while turning (zebra spider, sci-fi mantis, gecko) | `footwork.test.ts` |
 | Living ranges still wider than anatomy: chimpanzee shoulder twist (full circle) and elbow, gecko hip and shoulder twist, tiger elbow (the blended get-up needs it), others less so | `shared/skeleton/` |
-| Tiger on trial: its paws step quicker in curves and the largest joint step in the walk run grew slightly; not judged by eye. Near walls, galloping and climbing it keeps the old rule | `skeleton/walk.ts`, `skeleton/footwork.ts` |
+| Tiger and chimpanzee wait for neighbors only on an open floor: near walls, galloping and climbing they keep the old rule. The largest joint step in their walk runs grew slightly; the chimpanzee is not judged by eye | `skeleton/walk.ts`, `skeleton/footwork.ts` |
+| Gecko does not wait for neighbors yet: its walk bends a limb out of its living range with the rule on | `shared/skeleton/gecko-motion.ts` |
 | Narrowed ranges were measured on the limb motion runs only; other movements are not recorded | `skeleton/limb-motion.test.ts` |
 | Hands, feet, toes, shoulder blade are not range checked | `skeleton/` |
 | Muscle turn-over not used by the game | `turn-over.ts`, `reach.ts`, `scripts/tune-turn-over.ts` |
