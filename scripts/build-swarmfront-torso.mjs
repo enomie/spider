@@ -40,8 +40,16 @@ function extrude(patch, move, color, wallColor) {
 // a flat plate on the chest, without straps
 extrude([24, 25, 32, 33, 40, 41], ([x, y, z]) => [x, y, z + 0.014], 'gray', 'gray');
 
-// the jetpack: a flat box out of the back
-const walls = extrude([22, 23, 30, 31, 38, 39, 42, 43], ([x, y]) => [x * 0.95, y, -0.165], 'gray', 'black');
+// the jetpack: a flat box out of the back, its sides straight up to a level top
+const JETPACK_HALF = 0.095;
+const JETPACK_TOP = 1.42;
+// the back point under its upper corner comes in, so that the side does not fan out there
+points[27].p[0] = 0.115;
+const walls = extrude(
+  [22, 23, 30, 31, 38, 39, 42, 43],
+  ([x, y]) => [x === 0 ? 0 : JETPACK_HALF, y > 1.4 ? JETPACK_TOP : y, -0.165],
+  'gray', 'black',
+);
 
 // its nozzles: the walls underneath are pulled down and narrowed
 const height = (wall) => wall.flatMap((i) => triangles[i].slice(0, 3)).reduce((sum, id) => sum + points[id].p[1], 0) / 6;
