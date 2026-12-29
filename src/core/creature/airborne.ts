@@ -1,9 +1,14 @@
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
-import { airbornePose, liftBlend } from '../jump-pose';
+import { TICK } from '../../shared/constants';
+import { cadenceFor } from '../gait';
+import { liftFoot, swingFoot } from '../step-planner';
+import { findPushLimbs } from '../push-off';
+import { cycleAtTouchDown, findArrivedLimbs } from '../touch-down';
 import { chargedSpeed } from '../jump';
 import { CROUCH_DEPTH, HARD_LANDING, type CreatureContext } from './context';
-import { holdFoot, unrest } from './legs';
+import { holdFoot, unrest, type Leg } from './legs';
 import type { Probe } from './probe';
+import { FOOT_SPEED, SETTLE_DISTANCE } from './stepping';
 
 /** speed away from the surface when letting go */
 const PUSH_OFF = 1.5;
@@ -11,17 +16,15 @@ const PUSH_OFF = 1.5;
 const TAKE_OFF = 0.75;
 /** seconds to the deepest point of a soft and a hard landing, at most */
 const ABSORB_TIME = [0.04, 0.09] as const;
-/** seconds before touch down in which the legs reach for their footholds */
+/** seconds before touch down in which the body turns to where it lands */
 export const PREPARE_TIME = 0.22;
-/** share of that time after which the leading legs are down; the others follow */
-const LEADING_REACH = 0.75;
 
 export type Airborne = ReturnType<typeof createAirborne>;
 
 /** Leaving the surface, the legs in the air, and holding a surface again. */
 export function createAirborne(ctx: CreatureContext, prober: Probe) {
-  const { definition, movement, scale, pace, up, forward, control, velocity, chain, legs, absorber, travelAngle, takeOffFeet, landingFeet, plannedFor } = ctx;
-  const { findLandingFeet } = prober;
+  const { definition, movement, scale, pace, surface, up, forward, control, velocity, chain, legs, absorber, travelAngle } = ctx;
+  const { limbOf } = prober;
   const basis = new Matrix4();
   const side = new Vector3();
   const heading = new Vector3();
@@ -41,24 +44,53 @@ export function createAirborne(ctx: CreatureContext, prober: Probe) {
   const landingOn = (normal: Vector3, travel: Vector3, side: number, out: Quaternion): Quaternion =>
     frameOn(normal, travel, out).premultiply(sideways.setFromAxisAngle(normal, -side * travelAngle));
 
+  const inverse = new Quaternion();
+  const anchor = new Vector3();
+
+  /** starts an air swing of a leg from where the body holds it */
+  const lift = (leg: Leg): void => {
+    const limb = limbOf(leg, 0, 0);
+    liftFoot(leg, ctx.walking.swingFraction / cadenceFor(ctx.walking, velocity.length()));
+    leg.liftoff.subVectors(leg.state.foot, limb.home).applyQuaternion(inverse.copy(limb.frame).invert());
+    leg.state.isSwinging = true;
+    leg.isOnGround = false;
+  };
+
   const takeToAir = (): void => {
     ctx.landing = null;
-    for (const leg of legs) leg.isRaised = false;
     ctx.mode = 'airborne';
     ctx.airTime = 0;
     ctx.turnSpeed = 0;
     ctx.isCharging = false;
     ctx.power = 0;
     absorber.release();
-    ctx.hasLandingFeet = false;
-    legs.forEach((leg, i) => takeOffFeet[i]!.copy(leg.state.foot));
-    for (const leg of legs) {
-      leg.state.isSwinging = true;
+    // the planted limbs push; the others swing on
+    const push = findPushLimbs(legs.map((leg) => ({
+      isFront: leg.state.isFront, isSwinging: leg.state.isSwinging,
+      ahead: anchor.copy(leg.state.foot).sub(limbOf(leg, 0, 0).home).dot(forward),
+    })), definition.stanceHeight);
+    legs.forEach((leg, i) => {
+      if (!push.includes(i) && !leg.state.isSwinging) lift(leg);
       leg.isOnGround = false;
+    });
+  };
+
+  /** one tick of the legs off the ground: a pushing leg stays until it is stretched, then the planner moves it */
+  const moveLegs = (): void => {
+    const cadence = cadenceFor(ctx.walking, velocity.length());
+    for (const leg of legs) {
+      if (!leg.state.isSwinging) {
+        if (limbOf(leg, 0, 0).joint.distanceTo(leg.state.foot) <= leg.limb.length) continue;
+        lift(leg);
+      }
+      swingFoot(surface, leg, leg.state.foot, (ahead, shift) => limbOf(leg, ahead, shift), {
+        dt: TICK, cadence, stance: 0, stepHeight: ctx.walking.stepHeight,
+        fastest: FOOT_SPEED * pace + 2 * velocity.length(), settle: SETTLE_DISTANCE * scale,
+        isAwaited: false, isClearing: false,
+      });
     }
   };
 
-  const turned = new Quaternion();
 
   /** off the surface, or out of the air: either way it falls from the pose it has */
   const letGo = (): void => {
@@ -68,7 +100,7 @@ export function createAirborne(ctx: CreatureContext, prober: Probe) {
     takeToAir();
   };
 
-  /** holds the surface again; feet that reached their foothold stay there, `speed` is the impact along the normal */
+  /** holds the surface again, `speed` is the impact along the normal */
   const land = (speed: number, travel: Vector3): void => {
     ctx.mode = 'attached';
     const impact = Math.min(1, speed / (HARD_LANDING * pace));
@@ -82,54 +114,21 @@ export function createAirborne(ctx: CreatureContext, prober: Probe) {
     absorber.hit(lost, definition.stanceHeight * CROUCH_DEPTH, MathUtils.lerp(...ABSORB_TIME, impact));
     unrest(ctx);
     chain.lower();
-    legs.forEach((leg, i) => {
-      const planned = landingFeet[i]!;
-      // a leg of a node that is still coming down stays with it and steps down when it arrives
-      const isRaised = chain.isLowering(leg.frame);
-      if (isRaised) {
-        const node = chain.nodes[leg.frame]!;
-        leg.liftoff.subVectors(leg.state.foot, node.position).applyQuaternion(turned.copy(node.orientation).invert()).sub(leg.rest);
-      }
-      if (!isRaised && ctx.hasLandingFeet && planned.hasGround) {
-        leg.foothold.copy(planned.point);
-        leg.footholdNormal.copy(planned.normal);
-        leg.hasGround = true;
-        leg.state.foot.copy(planned.point);
-        leg.plantedNormal.copy(planned.normal);
-      }
-      // a leg without foothold is not on the ground: it follows the body until it steps
-      leg.isOnGround = !isRaised && ctx.hasLandingFeet && planned.hasGround;
+    // the legs that have arrived stand where they are; the others swing on to their footholds
+    const reach = SETTLE_DISTANCE * scale;
+    const gaps = legs.map((leg) => surface.distanceTo(leg.state.foot));
+    const arrived = findArrivedLimbs(gaps, reach);
+    for (const i of arrived) {
+      const leg = legs[i]!;
+      if (gaps[i]! > reach) continue;
       leg.state.isSwinging = false;
-      leg.isRaised = isRaised;
+      leg.isOnGround = true;
       holdFoot(chain, leg);
-    });
+    }
+    ctx.cycle = cycleAtTouchDown(ctx.cycle, legs[arrived[0]!]!.phase, ctx.walking.swingFraction);
   };
 
   const level = new Vector3();
-  const tucked = new Vector3();
-
-  /** legs stretch from the jump pose to their footholds; `left` seconds remain until touch down */
-  const poseLegs = (progress: number, left: number): void => {
-    const lifted = liftBlend(ctx.airTime);
-    const prepared = MathUtils.clamp(1 - left / PREPARE_TIME, 0, 1);
-    legs.forEach((leg, i) => {
-      const node = chain.nodes[leg.frame]!;
-      airbornePose(leg.rest, ctx.airTime, progress, tucked, scale).applyQuaternion(node.orientation).add(node.position);
-      leg.state.foot.lerpVectors(takeOffFeet[i]!, tucked, lifted);
-      const planned = landingFeet[i]!;
-      if (leg.frame === 0 && ctx.hasLandingFeet && planned.hasGround) {
-        leg.state.foot.lerp(planned.point, MathUtils.smoothstep(prepared, 0, leg.isLeading ? LEADING_REACH : 1));
-      }
-    });
-  };
-
-  /** footholds for the landing, searched once and again if the landing spot moves */
-  const prepare = (point: Vector3, normal: Vector3, frame: Quaternion): void => {
-    if (ctx.hasLandingFeet && plannedFor.distanceTo(point) < definition.stanceHeight / 2) return;
-    plannedFor.copy(point);
-    findLandingFeet(point, normal, frame);
-    ctx.hasLandingFeet = true;
-  };
 
   /** push off the surface as for a jump, then fly */
   const takeFlight = (share: number): void => {
@@ -146,5 +145,5 @@ export function createAirborne(ctx: CreatureContext, prober: Probe) {
 
   const jumpSpeed = (share: number): number => chargedSpeed(ctx.isSprinting ? movement.sprintJumpSpeed : movement.jumpSpeed, share) * ctx.balance.jump;
 
-  return { frameOn, landingOn, takeToAir, letGo, land, poseLegs, prepare, takeFlight, jumpSpeed };
+  return { frameOn, landingOn, takeToAir, letGo, land, moveLegs, takeFlight, jumpSpeed };
 }

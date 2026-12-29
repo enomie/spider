@@ -4,7 +4,7 @@ import { planApproach, type Approach } from '../approach';
 import { canHold } from '../balance';
 import { dampShare } from '../math';
 import type { MoveInput } from '../move-input';
-import { PREPARE_TIME, type Airborne } from './airborne';
+import type { Airborne } from './airborne';
 import { CLEARANCE, FLOOR_UP, forwardAxis, HARD_LANDING, leftAxis, RIGHTING_RATE, worldUp, type CreatureContext } from './context';
 import type { Probe } from './probe';
 import type { Steering } from './steering';
@@ -29,7 +29,7 @@ export function createFlight(ctx: CreatureContext, prober: Probe, steering: Stee
   const { definition, pace, surface, senses, position, up, forward, orientation, velocity, chain, legs, perception, flyStep, takeOff, touchDown, landingUp, landingForward, landingSpot, landingFrame, rearing } = ctx;
   const { orient, leadWith, sideFor, carryControl } = steering;
   const { findLandingFeet } = prober;
-  const { frameOn, landingOn, prepare, poseLegs, land } = air;
+  const { frameOn, landingOn, moveLegs, land } = air;
   const course = new Vector3();
 
   /** the approach onto a surface point, if the legs find footholds there and the way is clear */
@@ -43,7 +43,6 @@ export function createFlight(ctx: CreatureContext, prober: Probe, steering: Stee
     course.normalize();
     // head up on a wall; onto a ceiling the front legs catch first and the body swings up, facing back
     const ahead = surfaceNormal.y < -FLOOR_UP / 2 ? course.clone().negate() : Math.abs(surfaceNormal.y) < FLOOR_UP / 2 ? worldUp : course;
-    ctx.hasLandingFeet = false;
     const side = sideFor(ahead, surfaceNormal);
     if (findLandingFeet(point, surfaceNormal, landingOn(surfaceNormal, ahead, side, landingFrame)) < legs.length * SUPPORT) return null;
     const clearance = definition.stanceHeight * CLEARANCE;
@@ -115,8 +114,7 @@ export function createFlight(ctx: CreatureContext, prober: Probe, steering: Stee
     up.set(0, 1, 0).applyQuaternion(orientation);
     forward.set(0, 0, 1).applyQuaternion(orientation);
     chain.follow(TICK);
-    if (left <= PREPARE_TIME) prepare(landingSpot, landingUp, touchDown);
-    poseLegs(0, left);
+    moveLegs();
     if (left > 0) return;
     ctx.landing = null;
     up.copy(landingUp);
@@ -155,7 +153,7 @@ export function createFlight(ctx: CreatureContext, prober: Probe, steering: Stee
     orientation.slerp(aloft, dampShare(RIGHTING_RATE, TICK));
     up.set(0, 1, 0).applyQuaternion(orientation);
     chain.follow(TICK);
-    poseLegs(0, Infinity);
+    moveLegs();
     for (const foot of perception.feet) foot.isTouching = false;
     perception.ahead = perception.impact = null;
     perception.body.distance = surface.distanceTo(position);

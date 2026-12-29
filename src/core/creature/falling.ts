@@ -16,7 +16,7 @@ const FALL_HORIZON = 1.5;
 export function createFalling(ctx: CreatureContext, steering: Steering, air: Airborne, jumping: Jumping) {
   const { definition, surface, senses, position, up, forward, orientation, velocity, chain, perception, impact, landingUp, landingFrame } = ctx;
   const { orient, travelDirection, carryControl } = steering;
-  const { frameOn, land, poseLegs, prepare } = air;
+  const { frameOn, land, moveLegs } = air;
   const { followJumpPath } = jumping;
   const before = new Vector3();
   const tilt = new Quaternion();
@@ -74,9 +74,6 @@ export function createFalling(ctx: CreatureContext, steering: Steering, air: Air
       const above = down.subVectors(position, touchPoint).dot(touchNormal);
       left = Math.max(0, (above - height) / approach);
       frameOn(touchNormal, forward, landingFrame);
-      if (left <= PREPARE_TIME) prepare(touchPoint, touchNormal, landingFrame);
-    } else {
-      ctx.hasLandingFeet = false;
     }
     if (left <= PREPARE_TIME) {
       turnToward(landingFrame, TICK / Math.max(left, MIN_TURN_TIME));
@@ -89,7 +86,7 @@ export function createFalling(ctx: CreatureContext, steering: Steering, air: Air
     }
     surface.keepOutside(before, position, height * CLEARANCE);
     chain.follow(TICK);
-    poseLegs(0, left);
+    moveLegs();
     if (left <= TICK) {
       // the body keeps its pose and the planted feet turn it the rest of the way
       impact.hit(approach);
