@@ -21,7 +21,7 @@ humanoid are skeletons (`core/skeleton/`). Paths are under `src/core/`.
 |---|---|---|---|---|
 | Body description | `LimbBody` | `LimbBody` | `LimbBody` | 1 |
 | IK | `ik` (`leg-solver`, `reach`) | `ik` (`skeleton/living-limbs`, `reach`) | like four paws | 1 |
-| Planting feet | `creature/stepping` | `skeleton/footwork` | `skeleton/footwork` | 2 |
+| Planting feet | `step-planner`, `creature/stepping` | `step-planner`, `skeleton/footwork` | like four paws | 2 |
 | Gait, ground sensing | `gait`, `surface` | same | same | shared |
 | Contact with the world | some states | some states | some states | 3 |
 | Looking ahead | `perception` (reported only) | `skeleton/body-path` | `skeleton/upright-ahead` | 4 |
@@ -50,19 +50,14 @@ joint free to turn all the way round without a reason in its anatomy.
 **Depends on:** nothing. **Trial:** gecko, the furthest outside its ragdoll ranges (proposed).
 
 ### 2. One footwork for all (M20)
-**State:** the turn to step, waiting for neighbors included, is shared (`takeStepInTurn`, `gait.ts`). `footwork.test.ts`
-measures the drawn feet; some checks are skipped (see open points). Waiting for neighbors works for creatures walking on
-an open floor and for the tiger (accepted by the user) and the chimpanzee (not yet judged) walking and turning on an open
-flat floor (data: `isWaitingForNeighbors`, `shared/skeleton/`). The gecko keeps the old rule: with the new one a limb
-left its living range while walking and its recorded climb changed. The wolf spider walks calmer with longer strides (accepted by the user); other arthropods
-still step so often that a planted foot hardly shows.
-**One pattern (built):** which leg lifts when follows from the number of leg pairs alone (`legPhase`, `gait.ts`), for
-every walker at every speed; only wave bodies with many overlapping legs bring their own beat. The step planners are
-still separate: `creature/stepping.ts` and `skeleton/footwork.ts`.
+**State:** one rule lifts every foot of every body, on every surface (`planStep`, `step-planner.ts`): the turn to
+step, waiting for neighbors unless the gait overlaps by its data, a lost foot at once, a stretched one out of turn but
+never against a neighbor. Which leg lifts when follows from the number of leg pairs alone (`legPhase`, `gait.ts`); only
+wave bodies bring their own beat. Foothold search, reach and the swing path are still separate (`creature/stepping.ts`
+with `creature/probe.ts`, `skeleton/footwork.ts`). `footwork.test.ts` has not been run against the shared rule.
 **Ideas sent with the requirement, not yet checked against the code:** a fixed beat (eight legs in alternating groups of
 four, four legs in diagonal pairs or singly), an own reach for every leg, touching down ahead of the rest point.
-**Work:** decide the step rate of the other arthropods; one module for foothold, swing and replanting; then neighbors
-waiting for the gecko; then the same rules while climbing, at obstacles, charging a jump and limping; legs must not
+**Work:** decide the step rate of the other arthropods; one module for foothold and swing; legs must not
 cross or tangle.
 **Done when:** `footwork.test.ts` has no skip except wave gaits by design, checks that legs do not cross, and also
 asserts sprint, climbing and rough ground.
