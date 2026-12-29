@@ -1,6 +1,6 @@
 import { MathUtils, Quaternion, Vector3 } from 'three';
 import { TICK } from '../../shared/constants';
-import { cadenceFor, isNeighborSwinging, legNeighbors, swingProgress, takeStep } from '../gait';
+import { cadenceFor, legNeighbors, swingProgress, takeStepInTurn } from '../gait';
 import { dampShare } from '../math';
 import { FLOOR_UP, type CreatureContext } from './context';
 import { solveLeg } from '../leg-solver';
@@ -133,8 +133,9 @@ export function createStepping(ctx: CreatureContext, prober: Probe) {
           // turning, the body carries a leg past its joint ranges within a tick: look ahead of the drawn pose
           const isMissed = isMoving && (tip.distanceTo(state.foot) > MISSED * leg.span || (ctx.turnSpeed !== 0 && missOf(leg) > MISSED * leg.span));
           const isTorn = isLost || isMissed || anchor.distanceTo(state.foot) > leg.span;
-          const isHeld = !ctx.walking.isOverlapping && isNeighborSwinging(neighbors, isSwinging, i);
-          cycles = takeStep(leg.turn, ctx.walking, ctx.cycle, leg.phase, isWanted, isHeld);
+          const taken = takeStepInTurn(leg.turn, ctx.walking, ctx.cycle, leg.phase, isWanted, neighbors, isSwinging, i);
+          const { isHeld } = taken;
+          cycles = taken.cycles;
           if (cycles === null && isTorn && isStepping && (isLost || (leg.swung - leg.swingCycles > STAND && (isMissed || !isHeld)))) {
             cycles = ctx.walking.swingFraction;
             leg.turn.isWaiting = false;

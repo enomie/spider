@@ -50,9 +50,10 @@ joint free to turn all the way round without a reason in its anatomy.
 **Depends on:** nothing. **Trial:** gecko, the furthest outside its ragdoll ranges (proposed).
 
 ### 2. One footwork for all (M20)
-**State:** only the turn to step is shared (`takeStep`, `gait.ts`). `footwork.test.ts` measures the drawn feet; some
-checks are skipped (see open points). Waiting for neighbors and stepping instead of dragging work only for creatures
-walking on an open floor. The wolf spider walks calmer with longer strides (accepted by the user); other arthropods
+**State:** the turn to step, waiting for neighbors included, is shared (`takeStepInTurn`, `gait.ts`). `footwork.test.ts`
+measures the drawn feet; some checks are skipped (see open points). Waiting for neighbors works for creatures walking on
+an open floor and, on trial and not yet judged by the user, for the tiger walking and turning on an open flat floor
+(data: `isWaitingForNeighbors`, `shared/skeleton/tiger-mover.ts`). The wolf spider walks calmer with longer strides (accepted by the user); other arthropods
 still step so often that a planted foot hardly shows.
 **Ideas sent with the requirement, not yet checked against the code:** a fixed beat (eight legs in alternating groups of
 four, four legs in diagonal pairs or singly), an own reach for every leg, touching down ahead of the rest point.
@@ -166,6 +167,7 @@ checks, and the unused one of `roll-over.ts` and `turn-over.ts`.
 | The limp test of the banded centipede failed once, not reproduced; a timeout under load is only a guess | `creature-ragdoll.test.ts` |
 | Skipped footwork checks: neighbors lifting together (four paws, centipedes, zebra spider turning), feet slipping while turning (zebra spider, sci-fi mantis, gecko) | `footwork.test.ts` |
 | Living ranges still wider than anatomy: chimpanzee shoulder twist (full circle) and elbow, gecko hip and shoulder twist, tiger elbow (the blended get-up needs it), others less so | `shared/skeleton/` |
+| Tiger on trial: its paws step quicker in curves and the largest joint step in the walk run grew slightly; not judged by eye. Near walls, galloping and climbing it keeps the old rule | `skeleton/walk.ts`, `skeleton/footwork.ts` |
 | Narrowed ranges were measured on the limb motion runs only; other movements are not recorded | `skeleton/limb-motion.test.ts` |
 | Hands, feet, toes, shoulder blade are not range checked | `skeleton/` |
 | Muscle turn-over not used by the game | `turn-over.ts`, `reach.ts`, `scripts/tune-turn-over.ts` |

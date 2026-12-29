@@ -84,12 +84,12 @@ export function createBodyPath({ surface, height, length, rounding, stepOver }: 
   let isBroad = false;
 
   /** the obstacle ahead that is too high to step over: its normal into `out`, its distance from the path returned */
-  const obstacle = (out: Vector3): number => {
+  const obstacle = (out: Vector3, range = height + rounding): number => {
     let nearest = Infinity;
     isBroad = false;
     for (const rise of [stepOver - height, 0, 0.2]) {
       from.copy(front.point).addScaledVector(front.up, rise);
-      to.copy(from).addScaledVector(front.forward, height + rounding);
+      to.copy(from).addScaledVector(front.forward, range);
       if (!surface.cast(from, to, hit, normal)) continue;
       if (normal.dot(front.forward) > -FACING || normal.dot(front.up) > 0.64) continue;
       const distance = before.subVectors(front.point, hit).dot(normal);
@@ -208,6 +208,8 @@ export function createBodyPath({ surface, height, length, rounding, stepOver }: 
     rear: rear as Readonly<Girdle>,
     tilt,
     reset,
+    /** something too high to step over is within `range` meters ahead */
+    isWallAhead: (range: number): boolean => obstacle(wall, range) < range,
     /** turns the way ahead, radians, positive to the left */
     turn(angle: number): void {
       front.forward.applyAxisAngle(front.up, angle);

@@ -5,13 +5,15 @@
  */
 import { MathUtils, Vector3 } from 'three';
 import type { Surface } from '../surface';
-import { createStepTurn, takeStep } from '../gait';
+import { createStepTurn, isNeighborSwinging, legNeighbors, takeStep, takeStepInTurn } from '../gait';
 import type { GaitDefinition } from '../../shared/creature-definition';
 import type { Girdle } from './body-path';
 import type { MoverSettings, FootworkSettings } from '../../shared/skeleton/animal-motion';
 
 /** a surface leaning further than this (vertical part of its normal) is climbed */
 const STEEP = 0.7;
+/** girdles and paws flatter than this (vertical part of the normal) are on an open floor */
+const FLOOR_UP = 0.95;
 /** a standing paw this far from where it belongs steps there, meters */
 const SETTLE = 0.08;
 /** share of its full length a leg reaches */
@@ -74,6 +76,8 @@ export interface Stride {
   stance?: number;
   /** look all along the next part of a swing, not at one spot of it, for what a foot has to get over */
   isClearing?: boolean;
+  /** walking or turning on an open floor: a paw waits while a neighbor is in the air, if its animal does so */
+  isOpenWalk?: boolean;
 }
 
 /** how far a girdle is from standing on level ground, 0..1 */
@@ -102,6 +106,9 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     turn: createStepTurn(),
   }));
   type Leg = (typeof feet)[number];
+  // paws are ordered as legs are: front to back, left before right
+  const neighbors = legNeighbors(feet.map(() => true));
+  const isSwinging = (i: number): boolean => feet[i]!.isSwinging;
 
   const side = new Vector3();
   const base = new Vector3();
@@ -234,6 +241,8 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
       if (leg.isSwinging) return 0;
       return find(leg, girdleOf(leg), 0, stride.curving, wanted, wantedNormal) ? wanted.distanceTo(leg.point) : 0;
     });
+    const isRuled = !isClimbing && stride.isOpenWalk === true && mover.isWaitingForNeighbors === true &&
+      feet.every((leg) => leg.isSwinging || leg.normal.y > FLOOR_UP);
     feet.forEach((leg, i) => {
       if (leg.isSwinging) return;
       const girdle = girdleOf(leg);
@@ -244,16 +253,21 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
       // a paw with nothing under it cannot wait
       /** share of the cycle until its own turn comes */
       const until = turn + 1 - (stride.cycle - stride.phases[i]!);
-      if (isTorn && (!isBusy || !isOnSurface(leg))) {
+      const isHeld = isRuled && isNeighborSwinging(neighbors, isSwinging, i);
+      // a stretched paw over ground waits for its neighbor like any other
+      if (isTorn && (!isBusy || !isOnSurface(leg)) && !(isHeld && isOnSurface(leg))) {
         // walking, a leg stretched out just before its turn takes that step early instead of two short ones
         const isEarly = !isClimbing && stride.isMoving && until < EARLY;
         if (isEarly) leg.turn.taken = turn + 1;
-        lift(leg, isClimbing ? (stride.isSprinting ? boundTime : time) : isEarly ? (until + stride.gait.swingFraction) / stride.cadence : 0.12);
+        lift(leg, isClimbing ? (stride.isSprinting ? boundTime : time) : isEarly ? (until + stride.gait.swingFraction) / stride.cadence : isRuled ? stride.gait.swingFraction / stride.cadence : 0.12);
       }
       else if (!isClimbing) {
-        // no leg is held back here yet: these gaits let neighbors overlap
-        const cycles = takeStep(leg.turn, stride.gait, stride.cycle, stride.phases[i]!, stride.isMoving || errors[i]! > SETTLE, false);
-        if (cycles !== null) lift(leg, cycles / stride.cadence);
+        const isWanted = stride.isMoving || errors[i]! > SETTLE;
+        const cycles = isRuled
+          ? takeStepInTurn(leg.turn, stride.gait, stride.cycle, stride.phases[i]!, isWanted, neighbors, isSwinging, i).cycles
+          : takeStep(leg.turn, stride.gait, stride.cycle, stride.phases[i]!, isWanted, false);
+        // a heavy paw that had to wait does not hurry for it: a shorter swing would jerk
+        if (cycles !== null) lift(leg, (isRuled ? stride.gait.swingFraction : cycles) / stride.cadence);
       }
     });
     if (isClimbing && feet.every((leg) => !leg.isSwinging)) {

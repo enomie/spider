@@ -51,6 +51,8 @@ export interface BackSettings {
 }
 
 export interface MoverSettings {
+  /** walking on an open floor, a paw stays down while a neighbor is in the air */
+  isWaitingForNeighbors?: boolean;
   stance: number;
   /** elbows and knees out to the sides and up, as a lizard's, not back and ahead under the body */
   isSprawled?: boolean;
@@ -130,4 +132,4 @@ export interface AnimalMotion {
 }
 
 /** what the footwork needs to know of how an animal moves */
-export type FootworkSettings = Pick<MoverSettings, 'climb' | 'climbClearance' | 'embrace' | 'turnSpread'>;
+export type FootworkSettings = Pick<MoverSettings, 'climb' | 'climbClearance' | 'embrace' | 'turnSpread' | 'isWaitingForNeighbors'>;

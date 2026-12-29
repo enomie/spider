@@ -106,3 +106,15 @@ export function takeStep(
   turn.isWaiting = false;
   return gait.swingFraction * (1 - Math.min(LATE, progress ?? LATE));
 }
+
+/**
+ * The turn to step of a foot that waits for its neighbors: it stays down while one of them is in the air, unless the
+ * gait lets them overlap anyway.
+ */
+export function takeStepInTurn(
+  turn: StepTurn, gait: Pick<GaitDefinition, 'swingFraction' | 'isOverlapping'>, cycle: number, phase: number, isWanted: boolean,
+  neighbors: readonly (readonly [number, number])[], isSwinging: (leg: number) => boolean, i: number,
+): { isHeld: boolean; cycles: number | null } {
+  const isHeld = !gait.isOverlapping && isNeighborSwinging(neighbors, isSwinging, i);
+  return { isHeld, cycles: takeStep(turn, gait, cycle, phase, isWanted, isHeld) };
+}
