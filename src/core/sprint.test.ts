@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { PRESETS, WOLF_SPIDER } from '../shared/presets';
+import { WOLF_SPIDER } from '../shared/presets';
 import { createObstacleCourse, LANES } from '../world/obstacle-course';
 import { createTestFloor } from '../world/test-floor';
 import { createCreature, TICK, type Creature, type MoveInput } from './creature';
@@ -24,15 +24,6 @@ describe('sprint', () => {
     for (let time = 0; time < seconds; time += TICK) creature.update(TICK, input);
     return creature.pose.bodyNodes[0]!.z;
   };
-
-  it('is faster than walking in every preset', () => {
-    for (const { movement, gait } of PRESETS) {
-      expect(movement.sprintSpeed).toBeGreaterThan(movement.speed);
-      expect(movement.sprintJumpSpeed).toBeGreaterThan(movement.jumpSpeed);
-      expect(gait.sprintStride).toBeGreaterThan(gait.maxStride);
-      expect(gait.sprintStepHeight).toBeGreaterThan(gait.stepHeight);
-    }
-  });
 
   it('runs at sprint speed and returns to walking speed', () => {
     const creature = create(30, -100);

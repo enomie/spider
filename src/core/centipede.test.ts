@@ -2,7 +2,6 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { MathUtils, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BANDED_CENTIPEDE as SHIPPED_BANDED_CENTIPEDE, HOUSE_CENTIPEDE as SHIPPED_HOUSE_CENTIPEDE } from '../shared/centipedes';
-import type { CreatureDefinition } from '../shared/creature-definition';
 import { createObstacleCourse, LANES } from '../world/obstacle-course';
 import { createTestFloor } from '../world/test-floor';
 import { atModelSize } from '../shared/creature-scale';
@@ -11,7 +10,9 @@ import { createCreature, TICK, type Creature, type MoveInput } from './creature'
 const BANDED_CENTIPEDE = atModelSize(SHIPPED_BANDED_CENTIPEDE);
 const HOUSE_CENTIPEDE = atModelSize(SHIPPED_HOUSE_CENTIPEDE);
 
-describe.each([HOUSE_CENTIPEDE, BANDED_CENTIPEDE])('centipede $id', (definition: CreatureDefinition) => {
+describe('centipede', () => {
+  // what both share is run on the house centipede; the banded one only adds its longer, heavier body
+  const definition = HOUSE_CENTIPEDE;
   let world: RAPIER.World;
   beforeAll(async () => {
     await RAPIER.init();
@@ -21,8 +22,8 @@ describe.each([HOUSE_CENTIPEDE, BANDED_CENTIPEDE])('centipede $id', (definition:
     world.step();
   });
 
-  const create = (x: number, z = 0) =>
-    createCreature({ rapier: RAPIER, world, definition, position: new Vector3(x, 0, z) });
+  const create = (x: number, z = 0, of = definition) =>
+    createCreature({ rapier: RAPIER, world, definition: of, position: new Vector3(x, 0, z) });
 
   /** worst spacing error, sharpest bend (degrees) and share of planted feet the legs miss */
   const run = (creature: Creature, seconds: number, input: (time: number) => MoveInput) => {
@@ -84,6 +85,16 @@ describe.each([HOUSE_CENTIPEDE, BANDED_CENTIPEDE])('centipede $id', (definition:
       tail = Math.max(tail, creature.pose.bodyNodes.at(-1)!.y);
     }
     expect(highest).toBeGreaterThan(3);
+    expect(tail).toBeGreaterThan(1);
+  });
+
+  it('takes the longer body of the banded centipede up a wall', () => {
+    const creature = create(LANES.ceiling, 5, BANDED_CENTIPEDE);
+    let tail = 0;
+    for (let time = 0; time < 4; time += TICK) {
+      creature.update(TICK, { x: 0, z: 0.75 });
+      tail = Math.max(tail, creature.pose.bodyNodes.at(-1)!.y);
+    }
     expect(tail).toBeGreaterThan(1);
   });
 

@@ -2,10 +2,10 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Matrix4, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { nodeThicknesses } from '../shared/creature-definition';
-import { PRESETS } from '../shared/presets';
 import { createTestFloor } from '../world/test-floor';
 import { expandAppendages } from './appendage';
 import { createCreature, TICK, type Creature } from './creature';
+import { SAMPLE_PRESETS } from './sample-presets';
 
 /** how far a drawn part may dip into the floor before it shows */
 const TOLERANCE = 0.015;
@@ -34,7 +34,7 @@ describe('body clearance', () => {
     return Math.min(...bodies, ...joints);
   };
 
-  it.each(PRESETS.map((preset) => [preset.id, preset] as const))(
+  it.each(SAMPLE_PRESETS.map((preset) => [preset.id, preset] as const))(
     'keeps %s out of the floor while charging, jumping and landing',
     (_id, definition) => {
       const creature = createCreature({ rapier: RAPIER, world, definition, position: new Vector3(30, 0, 0) });

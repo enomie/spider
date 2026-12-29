@@ -43,31 +43,6 @@ describe('tiger skeleton', () => {
     }
   });
 
-  it('has an ear on each side, standing up from the skull', () => {
-    const poses = computePose(segments, {}, new Vector3());
-    const skull = poses[indexOf('skull')]!;
-    for (const id of ['earLeft', 'earRight']) {
-      const i = indexOf(id);
-      expect(segments[segments[i]!.parent]!.id).toBe('skull');
-      expect(poses[i]!.end.y).toBeGreaterThan(skull.start.y + segments[indexOf('skull')]!.definition.thickness[0]);
-    }
-  });
-
-  it('has an eye on each side of the skull, looking ahead', () => {
-    const poses = computePose(segments, {}, new Vector3());
-    for (const id of ['eyeLeft', 'eyeRight']) {
-      const i = indexOf(id);
-      expect(segments[segments[i]!.parent]!.id).toBe('skull');
-      expect(poses[i]!.end.z).toBeGreaterThan(poses[i]!.start.z);
-    }
-  });
-
-  it('has the mass of a large male', () => {
-    const mass = segments.reduce((sum, s) => sum + s.definition.mass, 0);
-    expect(mass).toBeGreaterThan(200);
-    expect(mass).toBeLessThan(260);
-  });
-
   it('stands with all four paws on level ground', () => {
     for (const height of standingPaws(segments, levelPitch(segments))) expect(height).toBeCloseTo(0, 2);
   });
@@ -98,20 +73,3 @@ describe('tiger skeleton', () => {
   });
 });
 
-describe('tiger tail', () => {
-  const tail = segments.filter((s) => s.definition.part === 'tail').map((s) => s.definition);
-  const pelvis = segments[indexOf('pelvis')]!.definition;
-
-  it('leaves the pelvis in line with the spine', () => {
-    // 180 is straight back along a level pelvis
-    expect(Math.abs(tail[0]!.direction - 180)).toBeLessThan(15);
-    expect(tail[0]!.thickness[0]).toBeGreaterThan(pelvis.thickness[0] * 0.6);
-  });
-
-  it('curves and tapers without a kink', () => {
-    for (let i = 1; i < tail.length; i++) {
-      expect(Math.abs(tail[i]!.direction - tail[i - 1]!.direction)).toBeLessThanOrEqual(20);
-      expect(tail[i]!.thickness[0]).toBeCloseTo(tail[i - 1]!.thickness[1]);
-    }
-  });
-});

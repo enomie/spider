@@ -1,21 +1,24 @@
 /** M20, planted feet: measured on the drawn feet of every body. */
 import { describe, expect, it } from 'vitest';
-import { BODY_IDS, judgeFeet, playFootRun, type FootRunName } from './footwork-bench';
+import { ANIMAL_NAMES } from '../app/animals';
+import { judgeFeet, playFootRun, type FootRunName } from './footwork-bench';
+import { SAMPLE_IDS } from './sample-presets';
+
+/** the sampled presets, the long-legged harvestman and every skeleton animal */
+const BODY_IDS: readonly string[] = [...SAMPLE_IDS, 'harvestman', ...ANIMAL_NAMES];
 
 /** drift of a planted foot all but the worst of the time, in leg lengths */
 const SLIP = 0.03;
 /** share of the time two neighboring legs may be in the air: the first step out of a turn or a stretched leg */
 const TOGETHER = 0.03;
 /** gaits whose neighboring legs swing in waves that overlap, by their data */
-const WAVES = ['houseCentipede', 'bandedCentipede'];
+const WAVES = ['bandedCentipede'];
 
 /** not met yet: the four paws still lift by their own gaits, where neighbors overlap */
 const OVERLAPS = ['tiger', 'chimpanzee', 'gecko'];
 /** not met yet: turning, their planted feet get out of reach or their neighbors lift with them */
-const DRAGS_TURNING = ['zebraSpider', 'scifiMantis', 'gecko'];
-const LIFTS_TOGETHER_TURNING = ['zebraSpider', 'wolfSpider', 'harvestman', 'antSoldier', 'antWinged', 'scifiWarrior', 'scifiHarvestman'];
-/** not met yet: a leg its joints no longer get to its foot lifts even beside a swinging neighbor, rather than slide */
-const LIFTS_TOGETHER_STRAFING = ['scifiHarvestman'];
+const DRAGS_TURNING = ['gecko'];
+const LIFTS_TOGETHER_TURNING = ['wolfSpider', 'harvestman'];
 
 /** each run is simulated once and judged for every question asked of it */
 const judged = new Map<string, Promise<ReturnType<typeof judgeFeet>>>();
@@ -34,8 +37,7 @@ describe.each(BODY_IDS)('feet of the %s', (id) => {
     expect((await slipOf(id, 'turn')).slip).toBeLessThan(SLIP);
   });
 
-  it.skipIf(WAVES.includes(id) || OVERLAPS.includes(id)).for(['walk', 'strafe'] as const)('lift one of two neighbors at a time: %s', async (run, context) => {
-    context.skip(run === 'strafe' && LIFTS_TOGETHER_STRAFING.includes(id));
+  it.skipIf(WAVES.includes(id) || OVERLAPS.includes(id)).for(['walk', 'strafe'] as const)('lift one of two neighbors at a time: %s', async (run) => {
     expect((await slipOf(id, run)).together).toBeLessThan(TOGETHER);
   });
 

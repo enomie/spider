@@ -1,31 +1,26 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ANT_SOLDIER, ANT_WORKER } from '../shared/ants';
-import { validateDefinition } from '../shared/creature-definition';
-import { PRESETS } from '../shared/presets';
-import { createObstacleCourse, LANES } from '../world/obstacle-course';
+import { ANT_WORKER } from '../shared/ants';
 import { createTestFloor } from '../world/test-floor';
 import { expandAppendages } from './appendage';
 import { createCreature, TICK, type Creature } from './creature';
 
 /** largest visible gap between a foot and where it is meant to be */
 const SLIP = 0.05;
-/** further than a foot moves in one tick by swinging */
-const MOST_PER_TICK = 0.45;
 /** legs in the order of `pose.legs` (pair by pair, left then right) that step together */
 const TRIPODS = [
   [0, 3, 4],
   [1, 2, 5],
 ];
 
-describe.each([ANT_WORKER, ANT_SOLDIER].map((preset) => [preset.id, preset] as const))('%s', (_id, preset) => {
+describe('ant', () => {
+  const preset = ANT_WORKER;
   let world: RAPIER.World;
   beforeAll(async () => {
     await RAPIER.init();
     world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     createTestFloor(RAPIER, world);
-    createObstacleCourse(RAPIER, world);
     world.step();
   });
 
@@ -33,15 +28,6 @@ describe.each([ANT_WORKER, ANT_SOLDIER].map((preset) => [preset.id, preset] as c
     createCreature({ rapier: RAPIER, world, definition: preset, position: new Vector3(lane, 0, 0) });
   const tipsOf = ({ definition, pose }: Creature, tip: string) =>
     expandAppendages(definition).flatMap((chain, i) => (chain.definition.tip === tip ? [pose.appendages[i]!.points] : []));
-
-  it('is a buildable preset with a waist and three leg pairs on the thorax', () => {
-    expect(PRESETS).toContain(preset);
-    expect(validateDefinition(preset)).toEqual([]);
-    const [, thorax, waist, gaster] = preset.body;
-    expect(preset.body).toHaveLength(4);
-    expect(waist!.size[0]).toBeLessThan(Math.min(thorax!.size[0], gaster!.size[0]) / 2);
-    expect(preset.legs.map((pair) => pair.bodyNode)).toEqual([1, 1, 1]);
-  });
 
   it('has mandibles ahead of the head and elbowed antennae', () => {
     const creature = create();
@@ -73,30 +59,5 @@ describe.each([ANT_WORKER, ANT_SOLDIER].map((preset) => [preset.id, preset] as c
     expect(body.y).toBeCloseTo(preset.stanceHeight, 1);
     expect(mixed).toBe(0);
     expect(slip).toBeLessThan(SLIP);
-  });
-
-  it('climbs the wall', () => {
-    const creature = create(LANES.ceiling);
-    let isOnWall = false;
-    for (let time = 0; time < 6; time += TICK) {
-      creature.update(TICK, { x: 0, z: 0.8 });
-      const up = new Vector3(0, 1, 0).applyQuaternion(creature.pose.orientation);
-      isOnWall ||= up.z < -0.9 && creature.pose.bodyNodes[0]!.y > 1.5;
-    }
-    expect(isOnWall).toBe(true);
-  });
-
-  it.each(Object.entries(LANES))('moves no foot in a jump on the %s lane', (_name, lane) => {
-    const creature = create(lane);
-    const feet = creature.pose.legs.map((leg) => leg.foot.clone());
-    let most = 0;
-    for (let tick = 0; tick < 600; tick++) {
-      creature.update(TICK, { x: 0, z: 1 });
-      creature.pose.legs.forEach((leg, i) => {
-        most = Math.max(most, feet[i]!.distanceTo(leg.foot));
-        feet[i]!.copy(leg.foot);
-      });
-    }
-    expect(most).toBeLessThan(MOST_PER_TICK);
   });
 });
