@@ -7,6 +7,9 @@ src/
 │   ├── actor.ts
 │   ├── aim.ts
 │   ├── animal-actor.ts
+│   ├── animal-kinds.ts
+│   ├── animal-walkers.test.ts
+│   ├── animal-walkers.ts
 │   ├── animals.test.ts
 │   ├── animals.ts
 │   ├── body-library.test.ts
@@ -80,6 +83,7 @@ src/
 │   │   ├── smooth.test.ts
 │   │   ├── spine-chain.ts
 │   │   ├── spine.test.ts
+│   │   ├── stand.ts
 │   │   ├── tail.test.ts
 │   │   ├── test-bench.ts
 │   │   ├── turn-spread.test.ts
@@ -89,7 +93,8 @@ src/
 │   │   ├── upright-mantle.ts
 │   │   ├── upright-rise.test.ts
 │   │   ├── upright-rise.ts
-│   │   └── upright.ts
+│   │   ├── upright.ts
+│   │   └── walker.ts
 │   ├── absorber.ts
 │   ├── ants.test.ts
 │   ├── appendage.ts
@@ -100,6 +105,8 @@ src/
 │   ├── body-clearance.test.ts
 │   ├── body-clearance.ts
 │   ├── centipede.test.ts
+│   ├── charge.test.ts
+│   ├── charge.ts
 │   ├── climbing.test.ts
 │   ├── cockchafer.test.ts
 │   ├── crab.test.ts
@@ -124,6 +131,7 @@ src/
 │   ├── get-up.ts
 │   ├── grip.test.ts
 │   ├── harvestman.test.ts
+│   ├── impact.ts
 │   ├── index.ts
 │   ├── jump-pose.ts
 │   ├── jump.ts

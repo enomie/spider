@@ -4,6 +4,7 @@
  */
 import { Quaternion, Vector3 } from 'three';
 import { createRise } from '../rise';
+import { findStand, toRiseSegments, type Stand } from './stand';
 import { computePose, type JointAngles, type Segment, type SegmentPose } from './skeleton';
 
 interface Stance {
@@ -43,14 +44,8 @@ const isFaceDown = (segments: readonly Segment[], lying: readonly SegmentPose[])
   new Vector3(0, 0, 1).applyQuaternion(lying[find(segments, 'chest')]!.orientation).y < 0;
 
 /** where one lying like this stands up, facing its head from the belly and its feet from the back */
-export function findUprightStand(segments: readonly Segment[], lying: readonly SegmentPose[]): { position: Vector3; heading: number } {
-  const [hips, shoulders] = [lying[find(segments, 'pelvis')]!.start, lying[find(segments, 'chest')]!.end];
-  const sign = isFaceDown(segments, lying) ? 1 : -1;
-  return {
-    position: hips.clone().add(shoulders).multiplyScalar(0.5),
-    heading: Math.atan2(sign * (shoulders.x - hips.x), sign * (shoulders.z - hips.z)),
-  };
-}
+export const findUprightStand = (segments: readonly Segment[], lying: readonly SegmentPose[]): Stand =>
+  findStand(segments, lying, isFaceDown(segments, lying) ? 1 : -1);
 
 export interface UprightRiseOptions {
   segments: readonly Segment[];
@@ -77,7 +72,7 @@ export function createUprightRise({ segments, lying, standing, ground }: Upright
     return { poses, duration };
   });
   return createRise({
-    segments: segments.map(({ parent, definition: { length, thickness } }) => ({ parent, length, thickness })),
+    segments: toRiseSegments(segments),
     from: lying,
     keys: [...keys, { poses: standing, duration: STAND }],
     ground,

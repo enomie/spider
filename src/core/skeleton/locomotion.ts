@@ -7,7 +7,7 @@ import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import type { CreaturePerception } from '../creature';
 import { cadenceFor } from '../gait';
 import { createAbsorber } from '../absorber';
-import { jumpPathPoint, planJumpPath, type JumpPath, MIN_POWER } from '../jump';
+import { jumpPathPoint, planJumpPath, type JumpPath, chargedSpeed, LEAP_SHARE } from '../jump';
 import { createSurface } from '../surface';
 import { GRAVITY } from '../../shared/constants';
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
@@ -22,6 +22,8 @@ import { computePose, levelPitch, measureGroundOffset, type JointAngles, type Se
 import { dampShare, moveToward, signedAngle } from '../math';
 import type { MoveInput } from '../move-input';
 import { MAX_FRAME, TICK } from '../../shared/constants';
+import { createCharge } from '../charge';
+import { createImpact } from '../impact';
 
 export type { MoveInput };
 
@@ -87,6 +89,7 @@ export interface LocomotionOptions {
   heading?: number;
 }
 
+/** an animal on four paws */
 export function createLocomotion({ rapier, world, definition, animal, segments, position: start = new Vector3(), heading: facing = 0 }: LocomotionOptions) {
   // the rest pose on level ground, root above the origin: all offsets are taken from it
   const pitch = levelPitch(segments);
@@ -199,8 +202,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   let blend = 0;
   let curving = 0;
   let unsupported = 0;
-  let isCharging = false;
-  let power = 0;
+  const charge = createCharge(animal.jump.chargeTime);
   /** how far it is gathered, 0..1: unwinds as it springs, not at once */
   let coil = 0;
   const absorber = createAbsorber();
@@ -329,10 +331,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   };
 
   /** a fall or a leap with no aim ended harder than it can take */
-  let isHurt = false;
-  const hit = (speed: number): void => {
-    if (speed > (animal.mover.limpSpeed ?? Infinity)) isHurt = true;
-  };
+  const impact = createImpact(animal.mover.limpSpeed ?? Infinity);
 
   const ahead = new Vector3();
   const struck = new Vector3();
@@ -358,11 +357,11 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     const above = ahead.copy(air.center).setY(struck.y + half);
     if (surface.cast(above, above.clone().addScaledVector(face, -reach - height), new Vector3())) {
       movingSpeed = Math.min(movingSpeed, animal.mover.climbSpeed);
-      hit(-velocity.dot(face));
+      impact.hit(-velocity.dot(face));
       land(struck.clone().addScaledVector(face, height), face.clone(), UP.clone(), velocity.clone());
       return true;
     }
-    hit(-velocity.dot(face));
+    impact.hit(-velocity.dot(face));
     velocity.addScaledVector(face, -Math.min(0, velocity.dot(face)));
     return false;
   };
@@ -417,7 +416,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     }
     const below = surface.groundBelow(air.center, height);
     if (velocity.y <= 0 && below !== null && air.center.y - below <= height) {
-      hit(-velocity.y);
+      impact.hit(-velocity.y);
       land(air.center.clone().setY(below + height), UP, velocity.clone(), velocity);
     }
   };
@@ -445,7 +444,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     const fastest = isSteep ? (isPulling ? animal.mover.climbSprintSpeed : animal.mover.climbSpeed) : flat;
     // slower and slower toward where a paw would tear off, so it comes to wait there without a jolt
     const room = footwork.room(path.front, path.rear, path.front.forward);
-    const goal = Math.min(isCharging && !strength ? 0 : strength * fastest, Math.sqrt(2 * BRAKE * room));
+    const goal = Math.min(charge.isHeld && !strength ? 0 : strength * fastest, Math.sqrt(2 * BRAKE * room));
     const most = (isSprinting ? animal.run.acceleration : animal.walk.acceleration * 2) * dt;
     movingSpeed += MathUtils.clamp(goal - movingSpeed, -Math.max(most, BRAKE * dt), most);
     if (isSteep) movingSpeed = Math.min(movingSpeed, fastest);
@@ -481,8 +480,8 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     const wantedGait = ramp(movingSpeed, animal.run.toTrot) + ramp(movingSpeed, animal.run.toGallop);
     blend = moveToward(blend, wantedGait, animal.run.shift * dt);
     absorber.step(dt);
-    if (isCharging) power = Math.min(1, power + dt / animal.jump.chargeTime);
-    coil = isCharging ? 1 - (1 - power) ** 2 : Math.max(0, coil - dt / animal.jump.pushTime);
+    charge.step(dt);
+    coil = charge.isHeld ? 1 - (1 - charge.power) ** 2 : Math.max(0, coil - dt / animal.jump.pushTime);
     if (settle !== null && (settle += dt) >= animal.jump.hindTime) settle = null;
     if (isAirborne) fly(dt);
     else walk(dt, input);
@@ -530,18 +529,18 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     };
   };
 
+  const fullSpeed = (share: number): number => chargedSpeed(isSprinting ? animal.mover.sprintJumpSpeed : animal.mover.jumpSpeed, share);
+
   const jumpTo = (point: Vector3, normal: Vector3, share: number): JumpPath | null => {
     if (isAirborne) return null;
     const target = point.clone().addScaledVector(normal, height);
-    const most = (isSprinting ? animal.mover.sprintJumpSpeed : animal.mover.jumpSpeed) * MathUtils.lerp(MIN_POWER, 1, share);
+    const most = fullSpeed(share);
     return planJumpPath(surface, center, target, most + movingSpeed, height * 0.65);
   };
 
   const release = (target: { point: Vector3; normal: Vector3 } | null): void => {
-    if (!isCharging) return;
-    const share = power;
-    isCharging = false;
-    power = 0;
+    if (!charge.isHeld) return;
+    const share = charge.take();
     if (isAirborne) return;
     const jump = target && jumpTo(target.point, target.normal, share);
     if (jump) {
@@ -549,10 +548,9 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
       return;
     }
     // no target in reach: a leap ahead as far as it carries
-    const most = (isSprinting ? animal.mover.sprintJumpSpeed : animal.mover.jumpSpeed) * MathUtils.lerp(MIN_POWER, 1, share);
     const toward = target ? target.point.clone().sub(center) : forward.clone();
     toward.addScaledVector(up, -toward.dot(up)).normalize();
-    velocity.copy(toward).multiplyScalar(movingSpeed).add(toward.clone().add(up).setLength(most * 0.75));
+    velocity.copy(toward).multiplyScalar(movingSpeed).add(toward.clone().add(up).setLength(fullSpeed(share) * LEAP_SHARE));
     takeOff(null, UP, toward.clone().setY(0).normalize());
   };
 
@@ -712,11 +710,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     },
     pose,
     /** whether it has hit something hard enough to go limp since last asked */
-    takeImpact(): boolean {
-      const was = isHurt;
-      isHurt = false;
-      return was;
-    },
+    takeImpact: (): boolean => impact.take(),
     /** nose down of the front and the rear half of the back against the surfaces, radians */
     get spine(): readonly [number, number] {
       const [front, rear] = girdles();
@@ -762,20 +756,18 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     },
     /** holds the jump key: builds up power */
     charge(): void {
-      if (!isAirborne) isCharging = true;
+      if (!isAirborne) charge.start();
     },
     cancelCharge(): void {
-      isCharging = false;
-      power = 0;
+      charge.cancel();
     },
     canJump(point: Vector3, normal: Vector3): boolean {
-      return jumpTo(point, normal, isCharging ? power : 1) !== null;
+      return jumpTo(point, normal, charge.isHeld ? charge.power : 1) !== null;
     },
     /** leaves a wall or ceiling and drops */
     letGo(): void {
       if (isAirborne || up.y >= FLOOR) return;
-      isCharging = false;
-      power = 0;
+      charge.cancel();
       velocity.copy(up).multiplyScalar(LET_GO_SPEED);
       takeOff(null, UP, forward);
     },

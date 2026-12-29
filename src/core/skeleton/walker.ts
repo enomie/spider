@@ -1,0 +1,35 @@
+/** What every movement of a skeleton animal offers, however many legs it stands on. */
+import type { Vector3 } from 'three';
+import type { MoveInput } from '../move-input';
+import type { Paw } from './locomotion';
+import type { JointAngles, SegmentPose } from './skeleton';
+
+export interface Walker {
+  /** the trunk, at the height the legs carry it, or the ground under the hips */
+  readonly position: Readonly<Vector3>;
+  /** the middle of the body */
+  readonly center: Readonly<Vector3>;
+  /** radians from forward toward left */
+  readonly heading: number;
+  readonly isAirborne: boolean;
+  /** of one on four paws */
+  readonly paws?: readonly Paw[];
+  pose(posed?: JointAngles): SegmentPose[];
+  update(dt: number, input: MoveInput): void;
+  /** holds the jump key: builds up power */
+  charge(): void;
+  cancelCharge(): void;
+  /** lets go of the jump key: jumps onto the target, or as far toward it as it can */
+  release(point?: Vector3 | null, normal?: Vector3): void;
+  /** leaves a wall or ceiling and drops */
+  letGo(): void;
+  canJump(point: Vector3, normal: Vector3): boolean;
+  /** whether it has hit something hard enough to go limp since last asked */
+  takeImpact(): boolean;
+  /** the floating origin moved by (x, z) */
+  shift(x: number, z: number): void;
+  /** how much the back and upper body move: 0 stiff, 1 as meant */
+  setBackMotion(amount: number): void;
+  /** meters per second when sprinting */
+  setRunSpeed(value: number): void;
+}

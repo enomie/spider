@@ -5,6 +5,12 @@ import type { Surface } from './surface';
 /** jump speed with no charge, as a share of the full one */
 export const MIN_POWER = 0.35;
 
+/** share of the full take-off speed a leap with no target in reach goes up and ahead with */
+export const LEAP_SHARE = 0.75;
+
+/** of `full` speed, what a jump charged to `share` of its power takes off with */
+export const chargedSpeed = (full: number, share: number): number => full * (MIN_POWER + (1 - MIN_POWER) * share);
+
 /** jump times tried, as factors of the time of the most economic throw: low and fast first */
 const TIME_FACTORS = [0.7, 1, 1.3, 1.7];
 const SEGMENTS = 24;

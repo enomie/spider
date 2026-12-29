@@ -11,7 +11,7 @@ import { createBodyClearance } from './body-clearance';
 import { createFlying } from './flying';
 import { adaptGait, cadenceFor, swingProgress } from './gait';
 import { createGaze, REACTION } from './gaze';
-import { jumpPathPoint, planJumpPath, type JumpPath, MIN_POWER } from './jump';
+import { jumpPathPoint, planJumpPath, type JumpPath, chargedSpeed } from './jump';
 import { airbornePose, liftBlend } from './jump-pose';
 import { createPerception, type BodySense, type Impact, type Obstruction } from './perception';
 import { hitLegs, type LegHit, type SeveredPiece } from './severing';
@@ -21,6 +21,7 @@ import { createWings } from './wings';
 import { dampShare, signedAngle } from './math';
 import type { MoveInput } from './move-input';
 import { MAX_FRAME, TICK } from '../shared/constants';
+import { createImpact } from './impact';
 
 export { TICK };
 export type { MoveInput };
@@ -636,8 +637,8 @@ export function createCreature(options: CreatureOptions): Creature {
   let isSprinting = false;
   const takeOffFeet = legs.map(() => new Vector3());
   /** a fall ended harder than it can take */
-  let isHurt = false;
-  const jumpSpeed = (share: number): number => (isSprinting ? movement.sprintJumpSpeed : movement.jumpSpeed) * MathUtils.lerp(MIN_POWER, 1, share) * balance.jump;
+  const impact = createImpact(LIMP_IMPACT);
+  const jumpSpeed = (share: number): number => chargedSpeed(isSprinting ? movement.sprintJumpSpeed : movement.jumpSpeed, share) * balance.jump;
 
   /** where each leg will stand once the body has touched down */
   const landingFeet = legs.map(() => ({ point: new Vector3(), normal: new Vector3(), hasGround: false }));
@@ -992,7 +993,7 @@ export function createCreature(options: CreatureOptions): Creature {
     poseLegs(0, left);
     if (left <= TICK) {
       // the body keeps its pose and the planted feet turn it the rest of the way
-      if (approach > LIMP_IMPACT) isHurt = true;
+      impact.hit(approach);
       land(approach, velocity.clone());
       carryControl(travelDirection().clone());
     }
@@ -1437,11 +1438,7 @@ export function createCreature(options: CreatureOptions): Creature {
   return {
     definition,
     pose,
-    takeImpact: () => {
-      const was = isHurt;
-      isHurt = false;
-      return was;
-    },
+    takeImpact: () => impact.take(),
     hit: (origin, direction, margin) => hitLegs(definition, pose, origin, direction, margin),
     sever,
     heal,

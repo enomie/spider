@@ -4,13 +4,15 @@
  */
 import { MathUtils, Vector3 } from 'three';
 import { createAbsorber } from '../absorber';
-import { jumpPathPoint, planJumpPath, type JumpPath, MIN_POWER } from '../jump';
+import { jumpPathPoint, planJumpPath, type JumpPath, chargedSpeed } from '../jump';
 import type { Surface } from '../surface';
 import { GRAVITY } from '../../shared/constants';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
 import type { Girdle } from './body-path';
 import type { createFootwork } from './footwork';
 import { dampShare } from '../math';
+import { createCharge } from '../charge';
+import { createImpact } from '../impact';
 
 const UP = new Vector3(0, 1, 0);
 
@@ -26,9 +28,8 @@ export interface LeapOptions {
 export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
   const jump = HUMANOID_MOTION.jump;
   const absorber = createAbsorber();
-  let isCharging = false;
+  const charge = createCharge(jump.chargeTime);
   let isSprinting = false;
-  let power = 0;
   /** how far it is gathered, 0..1 */
   let coil = 0;
   /** seconds until the feet leave the ground; null if no jump is coming */
@@ -40,16 +41,13 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
   let spread = 0;
   const velocity = new Vector3();
   /** a fall or a leap with no aim ended harder than it can take */
-  let isHurt = false;
-  const hurt = (speed: number): void => {
-    if (speed > jump.limpSpeed) isHurt = true;
-  };
+  const impact = createImpact(jump.limpSpeed);
   const goal = new Vector3();
   const side = new Vector3();
   const hit = new Vector3();
   const before = new Vector3();
 
-  const most = (share: number) => (isSprinting ? jump.sprintSpeed : jump.speed) * MathUtils.lerp(MIN_POWER, 1, share);
+  const most = (share: number) => chargedSpeed(isSprinting ? jump.sprintSpeed : jump.speed, share);
 
   const plan = (point: Vector3, normal: Vector3, share: number, speed: number): JumpPath | null => {
     if (normal.y < Math.cos(HUMANOID_MOTION.steepest * (Math.PI / 180))) return null;
@@ -93,11 +91,7 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
 
   return {
     /** whether it has hit something hard enough to go limp since last asked */
-    takeImpact(): boolean {
-      const was = isHurt;
-      isHurt = false;
-      return was;
-    },
+    takeImpact: (): boolean => impact.take(),
     get isAirborne() {
       return isAirborne;
     },
@@ -110,18 +104,17 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
       return spread;
     },
     charge(): void {
-      if (!isAirborne && push === null) isCharging = true;
+      if (!isAirborne && push === null) charge.start();
     },
     cancel(): void {
-      isCharging = false;
-      power = 0;
+      charge.cancel();
     },
     canJump(point: Vector3, normal: Vector3, speed: number): boolean {
-      return !isAirborne && plan(point, normal, isCharging ? power : 1, speed) !== null;
+      return !isAirborne && plan(point, normal, charge.isHeld ? charge.power : 1, speed) !== null;
     },
     release(target: { point: Vector3; normal: Vector3 } | null): void {
-      if (!isCharging) return;
-      isCharging = false;
+      if (!charge.isHeld) return;
+      charge.letGo();
       aimed = target && { point: target.point.clone(), normal: target.normal.clone() };
       push = jump.pushTime;
     },
@@ -138,21 +131,21 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
     fall(forward: Vector3, speed: number): void {
       velocity.copy(forward).multiplyScalar(speed);
       push = null;
-      isCharging = false;
+      charge.cancel();
       takeOff(null);
     },
     /** one tick on the ground or toward it: gathering and pushing off */
     step(dt: number, forward: Vector3, speed: number, sprint: boolean): void {
       isSprinting = sprint;
       absorber.step(dt);
-      if (isCharging) power = Math.min(1, power + dt / jump.chargeTime);
+      charge.step(dt);
       // a short press crouches less
-      coil = isCharging ? Math.max(coil, 1 - (1 - power) ** 2) : Math.max(0, coil - dt / jump.pushTime);
+      coil = charge.isHeld ? Math.max(coil, 1 - (1 - charge.power) ** 2) : Math.max(0, coil - dt / jump.pushTime);
       spread += ((isAirborne ? 1 : 0) - spread) * Math.min(1, 10 * dt);
       if (push === null || (push -= dt) > 0) return;
       push = null;
-      const share = power;
-      power = 0;
+      // let go since: what was built up is kept until the feet leave the ground
+      const share = charge.take();
       const route = aimed && plan(aimed.point, aimed.normal, share, speed);
       if (route) {
         girdle.forward.set(route.velocity.x, 0, route.velocity.z).normalize();
@@ -182,14 +175,14 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
       if (surface.cast(before, goal.copy(girdle.point).addScaledVector(girdle.forward, 0.25), hit)) {
         girdle.point.x = before.x;
         girdle.point.z = before.z;
-        hurt(Math.hypot(velocity.x, velocity.z));
+        impact.hit(Math.hypot(velocity.x, velocity.z));
         velocity.x = velocity.z = 0;
       }
       const ground = surface.groundBelow(girdle.point, 0.3, height + 1);
       const above = ground === null ? Infinity : girdle.point.y - ground - height;
       tuck(dt, velocity.y < 0 ? 1 - MathUtils.smoothstep(above, 0, jump.reachHeight) : 0);
       if (ground === null || velocity.y > 0 || above > 0) return null;
-      hurt(-velocity.y);
+      impact.hit(-velocity.y);
       return land(ground, velocity, speed);
     },
     /** of the hips from where the legs carry them, as a landing is taken up */

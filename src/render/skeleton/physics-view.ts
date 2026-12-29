@@ -36,7 +36,7 @@ export function createPhysicsView(rapier: typeof RAPIER, world: RAPIER.World) {
 
   return {
     root,
-    update(tiger: ReturnType<typeof createLocomotion>): void {
+    update(tiger: Pick<ReturnType<typeof createLocomotion>, 'physics'>): void {
       if (!root.visible) return;
       const { body: box, legs: chains, perception } = tiger.physics;
       const { vertices } = world.debugRender(undefined, (collider) => {

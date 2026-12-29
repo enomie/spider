@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import { createRise } from '../rise';
 import { bendLeg, lay } from './limbs';
 import type { Segment, SegmentPose } from './skeleton';
+import { toRiseSegments } from './stand';
 
 /** seconds to roll onto the belly and to push up from there, of a big animal */
 const ROLL = 0.8;
@@ -72,7 +73,7 @@ export interface QuadrupedRiseOptions {
 export function createQuadrupedRise({ segments, lying, standing, ground, scale = 1 }: QuadrupedRiseOptions) {
   const pace = Math.sqrt(scale);
   return createRise({
-    segments: segments.map(({ parent, definition: { length, thickness } }) => ({ parent, length, thickness })),
+    segments: toRiseSegments(segments),
     from: lying,
     keys: [
       { poses: lieOnBelly(segments, standing, ground), duration: ROLL * pace },
@@ -80,13 +81,4 @@ export function createQuadrupedRise({ segments, lying, standing, ground, scale =
     ],
     ground,
   });
-}
-
-/** where an animal lying like this would stand up: the middle of its trunk, facing as its trunk lies */
-export function findStand(segments: readonly Segment[], lying: readonly SegmentPose[]): { position: Vector3; heading: number } {
-  const [hips, shoulders] = [lying[segments.findIndex((s) => s.id === 'pelvis')]!.start, lying[segments.findIndex((s) => s.id === 'chest')]!.end];
-  return {
-    position: hips.clone().add(shoulders).multiplyScalar(0.5),
-    heading: Math.atan2(shoulders.x - hips.x, shoulders.z - hips.z),
-  };
 }

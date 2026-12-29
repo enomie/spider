@@ -1,13 +1,14 @@
 /** The shaped body in motion, on a floor of its own: what each figure can do. */
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { BoxGeometry, Group, Mesh, MeshStandardNodeMaterial, Vector3 } from 'three/webgpu';
+import { ANIMAL_KINDS } from '../app/animal-kinds';
 import { MAGNIFIED_GECKO } from '../app/body-library';
 import { mirrorBodyNet, type BodyNet } from '../core/skeleton/body-net';
 import type { BindSkeleton } from '../core/skeleton/body-fit';
 import { createLocomotion } from '../core/skeleton/locomotion';
 import { createUpright } from '../core/skeleton/upright';
 import { createBodyVisual } from '../render/skeleton/body-visual';
-import { createSkeletonVisual, TIGER_FLUSH_JOINTS } from '../render/skeleton/skeleton-visual';
+import { createSkeletonVisual } from '../render/skeleton/skeleton-visual';
 import type { FigureColors } from '../shared/skeleton/body-palette';
 import { CHIMPANZEE } from '../shared/skeleton/chimpanzee';
 import { CHIMPANZEE_MOTION } from '../shared/skeleton/chimpanzee-motion';
@@ -63,7 +64,7 @@ export async function createPreview(figure: Figure, net: BodyNet, bind: BindSkel
   const body = createBodyVisual(mirrorBodyNet(net, bind.segments), bind.poses, colors);
   root.add(body.root);
   // an animal's eyes and claws are not part of its body; the humanoid brings its eyes along
-  const skeleton = figure !== 'humanoid' ? createSkeletonVisual(bind.segments, figure === 'chimpanzee' ? { bone: 0x7a6a60, joint: 0x3a2f2a, hasClaws: false, iris: 0x4a2c17 } : undefined, figure === 'tiger' ? TIGER_FLUSH_JOINTS : []) : undefined;
+  const skeleton = figure !== 'humanoid' ? createSkeletonVisual(bind.segments, ANIMAL_KINDS[figure].colors, ANIMAL_KINDS[figure].flushJoints) : undefined;
   if (skeleton) {
     skeleton.showBones(false);
     root.add(skeleton.root);

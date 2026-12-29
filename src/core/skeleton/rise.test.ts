@@ -8,7 +8,8 @@ import { TIGER } from '../../shared/skeleton/tiger';
 import { TIGER_MOTION } from '../../shared/skeleton/tiger-motion';
 import { createGecko } from './gecko-walker';
 import { createLocomotion } from './locomotion';
-import { createQuadrupedRise, findStand, lieOnBelly } from './quadruped-rise';
+import { createQuadrupedRise, lieOnBelly } from './quadruped-rise';
+import { findStand } from './stand';
 import { buildSkeleton, type Segment, type SegmentPose } from './skeleton';
 import { createSkeletonRagdoll } from './skeleton-ragdoll';
 
