@@ -30,6 +30,7 @@ export const TIGER_MOVER = {
   sprintJumpSpeed: 8,
   /** longest way over a planted paw, walking and galloping */
   maxStride: 0.6,
+  isWaitingForNeighbors: true,
   /** seconds without a surface under shoulders and hips before it falls */
   fallAfter: 0.15,
   limpSpeed: 9,

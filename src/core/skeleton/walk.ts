@@ -14,6 +14,11 @@ import { NAMES } from './rig';
 
 /** how hard it brakes before a paw it has to wait for, meters per second squared */
 const BRAKE = 3;
+/** shoulders and hips flatter than this and this level, meters, walk an open floor */
+const OPEN = 0.95;
+const LEVEL = 0.05;
+/** and with no wall this far ahead, meters: the way up to one belongs to the climb */
+const CLEAR_AHEAD = 2.5;
 
 export interface WalkOptions {
   animal: AnimalMotion;
@@ -68,10 +73,16 @@ export function createWalk({ animal, path, footwork, body, state, charge, drop }
       maxStride: animal.mover.maxStride,
     };
     const isMoving = state.movingSpeed > 0.02 || Math.abs(turned) > 1e-3;
-    const cadence = cadenceFor(gait, state.movingSpeed);
+    // galloping, charging a jump, slopes, walls ahead and ledges keep their own ways
+    const isOpenWalk = !state.isSprinting && !charge.isHeld && path.front.up.y > OPEN && path.rear.up.y > OPEN &&
+      Math.abs(path.front.point.y - path.rear.point.y) < LEVEL && !path.isWallAhead(CLEAR_AHEAD);
+    // for one that waits its turn, a curve counts into the pace of its paws: the outer ones have the longer way
+    const swept = isOpenWalk && animal.mover.isWaitingForNeighbors ? (Math.abs(turned) / dt) * path.front.point.distanceTo(path.rear.point) / 2 : 0;
+    const cadence = cadenceFor(gait, state.movingSpeed + swept);
     if (isMoving || footwork.feet.some((foot) => foot.isSwinging)) state.cycle += cadence * dt;
     footwork.update(dt, path.front, path.rear, {
       cycle: state.cycle, phases, gait, cadence, speed: state.movingSpeed, isMoving, isSprinting: state.isSprinting,
+      isOpenWalk,
       curving: state.curving * MathUtils.lerp(animal.mover.turnSpread.still, 1, ramp(state.movingSpeed, [0, animal.mover.turnSpread.fullSpeed])),
     });
 
