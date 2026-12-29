@@ -38,6 +38,7 @@ Creatures that are genuinely fast and agile, unlike typical walking robots. Refe
 | M25 | Righting and landing on the feet | Every animal and the humanoid, spiders and humans as much as cats, tries while it falls or jumps to come down on its feet. It turns only by what its body can do in the air (moving limbs, tail, spine); its orientation is never set or blended. What it cannot turn in the time it has stays unturned |
 | M26 | A landing fails only by a hard impact | It lands on its feet unless the impact is harder than its legs can take; only then it tumbles and goes limp (M15). The same rule for jumps and falls |
 | M27 | Push off out of the gait | A jump while walking or running starts out of the running steps, without stopping or a separate preparation: the limbs that are planted, or plant next, push. One leg or more, as the gait offers it; both or all from a stand |
+| M28 | Scorpion tails by the one tail system | The tail of every scorpion is built and moved as the tails of the skeleton animals are (spine chain, see [vocabulary.md](vocabulary.md)): with colliders and aware of what is around it in every state; no tail code of its own. |
 
 ## Creatures
 | ID | Requirement | Done when |
