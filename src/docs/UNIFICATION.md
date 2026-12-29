@@ -21,7 +21,7 @@ humanoid are skeletons (`core/skeleton/`). Paths are under `src/core/`.
 |---|---|---|---|---|
 | Body description | `LimbBody` | `LimbBody` | `LimbBody` | 1 |
 | IK | `ik` (`leg-solver`, `reach`) | `ik` (`skeleton/living-limbs`, `reach`) | like four paws | 1 |
-| Planting feet | `step-planner`, `creature/stepping` | `step-planner`, `skeleton/footwork` | like four paws | 2 |
+| Planting feet | `step-planner` | `step-planner` | like four paws | 2 |
 | Gait, ground sensing | `gait`, `surface` | same | same | shared |
 | Contact with the world | some states | some states | some states | 3 |
 | Looking ahead | `perception` (reported only) | `skeleton/body-path` | `skeleton/upright-ahead` | 4 |
@@ -50,15 +50,14 @@ joint free to turn all the way round without a reason in its anatomy.
 **Depends on:** nothing. **Trial:** gecko, the furthest outside its ragdoll ranges (proposed).
 
 ### 2. One footwork for all (M20)
-**State:** one rule lifts every foot of every body, on every surface (`planStep`, `step-planner.ts`): the turn to
-step, waiting for neighbors unless the gait overlaps by its data, a lost foot at once, a stretched one out of turn but
-never against a neighbor. Which leg lifts when follows from the number of leg pairs alone (`legPhase`, `gait.ts`); only
-wave bodies bring their own beat. Foothold search, reach and the swing path are still separate (`creature/stepping.ts`
-with `creature/probe.ts`, `skeleton/footwork.ts`). `footwork.test.ts` has not been run against the shared rule.
+**State:** one planner for every body (`step-planner.ts`): when a foot lifts (`planStep`), where it finds a foothold and
+how far it reaches (`findFoothold`), how long it swings (seconds) and along which path (`swingFoot`). A body hands in its
+limbs and speeds as data (`creature/probe.ts` with `creature/stepping.ts`, `skeleton/footwork.ts`). The former drag of an
+arthropod foot that could not step is removed. Not run by tests and not judged by eye since the merge of the planners.
+Outside the planner: the jump poses of both (stage 5).
 **Ideas sent with the requirement, not yet checked against the code:** a fixed beat (eight legs in alternating groups of
 four, four legs in diagonal pairs or singly), an own reach for every leg, touching down ahead of the rest point.
-**Work:** decide the step rate of the other arthropods; one module for foothold and swing; legs must not
-cross or tangle.
+**Work:** decide the step rate of the other arthropods; legs must not cross or tangle.
 **Done when:** `footwork.test.ts` has no skip except wave gaits by design, checks that legs do not cross, and also
 asserts sprint, climbing and rough ground.
 **Risks:** holding paws back broke climbing, ledge grabs and smooth paws when tried; moving feet closer in broke the

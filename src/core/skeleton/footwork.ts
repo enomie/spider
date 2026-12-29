@@ -3,10 +3,10 @@
  * without a surface under it; a swinging one clears what lies in the way. When one lifts is the rule of all legs
  * (`step-planner`).
  */
-import { MathUtils, Vector3 } from 'three';
+import { MathUtils, Matrix4, Vector3 } from 'three';
 import type { Surface } from '../surface';
 import { legNeighbors } from '../gait';
-import { createStepper, planStep } from '../step-planner';
+import { createLimb, createStepper, findFoothold, liftFoot, planStep, swingFoot, type Limb } from '../step-planner';
 import type { GaitDefinition } from '../../shared/creature-definition';
 import type { Girdle } from './body-path';
 import type { MoverSettings, FootworkSettings } from '../../shared/skeleton/animal-motion';
@@ -19,16 +19,10 @@ const SETTLE = 0.08;
 const REACH = 0.96;
 /** and the least: closer in, the leg would fold up and whip around */
 const FOLDED = 0.4;
-/** how far above and below the path height a foothold is looked for */
-const ABOVE = 0.15;
-const BELOW = 0.45;
 /** a planted paw further than this from every surface has lost it, meters */
 const LOST = 0.03;
-/** share of a swing looked ahead for obstacles, and fastest a paw rises over one, meters per second */
-const LOOK_AHEAD = 0.25;
-/** shares of a swing looked at by one that clears all of it */
-const CLEARING = [-0.12, -0.06, 0, 0.06, 0.12, 0.18, 0.25, 0.32];
-const RISE = 4;
+/** how far above its path a swinging paw looks for what is in the way, meters */
+const CLEARANCE = 0.45;
 /** fastest a swinging paw moves on top of twice the body speed, meters per second */
 const PAW_SPEED = 9;
 /** how far the toe joint stands above the ground it grips from below, as on a ledge it pulls itself onto */
@@ -89,136 +83,83 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     normal: new Vector3(0, 1, 0),
     isSwinging: false,
     isGripping: false,
-    from: new Vector3(),
-    to: new Vector3(),
-    toNormal: new Vector3(0, 1, 0),
-    /** share of the swing done, and its seconds */
-    progress: 0,
-    duration: 0,
-    /** how far a swinging paw is raised over what lies in its way */
-    over: 0,
+    limb: createLimb({
+      height, sole: definition.rest.height, length: definition.length, most: REACH, least: FOLDED, clearance: CLEARANCE,
+    }),
     ...createStepper(),
   }));
   type Leg = (typeof feet)[number];
 
   const side = new Vector3();
-  const base = new Vector3();
-  const end = new Vector3();
-  const hit = new Vector3();
-  const normal = new Vector3();
-  const joint = new Vector3();
-  const out = new Vector3();
+  const ahead = new Vector3();
+  const basis = new Matrix4();
 
   const jointOf = ({ definition: { mount } }: Leg, girdle: Girdle, target: Vector3): Vector3 => {
     side.crossVectors(girdle.up, girdle.forward);
     return target.copy(girdle.point).addScaledVector(side, mount.x).addScaledVector(girdle.up, mount.y).addScaledVector(girdle.forward, mount.z);
   };
 
-  /** the surface point nearest to `near`, seen from `eye`, with its normal */
-  const closest = (near: Vector3, eye: Vector3, point: Vector3, away: Vector3): boolean => {
-    const distance = surface.awayFrom(near, out);
-    if (distance === null) return false;
-    end.copy(near).addScaledVector(out, -distance);
-    // a little past it, so the ray does not stop short
-    end.addScaledVector(joint.subVectors(end, eye).normalize(), 0.02);
-    return surface.cast(eye, end, point, away);
-  };
-
-  /**
-   * The toe joint of a paw standing where it belongs with its girdle moved `ahead` meters on; false with nothing in
-   * reach of the leg.
-   */
-  const find = (leg: Leg, girdle: Girdle, ahead: number, curving: number, point: Vector3, away: Vector3): boolean => {
-    const { rest, isFront, side: hand, length } = leg.definition;
+  /** the limb of a paw with its girdle `moved` meters on, looking `further` meters ahead of that */
+  const limbOf = (leg: Leg, girdle: Girdle, curving: number, moved: number, further = 0): Limb => {
+    const { rest, isFront, side: hand } = leg.definition;
     const isSteep = girdle.up.y < STEEP;
     const spread = isSteep && isFront ? mover.embrace.width : isSteep ? 0 : (isFront ? mover.turnSpread.front : mover.turnSpread.rear) * curving;
     const reachAhead = isSteep && isFront ? mover.embrace.ahead : 0;
-    side.crossVectors(girdle.up, girdle.forward);
-    base.copy(girdle.point)
+    const { limb } = leg;
+    jointOf(leg, girdle, limb.joint).addScaledVector(girdle.forward, moved);
+    limb.body.copy(girdle.point).addScaledVector(girdle.forward, moved);
+    limb.up.copy(girdle.up);
+    side.crossVectors(girdle.up, girdle.forward).normalize();
+    limb.frame.setFromRotationMatrix(basis.makeBasis(side, girdle.up, ahead.crossVectors(side, girdle.up)));
+    limb.home.copy(limb.body)
       .addScaledVector(side, rest.x + hand * spread)
-      .addScaledVector(girdle.forward, rest.z + ahead + reachAhead);
-    const from = joint.copy(base).addScaledVector(girdle.up, ABOVE);
-    let isFound = surface.cast(from, end.copy(base).addScaledVector(girdle.up, -height - BELOW), point, away);
-    const anchor = jointOf(leg, girdle, new Vector3()).addScaledVector(girdle.forward, ahead);
-    if (!isFound || point.distanceTo(anchor) > length) {
-      // beside a trunk or beam, or past an edge: around it to whatever is nearest
-      base.addScaledVector(girdle.up, -height);
-      isFound = closest(base, anchor, point, away);
-    }
-    if (!isFound) return false;
-    point.addScaledVector(away, rest.height);
-    const far = point.distanceTo(anchor);
-    if (far <= length * REACH && far >= length * FOLDED) return true;
-    // too far or right under the joint: the nearest spot of the surface the leg stands on comfortably
-    if (far < length * FOLDED) base.copy(anchor).addScaledVector(girdle.up, -length * 0.75);
-    else base.copy(point).sub(anchor).setLength(length * 0.85).add(anchor);
-    if (!closest(base, anchor, hit, normal)) return false;
-    hit.addScaledVector(normal, rest.height);
-    const near = hit.distanceTo(anchor);
-    if (near > length * REACH || near < length * FOLDED) return false;
-    point.copy(hit);
-    away.copy(normal);
-    return true;
+      .addScaledVector(girdle.forward, rest.z + reachAhead)
+      .addScaledVector(girdle.up, -height);
+    limb.place.copy(limb.home).addScaledVector(girdle.forward, further);
+    return limb;
   };
+
+  /** the foothold of a paw with its girdle moved `moved` meters on; false with nothing in reach of the leg */
+  const find = (leg: Leg, girdle: Girdle, moved: number, curving: number): boolean =>
+    (leg.hasGround = findFoothold(surface, limbOf(leg, girdle, curving, moved), leg.foothold, leg.footholdNormal));
 
   const isOnSurface = (leg: Leg): boolean => surface.distanceTo(leg.point) < leg.definition.rest.height + LOST;
 
-  const lift = (leg: Leg, duration: number): void => {
+  const lift = (leg: Leg, girdle: Girdle, duration: number): void => {
     leg.isSwinging = true;
-    leg.progress = 0;
-    leg.over = 0;
-    leg.duration = duration;
-    leg.from.copy(leg.point);
+    liftFoot(leg, duration);
+    const { home, frame } = limbOf(leg, girdle, 0, 0);
+    leg.liftoff.subVectors(leg.point, home).applyQuaternion(frame.invert());
+  };
+
+  /** aims a swing that has just started at the foothold found */
+  const aimAt = (leg: Leg): void => {
+    leg.swingEnd.copy(leg.foothold);
+    leg.isAimed = true;
   };
 
   const plant = (leg: Leg): void => {
     leg.isSwinging = false;
-    leg.point.copy(leg.to);
-    leg.normal.copy(leg.toNormal);
+    leg.swingEnd.copy(leg.foothold);
+    leg.point.copy(leg.foothold);
+    leg.normal.copy(leg.footholdNormal);
   };
 
-  const under = new Vector3();
-  const next = new Vector3();
-  const before = new Vector3();
-  /** one tick of a swing: an arc to the foothold, over whatever lies on the way */
   const swing = (leg: Leg, girdle: Girdle, stride: Stride, dt: number): void => {
-    leg.progress = Math.min(1, leg.progress + dt / leg.duration);
-    const left = (1 - leg.progress) * leg.duration;
-    const isSteep = girdle.up.y < STEEP;
-    const ahead = stride.isMoving ? stride.speed * (left + stride.stance / 2) : 0;
-    // late in a swing the paw keeps its foothold. Climbing, the body may be waiting for this very paw: a spot out of
-    // reach from where it is now would be torn off at once, and lifted again for ever
-    const isReachable = (): boolean =>
-      find(leg, girdle, ahead, stride.curving, leg.to, leg.toNormal) &&
-      (!isSteep || jointOf(leg, girdle, anchor).distanceTo(leg.to) <= leg.definition.length * REACH);
-    if (leg.progress < 0.7 && !isReachable() && !find(leg, girdle, 0, stride.curving, leg.to, leg.toNormal)) {
-      jointOf(leg, girdle, leg.to).addScaledVector(girdle.up, -leg.definition.length * 0.7);
-      leg.toNormal.copy(girdle.up);
-    }
-    const radius = leg.definition.rest.height;
-    before.copy(leg.point);
-    const arc = (progress: number, target: Vector3): Vector3 =>
-      target.lerpVectors(leg.from, leg.to, MathUtils.smoothstep(progress, 0, 1))
-        .addScaledVector(girdle.up, Math.sin(Math.PI * progress) ** 2 * stride.gait.stepHeight);
-    // over an obstacle, not through it: looked for a little ahead, so the paw rises in time
-    /** how far the arc has to be raised to pass over what is under it `further` on */
-    const over = (further: number): number => {
-      const soon = arc(Math.min(1, leg.progress + further), next);
-      under.copy(soon).addScaledVector(girdle.up, 0.45);
-      return surface.cast(under, soon, hit) ? hit.sub(soon).dot(girdle.up) + radius : 0;
-    };
-    const needed = stride.isClearing ? Math.max(...CLEARING.map(over)) : over(LOOK_AHEAD);
-    leg.over += MathUtils.clamp(needed - leg.over, -RISE * dt, RISE * dt);
-    arc(leg.progress, leg.point).addScaledVector(girdle.up, leg.over * Math.min(1, 4 * (1 - leg.progress)));
-    const distance = surface.awayFrom(leg.point, out);
-    if (distance !== null && distance < radius) leg.point.addScaledVector(out, radius - distance);
-    const most = (PAW_SPEED + 2 * stride.speed) * dt;
-    leg.point.sub(before).clampLength(0, most).add(before);
-    if (leg.progress >= 1 && leg.point.distanceTo(leg.to) <= most) plant(leg);
+    const speed = stride.isMoving ? stride.speed : 0;
+    const isDown = swingFoot(
+      surface, leg, leg.point, (later, shift) => limbOf(leg, girdle, stride.curving, speed * later, speed * shift), {
+        dt, cadence: stride.cadence, stance: stride.stance, stepHeight: stride.gait.stepHeight,
+        fastest: PAW_SPEED + 2 * stride.speed, settle: SETTLE, isAwaited: girdle.up.y < STEEP,
+        isClearing: !!stride.isClearing,
+      },
+    );
+    if (!isDown) return;
+    leg.isSwinging = false;
+    leg.normal.copy(leg.footholdNormal);
   };
 
   const wanted = new Vector3();
-  const wantedNormal = new Vector3();
   const anchor = new Vector3();
 
   /** a standing paw was out of place at the latest update: the cycle has to run on for it */
@@ -234,7 +175,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     feet.forEach((leg, i) => {
       if (leg.isSwinging) return;
       const girdle = girdleOf(leg);
-      const error = find(leg, girdle, 0, stride.curving, wanted, wantedNormal) ? wanted.distanceTo(leg.point) : 0;
+      const error = find(leg, girdle, 0, stride.curving) ? leg.foothold.distanceTo(leg.point) : 0;
       astray ||= error > SETTLE;
       const cycles = planStep(leg, stride.gait, {
         cycle: stride.cycle, phase: stride.phases[i]!, passed: stride.cadence * dt,
@@ -242,7 +183,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
         isLost: !isOnSurface(leg),
         isStretched: jointOf(leg, girdle, anchor).distanceTo(leg.point) > leg.definition.length,
       }, neighbors, isInAir, i);
-      if (cycles !== null) lift(leg, isClimbing ? (stride.isSprinting ? boundTime : time) : cycles / stride.cadence);
+      if (cycles !== null) lift(leg, girdle, isClimbing ? (stride.isSprinting ? boundTime : time) : cycles / stride.cadence);
     });
     for (const leg of feet) {
       if (leg.isSwinging) swing(leg, girdleOf(leg), stride, dt);
@@ -284,23 +225,22 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
       for (const [i, leg] of feet.entries()) {
         const girdle = leg.definition.isFront ? front : rear;
         const ahead = anchor.copy(leg.point).sub(girdle.point).dot(girdle.forward) - leg.definition.rest.z;
-        if (down.includes(i) && find(leg, girdle, ahead, 0, leg.to, leg.toNormal)) {
+        const isFound = find(leg, girdle, down.includes(i) ? ahead : 0, 0);
+        if (down.includes(i) && isFound) {
           plant(leg);
           continue;
         }
-        lift(leg, seconds);
+        lift(leg, girdle, seconds);
         leg.turn.taken = Math.floor(cycle - phases[i]!);
-        if (find(leg, girdle, 0, 0, leg.to, leg.toNormal)) continue;
-        jointOf(leg, girdle, leg.to).addScaledVector(girdle.up, -leg.definition.length * 0.7);
+        aimAt(leg);
       }
     },
     /** every paw onto its foothold, without a step */
     place(front: Girdle, rear: Girdle): void {
       for (const leg of feet) {
         const girdle = leg.definition.isFront ? front : rear;
-        leg.isSwinging = false;
-        if (find(leg, girdle, 0, 0, leg.to, leg.toNormal)) plant(leg);
-        else jointOf(leg, girdle, leg.point).addScaledVector(girdle.up, -leg.definition.length * 0.7);
+        find(leg, girdle, 0, 0);
+        plant(leg);
       }
     },
     /**
@@ -325,18 +265,18 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
         const { isFront } = leg.definition;
         const girdle = isFront ? front : rear;
         if (i > 0) {
-          lift(leg, isFront ? second : hind);
-          if (find(leg, girdle, 0, 0, leg.to, leg.toNormal)) continue;
-          jointOf(leg, girdle, leg.to).addScaledVector(girdle.up, -leg.definition.length * 0.7);
+          lift(leg, girdle, isFront ? second : hind);
+          find(leg, girdle, 0, 0);
+          aimAt(leg);
         } else {
           leg.isSwinging = false;
-          if (find(leg, girdle, 0, 0, leg.to, leg.toNormal)) plant(leg);
+          if (find(leg, girdle, 0, 0)) plant(leg);
         }
       }
     },
     shift(x: number, z: number): void {
-      for (const { point, from, to } of feet) {
-        for (const each of [point, from, to]) {
+      for (const { point, foothold, swingEnd } of feet) {
+        for (const each of [point, foothold, swingEnd]) {
           each.x -= x;
           each.z -= z;
         }

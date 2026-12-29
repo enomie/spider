@@ -4,14 +4,15 @@ import type { BodyChain } from '../body-chain';
 import type { LegChain } from '../leg-solver';
 import type { LegPose } from './types';
 import { isFrontPair } from '../limb';
-import { createStepTurn, legPhase, type StepTurn } from '../gait';
+import { legPhase } from '../gait';
+import { createLimb, createStepper, type Limb, type Stepper } from '../step-planner';
 
 /** steps a standing leg may take to get comfortable; then it rests, or footholds and body chase each other */
 const SETTLE_STEPS = 2;
 /** leg pairs that decide where up is and how high the lead body node sits */
 const HEAD_PAIRS = 4;
 
-export interface Leg {
+export interface Leg extends Stepper {
   chain: LegChain;
   /** body node whose motion the leg follows: the head for rigid nodes */
   frame: number;
@@ -25,20 +26,9 @@ export interface Leg {
   span: number;
   phase: number;
   angles: number[];
-  /** foot position at liftoff, relative to the rest point, in body space */
-  liftoff: Vector3;
   /** the standing foot in the space of its frame, as of the latest tick it stood */
   held: Vector3;
-  /** where the probe currently finds ground for this leg */
-  foothold: Vector3;
-  normal: Vector3;
-  /** where the swing is heading: follows the foothold, but never leaps after it */
-  swingEnd: Vector3;
-  /** its turns to step, and of the swing under way the cycles done and to take */
-  turn: StepTurn;
-  swung: number;
-  swingCycles: number;
-  hasGround: boolean;
+  limb: Limb;
   isOnGround: boolean;
   /** its body node is still coming down from a landing */
   isRaised: boolean;
@@ -69,13 +59,11 @@ export function createLegs(definition: CreatureDefinition, chain: BodyChain): Le
           z - behind + Math.cos(theta) * pair.reach,
         ),
         span: pair.segments.reduce((sum, segment) => sum + segment.length, 0),
-        foothold: new Vector3(),
-        normal: new Vector3(0, 1, 0),
-        swingEnd: new Vector3(),
-        turn: createStepTurn(),
-        swung: 0,
-        swingCycles: definition.gait.swingFraction,
-        hasGround: false,
+        ...createStepper(definition.gait.swingFraction),
+        limb: createLimb({
+          height: definition.stanceHeight, sole: 0, most: 1, least: 0, clearance: definition.stanceHeight,
+          length: pair.segments.reduce((sum, segment) => sum + segment.length, 0),
+        }),
         isOnGround: false,
         isRaised: false,
         plantedNormal: new Vector3(0, 1, 0),
@@ -84,7 +72,6 @@ export function createLegs(definition: CreatureDefinition, chain: BodyChain): Le
         // only a wave of many overlapping legs brings its own beat
         phase: (definition.gait.isOverlapping ? pair.phase?.[i] : undefined) ?? legPhase(pairIndex, i === 1, definition.legs.length),
         angles: [],
-        liftoff: new Vector3(),
         held: new Vector3(),
         cutAt: 0,
         state: {
