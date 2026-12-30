@@ -34,6 +34,10 @@ const KNEE_SOFT = 0.97;
 /** most the hips go down ahead of a landing, meters */
 const ROOM_SINK = 0.08;
 /** by how much of its lead a walked step up or down is shortened at most */
+/** of its speed one loses at most on steps; a step this much higher or lower than a slope asks for all of it, meters */
+const STAIR_SLOW = 0.3;
+const SLOPE_RISE = 0.1;
+const STEP_RISE = 0.1;
 const SHORTEN = 0.3;
 /** how fast the turning the plan reckons with follows, per second */
 const TURN_EASE = 8;
@@ -118,7 +122,12 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     // it runs only ahead
     const top = ahead > RUNNING_AHEAD ? fast : Math.min(fast, walkSpeed) * share('speed');
     const blocked = isBlocked(wanted);
-    const goal = blocked ? 0 : strength * state.facing * top * (1 - climbing / 2);
+    // and on steps, which the plan sees coming, one walks slower still: the knee needs the time
+    const step = Math.max(0, ...state.plan.slice(0, 2).map((each) => Math.abs(each.point.y - under)));
+    const onSteps = MathUtils.clamp((step - SLOPE_RISE) / STEP_RISE, 0, 1) * (1 - state.running)
+      // steps have level treads; a slope as steep is no stair
+      * (state.plan.slice(0, 2).every((each) => each.isLevel) ? 1 : 0);
+    const goal = blocked ? 0 : strength * state.facing * top * (1 - climbing / 2) * (1 - STAIR_SLOW * onSteps);
     const up = (state.running > 0 ? motion.run.acceleration : motion.walk.acceleration) * dt;
     const down = (blocked || state.running > 0 ? motion.run.brake : motion.walk.acceleration) * dt;
     if (!isFacingView) {

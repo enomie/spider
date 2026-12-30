@@ -48,6 +48,8 @@ export interface Footstep {
   heading: number;
   /** whether the whole foot has level ground there */
   isSound: boolean;
+  /** whether it is a level tread, not a slope */
+  isLevel: boolean;
 }
 
 /** footholds planned for each foot */
@@ -104,6 +106,7 @@ export function planFootsteps(surface: Surface, feet: readonly PlanFoot[], motio
 
       const groundAt = (along: number): number | null =>
         surface.groundBelow(spot.copy(wanted).addScaledVector(forward, along).setY(height), UP, DOWN);
+      let isTread = false;
       /** the ground there if heel, ball and toe all rest on it */
       const roomAt = (shift: number): number | null => {
         const ball = groundAt(shift);
@@ -113,6 +116,7 @@ export function planFootsteps(surface: Surface, feet: readonly PlanFoot[], motio
         if (back === null || front === null) return null;
         // on a slope the ends lie on one line with the ball; over an edge they do not
         const slope = (front - back) / (heel + toe);
+        isTread = Math.abs(front - back) <= LEVEL;
         const isEven = Math.abs(slope) <= STEEPEST && Math.abs(back - ball + slope * heel) <= LEVEL && Math.abs(front - ball - slope * toe) <= LEVEL;
         return isEven ? ball : null;
       };
@@ -129,7 +133,7 @@ export function planFootsteps(surface: Surface, feet: readonly PlanFoot[], motio
       }
       const isSound = ground !== null;
       height = ground ?? groundAt(0) ?? height;
-      steps.push({ foot, time, point: wanted.addScaledVector(forward, shift).setY(height), heading: way, isSound });
+      steps.push({ foot, time, point: wanted.addScaledVector(forward, shift).setY(height), heading: way, isSound, isLevel: isSound && isTread });
     }
   });
   return steps.sort((a, b) => a.time - b.time);

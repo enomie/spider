@@ -263,6 +263,7 @@ src/
 │   ├── REQUIREMENTS.md
 │   ├── RIGHTING.md
 │   ├── SKELETON_ANIMALS.md
+│   ├── STAIRS.md
 │   ├── SWARMFRONT_UNIFORM.md
 │   ├── UNIFICATION.md
 │   └── vocabulary.md
