@@ -27,6 +27,7 @@ export interface UprightOrFoursOptions {
 
 export function createUprightOrFours({ surface, upright, fours, position, heading }: UprightOrFoursOptions): Walker {
   let isOnFours = false;
+  let isUprightAllowed = true;
   let active = upright(position, heading);
   /** what it was told, for the one it goes on as */
   const settings = { runSpeed: undefined as number | undefined, backMotion: undefined as number | undefined };
@@ -70,9 +71,18 @@ export function createUprightOrFours({ surface, upright, fours, position, headin
   };
 
   const change = (input: MoveInput): void => {
-    if (active.isAirborne || Math.hypot(input.x, input.z) === 0) return;
+    if (active.isAirborne) return;
+    // told to stay on all fours it goes down wherever it is, moving or not
+    if (!isUprightAllowed) {
+      if (isOnFours) return;
+      isOnFours = true;
+      goOnAs(fours, ground.copy(active.position));
+      return;
+    }
+    const isStill = Math.hypot(input.x, input.z) === 0;
     forward.set(Math.sin(active.heading), 0, Math.cos(active.heading));
     if (!isOnFours) {
+      if (isStill) return;
       // bent right over first, so it goes down from there
       const bent = (active.steepness ?? 0) >= HUMANOID_MOTION.stoop.onFours * RADIANS * 0.95;
       if (!bent || !isSlopeAhead(active.position)) return;
@@ -121,6 +131,9 @@ export function createUprightOrFours({ surface, upright, fours, position, headin
     },
     look: (point) => active.look(point),
     toggleDuck: () => active.toggleDuck?.(),
+    setUpright(isAllowed) {
+      isUprightAllowed = isAllowed;
+    },
     charge: () => active.charge(),
     cancelCharge: () => active.cancelCharge(),
     release: (point, way) => active.release(point, way),

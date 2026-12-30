@@ -85,3 +85,23 @@ describe('from walking into climbing', () => {
     expect(worst).toBeLessThan(0.08);
   });
 });
+
+describe('when going upright is switched off', () => {
+  it('goes on all fours on level ground, and stands up again once allowed', () => {
+    const station = STATIONS.find((each) => each.id === 'curve')!;
+    const { walker } = createWalker('humanoid', {
+      rapier: RAPIER, world, proportions: { size: 1, legs: 1, trunk: 1 }, position: new Vector3(station.x, 0, -3), heading: 0,
+    });
+    const step = (): void => {
+      for (let i = 0; i < 30; i++) walker.update(1 / 60, { x: 0, z: 0 });
+    };
+    step();
+    expect(walker.paws).toBeUndefined();
+    walker.setUpright!(false);
+    step();
+    expect(walker.paws).toBeDefined();
+    walker.setUpright!(true);
+    step();
+    expect(walker.paws).toBeUndefined();
+  });
+});

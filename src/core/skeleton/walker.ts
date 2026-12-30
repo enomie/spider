@@ -28,6 +28,8 @@ export interface Walker {
   look(point: Vector3 | null): void;
   /** ducks or stands up; only an upright one does */
   toggleDuck?(): void;
+  /** whether it may go upright; only one that can go either way */
+  setUpright?(isAllowed: boolean): void;
   /** holds the jump key: builds up power */
   charge(): void;
   cancelCharge(): void;

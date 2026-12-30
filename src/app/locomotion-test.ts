@@ -59,6 +59,7 @@ async function boot(): Promise<void> {
   let isSpaceHeld = false;
   /** kept from run to run */
   let isDucked = false;
+  let isUpright = true;
   let actor: Actor | undefined;
   let autopilot = createAutopilot(station.end);
 
@@ -84,6 +85,7 @@ async function boot(): Promise<void> {
     } else actor = createCreatureActor(context, preset!, place);
     actor.setDebug(isDebug);
     if (isDucked) actor.toggleDuck?.();
+    actor.setUpright?.(isUpright);
     autopilot.reset();
     if (!isNewView) return;
     const { point } = actor.focus(stage.camera);
@@ -114,6 +116,8 @@ async function boot(): Promise<void> {
     slowButton.setAttribute('aria-pressed', String(isSlow));
     runButton.setAttribute('aria-pressed', String(isRunningLaps));
     duckButton.setAttribute('aria-pressed', String(isDucked));
+    uprightButton.disabled = !actor?.canGoUpright;
+    uprightButton.setAttribute('aria-pressed', String(isUpright && !uprightButton.disabled));
   };
   const goTo = (index: number): void => {
     const next = STATIONS[index];
@@ -152,6 +156,11 @@ async function boot(): Promise<void> {
     actor!.toggleDuck?.();
     showState();
   };
+  const toggleUpright = (): void => {
+    isUpright = !isUpright;
+    actor!.setUpright?.(isUpright);
+    showState();
+  };
   /** the jump key, also while the autopilot steers: it gathers while held and jumps when let go */
   const holdJump = (): void => {
     isSpaceHeld = actor!.isUp;
@@ -172,6 +181,7 @@ async function boot(): Promise<void> {
   const slowButton = toggle(toggleSlow);
   const runButton = toggle(toggleRun);
   const duckButton = toggle(toggleDuck);
+  const uprightButton = toggle(toggleUpright);
   const jumpButton = toggle(() => {});
   jumpButton.addEventListener('pointerdown', (event) => {
     jumpButton.setPointerCapture(event.pointerId);
@@ -180,12 +190,13 @@ async function boot(): Promise<void> {
   for (const type of ['pointerup', 'pointercancel']) jumpButton.addEventListener(type, letJump);
   const states = document.createElement('div');
   states.className = 'segmented';
-  states.append(autoButton, runButton, duckButton, jumpButton, resetButton, pauseButton, slowButton);
+  states.append(autoButton, runButton, duckButton, uprightButton, jumpButton, resetButton, pauseButton, slowButton);
   panel.append(stationSelect, states);
 
   const picker = createCreaturePicker(hud, (id) => {
     creatureId = id;
     restart(true);
+    showState();
     remember();
   });
   picker.select(creatureId);
@@ -204,6 +215,7 @@ async function boot(): Promise<void> {
     runButton.textContent = t('course.run');
     duckButton.textContent = t('course.duck');
     jumpButton.textContent = t('course.jump');
+    uprightButton.textContent = t('course.upright');
     menu.relabel();
   };
 

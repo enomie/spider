@@ -256,6 +256,12 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       walked = { poses: [...poses], before: [...poses], dt: 1 / 60 };
       limp.goLimp(createLimpBody);
     },
+    get canGoUpright() {
+      return !!body.walker.setUpright;
+    },
+    setUpright(isAllowed) {
+      body.walker.setUpright?.(isAllowed);
+    },
     toggleDuck() {
       if (limp.isUp) body.walker.toggleDuck?.();
     },
