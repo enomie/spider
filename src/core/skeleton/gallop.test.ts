@@ -133,3 +133,31 @@ describe.each([['chimpanzee', CHIMPANZEE, CHIMPANZEE_MOTION], ['tiger', TIGER, T
     expect(Math.max(frontLeft, frontRight)).toBeLessThan(Math.min(hindLeft, hindRight) - 0.05);
   });
 });
+
+describe('gecko gallop to the eye', () => {
+  it('leaps along: long strides, the body rising and the back bending', () => {
+    const creature = createGecko(RAPIER, world, new Vector3(0, 0, -30));
+    const at = (id: string) => creature.segments.findIndex((segment) => segment.id === id);
+    const lifts: number[] = [];
+    const bend: number[] = [];
+    const height: number[] = [];
+    let was = false;
+    for (let i = 0; i < 6 / DT; i++) {
+      creature.update(DT, { x: 0, z: 1, isSprinting: true });
+      const poses = creature.pose();
+      if (i < 3 / DT) continue;
+      const hind = creature.paws[2]!.isSwinging;
+      if (hind && !was) lifts.push(i);
+      was = hind;
+      const hip = poses[at('thighLeft')]!.start;
+      // how the back curves: the rear of the trunk against the front of it
+      const [rear, front] = ['pelvis', 'chest'].map((id) => poses[at(id)]!.end.clone().sub(poses[at(id)]!.start).normalize()) as [Vector3, Vector3];
+      bend.push(Math.atan2(front.y, front.z) - Math.atan2(rear.y, rear.z));
+      height.push(hip.y);
+    }
+    const length = creature.segments[at('thighLeft')]!.definition.length;
+    expect(((lifts.at(-1)! - lifts[0]!) / (lifts.length - 1)) * DT).toBeGreaterThan(0.2);
+    expect(Math.max(...height) - Math.min(...height)).toBeGreaterThan(length * 0.15);
+    expect(Math.max(...bend) - Math.min(...bend)).toBeGreaterThan(0.08);
+  });
+});

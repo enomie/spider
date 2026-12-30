@@ -21,15 +21,15 @@ export const GECKO_MOTION: AnimalMotion = {
     acceleration: 6,
     grip: { tips: 25, thumb: 25 },
   },
-  gaits: [TROT, TROT, { swingFraction: 0.55, maxStride: 0.22, stepHeight: 0.14, hind: { reach: 1.45, stepHeight: 0.14 } }],
+  gaits: [TROT, TROT, { swingFraction: 0.55, maxStride: 0.35, stepHeight: 0.14, hind: { reach: 1.45, stepHeight: 0.14 } }],
   run: {
     speed: 3,
     acceleration: 10,
     toTrot: [1.7, 2.1],
     toGallop: [2.5, 2.9],
     shift: 3,
-    bounce: { trot: 0, trotAt: 0, gallop: 0, gallopAt: 0 },
-    flex: { lowerBack: 0, chest: 0, pelvis: 0 },
+    bounce: { trot: 0, trotAt: 0, gallop: 0.025, gallopAt: 0.645 },
+    flex: { lowerBack: 18, chest: 10, pelvis: 11 },
   },
   footfalls: QUADRUPED_FOOTFALLS,
   back: {
