@@ -22,7 +22,8 @@ export function createStridePhase() {
       if (wasSwinging[i] && !swinging) error = MathUtils.euclideanModulo(i / 2 - phase + 0.5, 1) - 0.5;
       wasSwinging[i] = swinging;
     });
-    const correction = error * Math.min(1, LOCK * dt);
+    // it may wait for a foot, but never runs backwards: the arms would swing back
+    const correction = Math.max(-advance, error * Math.min(1, LOCK * dt));
     error -= correction;
     phase += correction;
     return phase;

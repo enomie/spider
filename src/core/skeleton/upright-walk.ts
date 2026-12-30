@@ -137,9 +137,9 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     state.bounceHeight = bounce * state.running;
     let highest = base;
     footwork.feet.forEach((foot, i) => {
-      // running, a foot in the air does not hold the pelvis down
-      if (state.running > 0.5 && foot.isSwinging) return;
       const { ankle } = footOf(i);
+      // a foot lifted from behind, or in the air while running, does not hold the pelvis down
+      if (foot.isSwinging && (state.running > 0.5 || joint.subVectors(foot.point, hips).dot(forward) < 0)) return;
       const { thigh, shank } = legs[i]!;
       const reach = (lengthOf(thigh) + lengthOf(shank)) * STRAIGHTEST;
       joint.set(foot.definition.mount.x, 0, 0).applyQuaternion(pelvis).add(hips);

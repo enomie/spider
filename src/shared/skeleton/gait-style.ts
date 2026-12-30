@@ -33,7 +33,7 @@ export const NEUTRAL_GAIT_STYLE: GaitStyle = {
   chestTurn: { offset: 0, amplitude: 6, shift: 0.5 },
   chestRoll: { offset: 0, amplitude: 3, shift: 0.6 },
   lean: { offset: 2, amplitude: 1, shift: 0.1 },
-  armSwing: { offset: 0, amplitude: 26, shift: 0.02 },
+  armSwing: { offset: 0, amplitude: 16, shift: 0.02 },
   armAway: { offset: 2, amplitude: 1, shift: 0.5 },
-  elbow: { offset: 12, amplitude: 12, shift: 0.58 },
+  elbow: { offset: 8, amplitude: 8, shift: 0.58 },
 };
