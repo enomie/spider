@@ -159,6 +159,8 @@ export function createLegPose({ animal, segments, anatomy, rig, surface, body, s
       along.addScaledVector(normal, -along.dot(normal));
       if (along.lengthSq() < 1e-6) along.copy(up);
       along.normalize();
+      // toes turned out by its style, on floors
+      if (up.y >= FLOOR) along.applyAxisAngle(normal, (paw.name.endsWith('Left') ? 1 : -1) * state.style.steps.toeOut * RADIANS);
       // a hand off the ground hangs
       if (paw.isFront) along.addScaledVector(up, -2 * state.upright).normalize();
       along.addScaledVector(normal, -TOE_CURL * claws).normalize();

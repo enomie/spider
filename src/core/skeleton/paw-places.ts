@@ -16,7 +16,7 @@ const DROP_LEAST = 0.12;
 /** least two feet of a girdle keep between each other, side to side, on one that goes aside, meters */
 const APART = 0.12;
 
-export function createPawPlaces(surface: Surface, feet: Paws, mover: FootworkSettings, heightNow: () => number) {
+export function createPawPlaces(surface: Surface, feet: Paws, mover: FootworkSettings, heightNow: () => number, widthNow: () => number) {
   type Leg = Paws[number];
   const side = new Vector3();
   const ahead = new Vector3();
@@ -40,7 +40,7 @@ export function createPawPlaces(surface: Surface, feet: Paws, mover: FootworkSet
     side.crossVectors(girdle.up, girdle.forward).normalize();
     limb.frame.setFromRotationMatrix(basis.makeBasis(side, girdle.up, ahead.crossVectors(side, girdle.up)));
     limb.home.copy(limb.body)
-      .addScaledVector(side, rest.x + hand * spread)
+      .addScaledVector(side, rest.x * (1 + widthNow()) + hand * spread)
       .addScaledVector(girdle.forward, rest.z + reachAhead)
       .addScaledVector(girdle.up, -heightNow());
     limb.place.copy(limb.home).addScaledVector(travel, further);

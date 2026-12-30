@@ -1,4 +1,5 @@
 /** What every movement of a skeleton animal offers, however many legs it stands on. */
+import type { GaitStyle } from '../../shared/skeleton/gait-style';
 import type { Vector3 } from 'three';
 import type { MoveInput } from '../move-input';
 import type { Footstep } from '../footstep-plan';
@@ -42,6 +43,8 @@ export interface Walker {
   takeOver(stood: readonly SegmentPose[]): void;
   /** the floating origin moved by (x, z) */
   shift(x: number, z: number): void;
+  /** what its walk has of its own; see docs/GAIT_STYLE.md */
+  setGaitStyle?(style: GaitStyle): void;
   /** how much the back and upper body move: 0 stiff, 1 as meant */
   setBackMotion(amount: number): void;
   /** meters per second when sprinting */

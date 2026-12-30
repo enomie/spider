@@ -16,6 +16,7 @@ import type { GaitState } from './gait-state';
 import { addAngles, createGrasp } from './grasp';
 import { createStandPosture } from './stand-posture';
 import { createTwoLegs } from './two-legs';
+import { styleSway, styleWave } from './style-pose';
 import { createTrunkAngles } from './trunk-angles';
 import { createLegPose } from './leg-pose';
 import { NAMES, type Paw, type Rig } from './rig';
@@ -118,6 +119,8 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     const dip = height * (animal.jump.crouchDepth * coil() + animal.duck.depth * state.duck);
     absorber.offset(absorbed);
     const root = hipGoal.clone().sub(hipNow.applyQuaternion(align)).addScaledVector(up, (motion.rise + run.rise * movement.stir) - dip).add(absorbed);
+    // the weight of a style goes from side to side, and its hips drop
+    root.addScaledVector(side.crossVectors(up, forward).normalize(), styleSway(state, 'weightShift') + twoLegs.sway(state)).addScaledVector(up, -styleSway(state, 'hipDip'));
     const posedSkeleton = computePose(segments, moved, root, swayed);
     // risen, it carries trunk and head as its standing shape has them
     const risen = armsFreed(state.upright);
@@ -125,7 +128,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     // trunk and head turn as it rises; the arms only once the hands are off the ground
     posture.apply(posedSkeleton, state.upright, facing, (i) => !inArm[i] && !isLeg.has(segments[i]!.definition.name),
       // running it leans into its way
-      (i) => twoLegs.lean(segments[i]!.parent < 0, segments[i]!.definition.name === 'skull', state.running), true);
+      (i) => twoLegs.lean(segments[i]!.parent < 0, segments[i]!.definition.name === 'skull', state.running) + (segments[i]!.parent < 0 ? styleWave(state, 'lean') : 0), true);
     // the line of the trunk, from the hips to the shoulders, which a hip's swing is measured against
     const trunkLine = middleOf(posedSkeleton, 0).sub(middleOf(posedSkeleton, 2)).normalize();
     // reared up, the hips open with the trunk: the swing is measured as with the body level
@@ -138,9 +141,16 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       const chain = chains.findIndex(({ upper, lower }) => upper === i || lower === i);
       if (chain < 0 || !rig.feet[chain]!.isFront) return 0;
       const [across, same] = [paws[chain === 0 ? 3 : 2]!.point, paws[chain === 0 ? 2 : 3]!.point];
-      return twoLegs.armSwing(chains[chain]!.upper === i, across, same, forward, state.running);
+      const isUpper = chains[chain]!.upper === i;
+      // the right arm half a stride on from the left
+      const own = isUpper ? styleWave(state, 'armSwing', chain * 0.5) : -styleWave(state, 'elbow', chain * 0.5);
+      return twoLegs.armSwing(isUpper, across, same, forward, state.running) + own;
     };
-    posture.apply(shaped, risen, facing, (i) => inArm[i]!, swingOf, false, twoLegs.fist(state.running));
+    posture.apply(shaped, risen, facing, (i) => inArm[i]!, swingOf, false, twoLegs.fist(state.running), (i) => {
+      const chain = chains.findIndex(({ upper }) => upper === i);
+      // out from the body, each arm to its side
+      return chain < 0 ? 0 : (chain === 0 ? 1 : -1) * styleWave(state, 'armAway', chain * 0.5);
+    });
     const result = chain.update(shaped, elapsed, up);
     elapsed = 0;
     return result;

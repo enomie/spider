@@ -2,6 +2,7 @@
  * A small animal on the movement made for big ones: it moves in a world blown up `1 / scale` times, where its legs are
  * as long as a big animal's, and everything it shows is scaled back. The movement's own lengths stay as they are.
  */
+import type { GaitStyle } from '../../shared/skeleton/gait-style';
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import type { MoveInput } from '../move-input';
@@ -66,6 +67,7 @@ export function createMagnified({ rapier, world, position = new Vector3(), ...op
     update: (dt: number, input: MoveInput) => inner.update(dt, input),
     look: (point: Vector3 | null) => inner.look(point && looked.copy(point).divideScalar(scale)),
     toggleDuck: () => inner.toggleDuck(),
+    setGaitStyle: (style: GaitStyle) => inner.setGaitStyle(style),
     setUpright: (isAllowed: boolean) => inner.setUpright(isAllowed),
     get upright() {
       return inner.upright;

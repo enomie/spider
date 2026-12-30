@@ -1,6 +1,7 @@
 /**
- * The walk of an upright walker as a few waves of the stride phase (docs/GAIT_STYLE.md). Phase 0 is the left foot
- * touching down. Degrees and meters, on top of how it stands. All estimates, to be tuned by eye.
+ * The style of a walk as a few waves of the stride phase (docs/GAIT_STYLE.md), for every animal. Phase 0 is the left hind
+ * foot touching down. Degrees and meters, on top of how it walks, so the neutral style adds nothing. All estimates, to be
+ * tuned by eye.
  */
 
 export interface GaitChannel {
@@ -14,9 +15,9 @@ export interface GaitChannel {
 export type GaitChannelName =
   | 'pelvisTurn' | 'pelvisRoll' | 'weightShift' | 'hipDip' | 'chestTurn' | 'chestRoll' | 'lean' | 'armSwing' | 'armAway' | 'elbow';
 
-/** how a style sets its steps, on top of the walk of `humanoid-motion.ts` */
+/** how a style sets its steps, on top of the walk */
 export interface GaitSteps {
-  /** each foot further out to its side, meters */
+  /** each foot further out to its side, share of how far out it stands: alike for a narrow and a sprawled stance */
   width: number;
   /** toes turned outward, degrees */
   toeOut: number;
@@ -49,16 +50,16 @@ export const GAIT_HARMONICS: Readonly<Record<GaitChannelName, 1 | 2>> = {
  */
 export const NEUTRAL_GAIT_STYLE: GaitStyle = {
   channels: {
-    pelvisTurn: { offset: 0, amplitude: 7, shift: 0 },
-    pelvisRoll: { offset: 0, amplitude: 5, shift: 0.1 },
-    weightShift: { offset: 0, amplitude: 0.03, shift: 0.3 },
-    hipDip: { offset: 0.01, amplitude: 0.01, shift: 0.05 },
-    chestTurn: { offset: 0, amplitude: 6, shift: 0.5 },
-    chestRoll: { offset: 0, amplitude: 3, shift: 0.6 },
-    lean: { offset: 2, amplitude: 1, shift: 0.1 },
-    armSwing: { offset: 0, amplitude: 16, shift: 0.02 },
-    armAway: { offset: 2, amplitude: 1, shift: 0.5 },
-    elbow: { offset: 8, amplitude: 8, shift: 0.58 },
+    pelvisTurn: { offset: 0, amplitude: 0, shift: 0 },
+    pelvisRoll: { offset: 0, amplitude: 0, shift: 0.1 },
+    weightShift: { offset: 0, amplitude: 0, shift: 0.3 },
+    hipDip: { offset: 0, amplitude: 0, shift: 0.05 },
+    chestTurn: { offset: 0, amplitude: 0, shift: 0.5 },
+    chestRoll: { offset: 0, amplitude: 0, shift: 0.6 },
+    lean: { offset: 0, amplitude: 0, shift: 0.1 },
+    armSwing: { offset: 0, amplitude: 0, shift: 0.02 },
+    armAway: { offset: 0, amplitude: 0, shift: 0.5 },
+    elbow: { offset: 0, amplitude: 0, shift: 0.58 },
   },
   steps: { width: 0, toeOut: 0, length: 0, speed: 0, height: 0 },
 };
@@ -76,7 +77,7 @@ export const GAIT_DIFFERENCES = {
       armSwing: { amplitude: 3 },
       armAway: { offset: 9 },
     },
-    steps: { width: 0.045, toeOut: 9, speed: -0.05 },
+    steps: { width: 0.45, toeOut: 9, speed: -0.05 },
   },
   /** on the way somewhere: quicker and longer steps, leaning into them, the arms going */
   motivated: {

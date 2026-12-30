@@ -1,16 +1,17 @@
 # Gait style: sway and swagger for the upright walker
 
-Status: **data and sliders only**. The walker that played them is gone; wiring them into the movement of all backboned
-animals is open. How the upright walk gets its sway and swagger, what research says, and how
+Status: **wired into the movement of all backboned animals**, both stances. How the upright walk gets its sway and swagger, what research says, and how
 one walk can read as a man, a woman, someone motivated or someone drunk.
 
 ## Built
 
-- The neutral walk as numbers: `shared/skeleton/gait-style.ts`.
+- The data: `shared/skeleton/gait-style.ts`. A style is what it adds to the walk, so the neutral one adds nothing.
+- Played by `core/skeleton/style-pose.ts` (waves on hips, chest, arms) and the walk (width, toes, stride, speed, step
+  height). Arms only reared up; a sprawled stance gets no wider.
 - Styles as differences to the neutral walk, mixed by weight: man with swagger and motivated (`GAIT_DIFFERENCES`). Each
   also sets step width, toes out, stride, speed and step height.
-- Sliders in the humanoid's edit panel (`app/pose-panel.ts`): one strength per style, then the neutral walk itself.
-- Running keeps the turns and takes its arms from the run settings; roll, weight shift and dip fade out.
+- Sliders in the edit panel of every animal (`app/pose-panel.ts`): one strength per style, then the neutral walk itself.
+- Running keeps the turns; most of roll, weight shift and dip fades out.
 
 ## What research says
 

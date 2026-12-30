@@ -10,10 +10,12 @@ import { computeBackMotion, computeCurve, computeRunMotion, computeTail } from '
 import type { BodyFrame } from './body-frame';
 import type { createBodyMotion } from './body-motion';
 import type { GaitState } from './gait-state';
+import { armsFreed } from './reared';
 import { addAngles } from './grasp';
 import { computeIdleTail, type createIdle } from './idle';
 import { FORWARD, LATERAL } from './locomotion-axes';
 import type { JointAngles, Segment } from './skeleton';
+import { styleSway, styleWave } from './style-pose';
 
 /** share of the back's rounding the hips take up, so the shoulders do not sink with it */
 const HIP_SHARE = 0.9;
@@ -49,7 +51,8 @@ export function createTrunkAngles({ animal, segments, body, state, movement, pit
         return own && !isLeg.has(name) ? [[name, own]] : [];
       }),
     );
-    const walkShare = Math.max(0, 1 - state.blend);
+    // the wave along the back is that of four legs: reared up it is gone, the weight goes from foot to foot instead
+    const walkShare = Math.max(0, 1 - state.blend) * (1 - armsFreed(state.upright));
     const motion = computeBackMotion(animal, tailCount, state.cycle, (walkShare * movement.stir * backMotion) / (1 + Math.abs(movement.turning) / animal.back.turnCalm));
     const curve = computeCurve(animal.back, tailCount, movement.turning * backMotion);
     const run = computeRunMotion(animal, state.cycle, state.blend);
@@ -61,8 +64,8 @@ export function createTrunkAngles({ animal, segments, body, state, movement, pit
     const swayed = frame.clone()
       .multiply(new Quaternion().setFromAxisAngle(LATERAL, hipPitch))
       .multiply(orientation)
-      .multiply(new Quaternion().setFromAxisAngle(WORLD_UP, (motion.yaw + curve.yaw) * -RADIANS))
-      .multiply(new Quaternion().setFromAxisAngle(FORWARD, motion.roll * RADIANS))
+      .multiply(new Quaternion().setFromAxisAngle(WORLD_UP, (motion.yaw + curve.yaw) * -RADIANS - styleWave(state, 'pelvisTurn')))
+      .multiply(new Quaternion().setFromAxisAngle(FORWARD, motion.roll * RADIANS + styleSway(state, 'pelvisRoll')))
       .multiply(new Quaternion().setFromAxisAngle(LATERAL, (run.pitch * backMotion - gathered * HIP_SHARE) * RADIANS));
     const moved: Record<string, NonNullable<JointAngles[string]>> = {};
     for (const [name, own] of Object.entries(chosen)) moved[name] = { ...own };
@@ -98,6 +101,10 @@ export function createTrunkAngles({ animal, segments, body, state, movement, pit
       const turned = moved[name]?.side ?? 0;
       moved[name] = addAngles(moved[name], { side: -turned * state.upright, twist: -turned * state.upright });
     }
+    // the chest turns and rolls of its own: about its length is turning reared up and rolling on all fours
+    const [turn, roll] = [styleWave(state, 'chestTurn') / RADIANS, styleSway(state, 'chestRoll') / RADIANS];
+    const u = state.upright;
+    moved.chest = addAngles(moved.chest, { twist: MathUtils.lerp(roll, turn, u), side: MathUtils.lerp(turn, roll, u) });
     return { moved, swayed, motion, run };
   };
 }

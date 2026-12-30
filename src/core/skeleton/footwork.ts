@@ -106,9 +106,11 @@ export const mountHeight = (mount: Vector3, up: Vector3, height: number, mover: 
 export function createFootwork(surface: Surface, definitions: readonly FootDefinition[], standing: number, mover: FootworkSettings) {
   /** how high the body is carried now */
   let height = standing;
+  /** how much further out to its side each paw stands, share of how far out it stands */
+  let width = 0;
   const feet = createPaws(definitions, standing, mover);
   type Leg = (typeof feet)[number];
-  const places = createPawPlaces(surface, feet, mover, () => height);
+  const places = createPawPlaces(surface, feet, mover, () => height, () => width);
   const { jointOf, limbOf } = places;
 
   /** the foothold of a paw with its girdle moved `moved` meters on; false with nothing in reach of the leg */
@@ -248,6 +250,9 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
   return {
     feet: feet as readonly Foot[],
     update,
+    setWidth(value: number): void {
+      width = value;
+    },
     setHeight(value: number): void {
       height = value;
     },

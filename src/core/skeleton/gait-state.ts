@@ -1,5 +1,6 @@
 /** How the animal is going: what walking and flying both read and change. */
 import { Quaternion } from 'three';
+import { NEUTRAL_GAIT_STYLE, type GaitStyle } from '../../shared/skeleton/gait-style';
 
 export function createGaitState(runSpeed: number) {
   return {
@@ -17,6 +18,10 @@ export function createGaitState(runSpeed: number) {
     running: 0,
     flown: 0,
     hop: 0,
+    /** what its walk has of its own, where its stride is (0 the left hind foot down), and how much it walks, 0..1 */
+    style: NEUTRAL_GAIT_STYLE as GaitStyle,
+    stride: 0,
+    striding: 0,
     /** body space of a held direction: turns with every surface taken */
     control: new Quaternion(),
     carried: new Quaternion(),

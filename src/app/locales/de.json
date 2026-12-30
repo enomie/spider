@@ -140,7 +140,7 @@
   "pose.gaitStyle": "Gangbild",
   "pose.style.swagger": "Stil: Mann mit Swagger",
   "pose.style.motivated": "Stil: motiviert",
-  "pose.gait.width": "Schrittbreite (m)",
+  "pose.gait.width": "Schrittbreite (Anteil breiter)",
   "pose.gait.toeOut": "Zehen nach außen (°)",
   "pose.gait.pelvisTurn": "Becken drehen (°)",
   "pose.gait.pelvisRoll": "Becken rollen (°)",

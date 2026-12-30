@@ -8,6 +8,7 @@ import type { CreaturePerception } from '../creature';
 import { createAbsorber } from '../absorber';
 import { createSurface } from '../surface';
 import { MAX_FRAME, TICK } from '../../shared/constants';
+import type { GaitStyle } from '../../shared/skeleton/gait-style';
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import type { SkeletonDefinition } from '../../shared/skeleton/skeleton-definition';
 import { createBodyFrame } from './body-frame';
@@ -269,6 +270,9 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
       return state.upright;
     },
     /** ducks, or stands up again */
+    setGaitStyle(style: GaitStyle): void {
+      state.style = style;
+    },
     toggleDuck(): void {
       state.isDucking = !state.isDucking;
     },

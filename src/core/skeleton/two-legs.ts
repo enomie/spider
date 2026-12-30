@@ -8,6 +8,7 @@ import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import type { GaitDefinition } from '../../shared/creature-definition';
 import { RADIANS } from '../math';
 import type { GaitState } from './gait-state';
+import { armsFreed } from './reared';
 import type { Rig } from './rig';
 
 /** defaults by the length of the hind legs, shares of it; the lift by the height of the hips */
@@ -25,6 +26,9 @@ const MIN_CADENCE = 0.9;
 const LEAD = 0.4;
 const RUN_LEAD = 0.28;
 const GRAVITY = 9.81;
+/** how far the hips go over the standing foot, share of the leg, and when in the stride they are furthest left */
+const SWAY = 0.03;
+const SWAY_AT = 0.3;
 /** how far an upper arm swings for each meter one hind paw is ahead of the other, radians, and how much more running */
 const ARM_SWING = 1.2;
 const RUN_ARM_SWING = 0.7;
@@ -74,6 +78,9 @@ export function createTwoLegs(animal: AnimalMotion, rig: Rig) {
       // running, the elbows are held bent
       return isUpper ? swing : ELBOW_SWING * Math.min(0, swing) - runBend * running;
     },
+    /** how far to the left its weight is, over the foot it stands on; running it hardly goes there */
+    sway: (state: GaitState): number =>
+      SWAY * leg * Math.cos(2 * Math.PI * (state.stride - SWAY_AT)) * state.striding * (1 - state.running) * armsFreed(state.upright),
     /** how far trunk and head lean ahead: the trunk does, the head still looks level */
     lean: (isRoot: boolean, isHead: boolean, running: number): number => RUN_LEAN * running * (isRoot ? 1 : isHead ? -1 : 0),
     fist: (running: number): number => FIST * running,

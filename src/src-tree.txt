@@ -86,6 +86,7 @@ src/
 │   │   ├── flight.ts
 │   │   ├── footwork.ts
 │   │   ├── gait-state.ts
+│   │   ├── gait-style.test.ts
 │   │   ├── gallop.test.ts
 │   │   ├── gecko-walk.test.ts
 │   │   ├── gecko-walker.ts
@@ -137,6 +138,7 @@ src/
 │   │   ├── stand-up.test.ts
 │   │   ├── stand-up.ts
 │   │   ├── stand.ts
+│   │   ├── style-pose.ts
 │   │   ├── tail.test.ts
 │   │   ├── take-off.ts
 │   │   ├── test-bench.ts
@@ -146,8 +148,7 @@ src/
 │   │   ├── upright-change.test.ts
 │   │   ├── upright-gait.test.ts
 │   │   ├── walk.ts
-│   │   ├── walker.ts
-│   │   └── zz-golden.test.ts
+│   │   └── walker.ts
 │   ├── absorber.ts
 │   ├── air-body.ts
 │   ├── ants.test.ts
