@@ -152,6 +152,7 @@ src/
 │   │   ├── two-legs.ts
 │   │   ├── upright-change.test.ts
 │   │   ├── upright-gait.test.ts
+│   │   ├── upright-jump.test.ts
 │   │   ├── upright-key.test.ts
 │   │   ├── upright-run.test.ts
 │   │   ├── upright-turn.test.ts

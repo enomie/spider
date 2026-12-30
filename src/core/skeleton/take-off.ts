@@ -2,6 +2,9 @@
  * The take-off of every body that leaps on legs, two or four, out of its stride at its moment: the hind legs set down
  * under the body and stay, what stands on forelegs comes up off them, and the braced hind legs push. On two legs they
  * are the hind legs. Where that moment does not come, the planted limbs push as they are.
+ *
+ * Reared up and going, it takes off in its rhythm: off the one hind leg that is just passing under the hips, the other
+ * swinging ahead of it. Reared up and standing, off both.
  */
 import { Vector3 } from 'three';
 import { findPushLimbs, pushShare, LONE_PUSH, TRAIL } from '../push-off';
@@ -14,6 +17,11 @@ const GATHER_MOST = 0.8;
 const TUCK = 0.35;
 /** hind paws no further behind their hips than this share of a leg need no step to gather */
 const GATHERED = 0.25;
+/** reared up and going: the leg it leaps off is from a little ahead of its place to this far behind, in legs */
+const UNDER = 0.05;
+const BEHIND = 0.45;
+/** faster than this many legs a second it is going, not standing */
+const GOING = 0.6;
 /** off the ground by this share of its leg a forepaw is up */
 const CLEAR_OF_GROUND = 0.08;
 /** how high a hind paw gathering under the body lifts, in legs, and how close to its spot it is set down, in legs */
@@ -36,6 +44,8 @@ export interface TakeOffTick {
   reachTime: number;
   /** it can gather itself where it is; else the planted limbs push */
   isLevel: boolean;
+  /** on its hind legs alone */
+  isUpright: boolean;
   /** where a swinging paw is shown, where its swing is not drawn at its point */
   shown?: ((i: number) => Vector3 | null) | undefined;
 }
@@ -43,6 +53,8 @@ export interface TakeOffTick {
 export interface Push {
   /** the limbs that push */
   limbs: readonly number[];
+  /** reared up: the hind leg that goes ahead through the flight, and lands first; null for both alike */
+  lead: number | null;
   /** share of the full push they give */
   strength: number;
 }
@@ -112,6 +124,21 @@ export function createTakeOff({ footwork, surface, height, state }: {
       });
       const length = footwork.feet.reduce((sum, foot) => sum + foot.definition.length, 0) / footwork.feet.length;
       pending.waited += dt;
+      if (tick.isUpright) {
+        const planted = hind.filter((i) => !limbs[i]!.isSwinging);
+        const isLate = pending.waited >= GATHER_MOST;
+        if (speed > GOING * length) {
+          const under = planted.find((i) => limbs[i]!.ahead <= UNDER * length && limbs[i]!.ahead > -BEHIND * length);
+          const from = under ?? (isLate ? planted[0] : undefined);
+          if (from === undefined) return null;
+          stop();
+          return { limbs: [from], lead: hind.find((i) => i !== from)!, strength: 1 };
+        }
+        // it goes down on both before it leaps
+        if (pending.waited < reachTime || (planted.length < hind.length && !isLate) || planted.length === 0) return null;
+        stop();
+        return { limbs: planted, lead: null, strength: 1 };
+      }
       const isLevel = canGather && pending.waited < GATHER_MOST;
       let pushing = findPushLimbs(limbs, TRAIL * length);
       if (!isLevel) state.hold = null;
@@ -149,7 +176,7 @@ export function createTakeOff({ footwork, surface, height, state }: {
       if (pushing.length === 0) return null;
       stop();
       // braced, the hind legs give all they have
-      return { limbs: pushing, strength: isLevel ? 1 : pushShare(pushing.length, limbs.length, LONE_PUSH) };
+      return { limbs: pushing, lead: null, strength: isLevel ? 1 : pushShare(pushing.length, limbs.length, LONE_PUSH) };
     },
     /** the floating origin moved by (x, z) */
     shift(x: number, z: number): void {

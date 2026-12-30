@@ -287,7 +287,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     charge(): void {
       // to jump it stands up
       state.isDucking = false;
-      if (!body.isAirborne && state.upright === 0) charge.start();
+      if (!body.isAirborne) charge.start();
     },
     cancelCharge(): void {
       charge.cancel();

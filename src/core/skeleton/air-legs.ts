@@ -29,7 +29,13 @@ export interface AirTick {
   left: number;
   /** it left by its own push: a planted paw stays until its leg is stretched */
   isPushed: boolean;
+  /** on its hind legs alone: the leg that goes ahead, null for both alike; undefined on all fours */
+  lead?: number | null | undefined;
 }
+
+/** reared up and in stride: how far ahead the leading paw and behind the trailing one go, in legs */
+const STRIDE_LEAD = 0.25;
+const STRIDE_TRAIL = 0.3;
 
 export function createAirLegs({ footwork, surface, height }: AirLegs) {
   const goal = new Vector3();
@@ -38,18 +44,32 @@ export function createAirLegs({ footwork, surface, height }: AirLegs) {
   /** with no forelimbs, the legs are what it lands on */
   const hasForelimbs = footwork.feet.some((foot) => foot.definition.isFront);
 
-  return (dt: number, { girdleOf, carry, isComingDown, left, isPushed }: AirTick): void => {
+  return (dt: number, { girdleOf, carry, isComingDown, left, isPushed, lead }: AirTick): void => {
     footwork.feet.forEach((foot, i) => {
       const { isFront, rest, length, mount } = foot.definition;
+      const isUpright = lead !== undefined;
+      // reared up the forelegs are arms, carried by the posture
+      if (isUpright && isFront) return;
       const girdle = girdleOf(isFront);
       side.crossVectors(girdle.up, girdle.forward);
       if (!foot.isSwinging && isPushed) {
         joint.copy(girdle.point).addScaledVector(side, mount.x).addScaledVector(girdle.up, mount.y).addScaledVector(girdle.forward, mount.z);
         if (joint.distanceTo(foot.point) <= length) return;
       }
-      const reaches = isComingDown && (isFront || !hasForelimbs);
-      const ahead = !isComingDown ? rest.z : reaches ? mount.z + length * REACH_AHEAD : rest.z + length * DRAWN_AHEAD;
-      const down = !isComingDown ? height - rest.height : height * (reaches ? 1 : DRAWN_DOWN);
+      let reaches = isComingDown && (isFront || !hasForelimbs);
+      let ahead = !isComingDown ? rest.z : reaches ? mount.z + length * REACH_AHEAD : rest.z + length * DRAWN_AHEAD;
+      let down = !isComingDown ? height - rest.height : height * (reaches ? 1 : DRAWN_DOWN);
+      if (isUpright && lead !== null) {
+        // in stride: the leading leg ahead and down first, the one it left by trailing and drawn up
+        const isLead = i === lead;
+        reaches = isComingDown && isLead;
+        ahead = rest.z + length * (isLead ? STRIDE_LEAD : -STRIDE_TRAIL);
+        down = reaches ? height : height * DRAWN_DOWN;
+      } else if (isUpright) {
+        reaches = isComingDown;
+        ahead = rest.z;
+        down = reaches ? height : height * DRAWN_DOWN;
+      }
       goal.copy(girdle.point).addScaledVector(side, rest.x).addScaledVector(girdle.forward, ahead).addScaledVector(girdle.up, -down);
       const ground = isComingDown ? surface.groundBelow(goal, height, height * 2) : null;
       if (ground !== null) goal.y = Math.max(goal.y, ground + rest.height);
