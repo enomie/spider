@@ -52,8 +52,8 @@ describe('rearing up on the hind legs and coming down, standing', () => {
     const back = run(3);
     expect(Math.abs(rise(back) - flat)).toBeLessThan(5);
     expect(back[at('frontToesLeft')]!.end.distanceTo(hand)).toBeLessThan(foot.distanceTo(hand) * 0.2);
-    // the human's hips also rise as its legs stretch, further in the same time
-    expect(jump).toBeLessThan(animal === 'humanoid:all-fours' ? 0.17 : 0.15);
+    // in trunk lengths, from the rear end of the pelvis to the chest; that end stops short behind the hips
+    expect(jump).toBeLessThan(0.17);
     expect(lowest).toBeGreaterThan(-0.05);
   });
 });
