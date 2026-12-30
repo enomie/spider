@@ -52,6 +52,44 @@ describe('smooth movement', () => {
     expect(chimp.center.z).toBeGreaterThan(7);
   });
 
+  it('climbs without whipping its elbows and knees around', () => {
+    const chimp = createLocomotion({ rapier: RAPIER, world, definition: CHIMPANZEE, animal: CHIMPANZEE_MOTION, segments: buildSkeleton(CHIMPANZEE), position: new Vector3(FENCE, 0, 0) });
+    const joints = buildSkeleton(CHIMPANZEE).flatMap((s, i) => (/^(forearm|shank)(Left|Right)$/.test(s.id) ? [i] : []));
+    const where = () => {
+      const poses = chimp.pose();
+      return joints.map((i) => poses[i]!.start.clone());
+    };
+    let [before, last] = [where(), where()];
+    let jumps = 0;
+    for (let i = 0; i < 12 * 60; i++) {
+      chimp.update(1 / 60, { x: 0, z: 1 });
+      const now = where();
+      // meters an elbow or knee strays in one frame from going on as it went
+      jumps += now.filter((point, k) => point.distanceTo(last[k]!.clone().multiplyScalar(2).sub(before[k]!)) > 0.1).length;
+      [before, last] = [last, now];
+    }
+    // fast swings still account for some; a folded leg whipping around gave twice as many
+    expect(jumps).toBeLessThan(30);
+  });
+
+  it('sets a hand down once per step', () => {
+    const chimp = createLocomotion({ rapier: RAPIER, world, definition: CHIMPANZEE, animal: CHIMPANZEE_MOTION, segments: buildSkeleton(CHIMPANZEE), position: new Vector3(-20, 0, 0) });
+    /** frames each forepaw has stood since its last swing */
+    const stood = [99, 99];
+    let taps = 0;
+    for (let i = 0; i < 6 * 60; i++) {
+      chimp.update(1 / 60, { x: 0, z: 1 });
+      for (const k of [0, 1]) {
+        if (!chimp.paws[k]!.isSwinging) stood[k]!++;
+        else {
+          if (i > 120 && stood[k]! > 0 && stood[k]! < 5) taps++;
+          stood[k] = 0;
+        }
+      }
+    }
+    expect(taps).toBe(0);
+  });
+
   const chimpAt = (x: number) => createLocomotion({ rapier: RAPIER, world, definition: CHIMPANZEE, animal: CHIMPANZEE_MOTION, segments: buildSkeleton(CHIMPANZEE), position: new Vector3(x, 0, 0) });
   const TIGER_IDS = buildSkeleton(TIGER).map((s) => s.id);
   const CHIMP_IDS = buildSkeleton(CHIMPANZEE).map((s) => s.id);

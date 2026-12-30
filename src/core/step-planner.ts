@@ -10,6 +10,8 @@ import type { GaitDefinition } from '../shared/creature-definition';
 
 /** cycles a foot stands before a stretched leg may lift it out of turn, so it does not flutter */
 const STAND = 0.15;
+/** cycles before its turn within which a forced step counts as that turn */
+const SOON = 0.38;
 /** share of a swing after which the foot keeps to its surface */
 const COMMITTED = 0.5;
 /** surfaces whose normals agree less than this (cosine) are different ones */
@@ -265,6 +267,9 @@ export function planStep(
   if (cycles === null && (isLost || isMissed || (isStretched && !taken.isHeld && stepper.swung - stepper.swingCycles > STAND))) {
     cycles = gait.swingFraction;
     stepper.turn.isWaiting = false;
+    // coming just before its turn, this step stands for that one: else it would set down and lift right again
+    const next = Math.ceil(cycle - phase);
+    if (next - (cycle - phase) < SOON) stepper.turn.taken = next;
   }
   if (cycles !== null) [stepper.swung, stepper.swingCycles] = [0, cycles];
   return cycles;

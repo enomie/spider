@@ -28,6 +28,10 @@ import { RADIANS, WORLD_UP } from '../math';
 const TOE_CURL = 0.7;
 /** share of the back's rounding the hips take up, so the shoulders do not sink with it */
 const HIP_SHARE = 0.9;
+/** closest wrist or hock comes to its shoulder or hip, as a share of the two upper bones: a leg folded that far */
+const FOLDED = 0.35;
+/** that share below which a forepaw starts to lie down while climbing, and at which it lies flat */
+const FOLDING = [0.7, 0.35] as const;
 
 export interface SkeletonPoseOptions {
   world: RAPIER.World;
@@ -164,10 +168,18 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       const [first, second, last] = [upper, lower, meta].map((bone) => segments[bone]!.definition.length) as [number, number, number];
       const restOf = (from: number, to: Vector3) => to.clone().sub(restPose[from]!.start).applyQuaternion(frame);
       // wrist or hock stands over the toes as at rest, unless the leg cannot reach that far
-      const ankle = restOf(meta, restPose[meta]!.end).negate().add(paw.point);
+      // climbing, a hand that would bring its wrist to the shoulder lies along the surface instead, its heel behind the
+      // fingers: standing out as on a floor, the arm would whip around the shoulder
+      const surfaceUp = grasps[NAMES.indexOf(paw.name)]!.normal;
+      const behind = forward.clone().addScaledVector(surfaceUp, -forward.dot(surfaceUp)).normalize().multiplyScalar(-last);
+      const stands = restOf(meta, restPose[meta]!.end).negate();
+      const folded = 1 - MathUtils.smoothstep(stands.clone().add(paw.point).distanceTo(hip) / (first + second), FOLDING[1], FOLDING[0]);
+      const ankle = stands.lerp(behind, paw.isFront ? steepness(up) * folded : 0).setLength(last).add(paw.point);
       const reach = (first + second) * 0.99;
-      if (ankle.distanceTo(hip) > reach) {
-        ankle.sub(hip).setLength(reach).add(hip);
+      const near = (first + second) * FOLDED;
+      const far = ankle.distanceTo(hip);
+      if (far > reach || far < near) {
+        ankle.sub(hip).setLength(MathUtils.clamp(far, near, reach)).add(hip);
         ankle.sub(paw.point).setLength(last).add(paw.point);
       }
       // the knee stays on the side it has at rest, however far the leg spreads
