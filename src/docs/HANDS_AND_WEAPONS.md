@@ -42,11 +42,11 @@ the current velocities. The body is **not** fully simulated while it stands.
 ## Order of one tick
 
 1. **Intent:** aim target, travel direction and speed, held thing.
-1. **Feet and pelvis:** the existing walker; facing comes from the aim, travel from the input.
-2. **Held thing:** its place from the body's anchor (shoulder, eyes, chest) and the aim line, moved by its springs.
-3. **Trunk:** yaw and pitch shared between pelvis, lower back, chest, shoulder blades and neck, within joint ranges.
-4. **Arms:** each hand goes to a grip frame (position and orientation); elbow by pole; forearm carries the twist.
-5. **Correction:** hand cannot reach or wrist over its range: first shoulder blade, then elbow, trunk, last the held
+2. **Feet and pelvis:** the existing walker; facing comes from the aim, travel from the input.
+3. **Held thing:** its place from the body's anchor (shoulder, eyes, chest) and the aim line, moved by its springs.
+4. **Trunk:** yaw and pitch shared between pelvis, lower back, chest, shoulder blades and neck, within joint ranges.
+5. **Arms:** each hand goes to a grip frame (position and orientation); elbow by pole; forearm carries the twist.
+6. **Correction:** hand cannot reach or wrist over its range: first shoulder blade, then elbow, trunk, last the held
    thing. Few fixed passes.
 7. **Fingers** curl onto the grip; the index finger to the trigger.
 8. **Head:** brings the aiming eye onto the sight line.
@@ -98,12 +98,12 @@ Reach is measured in stage 2; if it fails, the rifle is carried at the hip.
 
 ## To decide before building
 
-2. Do springs that carry a weapon from one target to the next satisfy "no fake animation"? (Assumed yes.)
-3. Right-handed only at first? (Assumed yes; the models are built so.)
-4. Weapon switching: visible holster and sling, or only later? (Assumed later.)
-5. Reload: the game's motion is a fixed timeline. As a path of hand targets to real magazine points, interruptible?
+1. Do springs that carry a weapon from one target to the next satisfy "no fake animation"? (Assumed yes.)
+2. Right-handed only at first? (Assumed yes; the models are built so.)
+3. Weapon switching: visible holster and sling, or only later? (Assumed later.)
+4. Reload: the game's motion is a fixed timeline. As a path of hand targets to real magazine points, interruptible?
    (Assumed yes.)
-6. Crate in the kit and demo only, or also in the game? (Assumed kit and demo first.)
+5. Crate in the kit and demo only, or also in the game? (Assumed kit and demo first.)
 
 ## Stages
 
