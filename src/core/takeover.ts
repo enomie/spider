@@ -106,6 +106,8 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
     return {
       limb, group: own.indexOf(limb) % 2, stepper: createStepper(),
       foot: world[limb.segments.at(-1)!]!.end.clone(), target: new Vector3(), isSupport: true, isReleased: false,
+      /** which of the two alternating sets it walks in while steered, where it lifted, and the share of that step done */
+      set: (own.indexOf(limb) + (limb.side < 0 ? 1 : 0)) % 2, from: new Vector3(), swung: 1,
     };
   });
   const groups = Math.max(...steppers.map(({ group }) => group)) + 1;
@@ -114,6 +116,8 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
   let waited = 0;
   /** seconds the stepping pair has been down */
   let held = 0;
+  /** the movement has started to travel: no more waiting, the feet walk after it */
+  let isSteered = false;
   const mountOf = (chain: readonly number[]): Vector3 => world[chain[0]!]!.start;
 
   /** where the feet go: under the ends the movement has, on the ground */
@@ -151,6 +155,23 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
     if (held > 0 && (isThere || held > PATIENCE)) [group, held] = [group + 1, 0];
   };
 
+  /** the alternating gait while steered: one set steps to where the movement has it, the other stays planted */
+  const walk = (dt: number): void => {
+    const gap = (each: (typeof steppers)[number]): number =>
+      each.isSupport && !each.limb.segments.every((i) => caught[i]) ? each.foot.distanceTo(each.target) / each.limb.length : 0;
+    if (steppers.every((each) => each.swung >= 1)) {
+      const worst = steppers.reduce((a, b) => (gap(b) > gap(a) ? b : a));
+      if (gap(worst) > NEAR) {
+        for (const each of steppers) if (each.set === worst.set && gap(each) > 0) [each.swung] = [0, each.from.copy(each.foot)];
+      }
+    }
+    for (const each of steppers) {
+      if (each.swung >= 1) continue;
+      each.swung = Math.min(1, each.swung + dt / STEP);
+      each.foot.lerpVectors(each.from, each.target, each.swung).y += Math.sin(Math.PI * each.swung) * each.limb.length * LIFT;
+    }
+  };
+
   /** the trunk turned level on its belly, facing as the movement does: standing upright, pitched forward */
   const levelled = (aim: readonly RagdollPose[], root: number): Quaternion => {
     const middle = (isFront: boolean, side?: number): Vector3 => {
@@ -175,6 +196,8 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
       if (dt > 0) {
         const previous = aimed ?? next;
         aimFeet(aim);
+        isSteered ||= next.some(({ place }, i) => segments[i]!.parent < 0 && Math.hypot(place.x - previous[i]!.place.x, place.z - previous[i]!.place.z) > AT / 4);
+        if (isSteered) group = groups;
         if (group < 0) group = 0;
         if (group < groups) step(dt);
         const isRising = group >= groups;
@@ -214,7 +237,7 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
         };
         /** whether every planted limb the movement stands on still reaches its foot */
         const isCarried = (): boolean => steppers.every(({ limb, foot, isSupport }, k) =>
-          !isSupport || mountOf(limb.segments).distanceTo(foot) <= Math.max(limb.length * STRETCH, starts[k]!) + AT);
+          !isSupport || steppers[k]!.swung < 1 || mountOf(limb.segments).distanceTo(foot) <= Math.max(limb.length * STRETCH, starts[k]!) + AT);
         let isHeld = true;
         for (const share of [1, 0.5, 0.25, 0]) {
           advance(share);
@@ -223,11 +246,12 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
         }
         waited = isRising && isHeld ? waited + dt : 0;
         if (waited > PATIENCE) advance(1);
+        if (isSteered) walk(dt);
         if (!isTrunkThere || !isRising) {
           for (const each of steppers) {
             const { limb: { segments: chain, length }, foot, target, isSupport, group: own } = each;
             if (chain.every((i) => caught[i])) continue;
-            const ground = surface.groundBelow(foot, length, length * 2);
+            const ground = each.swung < 1 ? null : surface.groundBelow(foot, length, length * 2);
             if (ground !== null) {
               const rest = ground + segments[chain.at(-1)!]!.thickness[1];
               // one that waits does not stay up in the air
@@ -236,7 +260,7 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
             each.isReleased ||= own <= group && isRising && !isSupport && mountOf(chain).distanceTo(foot) > length;
             if (each.isReleased) foot.copy(aim[chain.at(-1)!]!.end);
             // planted: it moves only when the movement moves its foot
-            else if (own <= group && isRising && isSupport) foot.add(have.subVectors(target, foot).clampLength(0, speed * dt));
+            else if (!isSteered && own <= group && isRising && isSupport) foot.add(have.subVectors(target, foot).clampLength(0, speed * dt));
             reachLimb(segments, chain, foot, world, (i) => shown[i]!.turn, compose, (i) => beyond[i]!);
           }
         }
@@ -277,7 +301,7 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
         shown[i]!.place.sub(move);
         aimed?.[i]!.place.sub(move);
       });
-      for (const { foot, target, stepper } of steppers) for (const point of [foot, target, stepper.foothold, stepper.swingEnd]) point.sub(move);
+      for (const { foot, from, target, stepper } of steppers) for (const point of [foot, from, target, stepper.foothold, stepper.swingEnd]) point.sub(move);
     },
   };
 }
