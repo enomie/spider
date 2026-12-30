@@ -15,6 +15,7 @@ import type { Girdle } from './body-path';
 import { mountHeight, steepness } from './footwork';
 import type { GaitState } from './gait-state';
 import { addAngles, createGrasp } from './grasp';
+import { createKneeClearance } from './knee-clearance';
 import { createLimbSolver } from './living-limbs';
 import { createBoneSwing, lay } from './limbs';
 import { FLOOR, FORWARD, LATERAL } from './locomotion-axes';
@@ -90,6 +91,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     toes,
   }));
   const solve = createLimbSolver(anatomy);
+  const clearKnee = createKneeClearance(surface);
   const grasp = createGrasp(segments, hands, surface);
   const isLeg = new Set(segments.filter((s) => s.definition.part === 'leg').map((s) => s.definition.name));
 
@@ -254,6 +256,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
         : lateral.cross(ankle.clone().sub(hip)).multiplyScalar(paw.isFront ? 1 : -1).normalize()
           .lerp(outward.normalize(), animal.mover.climbSprawl * steepness(up));
       const [bent, reached] = solve(posedSkeleton, upper, lower, hip, ankle, pole);
+      clearKnee(hip, bent, reached, segments[lower]!.definition.thickness[0]);
       // on floors and in the air a hind leg turns at the hip as far as a hip goes
       if (!paw.isFront && !animal.mover.isSprawled && up.y >= FLOOR) turnWithinHip(bent, reached, hip, trunkLine);
       const own = swung[NAMES.indexOf(paw.name)]!;
