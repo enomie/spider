@@ -4,7 +4,7 @@
   "deviceLoss.reload": "Neu laden",
   "app.title": "Tiere",
   "creature.label": "Tier",
-  "controls.hint": "WASD / Pfeile: laufen · Shift: sprinten · ziehen: drehen · Leertaste halten: aufladen, loslassen: zum Zeiger springen · mit Flügeln weiter halten: abheben · im Flug Leertaste: höher, Strg: tiefer · gegen eine Fläche fliegen: landen · X: loslassen · C: ducken / aufrichten · R: erschlaffen / aufstehen · F: Schiessmodus, Klick schiesst · H: alles heilen · V: Ansicht / Third Person / First Person (Maus schaut, Klick fängt den Zeiger) · G: Debug-Ansicht · Esc: Pausemenü",
+  "controls.hint": "WASD / Pfeile: laufen · Shift: sprinten · ziehen: drehen · Leertaste halten: aufladen, loslassen: zum Zeiger springen · mit Flügeln weiter halten: abheben · im Flug Leertaste: höher, Strg: tiefer · gegen eine Fläche fliegen: landen · X: aufrecht / auf allen vieren, an der Wand loslassen · C: ducken / aufrichten · R: erschlaffen / aufstehen · F: Schiessmodus, Klick schiesst · H: alles heilen · V: Ansicht / Third Person / First Person (Maus schaut, Klick fängt den Zeiger) · G: Debug-Ansicht · Esc: Pausemenü",
   "preset.wolfSpider": "Wolfsspinne",
   "preset.zebraSpider": "Mauer-Zebraspringspinne",
   "preset.harvestman": "Weberknecht",
@@ -260,7 +260,7 @@
   "station.wall": "Wand",
   "station.ceiling": "Decke",
   "station.rough": "Holpriger Boden",
-  "course.hint": "1–9: Station · T: zurücksetzen · G: Automatik · F: Automatik läuft · P: Pause · L: Zeitlupe · WASD / Pfeile: selbst steuern · Shift: Sprint · Leertaste halten: aufladen, loslassen: zum Zeiger springen · X: loslassen · C: ducken (Mensch) · R: schlaff / aufstehen · B: auf den Rücken · V: Debug-Ansicht · Ziehen: drehen · Esc: Menü",
+  "course.hint": "1–9: Station · T: zurücksetzen · G: Automatik · F: Automatik läuft · P: Pause · L: Zeitlupe · WASD / Pfeile: selbst steuern · Shift: Sprint · Leertaste halten: aufladen, loslassen: zum Zeiger springen · X: aufrecht / auf allen vieren, an der Wand loslassen · C: ducken (Mensch) · R: schlaff / aufstehen · B: auf den Rücken · V: Debug-Ansicht · Ziehen: drehen · Esc: Menü",
   "station.heights": "Höhen",
   "station.curve": "Rampe bis senkrecht"
 }

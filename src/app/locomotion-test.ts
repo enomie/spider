@@ -246,7 +246,12 @@ async function boot(): Promise<void> {
       KeyV: () => actor!.setDebug((isDebug = !isDebug)),
       KeyX: () => {
         isSpaceHeld = false;
-        actor!.letGo();
+        // on the ground X goes upright and back, elsewhere it lets go
+        if (!actor!.toggleUpright?.()) return actor!.letGo();
+        isUpright = !isUpright;
+        // walking it would come down again at once
+        setAuto(false);
+        showState();
       },
     },
     {

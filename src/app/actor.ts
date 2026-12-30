@@ -53,6 +53,8 @@ export interface Actor {
   /** whether it may go upright, if it can go either way */
   setUpright?(isAllowed: boolean): void;
   readonly canGoUpright?: boolean;
+  /** goes upright or back onto all fours; false if it cannot right now */
+  toggleUpright?(): boolean;
   letGo(): void;
   readonly hasDebug: boolean;
   setDebug(isOn: boolean): void;

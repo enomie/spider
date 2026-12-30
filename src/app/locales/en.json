@@ -4,7 +4,7 @@
   "deviceLoss.reload": "Reload",
   "app.title": "Creatures",
   "creature.label": "Creature",
-  "controls.hint": "WASD / arrows: run · Shift: sprint · drag: orbit · hold Space: charge, release: jump to pointer · with wings keep holding: take off · flying, Space: up, Ctrl: down · fly into a surface: land · X: let go · C: duck / stand up · R: go limp / get up · F: shooting mode, click to shoot · H: heal all · V: view / third person / first person (mouse looks, click locks the pointer) · G: debug view · Esc: pause menu",
+  "controls.hint": "WASD / arrows: run · Shift: sprint · drag: orbit · hold Space: charge, release: jump to pointer · with wings keep holding: take off · flying, Space: up, Ctrl: down · fly into a surface: land · X: upright / on all fours, let go on a wall · C: duck / stand up · R: go limp / get up · F: shooting mode, click to shoot · H: heal all · V: view / third person / first person (mouse looks, click locks the pointer) · G: debug view · Esc: pause menu",
   "preset.wolfSpider": "Wolf spider",
   "preset.zebraSpider": "Zebra jumping spider",
   "preset.harvestman": "Harvestman",
@@ -260,7 +260,7 @@
   "station.wall": "Wall",
   "station.ceiling": "Ceiling",
   "station.rough": "Rough ground",
-  "course.hint": "1–9: station · T: reset · G: autopilot · F: autopilot runs · P: pause · L: slow motion · WASD / arrows: steer yourself · Shift: sprint · hold Space: charge, release: jump to pointer · X: let go · C: duck (human) · R: go limp / get up · B: lay on back · V: debug view · drag: orbit · Esc: menu",
+  "course.hint": "1–9: station · T: reset · G: autopilot · F: autopilot runs · P: pause · L: slow motion · WASD / arrows: steer yourself · Shift: sprint · hold Space: charge, release: jump to pointer · X: upright / on all fours, let go on a wall · C: duck (human) · R: go limp / get up · B: lay on back · V: debug view · drag: orbit · Esc: menu",
   "station.heights": "Heights",
   "station.curve": "Ramp to upright"
 }

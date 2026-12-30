@@ -69,6 +69,7 @@ export function createMagnified({ rapier, world, position = new Vector3(), ...op
     toggleDuck: () => inner.toggleDuck(),
     setGaitStyle: (style: GaitStyle) => inner.setGaitStyle(style),
     setUpright: (isAllowed: boolean) => inner.setUpright(isAllowed),
+    toggleUpright: () => inner.toggleUpright(),
     get upright() {
       return inner.upright;
     },

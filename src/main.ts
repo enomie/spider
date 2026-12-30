@@ -199,7 +199,8 @@ async function boot(): Promise<void> {
       KeyH: () => shooting!.heal(),
       KeyX: () => {
         isSpaceHeld = false;
-        actor!.letGo();
+        // on the ground X goes upright and back, elsewhere it lets go
+        if (!actor!.toggleUpright?.()) actor!.letGo();
       },
     },
     {

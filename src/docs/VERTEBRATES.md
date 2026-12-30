@@ -70,5 +70,4 @@ Open:
 - Ape, tiger and gecko would use an edge to pull themselves up just as the human does; how the pull-up then runs for each
   body needs thought.
 - Every creature, the spider too, can hang from a branch or an edge by one arm only, as in real life.
-- Keys: C ducks, on the human too. A further key, X for instance, makes an animal go upright (X drops off a wall in the
-  test level today, so one of the two has to move).
+- Keys: C ducks, on the human too. X goes upright and back onto all fours on the ground, and drops off a wall.
