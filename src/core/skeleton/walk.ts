@@ -23,6 +23,13 @@ const LEAD = 0.25;
 const BRAKE = 3;
 /** ducked this far it goes under things */
 const DOWN = 0.9;
+/** wanted this far against the view (cosine) it backs; slower than this it counts as stopped */
+const BACKWARD = -0.3;
+const STOPPED = 0.05;
+const BACK_SPEED = 0.6;
+/** standing, radians off the view at which it starts to turn, and at which it has */
+const PIVOT = 0.5;
+const PIVOTED = 0.05;
 /** how far past its braking distance the head looks for low things, and in what steps, meters */
 const LOOK_MARGIN = 0.4;
 const LOOK_STEP = 0.1;
@@ -62,14 +69,30 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
   const ramp = (value: number, [from, to]: readonly [number, number]) => MathUtils.smoothstep(value, from, to);
   const wanted = new Vector3();
   const fallVelocity = new Vector3();
+  const toward = new Vector3();
+  const backward = new Vector3();
   return (dt: number, input: MoveInput): void => {
     const strength = Math.min(1, Math.hypot(input.x, input.z));
     const { front } = path;
     onSurface(wanted, input, state.control, front.up);
     let turned = 0;
+    const isFacingView = !!input.isFacingView && !!input.facing && front.up.y >= FLOOR;
+    if (isFacingView) onSurface(toward, input.facing!, state.control, front.up).normalize();
+    // facing the view it backs off what lies behind; to the sides it turns there
+    const wantsBack = isFacingView && strength > 0 && wanted.dot(toward) < BACKWARD * strength;
+    if (wantsBack !== state.isBacking && state.movingSpeed < STOPPED) state.isBacking = wantsBack;
     if (strength > 0 && wanted.lengthSq() > 1e-6) {
-      turned = turnToward(front.forward, wanted, front.up, animal.mover.turnRate, dt);
+      turned = turnToward(front.forward, wantsBack ? toward : wanted, front.up, animal.mover.turnRate, dt);
       path.turn(turned);
+      state.isPivoting = false;
+    } else if (isFacingView && state.movingSpeed < STOPPED) {
+      // standing it turns after the view once that is well off, and then all the way
+      const off = front.forward.angleTo(toward);
+      state.isPivoting = off > (state.isPivoting ? PIVOTED : PIVOT);
+      if (state.isPivoting) {
+        turned = turnToward(front.forward, toward, front.up, animal.mover.turnRate / 2, dt);
+        path.pivot(turned);
+      }
     }
     const tightness = Math.min(1, Math.abs(turned) / (animal.mover.turnRate * RADIANS * dt));
     state.curving += (tightness - state.curving) * Math.min(1, 6 * dt);
@@ -78,8 +101,8 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     stepDuck(state, duck.rate, dt, isCovered);
     path.setCeiling(state.duck > 0 ? low : Infinity);
     const isDown = state.duck > 0 && state.isDucking;
-    const flat = isDown ? animal.walk.speed * duck.speed : state.isSprinting ? state.runSpeed : animal.walk.speed;
-    const isPulling = state.isSprinting || footwork.isHooked(path.front);
+    const flat = state.isBacking ? animal.walk.speed * (isDown ? duck.speed : 1) * BACK_SPEED : isDown ? animal.walk.speed * duck.speed : state.isSprinting ? state.runSpeed : animal.walk.speed;
+    const isPulling = (state.isSprinting && !state.isBacking) || footwork.isHooked(path.front);
     const fastest = isSteep ? (isPulling ? animal.mover.climbSprintSpeed : animal.mover.climbSpeed) : flat;
     // slower and slower toward where a paw would tear off, so it comes to wait there without a jolt
     let room = footwork.room(path.front, path.rear, path.front.forward);
@@ -87,11 +110,14 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     if (state.duck < DOWN && !isSteep) {
       room = Math.min(room, Math.max(0, clear(state.movingSpeed ** 2 / (2 * BRAKE) + LOOK_MARGIN) - LOOK_STEP));
     }
-    const goal = Math.min(charge.isHeld && !strength ? 0 : strength * fastest, Math.sqrt(2 * BRAKE * room));
+    // from ahead to back and back again it comes to a stop first
+    const isTurningRound = wantsBack !== state.isBacking;
+    const goal = Math.min((charge.isHeld && !strength) || isTurningRound ? 0 : strength * fastest, Math.sqrt(2 * BRAKE * room));
     const most = (state.isSprinting ? animal.run.acceleration : animal.walk.acceleration * 2) * dt;
     state.movingSpeed += MathUtils.clamp(goal - state.movingSpeed, -Math.max(most, BRAKE * dt), most);
     if (isSteep) state.movingSpeed = Math.min(state.movingSpeed, fastest);
-    path.move(Math.min(state.movingSpeed * dt, room));
+    if (!state.isBacking) path.move(Math.min(state.movingSpeed * dt, room));
+    else if (!path.back(state.movingSpeed * dt)) state.movingSpeed = 0;
     // the held direction goes along with the surface; on the floor it is the world's again
     state.control.premultiply(state.carried.clone().invert().premultiply(path.tilt));
     state.carried.copy(path.tilt);
@@ -107,6 +133,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     const cadence = cadenceFor(gait, state.movingSpeed);
     if (isMoving || footwork.isAstray() || footwork.feet.some((foot) => foot.isSwinging)) state.cycle += cadence * dt;
     footwork.update(dt, path.front, path.rear, {
+      travel: state.isBacking ? backward.copy(path.front.forward).negate() : undefined,
       cycle: state.cycle, phases: PAW_PHASES, gait, cadence, speed: state.movingSpeed, isMoving, isSprinting: state.isSprinting, isDriven: strength > 0,
       // a paw touches down half the way it will stand ahead, or it trails behind
       // but no further than its shortest leg comfortably reaches

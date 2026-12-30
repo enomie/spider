@@ -22,6 +22,9 @@ const LOOK_STOP = 0.05;
 const LOOK_NEAR = 2;
 /** share of its clearance a ducked body gives up */
 const DUCK_CLOSER = 0.75;
+/** facing the view: how much faster it turns after it, and the share of its speed left backward */
+const VIEW_TURN = 2;
+const BACKWARD = 0.65;
 
 export type Steering = ReturnType<typeof createSteering>;
 
@@ -89,11 +92,22 @@ export function createSteering(ctx: CreatureContext) {
   /** how far the body keeps from surfaces; ducked, something over it comes closer */
   const clearance = (): number => definition.stanceHeight * CLEARANCE * (1 - DUCK_CLOSER * ctx.duck);
 
+  const toward = new Vector3();
   const drive = (input: MoveInput): void => {
     const strength = Math.min(1, Math.hypot(input.x, input.z));
     onSurface(wanted, input, control, up).setLength(strength);
     if (!ctx.isCharging) ctx.turnSpeed = 0;
-    if (strength > 0 && wanted.lengthSq() > 0) {
+    if (input.isFacingView && input.facing) {
+      // it looks where the view does and goes any way from there, sideways walkers too
+      onSurface(toward, input.facing, control, up);
+      if (toward.lengthSq() > 0) {
+        const turn = turnToward(forward, toward.normalize(), up, movement.turnRate * VIEW_TURN, TICK);
+        forward.applyAxisAngle(up, turn);
+        ctx.turnSpeed = turn / TICK;
+        orient();
+        if (wanted.dot(forward) < 0) wanted.multiplyScalar(BACKWARD);
+      }
+    } else if (strength > 0 && wanted.lengthSq() > 0) {
       const side = sideFor(wanted, up);
       if (side !== ctx.travelSide) leadWith(side);
       const heading = facingFor(wanted, up, ctx.travelSide);

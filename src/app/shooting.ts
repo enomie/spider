@@ -110,7 +110,12 @@ export function createShooting(
   element.addEventListener('pointerdown', (event) => down.set(event.clientX, event.clientY));
   element.addEventListener('pointerup', (event) => {
     if (!isActive || isBlocked() || event.button !== 0) return;
-    if (Math.hypot(event.clientX - down.x, event.clientY - down.y) <= CLICK_SLOP) shoot(event.clientX, event.clientY);
+    if (Math.hypot(event.clientX - down.x, event.clientY - down.y) <= CLICK_SLOP) {
+      // with the pointer locked it shoots at the middle of the view
+      const box = element.getBoundingClientRect();
+      const isLocked = document.pointerLockElement === element;
+      shoot(isLocked ? box.left + box.width / 2 : event.clientX, isLocked ? box.top + box.height / 2 : event.clientY);
+    }
   });
 
   const lowest = new Vector3();

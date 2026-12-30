@@ -343,6 +343,7 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | gait style | all gait channels and step settings of one way of walking (`GaitStyle`) | Gangbild | mood, preset, animation |
 | gait difference | what a style adds to the neutral walk, by a weight (`GaitDifference`) | Gangabweichung | overlay, blend |
 | weight shift | the pelvis going sideways over the standing foot | Gewichtsverlagerung | sway (that is of appendages) |
+| view mode | how one plays or looks on: view (orbit), third person, first person (`app/game-camera.ts`) | Ansicht | camera mode |
 | facing the view | a mode in which one faces where the camera looks and goes any way from there (`isFacingView`) | Blickmodus | strafe mode, aim mode |
 | ducking | getting low on bent legs to get under things (`toggleDuck`), every one who walks (`core/duck.ts`) | Ducken | crouch (that is of a jump's charge), sneaking |
 | foot roll | a foot rocking from its heel onto its ball while it steps | Abrollen | heel-toe as a term |

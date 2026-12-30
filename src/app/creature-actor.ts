@@ -113,6 +113,12 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
     get isFlying() {
       return creature.mode === 'flying';
     },
+    eye(out, way) {
+      const [, height, length] = definition.body[0]!.size;
+      out.copy(creature.pose.bodyNodes[0]!).addScaledVector(way, length / 2);
+      out.y += height / 2;
+      return out;
+    },
     focus(camera) {
       const floor = creature.mode === 'flying' ? groundAt(camera.position.x, camera.position.z) + CAMERA_HEIGHT : undefined;
       return { point: creature.pose.bodyNodes[0]!, floor };

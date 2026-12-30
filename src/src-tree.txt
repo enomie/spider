@@ -23,6 +23,8 @@ src/
 │   ├── creature-panel.ts
 │   ├── creature-picker.ts
 │   ├── figure-colors.ts
+│   ├── game-camera.test.ts
+│   ├── game-camera.ts
 │   ├── i18n.test.ts
 │   ├── i18n.ts
 │   ├── keyboard.ts
@@ -174,6 +176,7 @@ src/
 │   ├── dragonfly.test.ts
 │   ├── duck.test.ts
 │   ├── duck.ts
+│   ├── facing-view.test.ts
 │   ├── flight-preparation.test.ts
 │   ├── flying.test.ts
 │   ├── flying.ts

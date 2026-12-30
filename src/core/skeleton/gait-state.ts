@@ -5,6 +5,9 @@ export function createGaitState(runSpeed: number) {
   return {
     /** told to duck, and how far down it is, 0..1 */
     isDucking: false,
+    /** walking backward, and turning on the spot to the view */
+    isBacking: false,
+    isPivoting: false,
     duck: 0,
     /** body space of a held direction: turns with every surface taken */
     control: new Quaternion(),

@@ -179,6 +179,14 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     get isUp() {
       return limp.isUp;
     },
+    eye(out, way) {
+      // at the front of the head, so the camera does not see it from inside
+      const head = body.segments.findIndex((segment) => segment.id === 'skull');
+      const { start, end } = poses[head]!;
+      const flat = Math.hypot(way.x, way.z) || 1;
+      const ahead = body.segments[head]!.definition.length / flat;
+      return out.addVectors(start, end).multiplyScalar(0.5).add({ x: way.x * ahead, y: 0, z: way.z * ahead } as Vector3);
+    },
     focus() {
       // the middle of the trunk, so the view does not jump as it goes limp
       if (limp.isLimp) return { point: focus.copy(poses[1]!.start) };

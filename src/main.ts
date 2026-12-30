@@ -3,6 +3,7 @@ import './style.css';
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import type { Actor, ActorContext, Place } from './app/actor';
+import { createGameCamera } from './app/game-camera';
 import { createAim } from './app/aim';
 import { createBenchmarkScene, type SceneOptions } from './app/benchmark-scene';
 import { createAnimalActor } from './app/animal-actor';
@@ -158,7 +159,10 @@ async function boot(): Promise<void> {
   stage.scene.add(shooting.root);
   terrain.onShift((dx, dz) => shooting!.shift(dx, dz));
   const menu = createPauseMenu(document.body, 'game', (isOpen) => {
-    if (isOpen) keyboard.reset();
+    if (isOpen) {
+      keyboard.reset();
+      gameCamera.unlock();
+    }
   });
   createToolbar(
     hud,
@@ -173,15 +177,23 @@ async function boot(): Promise<void> {
   );
 
   blockBrowserControls(() => !menu.isOpen());
-  /** the humanoid faces where the view looks and goes any way from there */
-  let isFacingView = false;
+  const gameCamera = createGameCamera(RAPIER, world, stage.renderer.domElement, stage.camera);
+  /** playing, the aim is at the middle of the view */
+  const isPlaying = () => gameCamera.mode !== 'view';
   const keyboard = createKeyboard(
     {
       Space: () => (isSpaceHeld = actor!.isUp),
       KeyR: () => actor!.toggleLimp(),
       KeyB: () => actor!.layOnBack?.(),
       KeyC: () => actor!.toggleDuck?.(),
-      KeyV: () => (isFacingView = !isFacingView),
+      KeyV: () => {
+        // back to looking on, the camera goes to where it belongs to this one
+        if (gameCamera.cycle() === 'view') {
+          view = undefined;
+          look();
+          stage.controls.enabled = true;
+        } else stage.controls.enabled = false;
+      },
       KeyG: toggleDebug,
       KeyF: () => shooting!.toggle(),
       KeyH: () => shooting!.heal(),
@@ -194,7 +206,7 @@ async function boot(): Promise<void> {
       Space: () => {
         if (!isSpaceHeld) return;
         isSpaceHeld = false;
-        actor!.release(aim.read(stage.camera));
+        actor!.release(aim.read(stage.camera, isPlaying()));
       },
     },
     () => {
@@ -234,7 +246,9 @@ async function boot(): Promise<void> {
       // once flying, the key only climbs: held on through a landing it must not charge again
       if (current.isFlying) isSpaceHeld = false;
       const tick = meter.start();
-      current.update(dt, bench.input() ?? { ...keyboard.read(stage.camera), isFacingView }, aim.read(stage.camera), stage.camera, isSpaceHeld);
+      // playing, the head follows the view, not the spot in its middle; a jump is still aimed there
+      const pointer = isPlaying() && !isSpaceHeld ? null : aim.read(stage.camera, isPlaying());
+      current.update(dt, bench.input() ?? { ...keyboard.read(stage.camera), isFacingView: isPlaying() }, pointer, stage.camera, isSpaceHeld);
       meter.stop('tick.actor', tick);
       at = meter.start();
       shooting!.update(dt);
@@ -243,12 +257,13 @@ async function boot(): Promise<void> {
     }
     at = meter.start();
     current.draw(stage.camera);
-    const target = !menu.isOpen() && !shooting!.isActive() ? current.aim(aim.read(stage.camera)) : null;
+    const target = !menu.isOpen() && !shooting!.isActive() ? current.aim(aim.read(stage.camera, isPlaying())) : null;
     marker.update(target?.at ?? null, target?.isReachable ?? false);
     // the ring as large as suits who is to jump there
     marker.mesh.scale.setScalar(current.markerScale);
     const { point, floor } = current.focus(stage.camera);
     stage.follow(point, floor);
+    gameCamera.update({ center: current.center, eye: (out, way) => current.eye(out, way), reach: current.view.length() });
     meter.stop('view.actor', at);
     at = meter.start();
     meter.pass('terrain', () => terrain.render(stage.renderer, stage.camera));

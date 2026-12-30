@@ -46,6 +46,8 @@ export interface Actor {
   toggleLimp(): void;
   /** for trying out turning over: puts it on its back, limp */
   layOnBack?(): void;
+  /** where its eyes are, looking along `way`: what the first person camera sees from */
+  eye(out: Vector3, way: Vector3): Vector3;
   /** ducks or stands up, if it can */
   toggleDuck?(): void;
   letGo(): void;

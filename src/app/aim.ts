@@ -22,10 +22,12 @@ export function createAim(rapier: typeof RAPIER, world: RAPIER.World, element: H
 
   const raycaster = new Raycaster();
   const aim: Aim = { point: new Vector3(), normal: new Vector3() };
+  const middle = new Vector2();
   return {
-    read(camera: Camera): Aim | null {
-      if (!isOver) return null;
-      raycaster.setFromCamera(pointer, camera);
+    /** `isCentered`: at the middle of the view, not at the pointer */
+    read(camera: Camera, isCentered = false): Aim | null {
+      if (!isOver && !isCentered) return null;
+      raycaster.setFromCamera(isCentered ? middle : pointer, camera);
       const { origin, direction } = raycaster.ray;
       const hit = world.castRayAndGetNormal(new rapier.Ray(origin, direction), MAX_DISTANCE, true, undefined, undefined, undefined, undefined, isWorld);
       if (!hit) return null;

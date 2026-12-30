@@ -25,6 +25,8 @@ const GENTLE = 0.8;
 const EDGE_ROUNDING = 0.25;
 /** samples of the trail kept */
 const TRAIL = 200;
+/** how fast the hips come into line behind one that backs, per meter and body length */
+const BACK_ALIGN = 3;
 
 /** where shoulders or hips are: a point over the surface, away from it, and the way ahead along it */
 export interface Girdle {
@@ -209,6 +211,20 @@ export function createBodyPath({ surface, height, length, rounding, stepOver }: 
     rear.forward.copy(front.forward);
   };
 
+  /** sets a point at its height over the ground under it; false with none there */
+  const settle = (point: Vector3, up: Vector3): boolean => {
+    if (!surface.cast(from.copy(point).addScaledVector(up, height), to.copy(point).addScaledVector(up, -height * 2), hit)) return false;
+    point.copy(hit).addScaledVector(up, height);
+    return true;
+  };
+  /** lays the trail straight from the shoulders to where the hips are, and on behind them */
+  const straighten = (): void => {
+    side.subVectors(rear.point, front.point).normalize();
+    trail.length = 0;
+    for (let far = 0; far <= length + 0.1; far += STEP) trail.push({ point: front.point.clone().addScaledVector(side, far), up: front.up.clone() });
+    rear.forward.copy(side).negate().addScaledVector(rear.up, side.dot(rear.up)).normalize();
+  };
+
   return {
     front: front as Readonly<Girdle>,
     rear: rear as Readonly<Girdle>,
@@ -218,6 +234,24 @@ export function createBodyPath({ surface, height, length, rounding, stepOver }: 
     isWallAhead: (range: number): boolean => obstacle(wall, range) < range,
     setCeiling(value: number): void {
       ceiling = value;
+    },
+    /** backs `distance` on a floor, the hips leading; false if there is nothing to back onto */
+    back(distance: number): boolean {
+      held.copy(front.point).addScaledVector(front.forward, -distance);
+      side.subVectors(rear.point, front.point).addScaledVector(front.forward, length * distance * BACK_ALIGN).setLength(length);
+      const behind = held.clone().add(side);
+      if (!settle(held, front.up) || !settle(behind, rear.up)) return false;
+      front.point.copy(held);
+      rear.point.copy(behind).sub(front.point).setLength(length).add(front.point);
+      straighten();
+      return true;
+    },
+    /** turns the whole body on the spot, on a floor */
+    pivot(angle: number): void {
+      held.addVectors(front.point, rear.point).multiplyScalar(0.5);
+      for (const girdle of [front, rear]) girdle.point.sub(held).applyAxisAngle(front.up, angle).add(held);
+      front.forward.applyAxisAngle(front.up, angle);
+      straighten();
     },
     /** turns the way ahead, radians, positive to the left */
     turn(angle: number): void {
