@@ -53,12 +53,15 @@ describe('getting up', () => {
     const segments = buildSkeleton(TIGER);
     const stance = createLocomotion({ rapier: RAPIER, world, definition: TIGER, animal: TIGER_MOTION, segments }).pose();
     const ragdoll = createSkeletonRagdoll({ rapier: RAPIER, world, segments, poses: stance });
-    for (let i = 0; i < 180; i++) ragdoll.update(FRAME);
     const surface = createSurface(RAPIER, world);
     const gettingUp = createGetUp({
       body: toLimbBody(segments, stance, 0), muscles: ragdoll, standing: stance,
       groundBelow: (p, d) => surface.groundBelow(p, d),
     });
+    // still in the air above its belly, there is nothing to hand over
+    expect(gettingUp.isStanding).toBe(false);
+    // it sinks, and the moment its belly is on the ground it is handed over, the muscles never used
+    for (let i = 0; i < 600 && !gettingUp.isStanding; i++) ragdoll.update(FRAME);
     expect(gettingUp.isStanding).toBe(true);
     ragdoll.dispose();
   });
