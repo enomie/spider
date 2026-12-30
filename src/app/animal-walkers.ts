@@ -63,6 +63,11 @@ const FACTORIES: Record<AnimalName, Factory> = {
     const segments = buildSkeleton(definition);
     const walker = createUprightOrFours({
       surface: createSurface(rapier, world), position, heading,
+      trunkOf(pose) {
+        const at = (id: string) => pose[segments.findIndex((s) => s.id === id)]!;
+        const line = at('chest').end.clone().sub(at('pelvis').start);
+        return Math.asin(line.y / line.length());
+      },
       upright: (at, facing) => createUpright({ rapier, world, definition, segments, position: at, heading: facing }),
       fours: (at, facing) => FACTORIES.humanoidAllFours({ rapier, world, proportions, position: at, heading: facing }).walker,
     });

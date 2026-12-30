@@ -9,6 +9,7 @@ import type { MoveInput } from '../move-input';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
 import { RADIANS, WORLD_UP } from '../math';
 import type { Walker } from './walker';
+import type { SegmentPose } from './skeleton';
 
 /** how far ahead it looks for a slope, the spacing of the looks and how far above the ground they start, meters */
 const LOOK = 1.6;
@@ -19,13 +20,15 @@ const LEVEL = Math.cos(15 * RADIANS);
 
 export interface UprightOrFoursOptions {
   surface: Surface;
+  /** how steeply the trunk of a pose rises from the hips to the shoulders, radians */
+  trunkOf(pose: readonly SegmentPose[]): number;
   upright(position: Vector3, heading: number): Walker;
   fours(position: Vector3, heading: number): Walker;
   position: Vector3;
   heading: number;
 }
 
-export function createUprightOrFours({ surface, upright, fours, position, heading }: UprightOrFoursOptions): Walker {
+export function createUprightOrFours({ surface, trunkOf, upright, fours, position, heading }: UprightOrFoursOptions): Walker {
   let isOnFours = false;
   let isUprightAllowed = true;
   let active = upright(position, heading);
@@ -62,13 +65,19 @@ export function createUprightOrFours({ surface, upright, fours, position, headin
   const isLevelAt = (at: Vector3): boolean =>
     [-0.4, 0, 0.4, 0.8].every((ahead) => look(at, ahead, at.y) !== null && normal.y > LEVEL && Math.abs(hit.y - at.y) < 0.2);
 
-  const goOnAs = (next: typeof upright, at: Vector3, isReared = false): void => {
+  const goOnAs = (next: typeof upright, at: Vector3, trunk?: number): void => {
     const stood = active.pose();
     active = next(at, active.heading);
     if (settings.runSpeed !== undefined) active.setRunSpeed(settings.runSpeed);
     if (settings.backMotion !== undefined) active.setBackMotion(settings.backMotion);
-    if (isReared) active.startUpright?.();
+    if (trunk !== undefined) active.startUpright?.(trunk);
     active.takeOver(stood);
+  };
+
+  /** goes on as one on all fours, from the height it stands at down by its own legs */
+  const goDown = (): void => {
+    goOnAs(fours, ground.copy(active.position), trunkOf(active.pose()));
+    active.setUpright!(false);
   };
 
   const change = (input: MoveInput): void => {
@@ -77,10 +86,7 @@ export function createUprightOrFours({ surface, upright, fours, position, headin
     if (!isUprightAllowed) {
       if (isOnFours) return;
       isOnFours = true;
-      // standing, it goes down by its own legs from the height it stands at
-      const isStanding = Math.hypot(input.x, input.z) === 0;
-      goOnAs(fours, ground.copy(active.position), isStanding);
-      if (isStanding) active.setUpright!(false);
+      goDown();
       return;
     }
     const isStill = Math.hypot(input.x, input.z) === 0;
@@ -91,7 +97,7 @@ export function createUprightOrFours({ surface, upright, fours, position, headin
       const bent = (active.steepness ?? 0) >= HUMANOID_MOTION.stoop.onFours * RADIANS * 0.95;
       if (!bent || !isSlopeAhead(active.position)) return;
       isOnFours = true;
-      goOnAs(fours, ground.copy(active.position));
+      goDown();
       return;
     }
     // on all fours its place is its trunk: the ground is under that
@@ -99,9 +105,9 @@ export function createUprightOrFours({ surface, upright, fours, position, headin
     if (height === null) return;
     ground.copy(active.center).setY(height);
     if (!isLevelAt(ground)) return;
-    // standing, it first rears up by its own legs
-    active.setUpright!(isStill);
-    if (isStill && active.upright! < 0.98) return;
+    // it first rears up by its own legs, standing or on the way
+    active.setUpright!(true);
+    if (active.upright! < 1) return;
     isOnFours = false;
     goOnAs(upright, ground);
   };

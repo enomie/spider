@@ -23,8 +23,8 @@ import { toRagdollSegments } from './skeleton-ragdoll';
 import { createRig, NAMES, type Paw } from './rig';
 import type { JointAngles, Segment, SegmentPose } from './skeleton';
 import { createSkeletonPose } from './skeleton-pose';
-import { createStandUp } from './stand-up';
-import { rearUp } from './rear-up';
+import { createStandUp, LIFTS } from './stand-up';
+import { LEVEL_AGAIN, rearUp, slopeOf, STEEPEST_UPRIGHT } from './rear-up';
 import { createWalk } from './walk';
 import { moveToward, WORLD_UP } from '../math';
 import type { MoveInput } from '../move-input';
@@ -37,7 +37,6 @@ export type { MoveInput, Paw };
 
 /** seconds the digits take to close around what they hold, and a paw to lie onto a new surface */
 const GRASP_TIME = 0.15;
-const STOP: MoveInput = { x: 0, z: 0 };
 /** fastest shoulders and hips pitch against each other, radians per second */
 const SPINE_SPEED = 3.5;
 
@@ -102,6 +101,8 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   const charge = createCharge(animal.jump.chargeTime);
   /** how far it is gathered, 0..1: unwinds as it springs, not at once */
   let coil = 0;
+  /** it is down on all fours for the slope */
+  let isTooSteep = false;
   const absorber = createAbsorber();
   /** per paw, eased: how far its digits are closed, 0..1, and the surface it lies on */
   const grasps = NAMES.map((_, i) => ({ hold: 0, claws: 0, normal: footwork.feet[i]!.normal.clone() }));
@@ -122,12 +123,12 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   const shouldersUp = new Vector3();
   const standUp = createStandUp({
     footwork, surface, height, state,
-    shoulders(front, rear, upright) {
+    trunk(front, rear, upright) {
       for (const [out, girdle, { mount }] of [[hipsUp, rear, feet[2]!], [shouldersUp, front, feet[0]!]] as const) {
         out.copy(girdle.point).addScaledVector(girdle.up, mount.y).addScaledVector(girdle.forward, mount.z);
       }
       rearUp(hipsUp, shouldersUp, rear.up, front.forward, upright, animal.rearsTo);
-      return shouldersUp;
+      return { hips: hipsUp, shoulders: shouldersUp };
     },
   });
   const skeleton = createSkeletonPose({
@@ -148,12 +149,12 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
       state.duck = Math.max(0, state.duck - animal.duck.rate * dt);
       flight.fly(dt);
     } else {
-      // it rises and comes down standing; all the way up it walks on its hind legs
-      const isStopped = state.movingSpeed < 0.05;
-      const isUp = state.upright === 1;
-      if (isUp) walk(dt, standUp.isWanted ? input : STOP, true);
-      const mayChange = isUp ? standUp.isWanted || isStopped : state.upright > 0 || (isStopped && input.x === 0 && input.z === 0);
-      if (!standUp.step(dt, path.front, path.rear, mayChange)) walk(dt, input);
+      // with its forepaws off the ground it walks on its hind legs, rising and coming down on the way
+      walk(dt, input, state.upright > LIFTS);
+      // having decided to go down it stays down until the slope is clearly behind it
+      const slope = Math.max(slopeOf(path.front.up), slopeOf(path.rear.up));
+      isTooSteep = slope > (isTooSteep ? LEVEL_AGAIN : STEEPEST_UPRIGHT);
+      standUp.step(dt, path.front, path.rear, !isTooSteep);
       flight.finishTurn(dt);
       flight.pushOff(dt);
     }
@@ -258,8 +259,8 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
       standUp.isWanted = isAllowed;
     },
     /** it takes over from one that stands: reared up from the start */
-    startUpright(): void {
-      standUp.startUp();
+    startUpright(elevation: number): void {
+      standUp.startUp(path.front, path.rear, elevation);
     },
     /** how far it is reared up, 0..1 */
     get upright() {

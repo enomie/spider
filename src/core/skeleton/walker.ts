@@ -32,7 +32,7 @@ export interface Walker {
   setUpright?(isAllowed: boolean): void;
   /** how far one on four paws is reared up, 0..1 */
   readonly upright?: number;
-  startUpright?(): void;
+  startUpright?(elevation: number): void;
   /** holds the jump key: builds up power */
   charge(): void;
   cancelCharge(): void;
