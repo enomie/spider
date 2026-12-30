@@ -22,6 +22,8 @@ src/
 │   ├── creature-panel.test.ts
 │   ├── creature-panel.ts
 │   ├── creature-picker.ts
+│   ├── device-loss.css
+│   ├── device-loss.ts
 │   ├── figure-colors.ts
 │   ├── game-camera.test.ts
 │   ├── game-camera.ts

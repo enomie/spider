@@ -1,4 +1,7 @@
 {
+  "deviceLoss.title": "The graphics card was lost",
+  "deviceLoss.advice": "If reloading does not help, quit the browser completely and open it again.",
+  "deviceLoss.reload": "Reload",
   "app.title": "Creatures",
   "creature.label": "Creature",
   "controls.hint": "WASD / arrows: run · Shift: sprint · drag: orbit · hold Space: charge, release: jump to pointer · with wings keep holding: take off · flying, Space: up, Ctrl: down · fly into a surface: land · X: let go · C: duck / stand up · R: go limp / get up · F: shooting mode, click to shoot · H: heal all · V: view / third person / first person (mouse looks, click locks the pointer) · G: debug view · Esc: pause menu",

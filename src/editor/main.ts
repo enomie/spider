@@ -4,6 +4,7 @@ import {
   DirectionalLight, GridHelper, Group, HemisphereLight, PerspectiveCamera, Scene, Timer, Vector3, WebGPURenderer,
 } from 'three/webgpu';
 import { language, t } from '../app/i18n';
+import { watchDeviceLoss } from '../app/device-loss';
 import { createPageMenu } from '../app/page-menu';
 import { partFileName, toVariantName, type HumanoidPart } from '../app/part-variants';
 import { loadFigureColors, saveFigureColors } from '../app/figure-colors';
@@ -38,6 +39,7 @@ const variants: Record<HumanoidPart, string> = { head: '', torso: '', legs: '' }
 const renderer = new WebGPURenderer({ antialias: true });
 renderer.setPixelRatio(window.devicePixelRatio);
 host.append(renderer.domElement);
+watchDeviceLoss(renderer);
 await renderer.init();
 
 const scene = new Scene();
