@@ -86,6 +86,7 @@ src/
 │   │   ├── digits.test.ts
 │   │   ├── fall.test.ts
 │   │   ├── flight.ts
+│   │   ├── foot-length.test.ts
 │   │   ├── footwork.ts
 │   │   ├── gait-state.ts
 │   │   ├── gait-style.test.ts
