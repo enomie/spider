@@ -20,8 +20,8 @@ export const SETTLE = 0.08;
 /** the most ground ahead may lie lower for a paw to reckon with it, and the least that counts, meters */
 const DROP_AHEAD = 0.3;
 const DROP_LEAST = 0.12;
-/** share of a swing up to which it follows a plan that changes */
-const PLAN_UNTIL = 0.75;
+/** share of a swing window within which a planned step still starts */
+const DUE = 0.5;
 /** share of its full length a leg reaches */
 const REACH = 0.96;
 /** and the least: closer in, the leg would fold up and whip around */
@@ -82,7 +82,10 @@ export interface Stride {
   stance: number;
   /** look all along the next part of a swing, not at one spot of it, for what a foot has to get over */
   isClearing?: boolean;
-  /** the foothold planned for a paw that swings, if there is one */
+  /**
+   * The footstep plan: it says where each paw comes down, and with `phases` and the swing fraction when it lifts and
+   * lands. The paws only carry it out; a paw lifts out of turn only if it lost its hold or is torn off.
+   */
   planned?: (i: number) => Vector3 | null;
   /** standing, a paw this far from its place steps there; `SETTLE` without it */
   settle?: number;
@@ -106,6 +109,8 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     isGripping: false,
     /** the planned foothold its swing heads for */
     target: null as Vector3 | null,
+    /** its swing keeps time with the gait cycle */
+    isScheduled: false,
     limb: createLimb({
       height, sole: definition.rest.height, length: definition.length, most: REACH, least: FOLDED, clearance: CLEARANCE, toe: mover.toeReach,
     }),
@@ -172,6 +177,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     leg.isSwinging = true;
     liftFoot(leg, duration);
     leg.target = null;
+    leg.isScheduled = false;
     const { home, frame } = limbOf(leg, girdle, 0, 0);
     leg.liftoff.subVectors(leg.point, home).applyQuaternion(frame.invert());
   };
@@ -191,9 +197,8 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
 
   const swing = (leg: Leg, girdle: Girdle, stride: Stride, dt: number): void => {
     const speed = stride.isMoving ? stride.speed : 0;
-    // the plan moves with the body; late in the swing the paw stays with what it has
-    const next = leg.progress < PLAN_UNTIL ? stride.planned?.(feet.indexOf(leg)) : null;
-    if (next) leg.target = next;
+    // a change of pace stretches or shortens the swing with the cycle it belongs to
+    if (leg.isScheduled && stride.cadence > 0) leg.duration = stride.gait.swingFraction / stride.cadence;
     const isDown = swingFoot(
       surface, leg, leg.point, (later, shift) => limbOf(leg, girdle, stride.curving, speed * later, speed * shift, stride.travel), {
         dt, cadence: stride.cadence, stance: stride.stance, stepHeight: stride.gait.stepHeight,
@@ -231,6 +236,24 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     feet.forEach((leg, i) => {
       if (leg.isSwinging) return;
       const girdle = girdleOf(leg);
+      if (stride.planned) {
+        const since = MathUtils.euclideanModulo(stride.cycle - stride.phases[i]!, 1);
+        const turn = Math.floor(stride.cycle - stride.phases[i]!);
+        const isDue = since < stride.gait.swingFraction * DUE && turn !== leg.turn.taken;
+        // running, a leg trails stretched as it pushes off into the flight
+        const isOff = !isOnSurface(leg) || jointOf(leg, girdle, anchor).distanceTo(leg.point) > leg.definition.length * (stride.gait.swingFraction > 0.5 ? 1 : REACH);
+        if (!isDue && !isOff) return;
+        leg.turn.taken = turn;
+        leg.turn.isWaiting = false;
+        // to come down when the plan says
+        const left = Math.max(stride.gait.swingFraction - since, stride.gait.swingFraction / 2);
+        find(leg, girdle, 0, stride.curving);
+        lift(leg, girdle, (isDue ? left : stride.gait.swingFraction) / stride.cadence);
+        // out of turn it is a step to catch itself: the plan's foothold belongs to a later landing
+        leg.target = isDue ? stride.planned(i) : null;
+        leg.isScheduled = isDue;
+        return;
+      }
       const error = find(leg, girdle, 0, stride.curving) ? leg.foothold.distanceTo(leg.point) : 0;
       const settle = stride.settle ?? SETTLE;
       astray ||= error > settle;

@@ -28,6 +28,10 @@ const FASTEST_RISE = 1.2;
 /** how much lower than the ground under it a foot has to be for the hips to sink to it, meters, and the share of its length the leg then takes */
 const LOWER = 0.1;
 const SINK_REACH = 0.93;
+/** meters per second from which its steps follow the plan; slower it steps as it needs to */
+const PLAN_FROM = 0.3;
+/** how fast the turning the plan reckons with follows, per second */
+const TURN_EASE = 8;
 /** most the hips go under their height over the ground, meters */
 const MOST_SINK = 0.25;
 /** share of the leg's length a planned foothold lies ahead at most */
@@ -178,16 +182,18 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     const advance = isMoving || isApart || footwork.feet.some((foot) => foot.isSwinging) ? cadence * dt : 0;
     state.cycle += advance;
     curving = tightness;
+    // eased: the input turns in jumps, a tick with all of it and one with none
+    state.turning += ((dt > 0 ? turned / dt : 0) - state.turning) * Math.min(1, TURN_EASE * dt);
     const stance = ((1 - gait.swingFraction) / cadence) * MathUtils.lerp(1, motion.run.reach, state.running);
     // facing the view it goes where it does not face: not planned yet
-    state.plan = state.speed > 0.05 && advance > 0 && !isFacingView ? planFootsteps(surface, planned, {
-      position: from.copy(position).setY(under), heading: state.heading, turning: dt > 0 ? turned / dt : 0, speed: state.speed, goal, acceleration: goal > state.speed ? up / dt : down / dt,
+    state.plan = state.speed > PLAN_FROM && advance > 0 && !isFacingView ? planFootsteps(surface, planned, {
+      position: from.copy(position).setY(under), heading: state.heading, turning: state.turning, turnLeft: aim ? wrapAngle(Math.atan2(aim.x, aim.z) - state.heading) : 0, speed: state.speed, goal, acceleration: goal > state.speed ? up / dt : down / dt,
       cycle: state.cycle, cadence, swingFraction: gait.swingFraction, stance,
     }) : [];
     footwork.update(dt, girdle, girdle, {
       cycle: state.cycle, phases: BIPED_PHASES, gait, cadence, speed: state.speed, travel: isFacingView ? state.way : undefined, isMoving, isSprinting: false, curving: tightness,
       stance,
-      planned: (i) => {
+      planned: state.plan.length === 0 ? undefined : (i) => {
         const step = state.plan.find((each) => each.foot === i);
         // a step the leg could not take from here is left to the search
         return step?.isSound && Math.abs(step.point.y - under) <= motion.stepOver ? step.point : null;

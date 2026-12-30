@@ -24,6 +24,8 @@ export interface Motion {
   /** the way the body faces and how fast that turns, radians and per second */
   heading: number;
   turning: number;
+  /** the angle still to turn until it faces where it is steered */
+  turnLeft: number;
   /** meters per second, the way it faces, the speed it makes for and how fast it gets there */
   speed: number;
   goal: number;
@@ -60,7 +62,7 @@ const UP = 0.6;
 const DOWN = 1;
 
 export function planFootsteps(surface: Surface, feet: readonly PlanFoot[], motion: Motion): Footstep[] {
-  const { position, heading, turning, speed, goal, acceleration, cycle, cadence, swingFraction, stance } = motion;
+  const { position, heading, turning, turnLeft, speed, goal, acceleration, cycle, cadence, swingFraction, stance } = motion;
   const from = new Vector3();
   const spot = new Vector3();
   const steps: Footstep[] = [];
@@ -73,14 +75,17 @@ export function planFootsteps(surface: Surface, feet: readonly PlanFoot[], motio
     return ((speed + speedAt(reached)) / 2) * reached + goal * (time - reached);
   };
 
+  /** how far it will have turned in `time`: no further than where it is steered */
+  const turnedBy = (time: number): number => Math.sign(turning) * Math.min(Math.abs(turning) * time, Math.abs(turnLeft));
+
   feet.forEach(({ phase, across, ahead, heel, toe, most }, foot) => {
     let height = position.y;
     const first = Math.ceil(cycle - phase - swingFraction);
     for (let k = 0; k < COUNT; k++) {
       const time = (first + k + phase + swingFraction - cycle) / cadence;
       // on an arc while it turns: the way half-way there stands for the whole of it
-      const middle = heading + (turning * time) / 2;
-      const way = heading + turning * time;
+      const middle = heading + turnedBy(time) / 2;
+      const way = heading + turnedBy(time);
       const body = from.set(Math.sin(middle), 0, Math.cos(middle)).multiplyScalar(gone(time)).add(position);
       const forward = new Vector3(Math.sin(way), 0, Math.cos(way));
       const aside = new Vector3(Math.cos(way), 0, -Math.sin(way));
