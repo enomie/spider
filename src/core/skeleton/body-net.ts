@@ -113,6 +113,31 @@ function weigh(point: Vector3, capsules: readonly Capsule[], kin: readonly Reado
   return shares.map(([index, share]) => [index, share / total] as const);
 }
 
+/**
+ * A grid face with inside and outside crosswise would give one edge to four triangles: surface nets has only one point
+ * per cell. Such a face is filled, its outside corner nearest the surface counting as inside, until none is left.
+ */
+function closeSaddles(values: Float32Array, size: readonly [number, number, number]): void {
+  const step = [1, size[0], size[0] * size[1]] as const;
+  for (let isChanged = true; isChanged; ) {
+    isChanged = false;
+    for (let i = 0; i < values.length; i++) {
+      const place = [i % size[0], Math.floor(i / size[0]) % size[1], Math.floor(i / step[2])];
+      for (let axis = 0; axis < 3; axis++) {
+        const [u, v] = [(axis + 1) % 3, (axis + 2) % 3];
+        if (place[u]! + 1 >= size[u]! || place[v]! + 1 >= size[v]!) continue;
+        const corners = [i, i + step[u]!, i + step[u]! + step[v]!, i + step[v]!];
+        const [a, b, c, d] = corners.map((k) => values[k]! < 0);
+        if (a !== c || b !== d || a === b) continue;
+        const outside = corners.filter((k) => values[k]! >= 0);
+        const nearest = values[outside[0]!]! <= values[outside[1]!]! ? outside[0]! : outside[1]!;
+        values[nearest] = -Math.max(values[nearest]!, 1e-6);
+        isChanged = true;
+      }
+    }
+  }
+}
+
 /** surface nets: one point in every grid cell the surface passes through, one quad across every edge it crosses */
 function meshVolume(field: (point: Vector3) => number, min: Vector3, max: Vector3, cell: number) {
   // cells are centered on x = 0, so a column of points lies exactly on the mirror plane
@@ -131,6 +156,7 @@ function meshVolume(field: (point: Vector3) => number, min: Vector3, max: Vector
       }
     }
   }
+  closeSaddles(values, size);
   const points: Vector3[] = [];
   const cells = new Int32Array(values.length).fill(-1);
   for (let z = 0; z < size[2] - 1; z++) {

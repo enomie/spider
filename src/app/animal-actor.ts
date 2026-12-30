@@ -74,7 +74,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     walker.setRunSpeed(settings.runSpeed);
     walker.setGaitStyle?.(settings.gaitStyle);
     debug?.setDebug(isDebug);
-    const visual = createSkeletonVisual(segments, kind.colors, kind.flushJoints);
+    const visual = createSkeletonVisual(segments, kind.colors);
     scene.add(visual.root);
     const bind = computePose(segments, kind.bindAngles, new Vector3(0, kind.bindHeight(proportions.size * proportions.legs), 0));
     const net = kind.loadBody({ segments, poses: bind });

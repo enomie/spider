@@ -10,7 +10,7 @@ import { loadFigureColors, saveFigureColors } from '../app/figure-colors';
 import { parseBodyFile, writeBodyFile } from '../core/skeleton/body-file';
 import type { BodyNet, BodyNetPoint, BodyTriangle } from '../core/skeleton/body-net';
 import { createMeshEditSession } from '../mesh-edit/mesh-edit-session';
-import { createSkeletonVisual, TIGER_FLUSH_JOINTS } from '../render/skeleton/skeleton-visual';
+import { createSkeletonVisual } from '../render/skeleton/skeleton-visual';
 import type { BodyColor, FigureColor, StatusState } from '../shared/skeleton/body-palette';
 import { createBodyNetRules } from './body-net-rules';
 import { createNetMesh } from './net-mesh';
@@ -77,7 +77,7 @@ const showSubject = (): void => {
     });
   // the humanoid's eyes are part of its head
   if (subject.figure !== 'humanoid') {
-    const eyes = createSkeletonVisual(subject.bind.segments, subject.figure === 'chimpanzee' ? BARE_HANDS : undefined, subject.figure === 'tiger' ? TIGER_FLUSH_JOINTS : []);
+    const eyes = createSkeletonVisual(subject.bind.segments, subject.figure === 'chimpanzee' ? BARE_HANDS : undefined);
     eyes.showBones(false);
     eyes.update(subject.bind.poses);
     anchor.add(eyes.root);

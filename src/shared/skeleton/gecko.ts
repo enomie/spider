@@ -63,8 +63,8 @@ export const GECKO: SkeletonDefinition = {
   rootHeight: 0.035,
   segments: [
     {
-      name: 'pelvis', part: 'trunk', at: 0, offset: [0, 0, 0], direction: 0,
-      length: 0.03, thickness: [0.015, 0.019], mass: 0.025, isSeverable: false,
+      name: 'pelvis', part: 'trunk', at: 0, offset: [0, 0, 0.0096], direction: 0,
+      length: 0.0204, thickness: [0.015, 0.019], mass: 0.025, isSeverable: false,
     },
     {
       name: 'lowerBack', parent: 'pelvis', part: 'trunk', at: 1, offset: [0, 0, 0], direction: 2,
@@ -116,7 +116,7 @@ export const GECKO: SkeletonDefinition = {
     },
     ...createFoot('front', 'metacarpus'),
     {
-      name: 'thigh', parent: 'pelvis', part: 'leg', isMirrored: true, at: 0.4, offset: [0.011, 0, 0],
+      name: 'thigh', parent: 'pelvis', part: 'leg', isMirrored: true, at: 0.118, offset: [0.011, 0, 0],
       direction: -8, splay: 72, length: 0.033, thickness: [0.0095, 0.0065], mass: 0.007, isSeverable: true,
       joint: { kind: 'ball', bend: [-70, 70], twist: [-30, 30], side: [-60, 60],
         living: { bend: [-70, 95], twist: [-150, 125], side: [-115, 60] } },

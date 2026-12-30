@@ -138,6 +138,7 @@ src/
 │   │   ├── spine-chain.ts
 │   │   ├── spine.test.ts
 │   │   ├── stand.ts
+│   │   ├── tail-root.test.ts
 │   │   ├── tail.test.ts
 │   │   ├── test-bench.ts
 │   │   ├── turn-spread.test.ts
