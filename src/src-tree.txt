@@ -230,6 +230,7 @@ src/
 │   ├── BEHAVIOR.md
 │   ├── CREATURE_DEFINITION.md
 │   ├── FLIGHT.md
+│   ├── GAIT_STYLE.md
 │   ├── GETTING_UP.md
 │   ├── IMPROVEMENTS.md
 │   ├── PERFORMANCE.md

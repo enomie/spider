@@ -16,6 +16,7 @@ Each topic has one home; other docs point there.
 | [CREATURE_DEFINITION.md](CREATURE_DEFINITION.md) | data of a creature | types, presets | record |
 | [FLIGHT.md](FLIGHT.md) | wings, flying, landing | flight | plan and record |
 | [BEHAVIOR.md](BEHAVIOR.md) | behavior, attacks, Swarmfront | attacks, AI | plan |
+| [GAIT_STYLE.md](GAIT_STYLE.md) | sway and swagger of the upright walk, gait styles, sources | how the humanoid walks | proposal |
 | [RENDERING.md](RENDERING.md) | look and drawing | rendering | plan and record |
 | [SWARMFRONT_UNIFORM.md](SWARMFRONT_UNIFORM.md) | soldier outfit | its parts | plan, design binding |
 | [IMPROVEMENTS.md](IMPROVEMENTS.md) | improvements after the milestones | feel and reach | record |
