@@ -107,11 +107,13 @@ export function createPose({ surface, segments, bones, girdle, state, arms, foot
       posedSkeleton[meta] = lay(posedSkeleton[meta]!, ankle, ball);
       posedSkeleton[toes] = lay(posedSkeleton[toes]!, ball, ball.clone().addScaledVector(foot.toward, lengthOf(toes)));
     });
+    const { elapsed } = state;
     state.elapsed = 0;
     arms.hold(posedSkeleton, ahead);
     arms.turnPalms(posedSkeleton, ahead);
     // the toes go along with the balls of the feet, the fingers with the hands, closing on a ledge
-    const holds = bones.arms.map(() => ({ hold: arms.gripShare, normal: WORLD_UP }));
+    const surfaceUp = climb.isClimbing ? ahead.clone().negate() : WORLD_UP;
+    const holds = bones.arms.map(() => ({ hold: arms.gripShare, normal: surfaceUp, isSeeking: true }));
     const grip = { ...moved, ...arms.hands.gripAngles(moved, holds, motion.mantle.fingers) };
     // what holds nothing hangs loosely curled; a grip takes over from there
     const { fingers, thumb, running } = motion.relaxedHand;
@@ -123,6 +125,8 @@ export function createPose({ surface, segments, bones, girdle, state, arms, foot
       ];
       for (const [id, degrees] of joints) grip[id] = addAngles(grip[id], { bend: degrees * loose });
     }
-    return computePose(segments, grip, root, orientation, posedSkeleton, new Set([...grasp.digits, ...arms.hands.digits]));
+    const shaped = computePose(segments, grip, root, orientation, posedSkeleton, new Set([...grasp.digits, ...arms.hands.digits]));
+    arms.hands.layOn(shaped, holds, elapsed);
+    return shaped;
   };
 }

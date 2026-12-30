@@ -68,7 +68,8 @@ const beam = (x: number): Block[] => [
   ramp(x, 8.5, 1.5, BEAM_HEIGHT, 0, 1),
 ];
 
-const wall = (x: number): Block[] => [box(x, 4, 0.6, 2.2, 3)];
+/** hip, chest and reach high */
+const wall = (x: number): Block[] => [box(x, 3, 0.6, 1, 3), box(x, 6.5, 0.6, 1.5, 3), box(x, 10, 0.6, 2.1, 3)];
 
 /** a wall with a ceiling reaching back toward the start */
 const ceiling = (x: number): Block[] => [box(x, 7, 0.6, 3, 4), { size: [4, 0.3, 4], position: [x, 2.85, 5], isRoof: true }];
@@ -98,7 +99,7 @@ const LAYOUT: readonly { id: string; build: (x: number) => Block[]; end: number 
   { id: 'ledge', build: ledge, end: 10 },
   { id: 'gap', build: gap, end: 11 },
   { id: 'beam', build: beam, end: 11 },
-  { id: 'wall', build: wall, end: 7 },
+  { id: 'wall', build: wall, end: 12.5 },
   { id: 'ceiling', build: ceiling, end: 9 },
   { id: 'rough', build: rough, end: 11 },
 ];

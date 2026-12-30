@@ -215,7 +215,8 @@ async function boot(): Promise<void> {
       if (actor!.isFlying) isSpaceHeld = false;
       const auto = isAuto ? autopilot.update(dt, actor!.center, actor!.height, actor!.isUp) : null;
       if (auto?.isDone) restart();
-      actor!.update(dt, auto?.input ?? manual, aim.read(stage.camera), stage.camera, isSpaceHeld);
+      actor!.update(dt, auto?.input ?? manual, aim.read(stage.camera), stage.camera, isSpaceHeld || !!auto?.isCharging);
+      if (auto?.isReleasing) actor!.release(null);
     }
     const current = actor!;
     current.draw(stage.camera);

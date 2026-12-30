@@ -29,6 +29,8 @@ export interface Hand {
 export interface Hold {
   hold: number;
   normal: Vector3;
+  /** the digits reach for the surface even where it is flat, as on the top of a ledge */
+  isSeeking?: boolean;
 }
 
 export function addAngles(a: JointAngles[string], b: NonNullable<JointAngles[string]>): NonNullable<JointAngles[string]> {
@@ -69,8 +71,8 @@ export function createGrasp(segments: readonly Segment[], hands: readonly Hand[]
     /** where the segments moved so far ended before */
     const before = new Map<number, { end: Vector3; turn: Quaternion }>();
     for (const [i, paw] of pawOf) {
-      const { hold, normal } = holds[paw]!;
-      const share = hold * steepness(normal);
+      const { hold, normal, isSeeking } = holds[paw]!;
+      const share = hold * (isSeeking ? 1 : steepness(normal));
       // opens and closes at its own pace: from a fist to stretched out is a long way
       const step = elapsed / OPEN_TIME;
       const opened = MathUtils.clamp(share, (openness.get(i) ?? 0) - step, (openness.get(i) ?? 0) + step);

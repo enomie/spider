@@ -56,15 +56,15 @@ export function createArms({ surface, segments, bones, girdle, mantle, climb }: 
     const share = gripShare;
     if (share <= 0) return;
     const side = new Vector3().crossVectors(WORLD_UP, ahead);
-    // the hand lies ahead over a ledge, and points up a wall
-    const along = ahead.clone().addScaledVector(WORLD_UP, -0.2).lerp(ahead.clone().multiplyScalar(0.3).add(WORLD_UP), wallShare).normalize();
+    // the hand lies flat ahead over a ledge, and points up a wall
+    const along = ahead.clone().lerp(ahead.clone().multiplyScalar(0.3).add(WORLD_UP), wallShare).normalize();
     arms.forEach(({ blade, upper, lower, meta, toes }, i) => {
       const sign = i === 0 ? 1 : -1;
       const held = grips[i]!.clone().add(girdle.point);
-      // the wrist a hand's length behind the grip on a ledge, below it on a wall
+      // the wrist a hand's length behind the grip on a ledge and over its top, below it on a wall
       const wrist = held.clone()
         .addScaledVector(ahead, MathUtils.lerp(-0.07, -0.05, wallShare))
-        .addScaledVector(WORLD_UP, MathUtils.lerp(0.02, -0.06, wallShare));
+        .addScaledVector(WORLD_UP, MathUtils.lerp(0.035, -0.06, wallShare));
       wrist.lerpVectors(poses[meta]!.start, wrist, share);
       // the shoulder goes up and forward after a hand that reaches high
       const { start: root, end: tip } = poses[blade]!;

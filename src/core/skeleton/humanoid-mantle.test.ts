@@ -45,6 +45,7 @@ function climb(x: number, seconds = 4) {
       swinging: humanoid.feet.map((foot) => foot.isSwinging),
       hip: of('pelvis').start.clone(),
       wrist: of('metacarpusLeft').start.clone(),
+      tips: [1, 2, 3, 4].map((n) => of(`frontTips${n}Left`).end.clone()),
       toes: ['Left', 'Right'].map((side) => of(`hindToes${side}`).start.clone()),
     };
   });
@@ -54,6 +55,20 @@ const largest = (run: Sample[], of: (s: Sample) => Vector3) => Math.max(...run.s
 
 describe('humanoid mantling', () => {
   // not met on the high box: a foot moves too far in one tick while mantling
+  it('lays its fingers on the ledge it holds', () => {
+    const { x, height } = LANES.low;
+    // as the hands take the weight, once the fingers have had time to open; on the way there they are not looked at
+    const held = climb(x).filter((s) => s.isClimbing && s.hip.y < height + 0.1 && s.wrist.distanceTo(new Vector3(s.wrist.x, height, FACE)) < 0.14);
+    const settled = held.slice(Math.round(0.3 / DT));
+    expect(settled.length).toBeGreaterThan(0);
+    for (const s of settled) for (const tip of s.tips) expect(Math.abs(tip.y - height)).toBeLessThan(0.025);
+  });
+
+  it('lays its fingers flat on the wall it climbs', () => {
+    const last = climb(LANES.tall.x, 3).at(-1)!;
+    for (const tip of last.tips) expect(Math.abs(FACE - tip.z)).toBeLessThan(0.03);
+  });
+
   it.for(['low', 'high'] as const)('pulls itself up onto the %s box by its hands and stands there', (lane, context) => {
     context.skip(lane === 'high');
     const { x, height } = LANES[lane];

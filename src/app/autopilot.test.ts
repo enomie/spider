@@ -19,6 +19,13 @@ describe('autopilot', () => {
     expect(run(createAutopilot(5), 10, () => new Vector3(0, 0, 1), false)).toBe(false);
   });
 
+  it('tries the jump key once where it gets nowhere', () => {
+    const pilot = createAutopilot(5);
+    const steps = Array.from({ length: 35 }, () => pilot.update(0.1, new Vector3(0, 0, 1), 1, true));
+    expect(steps.some((step) => step.isCharging)).toBe(true);
+    expect(steps.filter((step) => step.isReleasing)).toHaveLength(1);
+  });
+
   it('goes on while it moves', () => {
     expect(run(createAutopilot(100), 10, (time) => new Vector3(0, 0, time))).toBe(false);
   });
