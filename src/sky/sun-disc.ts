@@ -1,5 +1,5 @@
 import { AdditiveBlending, BackSide, IcosahedronGeometry, Mesh, NodeMaterial, Vector3 } from 'three/webgpu';
-import { float, smoothstep, uniform, vec4 } from 'three/tsl';
+import { float, modelViewProjection, smoothstep, uniform, vec4 } from 'three/tsl';
 import { sunRays } from './sun-rays';
 
 /** just in front of the far plane, so everything solid hides the sun */
@@ -41,7 +41,8 @@ export function createSunDisc(options: SunDiscOptions) {
   material.lights = false;
   material.blending = AdditiveBlending;
   material.outputNode = vec4(rays.light.add(uniform(tint).mul(disc).mul(brightness)), 1);
-  material.depthNode = float(DEPTH);
+  // the depth is set at the corners, not per pixel: so the GPU skips what is covered before it works out its light
+  material.vertexNode = vec4(modelViewProjection.xy, modelViewProjection.w.mul(DEPTH), modelViewProjection.w);
 
   const object = new Mesh(new IcosahedronGeometry(10, 2), material);
   object.frustumCulled = false;
