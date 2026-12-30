@@ -1,6 +1,7 @@
 /**
  * Headless measurement of getting up on a flat floor: every body laid on its belly, side or back, then the seconds
- * until the movement takes over and from there until it stands at rest. Measuring support, used by a throwaway test.
+ * until the movement takes over, whether it lies belly down then,
+ * and from there until it walks. Measuring support, used by a throwaway test.
  */
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Quaternion, Vector3 } from 'three';
@@ -19,20 +20,25 @@ import { createSurface } from './surface';
 export const LYING = { belly: 0, side: Math.PI / 2, back: Math.PI } as const;
 export type Lying = keyof typeof LYING;
 
-/** simulated seconds: to come to lie, to reach the takeover, to come to rest after it */
-const [SETTLE, GET_UP, REST] = [3, 30, 12];
-/** at rest: slower than this, in stance heights per second, for this long, at least this high */
-const [QUIET, QUIET_TIME, HIGH] = [0.1, 0.5, 0.85];
+/** simulated seconds: to come to lie, to reach the takeover, to walk off after it */
+const [SETTLE, GET_UP, READY] = [3, 30, 8];
+/** belly down: the back within this of the world's up (cosine) when the movement takes over */
+export const BELLY_DOWN = Math.cos(Math.PI / 4);
+/** ready: the shown trunk travels at this share of its usual walking speed, over a window of seconds */
+const [PACE, WINDOW] = [0.5, 0.25];
+/** pass mark for ready, seconds after the takeover with forward held */
+export const READY_WITHIN = 0.3;
 /** meters above the floor it is let go from */
 const DROP = 0.05;
+const FORWARD = { x: 0, z: 1 };
 
 export interface Measurement {
   /** seconds until the movement takes over; null when it never does */
   takeover: number | null;
-  /** seconds from then until at rest; null when it does not come to rest */
-  rest: number | null;
-  /** trunk height at the end, of its standing height */
-  height: number;
+  /** the back's direction dotted with the world's up at the takeover (or at giving up), 1 = belly flat down */
+  belly: number;
+  /** seconds from the takeover, forward held, until it walks; null when it does not */
+  ready: number | null;
 }
 
 /** turns all `points` and `turns` by `turn` around the first point's place, then puts the lowest just over the floor */
@@ -44,26 +50,39 @@ function lay(points: Vector3[], turns: Quaternion[], turn: Quaternion): void {
   for (const point of points) point.y += DROP - lowest;
 }
 
-/** steps `advance` until the watched points have rested, high enough, for a while */
-function awaitRest(limit: number, size: number, advance: () => Vector3[]): { rest: number | null; height: number } {
-  let before = advance().map((point) => point.clone());
-  let quiet = 0;
-  for (let time = FRAME; time <= limit; time += FRAME) {
-    const now = advance();
-    const moved = Math.max(...now.map((point, i) => point.distanceTo(before[i]!)));
-    before = now.map((point) => point.clone());
-    quiet = moved < QUIET * size * FRAME && now[0]!.y > HIGH * size ? quiet + FRAME : 0;
-    if (quiet >= QUIET_TIME) return { rest: time - quiet, height: now[0]!.y / size };
+/** horizontal meters per second of each window while `advance` steps the walk */
+function* paces(limit: number, advance: () => Vector3): Generator<[number, number]> {
+  const places: Vector3[] = [advance().clone()];
+  const span = Math.round(WINDOW / FRAME);
+  for (let i = 1; i * FRAME <= limit; i++) {
+    places.push(advance().clone());
+    if (i >= span) yield [(i - span) * FRAME, Math.hypot(places[i]!.x - places[i - span]!.x, places[i]!.z - places[i - span]!.z) / WINDOW];
   }
-  return { rest: null, height: before[0]!.y / size };
 }
+
+/** the pace of a fresh one, after it has got going */
+function usualPace(advance: () => Vector3): number {
+  const all = [...paces(3, advance)].filter(([time]) => time > 1).map(([, pace]) => pace);
+  return all.reduce((sum, pace) => sum + pace, 0) / all.length;
+}
+
+function awaitWalk(limit: number, usual: number, advance: () => Vector3): number | null {
+  for (const [time, pace] of paces(limit, advance)) if (pace >= PACE * usual) return time;
+  return null;
+}
+
+const backUp = (poses: readonly SegmentPose[], { trunk, facing }: { trunk: readonly number[]; facing: Quaternion }): number =>
+  new Vector3(0, 1, 0).applyQuaternion(poses[trunk[0]!]!.orientation.clone().multiply(facing)).y;
 
 export function measureCreature(definition: CreatureDefinition, lying: Lying): Measurement {
   const slow = slowness(definition.scale);
   const world = createWorld();
   const creature = createCreature({ rapier: RAPIER, world, definition });
   const stance = snapshotPose(creature.pose);
-  const size = stance.bodyNodes[0]!.y;
+  const freshWorld = createWorld();
+  const fresh = createCreature({ rapier: RAPIER, world: freshWorld, definition });
+  const usual = usualPace(() => (fresh.update(FRAME, FORWARD), fresh.pose.bodyNodes[0]!));
+  freshWorld.free();
   const { bodyNodes, bodyOrientations, legs, appendages, orientation } = creature.pose;
   const ahead = new Vector3(0, 0, 1).applyQuaternion(orientation).setY(0).normalize();
   lay(
@@ -83,18 +102,16 @@ export function measureCreature(definition: CreatureDefinition, lying: Lying): M
     time += FRAME;
   }
   const isTaken = gettingUp.isStanding;
+  const belly = backUp(ragdoll.muscles.pose(), body);
   ragdoll.dispose();
   if (!isTaken) {
     world.free();
-    return { takeover: null, rest: null, height: creature.pose.bodyNodes[0]!.y / size };
+    return { takeover: null, belly, ready: null };
   }
   creature.takeOver(creature.pose);
-  const after = awaitRest(REST * slow, size, () => {
-    creature.update(FRAME);
-    return [creature.pose.bodyNodes[0]!, ...creature.pose.legs.map((leg) => leg.points[leg.segmentCount]!)];
-  });
+  const ready = awaitWalk(READY * slow, usual, () => (creature.update(FRAME, FORWARD), creature.pose.bodyNodes[0]!));
   world.free();
-  return { takeover: time, ...after };
+  return { takeover: time, belly, ready };
 }
 
 export interface SkeletonBody {
@@ -111,7 +128,9 @@ export function measureSkeleton({ build, scale, isUpright }: SkeletonBody, lying
   const stance = built.walker.pose();
   const { segments } = built;
   const root = segments.findIndex((segment) => segment.parent < 0);
-  const size = stance[root]!.start.y;
+  const freshWorld = createWorld();
+  const fresh = build(freshWorld, new Vector3()).walker;
+  const usual = usualPace(() => (fresh.update(FRAME, FORWARD), fresh.pose()[root]!.start));
   const posed: SegmentPose[] = stance.map((p) => ({ start: p.start.clone(), end: p.end.clone(), orientation: p.orientation.clone() }));
   const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), LYING[lying]);
   if (isUpright) turn.multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2));
@@ -129,19 +148,15 @@ export function measureSkeleton({ build, scale, isUpright }: SkeletonBody, lying
   }
   const stood = ragdoll.pose();
   const isTaken = gettingUp.isStanding;
+  const belly = backUp(stood, limbBody);
   ragdoll.dispose();
-  if (!isTaken) return { takeover: null, rest: null, height: stood[root]!.start.y / size };
+  if (!isTaken) return { takeover: null, belly, ready: null };
   const stand = findStand(segments, stance, 0, stood);
   const position = stand.position.clone().setY(surface.groundBelow(stand.position, 0.5, 3) ?? 0);
   // as the demo does: the movement is built anew under it
   const next = createSurface(RAPIER, world).groundBelow(position, 0.5, 3);
   const walker = build(world, position.setY(next ?? position.y)).walker;
   walker.takeOver(stood);
-  const watched = [root, ...limbBody.limbs.map((limb) => limb.segments.at(-1)!)];
-  const after = awaitRest(REST * slow, size, () => {
-    walker.update(FRAME, { x: 0, z: 0 });
-    const poses = walker.pose();
-    return watched.map((i, k) => (k ? poses[i]!.end : poses[i]!.start));
-  });
-  return { takeover: time, ...after };
+  const ready = awaitWalk(READY * slow, usual, () => (walker.update(FRAME, FORWARD), walker.pose()[root]!.start));
+  return { takeover: time, belly, ready };
 }
