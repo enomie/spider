@@ -29,6 +29,8 @@ is.
 - **One surface** with arms and hands: every detail is shaped out of it. No added pieces.
 - **Few triangles** and no complicated spots.
 - **Jacket:** dark like the trousers, with a dark collar band.
+- **Shape:** a man's back, broad at the armpits and along the flanks so that hanging arms lie close; full shoulders that keep
+  a fold to the flank when an arm is raised.
 - **Chest:** a flat plate; nothing like suspenders or straps.
 - **Back:** the jetpack as a light backpack with straight sides, a status light near its top and two short nozzles.
 - **Glow:** the status light and the forearm screens shine by themselves, see [Glow and status light](#glow-and-status-light).
