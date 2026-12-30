@@ -1,13 +1,15 @@
 /** One tick on its feet: it turns, speeds up or stops, the footwork steps, and the pelvis follows. */
-import { MathUtils, Vector3 } from 'three';
+import { MathUtils, Quaternion, Vector3 } from 'three';
 import { BIPED_PHASES, cadenceFor } from '../gait';
 import type { GaitDefinition } from '../../shared/creature-definition';
+import type { GaitChannelName } from '../../shared/skeleton/gait-style';
 import type { Surface } from '../surface';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
 import { wrapAngle, RADIANS, WORLD_UP } from '../math';
 import type { MoveInput } from '../move-input';
 import type { Girdle } from './body-path';
 import type { createFootwork } from './footwork';
+import { createStridePhase, orientPelvis, sampleChannel } from './gait-channels';
 import { createAhead } from './upright-ahead';
 import { STRAIGHTEST } from '../ik';
 import type { UprightBones } from './upright-bones';
@@ -39,6 +41,9 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
   const { isBlocked, measureSlope } = createAhead(surface, state);
   const from = new Vector3();
   const hit = new Vector3();
+  const stridePhase = createStridePhase();
+  const pelvis = new Quaternion();
+  const joint = new Vector3();
 
   return (dt: number, input: MoveInput): void => {
     const strength = Math.min(1, Math.hypot(input.x, input.z));
@@ -93,7 +98,8 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     const side = hit.crossVectors(WORLD_UP, forward);
     const isApart = footwork.feet.some(({ point, definition: foot }) =>
       from.copy(girdle.point).addScaledVector(side, foot.rest.x).addScaledVector(forward, foot.rest.z).setY(point.y).distanceTo(point) > SETTLED);
-    if (isMoving || isApart || footwork.feet.some((foot) => foot.isSwinging)) state.cycle += cadence * dt;
+    const advance = isMoving || isApart || footwork.feet.some((foot) => foot.isSwinging) ? cadence * dt : 0;
+    state.cycle += advance;
     footwork.update(dt, girdle, girdle, {
       cycle: state.cycle, phases: BIPED_PHASES, gait, cadence, speed: state.speed, isMoving, isSprinting: false, curving: tightness,
       stance: ((1 - gait.swingFraction) / cadence) * MathUtils.lerp(1, motion.run.reach, state.running),
@@ -101,11 +107,8 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     });
 
     const ease = Math.min(1, EASE * dt);
-    const [left, right] = footwork.feet as [(typeof footwork.feet)[number], (typeof footwork.feet)[number]];
-    state.lead += (MathUtils.clamp(from.subVectors(left.point, right.point).dot(forward) / gait.maxStride, -1, 1) - state.lead) * ease;
-    // over the foot that stands
-    const over = left.isSwinging === right.isSwinging ? 0 : left.isSwinging ? -1 : 1;
-    state.sway += (over * motion.hips.sway - state.sway) * ease * 0.6;
+    state.stride = stridePhase(dt, advance, footwork.feet.map((foot) => foot.isSwinging));
+    state.gaitShare += (Math.min(1, state.speed / motion.walk.speed) - state.gaitShare) * ease;
     footwork.feet.forEach((foot, i) => {
       const sole = state.soles[i]!;
       if (foot.isSwinging) {
@@ -122,12 +125,15 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
       sole.normal.lerp(foot.normal.y > 0.7 ? foot.normal : WORLD_UP, ease).normalize();
     });
 
-    // as high as both legs still reach their ankles
-    const hips = from.copy(girdle.point).addScaledVector(side, state.sway);
+    // as high as both legs still reach their ankles, from the hip joints as the pelvis is shifted, turned and rolled
+    const channel = (name: GaitChannelName) => sampleChannel(state.style, name, state.stride, state.gaitShare * state.bodyMotion);
+    const walking = 1 - state.running;
+    orientPelvis(state.heading, channel('pelvisTurn'), channel('pelvisRoll') * walking, pelvis);
+    const hips = from.copy(girdle.point).addScaledVector(side, channel('weightShift') * walking);
     // down on bent knees, lowest over the standing foot and highest in flight
     const flight = gait.swingFraction / 2 - 0.25;
     const bounce = Math.cos(4 * Math.PI * (state.cycle - flight)) * motion.run.bounce;
-    const base = girdle.point.y - motion.run.squat * state.running;
+    const base = girdle.point.y - motion.run.squat * state.running - channel('hipDip') * walking;
     state.bounceHeight = bounce * state.running;
     let highest = base;
     footwork.feet.forEach((foot, i) => {
@@ -136,8 +142,9 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
       const { ankle } = footOf(i);
       const { thigh, shank } = legs[i]!;
       const reach = (lengthOf(thigh) + lengthOf(shank)) * STRAIGHTEST;
-      const flat = Math.hypot(hips.x + side.x * foot.definition.mount.x - ankle.x, hips.z + side.z * foot.definition.mount.x - ankle.z);
-      highest = Math.min(highest, ankle.y + Math.sqrt(Math.max(0, reach ** 2 - flat ** 2)));
+      joint.set(foot.definition.mount.x, 0, 0).applyQuaternion(pelvis).add(hips);
+      const flat = Math.hypot(joint.x - ankle.x, joint.z - ankle.z);
+      highest = Math.min(highest, ankle.y - (joint.y - hips.y) + Math.sqrt(Math.max(0, reach ** 2 - flat ** 2)));
     });
     const fastest = FASTEST_RISE * dt;
     highest = Math.min(base, highest - state.bounceHeight);

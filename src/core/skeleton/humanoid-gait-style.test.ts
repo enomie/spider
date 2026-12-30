@@ -1,0 +1,73 @@
+import RAPIER from '@dimforge/rapier3d-simd-compat';
+import { Vector3 } from 'three';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { createTestFloor } from '../../world/test-floor';
+import { NEUTRAL_GAIT_STYLE, type GaitStyle } from '../../shared/skeleton/gait-style';
+import { HUMANOID } from '../../shared/skeleton/humanoid';
+import { buildSkeleton } from './skeleton';
+import { createUpright } from './upright';
+
+const segments = buildSkeleton(HUMANOID);
+const at = (id: string) => segments.findIndex((s) => s.id === id);
+const DT = 1 / 60;
+let world: RAPIER.World;
+beforeAll(async () => {
+  await RAPIER.init();
+  world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+  createTestFloor(RAPIER, world);
+  world.step();
+});
+
+/** walks ahead; once under way, records hips, shoulders and feet */
+function walk(style: GaitStyle) {
+  const humanoid = createUpright({ rapier: RAPIER, world, definition: HUMANOID, segments, position: new Vector3() });
+  humanoid.setGaitStyle(style);
+  return Array.from({ length: 6 / DT }, () => {
+    humanoid.update(DT, { x: 0, z: 1 });
+    const poses = humanoid.pose();
+    const start = (id: string) => poses[at(id)]!.start.clone();
+    return {
+      swinging: humanoid.feet.map((foot) => foot.isSwinging),
+      hips: start('thighLeft').sub(start('thighRight')),
+      shoulders: start('upperArmLeft').sub(start('upperArmRight')),
+      toes: [start('hindToesLeft'), start('hindToesRight')],
+      legs: ['Left', 'Right'].map((side) => start(`thigh${side}`).distanceTo(start(`metatarsus${side}`))),
+    };
+  }).slice(120);
+}
+
+const range = (values: number[]) => Math.max(...values) - Math.min(...values);
+/** of the line from the right to the left one: turned about the vertical, and tipped about the way ahead, degrees */
+const turn = (line: Vector3) => (Math.atan2(line.z, line.x) * 180) / Math.PI;
+const roll = (line: Vector3) => (Math.atan2(line.y, line.x) * 180) / Math.PI;
+
+/** every channel twice as strong, so what overstretches shows */
+const strong = Object.fromEntries(
+  Object.entries(NEUTRAL_GAIT_STYLE).map(([name, channel]) => [name, { ...channel, amplitude: 2 * channel.amplitude }]),
+) as GaitStyle;
+
+describe('humanoid gait style', () => {
+  it('turns and rolls pelvis and shoulders against each other', () => {
+    const run = walk(NEUTRAL_GAIT_STYLE);
+    for (const of of [turn, roll]) {
+      const hips = run.map((s) => of(s.hips));
+      const shoulders = run.map((s) => of(s.shoulders));
+      expect(range(hips), of.name).toBeGreaterThan(7);
+      expect(range(shoulders), of.name).toBeGreaterThan(4);
+      expect(hips.reduce((sum, v, i) => sum + v * shoulders[i]!, 0), of.name).toBeLessThan(0);
+    }
+  });
+
+  it.each([['neutral', NEUTRAL_GAIT_STYLE], ['doubled', strong]])('%s: planted feet do not slide and no leg overstretches', (_, style) => {
+    const run = walk(style);
+    const longest = segments[at('thighLeft')]!.definition.length + segments[at('shankLeft')]!.definition.length;
+    for (const [i, s] of run.entries()) {
+      for (const k of [0, 1]) {
+        expect(s.legs[k]).toBeLessThan(longest * 0.9999);
+        const last = run[Math.max(0, i - 1)]!;
+        if (s.swinging[k] || last.swinging[k]) continue;
+        expect(Math.hypot(s.toes[k]!.x - last.toes[k]!.x, s.toes[k]!.z - last.toes[k]!.z)).toBeLessThan(0.02);
+      }
+    }
+  });
+});

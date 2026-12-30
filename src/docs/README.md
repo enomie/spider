@@ -17,7 +17,7 @@ Each topic has one home; other docs point there.
 | [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md) | holding weapons, aiming, carrying a crate | hands, weapons, carrying | plan |
 | [FLIGHT.md](FLIGHT.md) | wings, flying, landing | flight | plan and record |
 | [BEHAVIOR.md](BEHAVIOR.md) | behavior, attacks, Swarmfront | attacks, AI | plan |
-| [GAIT_STYLE.md](GAIT_STYLE.md) | sway and swagger of the upright walk, gait styles, sources | how the humanoid walks | proposal |
+| [GAIT_STYLE.md](GAIT_STYLE.md) | sway and swagger of the upright walk, gait styles, sources | how the humanoid walks | stage 1 built, rest plan |
 | [RENDERING.md](RENDERING.md) | look and drawing | rendering | plan and record |
 | [SWARMFRONT_UNIFORM.md](SWARMFRONT_UNIFORM.md) | soldier outfit | its parts | plan, design binding |
 | [IMPROVEMENTS.md](IMPROVEMENTS.md) | improvements after the milestones | feel and reach | record |

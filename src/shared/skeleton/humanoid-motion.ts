@@ -114,10 +114,8 @@ export const HUMANOID_MOTION = {
   lean: { up: 0.45, down: 0.2 },
   /** higher than this it does not step: it stops before it */
   stepOver: 0.3,
-  /** the pelvis moving over the standing foot, meters, and turning with the leading leg, degrees */
-  hips: { sway: 0.025, twist: 5 },
-  /** degrees the shoulders turn against the hips, the arms swing, and the elbows are bent, at rest and more swung ahead */
-  arms: { counter: 4, swing: 28, elbow: 12, lift: 25 },
+  /** degrees the elbows are bent standing; how the walk moves trunk and arms is its gait style (`gait-style.ts`) */
+  arms: { elbow: 12 },
   /** degrees the foot rocks onto its ball as it pushes off, and onto its heel as it strikes */
   roll: { push: 42, strike: 16 },
   footwork: {

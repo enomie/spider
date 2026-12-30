@@ -1,6 +1,7 @@
 /** What changes as it moves, shared by walking, what it does off its feet and posing. */
 import { Vector3 } from 'three';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
+import { NEUTRAL_GAIT_STYLE, type GaitStyle } from '../../shared/skeleton/gait-style';
 import type { Girdle } from './body-path';
 import { SIDES } from './upright-shared';
 
@@ -27,10 +28,12 @@ export function createState(girdle: Girdle, height: number, facingWay: number) {
     heading: facingWay,
     speed: 0,
     cycle: 0,
-    /** of the pelvis: over the ground, to the side, and how far one leg leads, -1..1, positive the left */
+    /** of the pelvis, over the ground */
     rise: girdle.point.y,
-    sway: 0,
-    lead: 0,
+    /** strides counted by the feet, and how far the gait channels show, 0..1 */
+    stride: 0,
+    gaitShare: 0,
+    style: NEUTRAL_GAIT_STYLE as GaitStyle,
     /** per foot: the way it points, which it keeps while it stands, and how far it is rocked onto its ball */
     soles: SIDES.map(() => ({ heading: facingWay, roll: 0, normal: new Vector3(0, 1, 0) })),
     slope: 0,

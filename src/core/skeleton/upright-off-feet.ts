@@ -50,8 +50,7 @@ export function createOffFeet({ footwork, girdle, state, idle, leap, mantle, cli
     read();
     state.rise = girdle.point.y + (landed === null ? carried * Math.exp(-EASE * dt) : 0);
     state.bounceHeight = 0;
-    state.sway *= 1 - Math.min(1, EASE * dt);
-    state.lead *= 1 - Math.min(1, EASE * dt);
+    state.gaitShare *= 1 - Math.min(1, EASE * dt);
     for (const sole of state.soles) {
       sole.heading = state.heading;
       sole.roll += ((leap.isAirborne ? motion.roll.strike * RADIANS : 0) - sole.roll) * Math.min(1, EASE * dt);
@@ -66,7 +65,8 @@ export function createOffFeet({ footwork, girdle, state, idle, leap, mantle, cli
     read();
     state.rise = girdle.point.y;
     state.bounceHeight = 0;
-    state.speed = state.running = state.sprinting = state.sway = state.lead = state.slope = 0;
+    state.speed = state.running = state.sprinting = state.slope = 0;
+    state.gaitShare *= 1 - Math.min(1, EASE * dt);
     idle.step(dt, false);
     leap.step(dt, forward, 0, false);
     for (const sole of state.soles) {

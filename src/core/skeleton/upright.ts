@@ -6,6 +6,7 @@ import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { createSurface } from '../surface';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
+import type { GaitStyle } from '../../shared/skeleton/gait-style';
 import type { SkeletonDefinition } from '../../shared/skeleton/skeleton-definition';
 import { createGirdle } from './body-path';
 import { createFootwork } from './footwork';
@@ -155,6 +156,10 @@ export function createUpright({ rapier, world, definition, segments, position: s
     },
     setBackMotion(amount: number): void {
       state.bodyMotion = amount;
+    },
+    /** how it walks: the waves of its trunk and arms */
+    setGaitStyle(style: GaitStyle): void {
+      state.style = style;
     },
     /** something to look at while it stands; null for none, to look around */
     look(point: Vector3 | null): void {

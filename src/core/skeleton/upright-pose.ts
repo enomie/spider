@@ -1,8 +1,10 @@
 /** Poses the skeleton over hips and feet: trunk and arms against the legs, the knees bent to the ankles. */
 import { MathUtils, Quaternion, Vector3 } from 'three';
 import type { Surface } from '../surface';
+import type { GaitChannelName } from '../../shared/skeleton/gait-style';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
 import type { Girdle } from './body-path';
+import { orientPelvis, sampleChannel } from './gait-channels';
 import { addAngles, createGrasp } from './grasp';
 import { createLimbSolver } from './living-limbs';
 import { createBoneSwing, lay } from './limbs';
@@ -18,7 +20,9 @@ import type { UprightState } from './upright-state';
 import { SIDES } from './upright-shared';
 import { RADIANS, WORLD_UP } from '../math';
 
-const FORWARD = new Vector3(0, 0, 1);
+/** which way the side angle of a joint goes to raise the left of the trunk, and to take an arm out */
+const LEFT_UP = 1;
+const AWAY = -1;
 
 export interface PoseOptions {
   surface: Surface;
@@ -45,38 +49,42 @@ export function createPose({ surface, segments, bones, girdle, state, arms, foot
   const absorbed = new Vector3();
 
   return (posed: JointAngles = {}): SegmentPose[] => {
-    const { hips, run } = motion;
-    const arm = (key: 'swing' | 'elbow' | 'lift') => MathUtils.lerp(motion.arms[key], run.arms[key], state.running);
-    const { counter: against } = motion.arms;
-    const walking = Math.min(1, state.speed / motion.walk.speed);
-    const swing = state.lead * walking * state.bodyMotion;
+    const { run } = motion;
+    const amount = state.gaitShare * state.bodyMotion;
+    const channel = (name: GaitChannelName, on = 0) => sampleChannel(state.style, name, state.stride + on, amount);
+    const walking = 1 - state.running;
+    const pelvisTurn = channel('pelvisTurn');
+    const pelvisRoll = channel('pelvisRoll') * walking;
+    const chestTurn = channel('chestTurn');
+    const chestRoll = channel('chestRoll') * walking;
     const { coil, spread } = leap;
     const { crouch } = motion.jump;
     const moved: Record<string, NonNullable<JointAngles[string]>> = {};
     for (const [name, own] of Object.entries(posed)) if (own) moved[name] = { ...own };
     const bend = (name: string, angles: NonNullable<JointAngles[string]>) => (moved[name] = addAngles(moved[name] ?? posed[name.replace(/(Left|Right)$/, '')], angles));
-    const counter = (hips.twist + against) * swing;
     // into the climb, and a little back on the way down
     const lean = (state.slope / RADIANS) * (state.slope > 0 ? motion.lean.up : motion.lean.down)
-      + MathUtils.lerp(run.lean[0], run.lean[1], state.sprinting) * state.running + crouch.lean * coil + (mantle.ledge ? mantle.state.lean : climb.isClimbing ? climb.state.lean : 0);
-    bend('lowerBack', { twist: counter / 2, bend: lean / 2 });
-    bend('chest', { twist: counter / 2, bend: lean / 2 });
-    // the head looks ahead
-    for (const name of ['neck1', 'neck2']) bend(name, { twist: (-against * swing) / 2, bend: -lean / 2 });
+      + MathUtils.lerp(run.lean[0], run.lean[1], state.sprinting) * state.running + crouch.lean * coil + channel('lean') + (mantle.ledge ? mantle.state.lean : climb.isClimbing ? climb.state.lean : 0);
+    // chest against pelvis, half in each joint of the back; the head stays level and looks ahead
+    for (const name of ['lowerBack', 'chest']) bend(name, { twist: (pelvisTurn - chestTurn) / 2, side: (LEFT_UP * (chestRoll - pelvisRoll)) / 2, bend: lean / 2 });
+    for (const name of ['neck1', 'neck2']) bend(name, { twist: chestTurn / 2, side: (-LEFT_UP * chestRoll) / 2, bend: -lean / 2 });
     for (const [i, name] of SIDES.entries()) {
-      // back as the leg on its side goes ahead
-      const back = (i === 0 ? 1 : -1) * swing;
-      bend(`upperArm${name}`, { bend: back * arm('swing') + crouch.arms * coil - motion.jump.arms * spread });
-      bend(`forearm${name}`, { bend: -arm('elbow') - Math.max(0, -back) * arm('lift') });
+      // the right arm half a stride after the left
+      const half = i / 2;
+      // as strong as walked, or as the run sets it
+      const wave = Math.cos(2 * Math.PI * (state.stride + half - state.style.armSwing.shift));
+      const back = MathUtils.lerp(channel('armSwing', half), wave * run.arms.swing * amount, state.running);
+      const elbow = MathUtils.lerp(motion.arms.elbow + channel('elbow', half), run.arms.elbow + Math.max(0, -wave) * run.arms.lift * amount, state.running);
+      bend(`upperArm${name}`, { bend: back + crouch.arms * coil - motion.jump.arms * spread, side: AWAY * channel('armAway', half) });
+      bend(`forearm${name}`, { bend: -elbow });
     }
     const still = idle.read(state.bodyMotion);
     for (const [name, angles] of Object.entries(still.angles)) bend(name, angles);
     const side = new Vector3(Math.cos(state.heading), 0, -Math.sin(state.heading));
-    const root = girdle.point.clone().addScaledVector(side, state.sway + still.sway).setY(state.rise + state.bounceHeight - crouch.depth * coil)
+    const root = girdle.point.clone().addScaledVector(side, channel('weightShift') * walking + still.sway).setY(state.rise + state.bounceHeight - crouch.depth * coil)
       .add(leap.offset(absorbed));
-    const orientation = new Quaternion().setFromAxisAngle(WORLD_UP, state.heading - hips.twist * swing * RADIANS)
-      // the hip over the free foot drops
-      .multiply(new Quaternion().setFromAxisAngle(FORWARD, still.roll * RADIANS));
+    // and standing, the hip over the free foot drops
+    const orientation = orientPelvis(state.heading, pelvisTurn, pelvisRoll + still.roll, new Quaternion());
     const posedSkeleton = computePose(segments, moved, root, orientation);
 
     const ahead = new Vector3(Math.sin(state.heading), 0, Math.cos(state.heading));

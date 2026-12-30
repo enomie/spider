@@ -1,24 +1,14 @@
 # Gait style: sway and swagger for the upright walker
 
-Status: **proposal**, not built. Why the humanoid walks woodenly, what research says, and how one walk can read as a man,
-a woman, someone motivated or someone drunk.
+Status: **stage 1 built**, the rest is a plan. How the upright walk gets its sway and swagger, what research says, and how
+one walk can read as a man, a woman, someone motivated or someone drunk.
 
-## What the walk does today
+## Built
 
-From `core/skeleton/upright-walk.ts`, `upright-pose.ts` and `shared/skeleton/humanoid-motion.ts`:
-
-| Movement | Today |
-|---|---|
-| Turning about the vertical axis | Pelvis and shoulders do turn against each other, but so little that it hardly reads; the shoulders barely move against the walking direction |
-| Rolling about the forward axis | **None while walking.** Only the idle pose drops a hip |
-| Weight to the side | Small pelvis shift over the standing foot, trailing behind the step |
-| Up and down | Only a by-product of the legs' reach while walking; a designed wave exists only for running |
-| Trunk roll, head compensation | None |
-| Arms | Forward and back with an elbow bend; no distance from the body, no lag |
-| Shape in time | Driven by the foot distance (`lead`), then eased: a blunted zigzag, not a wave, and late |
-| Style | One walk; `bodyMotion` only scales it |
-
-So the impression is right: rotation about the vertical axis is tiny, about the forward axis it is missing.
+- Stride phase, held to the touch-downs, and the channel sampling: `core/skeleton/gait-channels.ts`.
+- The neutral walk as numbers: `shared/skeleton/gait-style.ts`.
+- Sliders for the strength of the main channels in the humanoid's edit panel (`app/pose-panel.ts`).
+- Running keeps the turns and takes its arms from the run settings; roll, weight shift and dip fade out.
 
 ## What research says
 
@@ -97,20 +87,18 @@ out, it falls through the existing ragdoll and gets up through [GETTING_UP.md](G
 Nothing blends between poses. Channels move pelvis and trunk, and the legs are solved from where the hips then are to the
 planted feet. Mixing styles mixes their **numbers**, not poses.
 
-## Changes this needs in the code
+## Still to change in the code
 
-- The leg reach that sets the pelvis height must use the hip joints **after** roll and turn, or a rolled pelvis overstretches
-  a leg.
-- `lead` as driver of trunk and arms is replaced by the stride phase, not run beside it.
-- `hips.sway`, `hips.twist` and `arms.counter` move into the neutral style.
-- Footwork gets step width and foot turn-out as settings.
-- Jumping, climbing and mantling fade the channels out as they do the body motion today.
+- Step width and foot turn-out as footwork settings (stage 2).
+- The arms of the run as channels (stage 3).
+- Holding a weapon takes over the arms: [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md). The arm channels have to give way
+  there.
 
 ## Stages
 
 | Stage | Result | Done when |
 |---|---|---|
-| 1 | Stride phase and neutral channels, walking | pelvis and shoulders visibly turn and roll, planted feet do not slide |
+| 1 (built, to be tuned by eye) | Stride phase and neutral channels, walking | pelvis and shoulders visibly turn and roll, planted feet do not slide |
 | 2 | Styles as data, mixed by sliders in the demo | man, woman, motivated, downcast are told apart from front and side |
 | 3 | Speed dependence; running as channels too | no second set of swing rules left |
 | 4 | Drunk: balance and step placement | it staggers, catches itself, sometimes falls |
@@ -124,8 +112,6 @@ planted feet. Mixing styles mixes their **numbers**, not poses.
 ## Open points
 
 - Other animals could use the same channels on their spine and head. Not part of this plan.
-- Names to add to [vocabulary.md](vocabulary.md) when built: stride phase, channel, gait style. `sway` is already taken for
-  appendages, so the pelvis movement should be called weight shift.
 
 ## Sources
 

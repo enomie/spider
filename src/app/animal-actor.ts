@@ -1,5 +1,6 @@
 /** A skeleton animal on the stage: its movement, drawing, ragdoll and getting up. */
 import { Vector3 } from 'three';
+import { NEUTRAL_GAIT_STYLE, type GaitStyle } from '../shared/skeleton/gait-style';
 import { createSurface } from '../core/surface';
 import { createGetUp } from '../core/get-up';
 import { mirrorBodyNet } from '../core/skeleton/body-net';
@@ -31,6 +32,8 @@ export interface PoseSettings {
   proportions: Proportions;
   backMotion: number;
   runSpeed: number;
+  /** only an upright walker reads it */
+  gaitStyle: GaitStyle;
 }
 
 export const defaultPose = (name: AnimalName): PoseSettings => ({
@@ -38,6 +41,7 @@ export const defaultPose = (name: AnimalName): PoseSettings => ({
   proportions: { size: 1, legs: 1, trunk: 1 },
   backMotion: 1,
   runSpeed: RUN_SPEEDS[name],
+  gaitStyle: NEUTRAL_GAIT_STYLE,
 });
 
 export interface AnimalActor extends Actor {
@@ -64,6 +68,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     const { walker, segments, debug } = createWalker(name, { rapier, world, proportions, position, heading });
     walker.setBackMotion(settings.backMotion);
     walker.setRunSpeed(settings.runSpeed);
+    walker.setGaitStyle?.(settings.gaitStyle);
     debug?.setDebug(isDebug);
     const visual = createSkeletonVisual(segments, kind.colors, kind.flushJoints);
     scene.add(visual.root);
@@ -187,6 +192,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       settings = next;
       body.walker.setBackMotion(next.backMotion);
       body.walker.setRunSpeed(next.runSpeed);
+      body.walker.setGaitStyle?.(next.gaitStyle);
       // only new proportions need new shapes and a new walk
       if (isNewShape) rebuild(place());
     },
