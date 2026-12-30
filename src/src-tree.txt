@@ -78,6 +78,7 @@ src/
 │   │   ├── carried.ts
 │   │   ├── chimpanzee.test.ts
 │   │   ├── climb-gait.test.ts
+│   │   ├── climbing-faces.test.ts
 │   │   ├── climbing.test.ts
 │   │   ├── digits.test.ts
 │   │   ├── fall.test.ts
