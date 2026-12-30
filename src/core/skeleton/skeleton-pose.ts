@@ -26,7 +26,7 @@ import { NAMES, type Paw, type Rig } from './rig';
 import { computePose, type JointAngles, type Segment, type SegmentPose } from './skeleton';
 import { createSpineChain } from './spine-chain';
 import { rearUp } from './rear-up';
-import { HUNG, LIFTS } from './stand-up';
+import { armsFreed, armsHung } from './reared';
 import { computeIdleTail, type createIdle } from './idle';
 import { RADIANS, WORLD_UP } from '../math';
 
@@ -237,7 +237,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     const root = hipGoal.clone().sub(hipNow.applyQuaternion(align)).addScaledVector(up, (motion.rise + run.rise * movement.stir) - dip).add(absorbed);
     const posedSkeleton = computePose(segments, moved, root, swayed);
     // risen, it carries trunk and head as its standing shape has them
-    const risen = MathUtils.smoothstep(state.upright, LIFTS, 1);
+    const risen = armsFreed(state.upright);
     const facing = new Quaternion().setFromAxisAngle(WORLD_UP, Math.atan2(forward.x, forward.z));
     // trunk and head turn as it rises; the arms only once the hands are off the ground
     posture.apply(posedSkeleton, state.upright, facing, (i) => !inArm[i] && !isLeg.has(segments[i]!.definition.name),
@@ -274,7 +274,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       }
       // the hand of a hanging arm is in line with it, fingers below the wrist
       if (paw.isFront && state.upright > 0) {
-        const hung = MathUtils.smoothstep(state.upright, LIFTS, HUNG);
+        const hung = armsHung(state.upright);
         stands.setLength(1).lerp(hip.clone().sub(paw.point).normalize(), hung);
       }
       const folded = 1 - MathUtils.smoothstep(stands.clone().add(paw.point).distanceTo(hip) / (first + second), FOLDING[1], FOLDING[0]);

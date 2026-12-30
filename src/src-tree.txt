@@ -116,6 +116,7 @@ src/
 │   │   ├── ragdoll-animals.test.ts
 │   │   ├── ragdoll.test.ts
 │   │   ├── rear-up.ts
+│   │   ├── reared.ts
 │   │   ├── rig.ts
 │   │   ├── running.test.ts
 │   │   ├── shift.test.ts

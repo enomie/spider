@@ -1,7 +1,7 @@
 /** Where hips and shoulders are with the trunk reared up: the one place that knows the shape of it. */
 import { MathUtils, Vector3 } from 'three';
 import { RADIANS, WORLD_UP } from '../math';
-import { LIFTS } from './stand-up';
+import { armsFreed, LIFTS } from './reared';
 
 /** on ground steeper than this it does not go on two legs, degrees */
 export const STEEPEST_UPRIGHT = 32;
@@ -29,7 +29,7 @@ export function rearUp(hips: Vector3, shoulders: Vector3, ground: Vector3, forwa
   const back = MathUtils.smoothstep(upright, 0, LIFTS * 2) * (ahead + (length / 2) * Math.cos(to * RADIANS));
   hips.addScaledVector(forward, -back);
   // the legs stretch under it
-  hips.y += lift * MathUtils.smoothstep(upright, LIFTS, 1);
+  hips.y += lift * armsFreed(upright);
   axis.crossVectors(line, WORLD_UP).normalize();
   shoulders.copy(line.applyAxisAngle(axis, rise)).add(hips);
 }

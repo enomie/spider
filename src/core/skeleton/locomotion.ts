@@ -23,7 +23,8 @@ import { toRagdollSegments } from './skeleton-ragdoll';
 import { createRig, NAMES, type Paw } from './rig';
 import type { JointAngles, Segment, SegmentPose } from './skeleton';
 import { createSkeletonPose } from './skeleton-pose';
-import { createStandUp, LIFTS } from './stand-up';
+import { createStandUp } from './stand-up';
+import { isOnTwoLegs } from './reared';
 import { LEVEL_AGAIN, rearUp, slopeOf, STEEPEST_UPRIGHT } from './rear-up';
 import { createWalk } from './walk';
 import { moveToward, WORLD_UP } from '../math';
@@ -118,7 +119,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     limits: airLimits(toRagdollSegments(segments), segments.flatMap((s, i) => (s.definition.part === 'trunk' ? [i] : []))),
   });
   const walk = createWalk({ animal, path, footwork, body, surface, rig, state, charge, drop: flight.drop });
-  const movement = createBodyMotion(animal, body, paws, () => state.upright > LIFTS);
+  const movement = createBodyMotion(animal, body, paws, () => isOnTwoLegs(state.upright));
   const hipsUp = new Vector3();
   const shouldersUp = new Vector3();
   const standUp = createStandUp({
@@ -139,7 +140,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
 
   const step = (dt: number, input: MoveInput): void => {
     // trot and gallop are gaits of four legs: reared up it walks and runs, its spine not working as in a gallop
-    const wantedGait = state.upright > LIFTS ? 0 : ramp(state.movingSpeed, animal.run.toTrot) + ramp(state.movingSpeed, animal.run.toGallop);
+    const wantedGait = isOnTwoLegs(state.upright) ? 0 : ramp(state.movingSpeed, animal.run.toTrot) + ramp(state.movingSpeed, animal.run.toGallop);
     state.blend = moveToward(state.blend, wantedGait, animal.run.shift * dt);
     absorber.step(dt);
     charge.step(dt);
@@ -151,7 +152,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
       flight.fly(dt);
     } else {
       // with its forepaws off the ground it walks on its hind legs, rising and coming down on the way
-      walk(dt, input, state.upright > LIFTS);
+      walk(dt, input);
       // having decided to go down it stays down until the slope is clearly behind it
       const slope = Math.max(slopeOf(path.front.up), slopeOf(path.rear.up));
       isTooSteep = slope > (isTooSteep ? LEVEL_AGAIN : STEEPEST_UPRIGHT);

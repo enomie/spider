@@ -8,17 +8,14 @@ import type { Surface } from '../surface';
 import type { Girdle } from './body-path';
 import type { createFootwork } from './footwork';
 import type { GaitState } from './gait-state';
+import { armsHung, isOnTwoLegs, LIFTS } from './reared';
 
 /** how quickly it swings into the new posture, per second: a damped swing without overshoot */
 const EAGER = 2.8;
-/** of the way up, where the forepaws leave the ground */
-export const LIFTS = 0.2;
 /** this near the ground it is down again, and this near the top up */
 const DOWN = 0.005;
 /** how far below and ahead of its shoulder a forepaw hangs, in lengths of the arm: nearly stretched, never folded up */
 const HANG = [0.85, 0.06] as const;
-/** of the way up, where the arms hang */
-export const HUNG = 0.85;
 
 export interface StandUpOptions {
   footwork: ReturnType<typeof createFootwork>;
@@ -99,11 +96,11 @@ export function createStandUp({ footwork, surface, height, state, trunk }: Stand
       if (!target && state.upright < DOWN) [state.upright, speed] = [0, 0];
       if (target && state.upright > 1 - DOWN) [state.upright, speed] = [1, 0];
       // how far the arms have swung down to hang
-      const hung = MathUtils.smoothstep(state.upright, LIFTS, HUNG);
+      const hung = armsHung(state.upright);
       footwork.feet.forEach((foot, i) => {
         const { isFront, length, rest } = foot.definition;
         if (!isFront) return;
-        if (state.upright <= LIFTS) {
+        if (!isOnTwoLegs(state.upright)) {
           if (!isCarried[i]) {
             if (!foot.isSwinging) measure(i, front, rear);
             return;

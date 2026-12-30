@@ -20,6 +20,7 @@ import { FLOOR } from './locomotion-axes';
 import { NAMES } from './rig';
 import { RADIANS } from '../math';
 import { createTwoLegs } from './two-legs';
+import { isOnTwoLegs } from './reared';
 
 /** how hard it brakes before a paw it has to wait for, meters per second squared */
 /** furthest a paw lands ahead by its stance, share of its leg */
@@ -112,7 +113,8 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     };
   };
 
-  return (dt: number, input: MoveInput, isBiped = false): void => {
+  return (dt: number, input: MoveInput): void => {
+    const isBiped = isOnTwoLegs(state.upright);
     const strength = Math.min(1, Math.hypot(input.x, input.z));
     const { front } = path;
     onSurface(wanted, input, state.control, front.up);
