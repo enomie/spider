@@ -6,7 +6,7 @@ import { WORLD_UP } from '../math';
 
 const LATERAL = new Vector3(1, 0, 0);
 /** from the ball of the foot back to where the heel strikes, meters */
-export const HEEL = 0.17;
+export const HEEL = 0.2;
 
 export function createRockedFeet(footwork: ReturnType<typeof createFootwork>, state: UprightState, arch: Vector3) {
   const turn = new Quaternion();

@@ -1,4 +1,5 @@
 src/
+├── animals/
 ├── app/
 │   ├── locales/
 │   │   ├── de.json
@@ -82,6 +83,7 @@ src/
 │   │   ├── digits.test.ts
 │   │   ├── fall.test.ts
 │   │   ├── flight.ts
+│   │   ├── foot-length.test.ts
 │   │   ├── footwork.ts
 │   │   ├── gait-channels.ts
 │   │   ├── gait-state.ts

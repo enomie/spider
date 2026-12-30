@@ -148,7 +148,7 @@ export const HUMANOID_MOTION = {
     climbClearance: 0,
     embrace: { ahead: 0, width: 0 },
     turnSpread: { front: 0, rear: 0.05, still: 1, fullSpeed: 1 },
-    toeReach: 0.075,
+    toeReach: 0.085,
     climb: { time: 0.3, boundTime: 0.3 },
   } satisfies FootworkSettings,
 };
