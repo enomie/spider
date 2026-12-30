@@ -29,6 +29,8 @@ const CLEARANCE = 0.45;
 const PAW_SPEED = 9;
 /** how far the toe joint stands above the ground it grips from below, as on a ledge it pulls itself onto */
 const LEDGE = 0.25;
+/** room to go on that counts as none, meters */
+const NO_ROOM = 0.005;
 
 export interface FootDefinition {
   isFront: boolean;
@@ -71,6 +73,8 @@ export interface Stride {
   isClearing?: boolean;
   /** standing, a paw this far from its place steps there; `SETTLE` without it */
   settle?: number;
+  /** it is meant to go on, whether or not it gets anywhere */
+  isDriven?: boolean;
 }
 
 /** how far a girdle is from standing on level ground, 0..1 */
@@ -168,6 +172,16 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
   /** a standing paw was out of place at the latest update: the cycle has to run on for it */
   let astray = false;
 
+  /** how far the body can go on before this standing paw would tear off */
+  const roomOf = (leg: Leg, girdle: Girdle, forward: Vector3): number => {
+    jointOf(leg, girdle, anchor).sub(leg.point);
+    const ahead = anchor.dot(forward);
+    const beyond = anchor.lengthSq() - leg.definition.length ** 2;
+    // where the line ahead leaves the reach of the leg
+    if (beyond > 0) return ahead > 0 ? 0 : Infinity;
+    return Math.sqrt(ahead * ahead - beyond) - ahead;
+  };
+
   const update = (dt: number, front: Girdle, rear: Girdle, stride: Stride): void => {
     const girdleOf = (leg: Leg) => (leg.definition.isFront ? front : rear);
     const isClimbing = front.up.y < STEEP || rear.up.y < STEEP;
@@ -186,8 +200,10 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
         isWanted: stride.isMoving || error > settle,
         isLost: !isOnSurface(leg),
         isStretched: jointOf(leg, girdle, anchor).distanceTo(leg.point) > leg.definition.length,
-        // on the floor, one past what the leg reaches lifts at once
-        isMissed: stride.isMoving && !stride.isSprinting && Math.min(front.up.y, rear.up.y) > FLOOR && anchor.distanceTo(leg.point) > leg.definition.length * REACH,
+        // on the floor, one past what the leg reaches lifts at once; so does one that holds the body back with nothing
+        // to step to from where the body is, or both would wait for each other
+        isMissed: (stride.isMoving && !stride.isSprinting && Math.min(front.up.y, rear.up.y) > FLOOR && anchor.distanceTo(leg.point) > leg.definition.length * REACH) ||
+          (!!stride.isDriven && !leg.hasGround && isClimbing && roomOf(leg, girdle, front.forward) < NO_ROOM),
       }, neighbors, isInAir, i);
       if (cycles !== null) lift(leg, girdle, isClimbing ? (stride.isSprinting ? boundTime : time) : cycles / stride.cadence);
     });
@@ -213,13 +229,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
       let room = Infinity;
       if (front.up.y >= STEEP && rear.up.y >= STEEP) return room;
       for (const leg of feet) {
-        if (leg.isSwinging) continue;
-        jointOf(leg, leg.definition.isFront ? front : rear, anchor).sub(leg.point);
-        const ahead = anchor.dot(forward);
-        const beyond = anchor.lengthSq() - leg.definition.length ** 2;
-        // where the line ahead leaves the reach of the leg
-        if (beyond > 0) room = ahead > 0 ? 0 : room;
-        else room = Math.min(room, Math.sqrt(ahead * ahead - beyond) - ahead);
+        if (!leg.isSwinging) room = Math.min(room, roomOf(leg, leg.definition.isFront ? front : rear, forward));
       }
       return room;
     },

@@ -11,12 +11,17 @@ import { createLocomotion } from './locomotion';
 import { buildSkeleton } from './skeleton';
 
 const WALL = 20;
+/** a lower, thin wall it climbs over and comes down behind */
+const FENCE = 40;
 let world: RAPIER.World;
 beforeAll(async () => {
   await RAPIER.init();
   world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   createTestFloor(RAPIER, world);
-  createObstacleCourse(RAPIER, world, () => 0, [{ size: [3, 4, 0.5], position: [WALL, 2, 3] }]);
+  createObstacleCourse(RAPIER, world, () => 0, [
+    { size: [3, 4, 0.5], position: [WALL, 2, 3] },
+    { size: [3, 2.2, 0.6], position: [FENCE, 1.1, 4.3] },
+  ]);
   world.step();
 });
 
@@ -39,6 +44,12 @@ describe('smooth movement', () => {
     const chimp = createLocomotion({ rapier: RAPIER, world, definition: CHIMPANZEE, animal: CHIMPANZEE_MOTION, segments: buildSkeleton(CHIMPANZEE), position: new Vector3(WALL, 0, 0) });
     for (let i = 0; i < 8 * 60; i++) chimp.update(1 / 60, { x: 0, z: 1 });
     expect(chimp.center.y).toBeGreaterThan(2);
+  });
+
+  it('brings a chimpanzee down behind a wall and on its way', () => {
+    const chimp = createLocomotion({ rapier: RAPIER, world, definition: CHIMPANZEE, animal: CHIMPANZEE_MOTION, segments: buildSkeleton(CHIMPANZEE), position: new Vector3(FENCE, 0, 0) });
+    for (let i = 0; i < 16 * 60; i++) chimp.update(1 / 60, { x: 0, z: 1 });
+    expect(chimp.center.z).toBeGreaterThan(7);
   });
 
   const chimpAt = (x: number) => createLocomotion({ rapier: RAPIER, world, definition: CHIMPANZEE, animal: CHIMPANZEE_MOTION, segments: buildSkeleton(CHIMPANZEE), position: new Vector3(x, 0, 0) });
