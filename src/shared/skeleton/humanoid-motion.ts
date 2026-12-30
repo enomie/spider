@@ -138,6 +138,8 @@ export const HUMANOID_MOTION = {
   lean: { up: 0.45, down: 0.2 },
   /** higher than this it does not step: it stops before it */
   stepOver: 0.3,
+  /** degrees a thigh turns against the pelvis: back and forward, in and out */
+  hip: { flex: [-30, 120] as const, out: [-30, 55] as const },
   /** degrees the elbows are bent standing; how the walk moves trunk and arms is its gait style (`gait-style.ts`) */
   arms: { elbow: 12 },
   /** degrees the foot rocks onto its ball as it pushes off, and onto its heel as it strikes */
@@ -146,6 +148,7 @@ export const HUMANOID_MOTION = {
     climbClearance: 0,
     embrace: { ahead: 0, width: 0 },
     turnSpread: { front: 0, rear: 0.05, still: 1, fullSpeed: 1 },
+    toeReach: 0.075,
     climb: { time: 0.3, boundTime: 0.3 },
   } satisfies FootworkSettings,
 };

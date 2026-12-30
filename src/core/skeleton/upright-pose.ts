@@ -23,6 +23,8 @@ import { RADIANS, WORLD_UP } from '../math';
 /** which way the side angle of a joint goes to raise the left of the trunk, and to take an arm out */
 const LEFT_UP = 1;
 const AWAY = -1;
+/** how far over and under the toe tips the ground is looked for, meters */
+const TOE_LIFT = 0.15;
 
 export interface PoseOptions {
   surface: Surface;
@@ -47,6 +49,16 @@ export function createPose({ surface, segments, bones, girdle, state, arms, foot
   const damp = createBoneSwing();
   const swung = SIDES.map(() => ({ upper: new Vector3(), lower: new Vector3() }));
   const absorbed = new Vector3();
+
+  const inPelvis = new Quaternion();
+  /** turns the direction of a thigh back into the range of its hip; `outward` is the side its leg is on */
+  const limitHip = (way: Vector3, pelvis: Quaternion, outward: number): Vector3 => {
+    const { flex, out } = motion.hip;
+    way.normalize().applyQuaternion(inPelvis.copy(pelvis).invert());
+    const aside = MathUtils.clamp(Math.asin(MathUtils.clamp(way.x * outward, -1, 1)), out[0] * RADIANS, out[1] * RADIANS);
+    const forward = MathUtils.clamp(Math.atan2(way.z, -way.y), flex[0] * RADIANS, flex[1] * RADIANS);
+    return way.set(outward * Math.sin(aside), -Math.cos(aside) * Math.cos(forward), Math.cos(aside) * Math.sin(forward)).applyQuaternion(pelvis);
+  };
 
   return (posed: JointAngles = {}): SegmentPose[] => {
     const { run } = motion;
@@ -99,13 +111,20 @@ export function createPose({ surface, segments, bones, girdle, state, arms, foot
       pole.addScaledVector(new Vector3().crossVectors(WORLD_UP, ahead), (i === 0 ? 1 : -1) * 2 * splay);
       const [bent, reached] = solve(posedSkeleton, thigh, shank, hip, foot.ankle, pole);
       const own = swung[i]!;
-      const knee = damp(own.upper, bent.clone().sub(hip), frame, state.elapsed).multiplyScalar(lengthOf(thigh)).add(hip);
+      // whatever the foot asks for, the thigh stays within what a hip can turn
+      const way = damp(own.upper, bent.clone().sub(hip), frame, state.elapsed);
+      const knee = limitHip(way, orientation, Math.sign(hip.clone().sub(root).dot(side))).multiplyScalar(lengthOf(thigh)).add(hip);
       const ankle = damp(own.lower, reached.sub(bent), frame, state.elapsed).multiplyScalar(lengthOf(shank)).add(knee);
       const ball = foot.ball.clone().sub(ankle).setLength(lengthOf(meta)).add(ankle);
       posedSkeleton[thigh] = lay(posedSkeleton[thigh]!, hip, knee);
       posedSkeleton[shank] = lay(posedSkeleton[shank]!, knee, ankle);
       posedSkeleton[meta] = lay(posedSkeleton[meta]!, ankle, ball);
-      posedSkeleton[toes] = lay(posedSkeleton[toes]!, ball, ball.clone().addScaledVector(foot.toward, lengthOf(toes)));
+      // the toes lie on what is under them, not in it
+      const toward = foot.toward.clone();
+      const tip = ball.clone().addScaledVector(toward, motion.footwork.toeReach!);
+      const ground = surface.groundBelow(tip, TOE_LIFT, TOE_LIFT);
+      if (ground !== null && ground + bones.radius > tip.y) toward.copy(tip).setY(ground + bones.radius).sub(ball).normalize();
+      posedSkeleton[toes] = lay(posedSkeleton[toes]!, ball, ball.clone().addScaledVector(toward, lengthOf(toes)));
     });
     const { elapsed } = state;
     state.elapsed = 0;

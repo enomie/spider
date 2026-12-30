@@ -49,14 +49,21 @@ export interface Limb {
   least: number;
   /** how far above its path a swinging foot looks for what is in the way */
   clearance: number;
+  /** how far the digits reach ahead of the toe joint: a foothold stays that far off what rises there */
+  toe?: number;
 }
 
-export const createLimb = (data: Pick<Limb, 'height' | 'sole' | 'length' | 'most' | 'least' | 'clearance'>): Limb => ({
+export const createLimb = (data: Pick<Limb, 'height' | 'sole' | 'length' | 'most' | 'least' | 'clearance' | 'toe'>): Limb => ({
   joint: new Vector3(), body: new Vector3(), home: new Vector3(), place: new Vector3(), up: new Vector3(0, 1, 0),
   frame: new Quaternion(), ...data,
 });
 
 const eye = new Vector3();
+const toeWay = new Vector3();
+const toeEnd = new Vector3();
+const toeHit = new Vector3();
+/** up share of a normal from which the ground counts as level */
+const LEVEL = 0.7;
 const base = new Vector3();
 const out = new Vector3();
 const hit = new Vector3();
@@ -76,6 +83,14 @@ function findClosest(surface: Surface, near: Vector3, from: Vector3, point: Vect
  * The toe joint of a foot standing at the place of its limb. False with no surface in reach of the leg: `point` is then
  * the place itself.
  */
+/** moves a foothold on level ground back from what rises where the digits would lie */
+function keepToesClear(surface: Surface, { frame, toe }: Limb, point: Vector3, normal: Vector3): void {
+  if (!toe || normal.y < LEVEL) return;
+  toeWay.set(0, 0, 1).applyQuaternion(frame);
+  toeEnd.copy(point).addScaledVector(toeWay, toe);
+  if (surface.cast(point, toeEnd, toeHit)) point.addScaledVector(toeWay, toeHit.distanceTo(point) - toe);
+}
+
 export function findFoothold(surface: Surface, limb: Limb, point: Vector3, normal: Vector3): boolean {
   const { joint, body, place, up, height, sole, length } = limb;
   const most = length * limb.most;
@@ -85,6 +100,7 @@ export function findFoothold(surface: Surface, limb: Limb, point: Vector3, norma
   if (surface.findFoothold(body, up, reach, height, joint, length, point, normal) ||
     findClosest(surface, place, joint, point, normal)) {
     point.addScaledVector(normal, sole);
+    keepToesClear(surface, limb, point, normal);
     const far = point.distanceTo(joint);
     if (far <= most && far >= least) return true;
     // too far or right under the joint: the nearest spot of the surface the leg stands on comfortably
@@ -96,6 +112,7 @@ export function findFoothold(surface: Surface, limb: Limb, point: Vector3, norma
       if (near <= most && near >= least) {
         point.copy(base);
         normal.copy(hitNormal);
+        keepToesClear(surface, limb, point, normal);
         return true;
       }
     }

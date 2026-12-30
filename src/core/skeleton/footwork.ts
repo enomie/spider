@@ -96,7 +96,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     isSwinging: false,
     isGripping: false,
     limb: createLimb({
-      height, sole: definition.rest.height, length: definition.length, most: REACH, least: FOLDED, clearance: CLEARANCE,
+      height, sole: definition.rest.height, length: definition.length, most: REACH, least: FOLDED, clearance: CLEARANCE, toe: mover.toeReach,
     }),
     ...createStepper(),
   }));

@@ -495,6 +495,7 @@ src/
 │   ├── forest.test.ts
 │   ├── forest.ts
 │   ├── ground-cover.test.ts
+│   ├── humanoid-course.test.ts
 │   ├── losing-hold.test.ts
 │   ├── losing-hold.ts
 │   ├── meadow-layout.ts

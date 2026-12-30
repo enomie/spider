@@ -133,4 +133,7 @@ export interface AnimalMotion {
 }
 
 /** what the footwork needs to know of how an animal moves */
-export type FootworkSettings = Pick<MoverSettings, 'climb' | 'climbClearance' | 'embrace' | 'turnSpread'>;
+export type FootworkSettings = Pick<MoverSettings, 'climb' | 'climbClearance' | 'embrace' | 'turnSpread'> & {
+  /** how far the digits reach ahead of the toe joint, where footholds are to leave room for them */
+  toeReach?: number;
+};
