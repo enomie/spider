@@ -100,6 +100,7 @@ src/
 │   │   ├── knee-clearance.ts
 │   │   ├── leap-legs.test.ts
 │   │   ├── leap-wall.test.ts
+│   │   ├── leg-pose.ts
 │   │   ├── limb-body.ts
 │   │   ├── limb-range.test.ts
 │   │   ├── limbs.ts
@@ -135,6 +136,7 @@ src/
 │   │   ├── tail.test.ts
 │   │   ├── take-off.ts
 │   │   ├── test-bench.ts
+│   │   ├── trunk-angles.ts
 │   │   ├── turn-spread.test.ts
 │   │   ├── two-legs.ts
 │   │   ├── upright-change.test.ts
