@@ -22,6 +22,7 @@ Each topic has one home; other docs point there.
 | [SWARMFRONT_UNIFORM.md](SWARMFRONT_UNIFORM.md) | soldier outfit | its parts | plan, design binding |
 | [IMPROVEMENTS.md](IMPROVEMENTS.md) | improvements after the milestones | feel and reach | record |
 | [LOCOMOTION_TEST.md](LOCOMOTION_TEST.md) | test course for movement: stations, switching, controls | `locomotion-test.html` | built |
+| [CLIMBING.md](CLIMBING.md) | how the humanoid gets up and down obstacles, by height | stepping up, mantling, climbing down | plan |
 | [PERFORMANCE.md](PERFORMANCE.md) | budgets and how to measure | anything about speed | record |
 | [REFERENCES.md](REFERENCES.md) | cat sources | tiger proportions, gaits | record |
 

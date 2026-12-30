@@ -242,6 +242,7 @@ src/
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── BEHAVIOR.md
+│   ├── CLIMBING.md
 │   ├── CREATURE_DEFINITION.md
 │   ├── FLIGHT.md
 │   ├── GAIT_STYLE.md

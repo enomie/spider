@@ -71,6 +71,10 @@ const beam = (x: number): Block[] => [
 /** hip, chest and reach high */
 const wall = (x: number): Block[] => [box(x, 3, 0.6, 1, 3), box(x, 6.5, 0.6, 1.5, 3), box(x, 10, 0.6, 2.1, 3)];
 
+/** blocks from shin high to above reach, floor between them to set off from */
+const HEIGHTS = [0.2, 0.4, 0.7, 1.1, 1.6, 2.2, 3];
+const heights = (x: number): Block[] => HEIGHTS.map((height, i) => box(x, 3 + i * 3.7, 1.2, height, 3));
+
 /** a wall with a ceiling reaching back toward the start */
 const ceiling = (x: number): Block[] => [box(x, 7, 0.6, 3, 4), { size: [4, 0.3, 4], position: [x, 2.85, 5], isRoof: true }];
 
@@ -102,6 +106,7 @@ const LAYOUT: readonly { id: string; build: (x: number) => Block[]; end: number 
   { id: 'wall', build: wall, end: 12.5 },
   { id: 'ceiling', build: ceiling, end: 9 },
   { id: 'rough', build: rough, end: 11 },
+  { id: 'heights', build: heights, end: 29 },
 ];
 
 export const STATIONS: readonly Station[] = LAYOUT.map(({ id, build, end }, i) => {
