@@ -60,7 +60,8 @@ animal apart on the stage is in `app/animal-kinds.ts`.
 ## Shared by all movement
 | What | Where |
 |---|---|
-| angles, damping, steps toward a goal | `core/math.ts` |
+| angles, damping, steps toward a goal, world up and radians per degree | `core/math.ts` |
+| the circle function of all idle motion | `core/idle-wave.ts` |
 | move input, steering on any surface | `core/move-input.ts`, `core/control-frame.ts` |
 | what counts as ground, ray casts | `core/surface.ts` |
 | jump paths, the held jump key, hard impacts | `core/jump.ts`, `core/charge.ts`, `core/impact.ts` |

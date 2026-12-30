@@ -29,7 +29,7 @@ humanoid are skeletons (`core/skeleton/`). Paths are under `src/core/`.
 | Jumping, falling, landing | `creature/jumping`, `falling`, `airborne` | `skeleton/flight` | `skeleton/upright-leap` | 5 (`jump`, `absorber` shared partly) |
 | Climbing | like walking | the walk, with own speed and paw order | `skeleton/upright-climb`, `upright-mantle` | 6 |
 | Getting up | `get-up` (no turn over yet) | `get-up` (no turn over yet) | `get-up` (does not stand yet) | 7 |
-| Breathing, looking around | `creature/presentation`, `gaze` | `skeleton/idle` | `skeleton/idle` | 4 |
+| Breathing, looking around | `creature/breathing`, `gaze` | `skeleton/idle` | `skeleton/idle` | 4 |
 | Hands, carrying, weapons | – | – | `skeleton/grasp` | stays, humans only |
 
 Wings, flying and severed legs are abilities of single bodies, not a movement system, and stay as they are.
