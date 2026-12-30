@@ -32,3 +32,8 @@ All stations stand in one scene; each is defined once, as data.
 ## Findings to tune
 - Gap: the autopilot does not jump; take over to try jumping.
 - Ceiling: creatures differ. A wolf spider goes round the roof and over the top; a worker ant drops and tries again.
+
+## Sizes and order
+The backboned animals are shown at about the same size (`src/app/compared-sizes.ts`), in the order they are worked on:
+gecko, tiger, chimpanzee, human, each building on the one before (the lobe-finned fish they start from is not built).
+Speeds are not scaled with the size.

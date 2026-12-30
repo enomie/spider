@@ -14,7 +14,8 @@ import { refreshColliders } from '../world/refresh-colliders';
 import { COURSE_FLOOR, STATIONS } from '../world/test-course';
 import type { Actor, ActorContext, Place } from './actor';
 import { createAim } from './aim';
-import { createAnimalActor } from './animal-actor';
+import { createAnimalActor, defaultPose } from './animal-actor';
+import { COMPARED_SIZES } from './compared-sizes';
 import { isAnimalName } from './animals';
 import { createAutopilot } from './autopilot';
 import { blockBrowserControls } from './browser-controls';
@@ -75,14 +76,21 @@ async function boot(): Promise<void> {
     isSpaceHeld = false;
     const place: Place = { position: new Vector3(station.x, 0, 0), heading: 0 };
     const preset = PRESETS.find((p) => p.id === creatureId);
-    actor = isAnimalName(creatureId) ? createAnimalActor(context, creatureId, place) : createCreatureActor(context, preset!, place);
+    if (isAnimalName(creatureId)) {
+      const animal = createAnimalActor(context, creatureId, place);
+      const pose = defaultPose(creatureId);
+      animal.configure({ ...pose, proportions: { ...pose.proportions, size: COMPARED_SIZES[creatureId] } });
+      actor = animal;
+    } else actor = createCreatureActor(context, preset!, place);
     actor.setDebug(isDebug);
     if (isDucked) actor.toggleDuck?.();
     autopilot.reset();
     if (!isNewView) return;
     const { point } = actor.focus(stage.camera);
     stage.controls.target.copy(point);
-    stage.camera.position.copy(point).add(actor.view);
+    // the small one is shown large here: looked at from as far as the others
+    const view = creatureId === 'gecko' ? actor.view.clone().multiplyScalar(COMPARED_SIZES.gecko) : actor.view;
+    stage.camera.position.copy(point).add(view);
   };
 
   const panel = document.createElement('div');
