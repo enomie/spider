@@ -1,16 +1,17 @@
-# Gait style: sway and swagger for the upright walker
+# Gait style: sway and swagger for every backboned animal
 
-Status: **stages 1 and 2 built**, the rest is a plan. How the upright walk gets its sway and swagger, what research says, and how
+Status: **wired into the movement of all backboned animals**, both stances. How the upright walk gets its sway and swagger, what research says, and how
 one walk can read as a man, a woman, someone motivated or someone drunk.
 
 ## Built
 
-- Stride phase, held to the touch-downs, and the channel sampling: `core/skeleton/gait-channels.ts`.
-- The neutral walk as numbers: `shared/skeleton/gait-style.ts`.
+- The data: `shared/skeleton/gait-style.ts`. A style is what it adds to the walk, so the neutral one adds nothing.
+- Played by `core/skeleton/style-pose.ts` (waves on hips, chest, arms) and the walk (width, toes, stride, speed, step
+  height). Arms only reared up; a sprawled stance gets no wider.
 - Styles as differences to the neutral walk, mixed by weight: man with swagger and motivated (`GAIT_DIFFERENCES`). Each
   also sets step width, toes out, stride, speed and step height.
-- Sliders in the humanoid's edit panel (`app/pose-panel.ts`): one strength per style, then the neutral walk itself.
-- Running keeps the turns and takes its arms from the run settings; roll, weight shift and dip fade out.
+- Sliders in the edit panel of every animal (`app/pose-panel.ts`): one strength per style, then the neutral walk itself.
+- Running keeps the turns; most of roll, weight shift and dip fades out.
 
 ## What research says
 
@@ -93,6 +94,7 @@ planted feet. Mixing styles mixes their **numbers**, not poses.
 
 - Styles for woman and downcast, and the irregularity of steps.
 - The arms of the run as channels (stage 3).
+- The values are not tuned or judged by eye on any animal yet.
 - Holding a weapon takes over the arms: [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md). The arm channels have to give way
   there.
 

@@ -11,6 +11,27 @@ export const LEAP_SHARE = 0.75;
 /** of `full` speed, what a jump charged to `share` of its power takes off with */
 export const chargedSpeed = (full: number, share: number): number => full * (MIN_POWER + (1 - MIN_POWER) * share);
 
+/** how a body shares out its push in a leap with no target in reach: of its full speed, what goes up and what goes ahead */
+export interface LeapShape {
+  rise: number;
+  reach: number;
+  /** its legs add the less ahead, the faster it already goes */
+  fadesWithSpeed: boolean;
+}
+
+/** four legs push up and ahead alike */
+export const LEVEL_LEAP: LeapShape = { rise: LEAP_SHARE * Math.SQRT1_2, reach: LEAP_SHARE * Math.SQRT1_2, fadesWithSpeed: false };
+
+/** what such a leap leaves the ground with: the speed it has along `toward`, and its push `up` and ahead */
+export function leapVelocity(shape: LeapShape, toward: Vector3, up: Vector3, speed: number, full: number, out: Vector3): Vector3 {
+  const fade = shape.fadesWithSpeed ? Math.max(0, 1 - speed / full) : 1;
+  return out.copy(toward).multiplyScalar(speed + full * shape.reach * fade).addScaledVector(up, full * shape.rise);
+}
+
+/** how far it is gathered, 0..1: down with the charge, held while it waits to push, then stretched in `seconds` */
+export const gatherCoil = (coil: number, charge: { isHeld: boolean; power: number }, isWaiting: boolean, dt: number, seconds: number): number =>
+  charge.isHeld ? Math.max(coil, 1 - (1 - charge.power) ** 2) : isWaiting ? coil : Math.max(0, coil - dt / seconds);
+
 /** jump times tried, as factors of the time of the most economic throw: low and fast first */
 const TIME_FACTORS = [0.7, 1, 1.3, 1.7];
 const SEGMENTS = 24;

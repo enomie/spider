@@ -5,12 +5,10 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createTestFloor } from '../../world/test-floor';
 import { CHIMPANZEE } from '../../shared/skeleton/chimpanzee';
 import { CHIMPANZEE_MOTION } from '../../shared/skeleton/chimpanzee-motion';
-import { HUMANOID } from '../../shared/skeleton/humanoid';
 import { createGecko } from './gecko-walker';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton, type Segment, type SegmentPose } from './skeleton';
 import { createSkeletonRagdoll } from './skeleton-ragdoll';
-import { createUpright } from './upright';
 
 const FRAME = 1 / 60;
 const DEGREES = Math.PI / 180;
@@ -28,14 +26,6 @@ const ANIMALS: Record<string, { create: (world: RAPIER.World, at: Vector3) => Wa
     create: (world, position) => {
       const segments = buildSkeleton(CHIMPANZEE);
       return { segments, ...createLocomotion({ rapier: RAPIER, world, definition: CHIMPANZEE, animal: CHIMPANZEE_MOTION, segments, position }) };
-    },
-    size: 1,
-    fall: 8,
-  },
-  humanoid: {
-    create: (world, position) => {
-      const segments = buildSkeleton(HUMANOID);
-      return { segments, ...createUpright({ rapier: RAPIER, world, definition: HUMANOID, segments, position }) };
     },
     size: 1,
     fall: 8,

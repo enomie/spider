@@ -37,7 +37,7 @@ const GAIT_SLIDERS = [
   ['armAway', 'offset', [0, 25]],
 ] as const;
 const STEP_SLIDERS = [
-  ['width', [0, 0.12]],
+  ['width', [0, 1]],
   ['toeOut', [0, 25]],
 ] as const;
 
@@ -112,7 +112,7 @@ export function createPosePanel(animal: AnimalName, onChange: (settings: PoseSet
               slider(t('pose.runSpeed'), RUN_RANGE, runSpeed, (next) => (runSpeed = next)),
             ],
           },
-          ...(animal === 'humanoid' ? [{ key: 'gaitStyle', title: t('pose.gaitStyle'), rows: [...styles, ...waves, ...steps] }] : []),
+          { key: 'gaitStyle', title: t('pose.gaitStyle'), rows: [...styles, ...waves, ...steps] },
           ...joints,
         ],
         onReset: () => {

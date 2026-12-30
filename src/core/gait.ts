@@ -16,9 +16,6 @@ export function mixPhase(from: number, to: number, share: number): number {
   return (((from + way * share) % 1) + 1) % 1;
 }
 
-/** of one leg pair, left foot first */
-export const BIPED_PHASES: readonly number[] = [legPhase(0, true, 1), legPhase(0, false, 1)];
-
 /** Cycles per second needed so no planted foot is left further behind than the stride allows. */
 export function cadenceFor(gait: GaitDefinition, footSpeed: number): number {
   return Math.max(gait.minCadence, ((1 - gait.swingFraction) * footSpeed) / gait.maxStride);

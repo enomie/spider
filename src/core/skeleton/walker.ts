@@ -24,6 +24,11 @@ export interface Walker {
   look(point: Vector3 | null): void;
   /** ducks or stands up; only an upright one does */
   toggleDuck?(): void;
+  /** whether it may go upright; only one that can go either way */
+  setUpright?(isAllowed: boolean): void;
+  /** how far one on four paws is reared up, 0..1 */
+  readonly upright?: number;
+  startUpright?(elevation: number): void;
   /** holds the jump key: builds up power */
   charge(): void;
   cancelCharge(): void;
@@ -38,7 +43,7 @@ export interface Walker {
   takeOver(stood: readonly SegmentPose[]): void;
   /** the floating origin moved by (x, z) */
   shift(x: number, z: number): void;
-  /** how an upright one walks; the others have none */
+  /** what its walk has of its own; see docs/GAIT_STYLE.md */
   setGaitStyle?(style: GaitStyle): void;
   /** how much the back and upper body move: 0 stiff, 1 as meant */
   setBackMotion(amount: number): void;

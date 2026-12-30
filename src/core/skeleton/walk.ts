@@ -1,4 +1,5 @@
 /** Going over surfaces: turns and drives the body path at the pace the paws allow, and sets the footwork its gait. */
+import { moveToward } from '../math';
 import { MathUtils, Vector3 } from 'three';
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import type { createCharge } from '../charge';
@@ -18,12 +19,16 @@ import { mixGaits, type GaitState } from './gait-state';
 import { FLOOR } from './locomotion-axes';
 import { NAMES } from './rig';
 import { RADIANS } from '../math';
+import { createTwoLegs } from './two-legs';
+import { isOnTwoLegs } from './reared';
 
 /** how hard it brakes before a paw it has to wait for, meters per second squared */
 /** furthest a paw lands ahead by its stance, share of its leg */
 /** half the length of a paw */
 const PAD = 0.04;
 const NEAR = 0.3;
+/** how fast it comes close to a face and rises from it, shares of its height per second */
+const CARRY_RATE = 1.5;
 /** how far ahead a face ends the planning, in heights of the shoulders */
 const FACE_AHEAD = 3;
 const LEAD = 0.25;
@@ -59,6 +64,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
   const headroom = createHeadroom(surface);
   const { low, high } = rig.headroom;
   const { duck } = animal;
+  const twoLegs = createTwoLegs(animal, rig);
   const spots = [new Vector3(), new Vector3(), new Vector3()];
   /** the ground `ahead` of a girdle */
   const below = (spot: Vector3, { point, up, forward }: Girdle, ahead: number) =>
@@ -92,7 +98,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
       const behind = (girdle.point.x - front.point.x) * front.forward.x + (girdle.point.z - front.point.z) * front.forward.z;
       // as much further as the footwork sets a hind paw down
       const gathered = definition.isFront ? 0 : ((hindReach - 1) * state.movingSpeed * (1 - gait.swingFraction)) / cadence / 2;
-      return { phase: phases[i]!, across: definition.rest.x, ahead: behind + definition.rest.z + gathered, heel: PAD, toe: PAD, most: definition.length * LEAD };
+      return { phase: phases[i]!, across: definition.rest.x * (1 + (animal.mover.isSprawled ? 0 : state.style.steps.width)), ahead: behind + definition.rest.z + gathered, heel: PAD, toe: PAD, most: definition.length * LEAD };
     });
     const ground = surface.groundBelow(front.point, rig.height) ?? front.point.y - rig.height;
     const steps = planFootsteps(surface, feet, {
@@ -108,6 +114,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
   };
 
   return (dt: number, input: MoveInput): void => {
+    const isBiped = isOnTwoLegs(state.upright);
     const strength = Math.min(1, Math.hypot(input.x, input.z));
     const { front } = path;
     onSurface(wanted, input, state.control, front.up);
@@ -134,12 +141,23 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     state.curving += (tightness - state.curving) * Math.min(1, 6 * dt);
     // the shoulders set the pace: once they are over a ledge it walks on
     const isSteep = path.front.up.y < FLOOR;
+    // before and on a face it comes close to it, as far as its legs need
+    const isAtFace = isSteep || path.rear.up.y < FLOOR || path.isWallAhead(rig.height + animal.mover.rounding);
+    state.carry = moveToward(state.carry, isAtFace ? animal.mover.climbStance ?? 1 : 1, CARRY_RATE * dt);
+    path.setHeight(rig.height * state.carry);
+    footwork.setHeight(rig.height * state.carry);
     stepDuck(state, duck.rate, dt, isCovered);
     path.setCeiling(state.duck > 0 ? low : Infinity);
     const isDown = state.duck > 0 && state.isDucking;
     const flat = state.isBacking ? animal.walk.speed * (isDown ? duck.speed : 1) * BACK_SPEED : isDown ? animal.walk.speed * duck.speed : state.isSprinting ? state.runSpeed : animal.walk.speed;
     const isPulling = (state.isSprinting && !state.isBacking) || footwork.isHooked(path.front);
-    const fastest = isSteep ? (isPulling ? animal.mover.climbSprintSpeed : animal.mover.climbSpeed) : flat;
+    const pace = state.isSprinting ? twoLegs.run : twoLegs.speed;
+    // a style quickens or slows the walk, not the climb
+    const styled = state.style.steps;
+    // a sprawled leg is out as far as it reaches: no style sets its feet wider
+    const widening = animal.mover.isSprawled ? 0 : styled.width;
+    const fastest = isSteep && !isBiped ? (isPulling ? animal.mover.climbSprintSpeed : animal.mover.climbSpeed) : (isBiped ? pace : flat) * (1 + styled.speed);
+    state.striding = Math.min(1, state.movingSpeed / twoLegs.speed);
     // slower and slower toward where a paw would tear off, so it comes to wait there without a jolt
     let room = footwork.room(path.front, path.rear, path.front.forward);
     // too low to get under it standing: it comes to wait before it
@@ -165,6 +183,8 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     const footfalls = onFloor ? animal.footfalls : undefined;
     const [trot, gallop] = footfalls ?? [PAW_PHASES, PAW_PHASES];
     const phases = PAW_PHASES.map((walk, i) => mixPhase(mixPhase(walk, trot[i]!, Math.min(1, state.blend)), gallop[i]!, Math.max(0, state.blend - 1)));
+    // two legs take turns
+    if (isBiped) phases[3] = (phases[2]! + 0.5) % 1;
     const gait = {
       ...animal.walk.gait,
       // galloping, the two paws of a pair are in the air together
@@ -173,9 +193,19 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
       stepHeight: mixGaits(state.blend, (i) => animal.gaits[i]!.stepHeight),
       maxStride: mixGaits(state.blend, (i) => (onFloor ? animal.gaits[i]!.maxStride : undefined) ?? animal.mover.maxStride) * MathUtils.lerp(1, duck.stride, state.duck),
     };
+    // on two legs, from walking into running by its speed
+    state.running = isBiped ? twoLegs.running(state.movingSpeed) : 0;
+    if (isBiped) Object.assign(gait, twoLegs.gait(state.running, MathUtils.lerp(1, duck.stride, state.duck)));
+    // running it comes down nearer under itself and pushes off further behind
+    const lead = isBiped ? twoLegs.lead(state.running) : LEAD;
+    if (onFloor) Object.assign(gait, { maxStride: gait.maxStride * (1 + styled.length), stepHeight: gait.stepHeight + styled.height });
+    footwork.setWidth(onFloor ? widening : 0);
     // the hind legs gather far under the belly and lift high, on floors only
-    const hindReach = onFloor ? mixGaits(state.blend, (i) => animal.gaits[i]!.hind?.reach ?? 1) : 1;
-    const hindStepHeight = mixGaits(state.blend, (i) => animal.gaits[i]!.hind?.stepHeight ?? animal.gaits[i]!.stepHeight);
+    const hindReach = onFloor && !isBiped ? mixGaits(state.blend, (i) => animal.gaits[i]!.hind?.reach ?? 1) : 1;
+    const hindStepHeight = MathUtils.lerp(
+      mixGaits(state.blend, (i) => animal.gaits[i]!.hind?.stepHeight ?? animal.gaits[i]!.stepHeight),
+      twoLegs.runLift, state.running,
+    ) + (onFloor ? styled.height : 0);
     const isMoving = state.movingSpeed > 0.02 || Math.abs(turned) > 1e-3;
     const cadence = cadenceFor(gait, state.movingSpeed);
     if (isMoving || footwork.isAstray() || footwork.feet.some((foot) => foot.isSwinging)) state.cycle += cadence * dt;
@@ -184,21 +214,26 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     faceFrom.copy(path.front.point).setY(path.front.point.y - rig.height + animal.mover.stepOver + 0.05);
     // before a face or a trunk the paws look for their holds themselves: it is about to climb
     const isBefore = surface.cast(faceFrom, under.copy(faceFrom).addScaledVector(path.front.forward, rig.height * FACE_AHEAD), faceHit);
-    const isPlanning = animal.mover.planFrom !== undefined && !isSteep && !(animal.mover.isClimbingByHolds && isBefore) && path.rear.up.y >= FLOOR && !footwork.isHooked(path.front) && !state.isBacking && state.movingSpeed > animal.mover.planFrom;
+    const isPlanning = !isBiped && animal.mover.planFrom !== undefined && !isSteep && !(animal.mover.isClimbingByHolds && isBefore) && path.rear.up.y >= FLOOR && !footwork.isHooked(path.front) && !state.isBacking && state.movingSpeed > animal.mover.planFrom;
     const planned = isPlanning ? planFor(phases, hindReach, gait, cadence, turned / dt, wanted, strength, goal, most / dt) : undefined;
+    state.stride = MathUtils.euclideanModulo(state.cycle - phases[2]! - gait.swingFraction, 1);
     footwork.update(dt, path.front, path.rear, {
       travel: state.isBacking ? backward.copy(path.front.forward).negate() : undefined,
       cycle: state.cycle, phases, gait, cadence, speed: state.movingSpeed, isMoving, isSprinting: state.isSprinting, isDriven: strength > 0,
       // a paw touches down half the way it will stand ahead, or it trails behind
       // but no further than its shortest leg comfortably reaches
-      stance: Math.min((1 - gait.swingFraction) / cadence, (2 * LEAD * Math.min(...footwork.feet.map((foot) => foot.definition.length))) / Math.max(state.movingSpeed, 1e-3)),
+      stance: Math.min((1 - gait.swingFraction) / cadence, (2 * lead * Math.min(...footwork.feet.map((foot) => foot.definition.length))) / Math.max(state.movingSpeed, 1e-3)),
       curving: state.curving * MathUtils.lerp(animal.mover.turnSpread.still, 1, ramp(state.movingSpeed, [0, animal.mover.turnSpread.fullSpeed])),
       planned,
       hindReach,
       hindStepHeight,
-      hold: state.hold,
+      kick: state.running,
+      hold: isBiped ? 'front' : state.hold,
       near: animal.mover.isSprawled ? NEAR : undefined,
     });
+
+    const flight = isBiped ? Math.max(0, gait.swingFraction - 0.5) / cadence : 0;
+    twoLegs.fly(state, flight > 0 && footwork.feet.every((foot, i) => i < 2 || foot.isSwinging), flight, dt);
 
     state.unsupported = path.isSupported() ? 0 : state.unsupported + dt;
     if (state.unsupported > animal.mover.fallAfter) {

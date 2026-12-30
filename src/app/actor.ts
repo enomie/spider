@@ -50,6 +50,9 @@ export interface Actor {
   eye(out: Vector3, way: Vector3): Vector3;
   /** ducks or stands up, if it can */
   toggleDuck?(): void;
+  /** whether it may go upright, if it can go either way */
+  setUpright?(isAllowed: boolean): void;
+  readonly canGoUpright?: boolean;
   letGo(): void;
   readonly hasDebug: boolean;
   setDebug(isOn: boolean): void;

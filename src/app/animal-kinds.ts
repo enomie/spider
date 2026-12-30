@@ -56,5 +56,4 @@ export const ANIMAL_KINDS: Record<AnimalName, AnimalKind> = {
   chimpanzee: { ...ON_FOUR_PAWS, coat: ANIMAL_COATS.chimpanzee, colors: { bone: 0x7a6a60, joint: 0x3a2f2a, hasClaws: false, iris: 0x4a2c17 }, loadBody: loadChimpanzeeBody },
   humanoid: HUMAN,
   // the same body, moved on all fours
-  humanoidAllFours: HUMAN,
 };

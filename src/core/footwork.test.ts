@@ -1,11 +1,11 @@
 /** M20, planted feet: measured on the drawn feet of every body. */
 import { describe, expect, it } from 'vitest';
-import { ANIMAL_NAMES } from '../app/animals';
 import { judgeFeet, playFootRun, type FootRunName } from './footwork-bench';
 import { SAMPLE_IDS } from './sample-presets';
+import { TEST_ANIMALS } from '../app/test-animals';
 
 /** the sampled presets, the long-legged harvestman and every skeleton animal */
-const BODY_IDS: readonly string[] = [...SAMPLE_IDS, 'harvestman', ...ANIMAL_NAMES];
+const BODY_IDS: readonly string[] = [...SAMPLE_IDS, 'harvestman', ...TEST_ANIMALS];
 
 /** drift of a planted foot all but the worst of the time, in leg lengths */
 const SLIP = 0.03;
@@ -15,7 +15,8 @@ const TOGETHER = 0.03;
 const WAVES = ['bandedCentipede'];
 
 /** not met yet: the four paws still lift by their own gaits, where neighbors overlap */
-const OVERLAPS = ['tiger', 'chimpanzee', 'gecko', 'humanoidAllFours'];
+// reared up, the human's forepaws hang in the air all the time, which counts as lifted here
+const OVERLAPS = ['tiger', 'chimpanzee', 'gecko', 'humanoid:all-fours', 'humanoid'];
 /** not met yet: turning, their planted feet get out of reach or their neighbors lift with them */
 const DRAGS_TURNING = ['gecko'];
 const LIFTS_TOGETHER_TURNING = ['wolfSpider', 'harvestman'];

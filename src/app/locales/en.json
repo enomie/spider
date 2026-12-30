@@ -1,4 +1,7 @@
 {
+  "deviceLoss.title": "The graphics card was lost",
+  "deviceLoss.advice": "If reloading does not help, quit the browser completely and open it again.",
+  "deviceLoss.reload": "Reload",
   "app.title": "Creatures",
   "creature.label": "Creature",
   "controls.hint": "WASD / arrows: run · Shift: sprint · drag: orbit · hold Space: charge, release: jump to pointer · with wings keep holding: take off · flying, Space: up, Ctrl: down · fly into a surface: land · X: let go · C: duck / stand up · R: go limp / get up · F: shooting mode, click to shoot · H: heal all · V: view / third person / first person (mouse looks, click locks the pointer) · G: debug view · Esc: pause menu",
@@ -140,7 +143,7 @@
   "pose.gaitStyle": "Gait style",
   "pose.style.swagger": "Style: man with swagger",
   "pose.style.motivated": "Style: motivated",
-  "pose.gait.width": "Step width (m)",
+  "pose.gait.width": "Step width (share wider)",
   "pose.gait.toeOut": "Toes turned out (°)",
   "pose.gait.pelvisTurn": "Pelvis turn (°)",
   "pose.gait.pelvisRoll": "Pelvis roll (°)",
@@ -245,6 +248,7 @@
   "course.pause": "Pause",
   "course.run": "Run",
   "course.duck": "Duck",
+  "course.upright": "Upright",
   "course.jump": "Jump",
   "course.slow": "Slow motion",
   "station.flat": "Flat ground",
@@ -257,5 +261,6 @@
   "station.ceiling": "Ceiling",
   "station.rough": "Rough ground",
   "course.hint": "1–9: station · T: reset · G: autopilot · F: autopilot runs · P: pause · L: slow motion · WASD / arrows: steer yourself · Shift: sprint · hold Space: charge, release: jump to pointer · X: let go · C: duck (human) · R: go limp / get up · B: lay on back · V: debug view · drag: orbit · Esc: menu",
-  "station.heights": "Heights"
+  "station.heights": "Heights",
+  "station.curve": "Ramp to upright"
 }

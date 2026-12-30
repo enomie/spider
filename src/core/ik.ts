@@ -31,8 +31,6 @@ const LIMB_ROUNDS = 6;
 const LIMB_STEP = 0.3;
 /** share of its length over which a limb eases into being stretched */
 const SOFT = 0.03;
-/** how much of its length a limb is asked for at most, so it rarely has to ease */
-export const STRAIGHTEST = 0.99;
 
 const from = new Vector3();
 const to = new Vector3();

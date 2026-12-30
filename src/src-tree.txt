@@ -23,6 +23,8 @@ src/
 │   ├── creature-panel.test.ts
 │   ├── creature-panel.ts
 │   ├── creature-picker.ts
+│   ├── device-loss.css
+│   ├── device-loss.ts
 │   ├── figure-colors.ts
 │   ├── game-camera.test.ts
 │   ├── game-camera.ts
@@ -44,6 +46,7 @@ src/
 │   ├── posture-legend.ts
 │   ├── shooting.ts
 │   ├── side-panel.ts
+│   ├── test-animals.ts
 │   └── toolbar.ts
 ├── core/
 │   ├── creature/
@@ -79,14 +82,15 @@ src/
 │   │   ├── carried.ts
 │   │   ├── chimpanzee.test.ts
 │   │   ├── climb-gait.test.ts
+│   │   ├── climbing-faces.test.ts
 │   │   ├── climbing.test.ts
 │   │   ├── digits.test.ts
 │   │   ├── fall.test.ts
 │   │   ├── flight.ts
 │   │   ├── foot-length.test.ts
 │   │   ├── footwork.ts
-│   │   ├── gait-channels.ts
 │   │   ├── gait-state.ts
+│   │   ├── gait-style.test.ts
 │   │   ├── gallop.test.ts
 │   │   ├── gecko-walk.test.ts
 │   │   ├── gecko-walker.ts
@@ -97,20 +101,12 @@ src/
 │   │   ├── hind-legs.test.ts
 │   │   ├── hips.test.ts
 │   │   ├── humanoid-all-fours.test.ts
-│   │   ├── humanoid-drop.test.ts
-│   │   ├── humanoid-duck.test.ts
-│   │   ├── humanoid-footsteps.test.ts
-│   │   ├── humanoid-gait-style.test.ts
-│   │   ├── humanoid-idle.test.ts
-│   │   ├── humanoid-jumping.test.ts
-│   │   ├── humanoid-mantle.test.ts
-│   │   ├── humanoid-running.test.ts
-│   │   ├── humanoid-strafe.test.ts
-│   │   ├── humanoid-terrain.test.ts
-│   │   ├── humanoid.test.ts
 │   │   ├── idle.ts
+│   │   ├── knee-clearance.test.ts
+│   │   ├── knee-clearance.ts
 │   │   ├── leap-legs.test.ts
 │   │   ├── leap-wall.test.ts
+│   │   ├── leg-pose.ts
 │   │   ├── limb-body.ts
 │   │   ├── limb-range.test.ts
 │   │   ├── limbs.ts
@@ -123,9 +119,14 @@ src/
 │   │   ├── on-back.test.ts
 │   │   ├── on-back.ts
 │   │   ├── paw-contact.test.ts
+│   │   ├── paw-flight.ts
 │   │   ├── paw-net.ts
+│   │   ├── paw-places.ts
+│   │   ├── paw.ts
 │   │   ├── ragdoll-animals.test.ts
 │   │   ├── ragdoll.test.ts
+│   │   ├── rear-up.ts
+│   │   ├── reared.ts
 │   │   ├── rig.ts
 │   │   ├── running.test.ts
 │   │   ├── shift.test.ts
@@ -137,26 +138,20 @@ src/
 │   │   ├── smooth.test.ts
 │   │   ├── spine-chain.ts
 │   │   ├── spine.test.ts
+│   │   ├── stand-posture.ts
+│   │   ├── stand-up.test.ts
+│   │   ├── stand-up.ts
 │   │   ├── stand.ts
+│   │   ├── style-pose.ts
 │   │   ├── tail-root.test.ts
 │   │   ├── tail.test.ts
+│   │   ├── take-off.ts
 │   │   ├── test-bench.ts
+│   │   ├── trunk-angles.ts
 │   │   ├── turn-spread.test.ts
-│   │   ├── upright-ahead.ts
-│   │   ├── upright-arms.ts
-│   │   ├── upright-bones.ts
-│   │   ├── upright-climb.ts
-│   │   ├── upright-feet.ts
-│   │   ├── upright-hold.ts
-│   │   ├── upright-leap.ts
-│   │   ├── upright-mantle.ts
-│   │   ├── upright-off-feet.ts
-│   │   ├── upright-pose.ts
-│   │   ├── upright-shared.ts
-│   │   ├── upright-state.ts
-│   │   ├── upright-swing.ts
-│   │   ├── upright-walk.ts
-│   │   ├── upright.ts
+│   │   ├── two-legs.ts
+│   │   ├── upright-change.test.ts
+│   │   ├── upright-gait.test.ts
 │   │   ├── walk.ts
 │   │   └── walker.ts
 │   ├── absorber.ts
@@ -428,7 +423,6 @@ src/
 │   │   ├── gecko-motion.ts
 │   │   ├── gecko.ts
 │   │   ├── humanoid-all-fours.ts
-│   │   ├── humanoid-motion.ts
 │   │   ├── humanoid.ts
 │   │   ├── quadruped-back.ts
 │   │   ├── quadruped-footfalls.ts
@@ -514,8 +508,6 @@ src/
 │   ├── forest.test.ts
 │   ├── forest.ts
 │   ├── ground-cover.test.ts
-│   ├── humanoid-course.test.ts
-│   ├── humanoid-legs.test.ts
 │   ├── losing-hold.test.ts
 │   ├── losing-hold.ts
 │   ├── meadow-layout.ts

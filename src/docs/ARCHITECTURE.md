@@ -1,5 +1,8 @@
 # Architecture
 
+> The human's own walking code (`upright-*.ts`) is gone; where this names it, read git history. Today's movement:
+> [VERTEBRATES.md](VERTEBRATES.md).
+
 Purpose: how the built code works: layers, a tick, folders. Read before changing the structure. Status: **describes what
 is built**; what changes is planned in [UNIFICATION.md](UNIFICATION.md).
 
@@ -61,7 +64,7 @@ animal apart on the stage is in `app/animal-kinds.ts`.
 The demo's cameras are in `app/game-camera.ts`; the view mode itself needs none of the movement but
 `MoveInput.isFacingView`. With it set:
 
-- The humanoid keeps facing the view and goes any way from there, running only ahead (`core/skeleton/upright-walk.ts`;
+- The humanoid keeps facing the view and goes any way from there, running only ahead (not built in today's movement;
   the footwork gets the travel direction and keeps the feet on their sides).
 - Creatures turn to the view and move any way, sideways walkers too (`core/creature/steering.ts`).
 - Animals on a skeleton turn toward where they are sent, back off what lies behind them and turn on the spot after the

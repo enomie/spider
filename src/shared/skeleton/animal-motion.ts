@@ -61,6 +61,8 @@ export interface MoverSettings {
   squat: number;
   /** climbing: height of the hip and shoulder joints over the surface, and how far elbows and knees turn out, 0..1 */
   climbClearance: number;
+  /** share of its carrying height it keeps before and on a face: short forelimbs need the body close to it; 1 without */
+  climbStance?: number;
   climbSprawl: number;
   turnRate: number;
   rounding: number;
@@ -128,6 +130,25 @@ export interface DuckSettings {
 }
 
 export interface AnimalMotion {
+  /** how steeply the trunk stands reared up on the hind legs, degrees */
+  rearsTo: number;
+  /**
+   * How it carries itself reared up: where trunk, neck, head, arms and hands point, degrees from straight ahead, up
+   * positive; `fingers`, `fingersMiddle` and `fingerTips` for the finger bones from the root out, curled a little so a
+   * hanging hand is loose; `metatarsus` for how the foot stands under the ankle, `handRoll` for the degrees a hand turns about the arm's length
+   * (the left one by this, the right one mirrored), so that the thumbs point ahead. What is not named stays as on all fours.
+   */
+  posture?: Readonly<Record<string, number>>;
+  /**
+   * How it goes on two legs, where that differs from a bent kneed shuffle: how far its legs stretch standing, share of
+   * the straight leg, its pace and running pace, meters per second, and the longest way over a planted foot, meters.
+   */
+  twoLegs?: {
+    stands: number; speed: number; run: number; stride: number;
+    /** running: share of each leg's cycle in the air (over half, so there is flight) and the way over a planted foot,
+     * and how high the foot comes up behind, meters */
+    runSwing: number; runStride: number; runLift: number;
+  };
   duck: DuckSettings;
   idle: IdleSettings;
   walk: WalkSettings;

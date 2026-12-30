@@ -1,12 +1,11 @@
 /** Scripted runs of every skeleton animal and the humanoid, for checking where their limbs are. Test support. */
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
-import { createWalker } from '../../app/animal-walkers';
-import type { AnimalName } from '../../app/animals';
 import { GRAVITY } from '../../shared/constants';
 import { createTestFloor } from '../../world/test-floor';
 import type { MoveInput } from '../move-input';
 import type { Segment, SegmentPose } from './skeleton';
+import { createTestWalker, type TestAnimal } from '../../app/test-animals';
 
 const TICK = 1 / 60;
 
@@ -29,13 +28,13 @@ export const RUNS = {
 export type RunName = keyof typeof RUNS;
 
 /** calls `sample` with the pose of every tick */
-export async function playRun(name: AnimalName, run: RunName, sample: (poses: SegmentPose[], segments: readonly Segment[], tick: number) => void) {
+export async function playRun(name: TestAnimal, run: RunName, sample: (poses: SegmentPose[], segments: readonly Segment[], tick: number) => void) {
   await RAPIER.init();
   const world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 });
   createTestFloor(RAPIER, world);
   world.step();
   const { seconds, from, input, jump }: Run = RUNS[run];
-  const { walker, segments } = createWalker(name, {
+  const { walker, segments } = createTestWalker(name, {
     rapier: RAPIER, world, proportions: { size: 1, legs: 1, trunk: 1 }, position: new Vector3(from[0], 0, from[1]), heading: 0,
   });
   for (let tick = 0; tick < seconds / TICK; tick++) {

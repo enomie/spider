@@ -96,6 +96,29 @@ const rough = (x: number): Block[] => [
   log(x, 9.5, 0.25),
 ];
 
+/** radius of the turn from flat to upright, the steps it is built in, and how high the straight face goes on */
+const CURVE = { radius: 3, parts: 9, rise: 2 };
+
+/** a ramp that gets steeper and steeper until it is upright, with a top to stand on */
+const curve = (x: number): Block[] => {
+  const { radius, parts, rise } = CURVE;
+  const step = Math.PI / 2 / parts;
+  let [z, height] = [3, 0];
+  const slab = (angle: number, length: number): Block => {
+    const [run, up] = [Math.cos(angle) * length, Math.sin(angle) * length];
+    const block: Block = {
+      size: [WIDTH, SLAB, length],
+      position: [x, height + up / 2 - (Math.cos(angle) * SLAB) / 2, z + run / 2 + (Math.sin(angle) * SLAB) / 2],
+      rotation: [-angle, 0, 0],
+    };
+    [z, height] = [z + run, height + up];
+    return block;
+  };
+  const bend = Array.from({ length: parts }, (_, i) => slab((i + 0.5) * step, radius * step));
+  const face = slab(Math.PI / 2, rise);
+  return [...bend, face, box(x, z, 3, height)];
+};
+
 const LAYOUT: readonly { id: string; build: (x: number) => Block[]; end: number }[] = [
   { id: 'flat', build: () => [], end: 12 },
   { id: 'stairs', build: stairs, end: 11 },
@@ -107,6 +130,7 @@ const LAYOUT: readonly { id: string; build: (x: number) => Block[]; end: number 
   { id: 'ceiling', build: ceiling, end: 9 },
   { id: 'rough', build: rough, end: 11 },
   { id: 'heights', build: heights, end: 29 },
+  { id: 'curve', build: curve, end: 8 },
 ];
 
 export const STATIONS: readonly Station[] = LAYOUT.map(({ id, build, end }, i) => {

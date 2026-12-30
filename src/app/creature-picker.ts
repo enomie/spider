@@ -2,6 +2,7 @@ import { PRESETS } from '../core';
 import { ANIMAL_NAMES } from './animals';
 import { t } from './i18n';
 
+// the human on all fours is how the human goes with upright switched off, not a creature of its own to pick
 /** the groups of the dropdown: who is in them, and the key of each one's name */
 export const PICKER_GROUPS = [
   { key: 'group.arthropods', entries: PRESETS.map(({ id }) => ({ id, key: `preset.${id}` })) },

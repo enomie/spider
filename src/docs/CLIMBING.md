@@ -1,7 +1,10 @@
 # Getting up and down obstacles (humanoid)
 
+> The human's own walking code (`upright-*.ts`) is gone; where this names it, read git history. Today's movement:
+> [VERTEBRATES.md](VERTEBRATES.md).
+
 Plan, agreed with the user. Which technique applies follows from the height of the edge against the body; the limits
-belong in `src/shared/skeleton/humanoid-motion.ts`. Code: `src/core/skeleton/upright*.ts`.
+belong with the motion of each animal in `src/shared/skeleton/`.
 
 ## Rules
 - The grip is at the edge and stays there; the hand turns about the edge while the body passes it.

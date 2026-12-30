@@ -1,0 +1,90 @@
+/**
+ * Going on the hind legs alone, walking into running, the same for every animal: pace and strides from the length of its
+ * legs (its motion may say its own, `AnimalMotion.twoLegs`), the flight of a run, and what arms, trunk and hands do
+ * along with it. How it holds itself standing reared up is its posture.
+ */
+import { MathUtils, Vector3 } from 'three';
+import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
+import type { GaitDefinition } from '../../shared/creature-definition';
+import { RADIANS } from '../math';
+import type { GaitState } from './gait-state';
+import { armsFreed } from './reared';
+import type { Rig } from './rig';
+
+/** defaults by the length of the hind legs, shares of it; the lift by the height of the hips */
+const STRIDE = 0.7;
+const RUN_STRIDE = 0.76;
+const RUN_SWING = 0.64;
+const RUN_LIFT = 0.42;
+/** share of the walking pace of all fours, and running pace on a leg of one meter; with the square root of the leg */
+const SPEED = 0.6;
+const RUN_PACE = 3;
+/** walking, share of each leg's cycle in the air, so one foot is always down */
+const WALK_SWING = 0.38;
+const MIN_CADENCE = 0.9;
+/** how far ahead a foot comes down, share of the leg: running nearer under itself, pushing off further behind */
+const LEAD = 0.4;
+const RUN_LEAD = 0.28;
+const GRAVITY = 9.81;
+/** how far the hips go over the standing foot, share of the leg, and when in the stride they are furthest left */
+const SWAY = 0.03;
+const SWAY_AT = 0.3;
+/** how far an upper arm swings for each meter one hind paw is ahead of the other, radians, and how much more running */
+const ARM_SWING = 1.2;
+const RUN_ARM_SWING = 0.7;
+/** how much further the forearm comes forward than its upper arm on the way ahead: the elbow bends */
+const ELBOW_SWING = 0.8;
+/** running: how far the trunk leans ahead, how far bent the elbows are held, and each finger bone closed, radians */
+const RUN_LEAN = 0.21;
+const RUN_ELBOW = 1.45;
+const FIST = 0.8;
+
+export function createTwoLegs(animal: AnimalMotion, rig: Rig) {
+  const leg = rig.feet[2]!.length;
+  // a foot comes up behind no higher than the hips stand, however long a sprawled leg is
+  const hipHeight = Math.min(leg, rig.height + rig.feet[2]!.mount.y);
+  const stride = animal.twoLegs ?? {
+    speed: animal.walk.speed * SPEED, run: RUN_PACE * Math.sqrt(leg),
+    stride: STRIDE * leg, runStride: RUN_STRIDE * leg, runSwing: RUN_SWING, runLift: RUN_LIFT * hipHeight,
+  };
+  // what an elbow lacks to being held for running, one carried bent already needs less
+  const { upperArm = 0, forearm = 0 } = animal.posture ?? {};
+  const runBend = Math.max(0, RUN_ELBOW - (forearm - upperArm) * RADIANS);
+
+  return {
+    speed: stride.speed,
+    run: stride.run,
+    /** how high a foot comes up behind, running */
+    runLift: stride.runLift,
+    /** 0 walking to 1 running, by its speed */
+    running: (speed: number): number => MathUtils.smoothstep(speed, stride.speed, stride.run),
+    /** how far ahead a foot comes down, share of the leg */
+    lead: (running: number): number => MathUtils.lerp(LEAD, RUN_LEAD, running),
+    /** the gait of long legs, long slow steps: less and less time on the ground, until it flies from foot to foot */
+    gait: (running: number, ducked: number): Partial<GaitDefinition> => ({
+      maxStride: MathUtils.lerp(stride.stride, stride.runStride, running) * ducked,
+      minCadence: MIN_CADENCE,
+      swingFraction: MathUtils.lerp(WALK_SWING, stride.runSwing, running),
+      isOverlapping: running > 0.5,
+    }),
+    /** in flight its body goes up and comes down as anything thrown does */
+    fly(state: GaitState, isFlying: boolean, flight: number, dt: number): void {
+      state.flown = isFlying ? state.flown + dt : 0;
+      state.hop = (GRAVITY / 2) * state.flown * Math.max(0, flight - state.flown);
+    },
+    /** what a bone of an arm turns ahead or back: against the legs, by how far they are apart */
+    armSwing(isUpper: boolean, across: Vector3, same: Vector3, forward: Vector3, running: number): number {
+      const swing = (-ARM_SWING / 2) * (1 + RUN_ARM_SWING * running) * new Vector3().subVectors(across, same).dot(forward);
+      // running, the elbows are held bent
+      return isUpper ? swing : ELBOW_SWING * Math.min(0, swing) - runBend * running;
+    },
+    /** how far to the left its weight is, over the foot it stands on; running it hardly goes there */
+    sway: (state: GaitState): number =>
+      SWAY * leg * Math.cos(2 * Math.PI * (state.stride - SWAY_AT)) * state.striding * (1 - state.running) * armsFreed(state.upright),
+    /** how far trunk and head lean ahead: the trunk does, the head still looks level */
+    lean: (isRoot: boolean, isHead: boolean, running: number): number => RUN_LEAN * running * (isRoot ? 1 : isHead ? -1 : 0),
+    fist: (running: number): number => FIST * running,
+  };
+}
+
+export type TwoLegs = ReturnType<typeof createTwoLegs>;

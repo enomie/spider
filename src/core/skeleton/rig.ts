@@ -1,5 +1,5 @@
 /** What the locomotion takes from a skeleton's rest pose: its legs, their feet, and how high the body is carried. */
-import { Quaternion, Vector3 } from 'three';
+import { MathUtils, Quaternion, Vector3 } from 'three';
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import type { SkeletonDefinition } from '../../shared/skeleton/skeleton-definition';
 import type { FootDefinition } from './footwork';
@@ -36,6 +36,9 @@ export interface Paw {
   /** how far the claws are out, 0..1 */
   claws: number;
 }
+
+/** how far back over its flat foot one stands, share of the way from toes to ankle */
+const OVER_HEEL = 0.55;
 
 export function createRig(definition: SkeletonDefinition, animal: AnimalMotion, segments: readonly Segment[]) {
   // the rest pose on level ground, root above the origin: all offsets are taken from it
@@ -76,7 +79,19 @@ export function createRig(definition: SkeletonDefinition, animal: AnimalMotion, 
   /** between the two: what it gets under only ducked */
   const headroom = { low: topOf(lowered) - animal.mover.squat - height * animal.duck.depth, high: standing };
   const snout = Math.max(...restPose.map(({ end }) => end.z)) - frontZ;
-  return { headroom, snout, pitch, restPose, height, chains, restAt, frontZ, hindZ, feet, shoulders, hips };
+  // how far the hips rise from where they are carried on all fours, standing on legs stretched as two legs have them
+  const straight = [chains[2]!.upper, chains[2]!.lower].reduce((sum, bone) => sum + segments[bone]!.definition.length, 0);
+  // the ankle stands as high over the ground as reared up it has it: as at rest, or lower on a foot set flat
+  const sole = animal.posture?.metatarsus;
+  const ankle = sole === undefined
+    ? restAt(chains[2]!.meta).y
+    : restAt(chains[2]!.toes).y - segments[chains[2]!.meta]!.definition.length * Math.sin(MathUtils.degToRad(sole));
+  const rearLift = animal.twoLegs ? Math.max(0, straight * animal.twoLegs.stands + ankle - (height + feet[2]!.mount.y)) : 0;
+  // how far the hips stand ahead of the hind paws on all fours: reared up they go back over them
+  // standing on a flat foot, the hips are over its heel half, not over its toes
+  const overHeel = sole === undefined ? 0 : OVER_HEEL * segments[chains[2]!.meta]!.definition.length * Math.cos(MathUtils.degToRad(sole));
+  const hipsAhead = feet[2]!.mount.z - feet[2]!.rest.z + overHeel;
+  return { hipsAhead, rearLift, headroom, snout, pitch, restPose, height, chains, restAt, frontZ, hindZ, feet, shoulders, hips };
 }
 
 export type Rig = ReturnType<typeof createRig>;

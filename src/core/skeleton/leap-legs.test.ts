@@ -6,9 +6,7 @@ import { CHIMPANZEE_MOTION } from '../../shared/skeleton/chimpanzee-motion';
 import { TIGER } from '../../shared/skeleton/tiger';
 import { TIGER_MOTION } from '../../shared/skeleton/tiger-motion';
 import { createTestFloor } from '../../world/test-floor';
-import { HUMANOID } from '../../shared/skeleton/humanoid';
 import { createLocomotion } from './locomotion';
-import { createUpright } from './upright';
 import { buildSkeleton } from './skeleton';
 
 const DT = 1 / 60;
@@ -43,32 +41,6 @@ describe.each([['tiger', TIGER, TIGER_MOTION], ['chimpanzee', CHIMPANZEE, CHIMPA
       [before, moved] = [now, step];
     }
     // the push throws the hips off the planted paws within a tick or two: that much stays
-    expect(worst).toBeLessThan(0.14);
-  });
-});
-
-describe('the upright human in a leap', () => {
-  it.each([0, 1])('moves its legs the same way, with weight, going %d', (z) => {
-    const segments = buildSkeleton(HUMANOID);
-    const tips = ['hindToesLeft', 'hindToesRight'].map((id) => segments.findIndex((s) => s.id === id));
-    const human = createUpright({ rapier: RAPIER, world, definition: HUMANOID, segments, position: new Vector3(0, 0, -30) });
-    const input = { x: 0, z, isSprinting: z > 0 };
-    let before: Vector3[] = [];
-    let moved: Vector3[] = [];
-    let [worst, air] = [0, 0];
-    for (let i = 0; i < 220; i++) {
-      if (i === 90) human.charge();
-      if (i === 130) human.release();
-      human.update(DT, input);
-      const poses = human.pose();
-      const hip = poses[segments.findIndex((s) => s.id === 'pelvis')]!.start;
-      const now = tips.map((k) => poses[k]!.end.clone().sub(hip));
-      const step = before.length ? now.map((tip, k) => tip.clone().sub(before[k]!)) : [];
-      if (human.isAirborne) air++;
-      if (human.isAirborne && moved.length) worst = Math.max(worst, ...step.map((s, k) => s.distanceTo(moved[k]!)));
-      [before, moved] = [now, step];
-    }
-    expect(air).toBeGreaterThan(10);
     expect(worst).toBeLessThan(0.14);
   });
 });

@@ -8,6 +8,7 @@ import type { CreaturePerception } from '../creature';
 import { createAbsorber } from '../absorber';
 import { createSurface } from '../surface';
 import { MAX_FRAME, TICK } from '../../shared/constants';
+import type { GaitStyle } from '../../shared/skeleton/gait-style';
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import type { SkeletonDefinition } from '../../shared/skeleton/skeleton-definition';
 import { createBodyFrame } from './body-frame';
@@ -23,9 +24,13 @@ import { toRagdollSegments } from './skeleton-ragdoll';
 import { createRig, NAMES, type Paw } from './rig';
 import type { JointAngles, Segment, SegmentPose } from './skeleton';
 import { createSkeletonPose } from './skeleton-pose';
+import { createStandUp } from './stand-up';
+import { isOnTwoLegs } from './reared';
+import { LEVEL_AGAIN, rearUp, slopeOf, STEEPEST_UPRIGHT } from './rear-up';
 import { createWalk } from './walk';
 import { moveToward, WORLD_UP } from '../math';
 import type { MoveInput } from '../move-input';
+import { gatherCoil } from '../jump';
 import { createCharge } from '../charge';
 import { createImpact } from '../impact';
 import { createIdle, glanceAt } from './idle';
@@ -98,6 +103,8 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   const charge = createCharge(animal.jump.chargeTime);
   /** how far it is gathered, 0..1: unwinds as it springs, not at once */
   let coil = 0;
+  /** it is down on all fours for the slope */
+  let isTooSteep = false;
   const absorber = createAbsorber();
   /** per paw, eased: how far its digits are closed, 0..1, and the surface it lies on */
   const grasps = NAMES.map((_, i) => ({ hold: 0, claws: 0, normal: footwork.feet[i]!.normal.clone() }));
@@ -113,26 +120,44 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     limits: airLimits(toRagdollSegments(segments), segments.flatMap((s, i) => (s.definition.part === 'trunk' ? [i] : []))),
   });
   const walk = createWalk({ animal, path, footwork, body, surface, rig, state, charge, drop: flight.drop });
-  const movement = createBodyMotion(animal, body, paws);
+  const movement = createBodyMotion(animal, body, paws, () => isOnTwoLegs(state.upright));
+  const hipsUp = new Vector3();
+  const shouldersUp = new Vector3();
+  const standUp = createStandUp({
+    footwork, surface, height, state,
+    trunk(front, rear, upright) {
+      for (const [out, girdle, { mount }] of [[hipsUp, rear, feet[2]!], [shouldersUp, front, feet[0]!]] as const) {
+        out.copy(girdle.point).addScaledVector(girdle.up, mount.y).addScaledVector(girdle.forward, mount.z);
+      }
+      rearUp(hipsUp, shouldersUp, rear.up, front.forward, upright, animal.rearsTo, rig.rearLift, rig.hipsAhead);
+      return { hips: hipsUp, shoulders: shouldersUp };
+    },
+  });
   const skeleton = createSkeletonPose({
-    world, animal, segments, anatomy, rig, surface, body, state, movement, paws, grasps, pitched, absorber, idle, coil: () => coil,
+    world, animal, definition, segments, anatomy, rig, surface, body, state, movement, paws, grasps, pitched, absorber, idle, coil: () => coil,
   });
 
   const ramp = (value: number, [from, to]: readonly [number, number]) => MathUtils.smoothstep(value, from, to);
 
   const step = (dt: number, input: MoveInput): void => {
-    const wantedGait = ramp(state.movingSpeed, animal.run.toTrot) + ramp(state.movingSpeed, animal.run.toGallop);
+    // trot and gallop are gaits of four legs: reared up it walks and runs, its spine not working as in a gallop
+    const wantedGait = isOnTwoLegs(state.upright) ? 0 : ramp(state.movingSpeed, animal.run.toTrot) + ramp(state.movingSpeed, animal.run.toGallop);
     state.blend = moveToward(state.blend, wantedGait, animal.run.shift * dt);
     absorber.step(dt);
     charge.step(dt);
     // ducked while it waits for its moment to push
-    coil = charge.isHeld ? 1 - (1 - charge.power) ** 2 : flight.isGathering ? coil : Math.max(0, coil - dt / animal.jump.reachTime);
+    coil = gatherCoil(coil, charge, flight.isGathering, dt, animal.jump.reachTime);
     if (!flight.isGathering) state.rear = Math.max(0, state.rear - dt / animal.jump.reachTime);
     if (body.isAirborne) {
       state.duck = Math.max(0, state.duck - animal.duck.rate * dt);
       flight.fly(dt);
     } else {
+      // with its forepaws off the ground it walks on its hind legs, rising and coming down on the way
       walk(dt, input);
+      // having decided to go down it stays down until the slope is clearly behind it
+      const slope = Math.max(slopeOf(path.front.up), slopeOf(path.rear.up));
+      isTooSteep = slope > (isTooSteep ? LEVEL_AGAIN : STEEPEST_UPRIGHT);
+      standUp.step(dt, path.front, path.rear, !isTooSteep);
       flight.finishTurn(dt);
       flight.pushOff(dt);
     }
@@ -232,7 +257,22 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     get isClimbing() {
       return !body.isAirborne && up.y < FLOOR;
     },
+    /** rears up on its hind legs while it stands, or comes down */
+    setUpright(isAllowed: boolean): void {
+      standUp.isWanted = isAllowed;
+    },
+    /** it takes over from one that stands: reared up from the start */
+    startUpright(elevation: number): void {
+      standUp.startUp(path.front, path.rear, elevation);
+    },
+    /** how far it is reared up, 0..1 */
+    get upright() {
+      return state.upright;
+    },
     /** ducks, or stands up again */
+    setGaitStyle(style: GaitStyle): void {
+      state.style = style;
+    },
     toggleDuck(): void {
       state.isDucking = !state.isDucking;
     },
@@ -242,7 +282,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     charge(): void {
       // to jump it stands up
       state.isDucking = false;
-      if (!body.isAirborne) charge.start();
+      if (!body.isAirborne && state.upright === 0) charge.start();
     },
     cancelCharge(): void {
       charge.cancel();

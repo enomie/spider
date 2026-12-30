@@ -71,8 +71,8 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     const { proportions } = settings;
     const { walker, segments, debug } = createWalker(name, { rapier, world, proportions, position, heading });
     walker.setBackMotion(settings.backMotion);
-    walker.setRunSpeed(settings.runSpeed);
     walker.setGaitStyle?.(settings.gaitStyle);
+    walker.setRunSpeed(settings.runSpeed);
     debug?.setDebug(isDebug);
     const visual = createSkeletonVisual(segments, kind.colors);
     scene.add(visual.root);
@@ -203,8 +203,8 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       const isNewShape = JSON.stringify(next.proportions) !== JSON.stringify(settings.proportions);
       settings = next;
       body.walker.setBackMotion(next.backMotion);
-      body.walker.setRunSpeed(next.runSpeed);
       body.walker.setGaitStyle?.(next.gaitStyle);
+      body.walker.setRunSpeed(next.runSpeed);
       // only new proportions need new shapes and a new walk
       if (isNewShape) rebuild(place());
     },
@@ -255,6 +255,12 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       poses = layOnBack(body.segments, body.walker.pose(settings.angles), facing, ground);
       walked = { poses: [...poses], before: [...poses], dt: 1 / 60 };
       limp.goLimp(createLimpBody);
+    },
+    get canGoUpright() {
+      return !!body.walker.setUpright;
+    },
+    setUpright(isAllowed) {
+      body.walker.setUpright?.(isAllowed);
     },
     toggleDuck() {
       if (limp.isUp) body.walker.toggleDuck?.();

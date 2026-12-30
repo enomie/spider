@@ -36,6 +36,7 @@ One name per concept. Add a term here before using it in code.
 | reach | horizontal distance from mount to rest point | Reichweite | radius |
 | stance height | height of the lead body node above the footholds | Standhöhe | ride height |
 | pose | node positions of a creature at one time | Haltung | state, snapshot |
+| device loss | the browser taking the GPU away from a page; nothing is drawn afterwards | Ausfall der Grafikkarte | crash, context loss |
 | test floor | flat ground for development | Testboden | ground plane |
 | move input | wanted direction and strength of movement on the ground | Bewegungseingabe | control, command |
 | phase | position of a leg in the gait cycle | Phase | timing, offset |
@@ -339,13 +340,13 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | chimpanzee | the ape among the skeleton animals | Schimpanse | ape, monkey |
 | humanoid | the upright two-legged figure among the skeleton animals | Humanoide | human, character, NPC |
 | upright walking | the humanoid's walk on two feet | aufrechter Gang | biped gait |
-| stride phase | where the upright walker is between two touch-downs of its left foot (`gait-channels.ts`) | Schrittphase | cycle (the clock of the footwork) |
 | gait channel | one movement of trunk or arms as a wave of the stride phase (`GaitChannel`) | Gangkanal | curve, oscillator |
 | gait style | all gait channels and step settings of one way of walking (`GaitStyle`) | Gangbild | mood, preset, animation |
 | gait difference | what a style adds to the neutral walk, by a weight (`GaitDifference`) | Gangabweichung | overlay, blend |
 | weight shift | the pelvis going sideways over the standing foot | Gewichtsverlagerung | sway (that is of appendages) |
 | view mode | how one plays or looks on: view (orbit), third person, first person (`app/game-camera.ts`) | Ansicht | camera mode |
 | facing the view | a mode in which one faces where the camera looks and goes any way from there (`isFacingView`) | Blickmodus | strafe mode, aim mode |
+| rearing up | going from all fours up onto the hind legs and back (`stand-up.ts`), every backboned animal | Aufrichten | getting up (that is from lying), upright gait (that is walking so) |
 | ducking | getting low on bent legs to get under things (`toggleDuck`), every one who walks (`core/duck.ts`) | Ducken | crouch (that is of a jump's charge), sneaking |
 | foot roll | a foot rocking from its heel onto its ball while it steps | Abrollen | heel-toe as a term |
 | mantle | the humanoid pulling itself up over a ledge by its hands | Hochziehen | pull up as a term in code |
@@ -362,6 +363,7 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | trail | samples of the body path behind the shoulders, on which the hips follow | Spur | history, track |
 | spine chain | the segments from the trunk out to the nose and to the tail tip, each following its parent and giving way to obstacles | Wirbelkette | body chain (that is the kit's trailing body) |
 | push off | first part of a leap: forepaws up, the trunk rears, the hind legs still down | Abdrücken | crouch (that is charging) |
+| stoop | bending over from the hips up a slope, the more the steeper | gebückt gehen | crouch (that is charging), duck |
 | settle | last part of a leap: the hips come down behind the planted forepaws | Aufsetzen | landing (that is the whole touchdown) |
 | footwork | where and when the paws step | Schrittführung | stepper |
 | body net | triangle net over a skeleton, only the left half stored and the rest its mirror image; generated, later edited | Körpernetz | mesh, skin (that is a look) |

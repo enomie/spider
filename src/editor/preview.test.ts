@@ -33,6 +33,7 @@ describe('humanoid preview', () => {
   });
 
   it('climbs the wall and stays on top of it', async () => {
-    expect((await play('climb', 11.5)).height).toBeGreaterThan(3.8);
+    // on all fours its centre sits lower over the wall than standing
+    expect((await play('climb', 11.5)).height).toBeGreaterThan(3.5);
   });
 });
