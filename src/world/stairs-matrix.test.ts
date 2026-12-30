@@ -20,7 +20,7 @@ beforeAll(async () => {
 });
 
 describe.for(['gecko', 'tiger', 'chimpanzee', 'humanoid'] as const)('%s on the stairs, at the compared size', (name) => {
-  it.for(['walk', 'run', 'duck', 'jump'])('gets over them: %s', (mode) => {
+  it.for(['walk', 'run', 'duck', 'jump'])('gets over them: %s', { timeout: 60_000 }, (mode) => {
     const x = STATIONS.find((s) => s.id === 'stairs')!.x;
     const proportions = { size: COMPARED_SIZES[name], legs: 1, trunk: 1 };
     const { walker } = createWalker(name, { rapier: RAPIER, world, proportions, position: new Vector3(x, 0, 0), heading: 0 });
@@ -37,5 +37,5 @@ describe.for(['gecko', 'tiger', 'chimpanzee', 'humanoid'] as const)('%s on the s
     }
     expect(walker.position.z).toBeGreaterThanOrEqual(BEYOND);
     expect(Math.abs(walker.position.x - x)).toBeLessThan(0.3);
-  }, 60_000);
+  });
 });
