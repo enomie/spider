@@ -51,8 +51,10 @@ export function createTrunkAngles({ animal, segments, body, state, movement, pit
         return own && !isLeg.has(name) ? [[name, own]] : [];
       }),
     );
-    // the wave along the back is that of four legs: reared up it is gone, the weight goes from foot to foot instead
-    const walkShare = Math.max(0, 1 - state.blend) * (1 - armsFreed(state.upright));
+    // the wave along the back and its curve in a turn are those of four legs: reared up they are gone, the weight goes
+    // from foot to foot instead
+    const fourLegged = 1 - armsFreed(state.upright);
+    const walkShare = Math.max(0, 1 - state.blend) * fourLegged;
     const motion = computeBackMotion(animal, tailCount, state.cycle, (walkShare * movement.stir * backMotion) / (1 + Math.abs(movement.turning) / animal.back.turnCalm));
     const curve = computeCurve(animal.back, tailCount, movement.turning * backMotion);
     const run = computeRunMotion(animal, state.cycle, state.blend);
@@ -64,7 +66,7 @@ export function createTrunkAngles({ animal, segments, body, state, movement, pit
     const swayed = frame.clone()
       .multiply(new Quaternion().setFromAxisAngle(LATERAL, hipPitch))
       .multiply(orientation)
-      .multiply(new Quaternion().setFromAxisAngle(WORLD_UP, (motion.yaw + curve.yaw) * -RADIANS - styleWave(state, 'pelvisTurn')))
+      .multiply(new Quaternion().setFromAxisAngle(WORLD_UP, (motion.yaw + curve.yaw * fourLegged) * -RADIANS - styleWave(state, 'pelvisTurn')))
       .multiply(new Quaternion().setFromAxisAngle(FORWARD, motion.roll * RADIANS + styleSway(state, 'pelvisRoll')))
       .multiply(new Quaternion().setFromAxisAngle(LATERAL, (run.pitch * backMotion - gathered * HIP_SHARE) * RADIANS));
     const moved: Record<string, NonNullable<JointAngles[string]>> = {};
@@ -79,7 +81,9 @@ export function createTrunkAngles({ animal, segments, body, state, movement, pit
     for (const [name, own] of Object.entries(curve.angles)) {
       // the neck shares its bend among its segments
       const names = name === 'neck' ? neck.map((s) => s.name) : [name];
-      for (const each of names) moved[each] = addAngles(moved[each], { side: own.side / names.length });
+      // head and tail still lead and follow, the trunk between them bends only on all fours
+      const share = name === 'lowerBack' || name === 'chest' ? fourLegged : 1;
+      for (const each of names) moved[each] = addAngles(moved[each], { side: (own.side * share) / names.length });
     }
     // ducking the neck goes down, and the head stays level enough to look ahead
     for (const { name } of neck) moved[name] = addAngles(moved[name], { bend: (animal.duck.neck * state.duck) / neck.length });
