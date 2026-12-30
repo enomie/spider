@@ -105,7 +105,7 @@ export interface Stride {
   hindReach?: number;
   hindStepHeight?: number;
   /** before a leap no paw of these lifts anew, or the forepaws are up in the air */
-  hold?: 'hind' | 'all' | null;
+  hold?: 'front' | 'hind' | 'all' | null;
 }
 
 /** how far a girdle is from standing on level ground, 0..1 */
@@ -254,17 +254,21 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     return Math.sqrt(ahead * ahead - beyond) - ahead;
   };
 
+  /** whether someone else moves this paw */
+  const isHeldBy = (leg: Leg, { hold }: Stride): boolean => hold === 'all' || hold === (leg.definition.isFront ? 'front' : 'hind');
+
   const update = (dt: number, front: Girdle, rear: Girdle, stride: Stride): void => {
     const girdleOf = (leg: Leg) => (leg.definition.isFront ? front : rear);
     const isClimbing = front.up.y < STEEP || rear.up.y < STEEP;
     const { time, boundTime } = mover.climb;
     const neighbors = legNeighbors(feet.map(() => true));
-    const isInAir = (i: number): boolean => feet[i]!.isSwinging;
+    // a paw someone else holds is none the others have to wait for
+    const isInAir = (i: number): boolean => feet[i]!.isSwinging && !isHeldBy(feet[i]!, stride);
     astray = false;
     feet.forEach((leg, i) => {
       if (leg.isSwinging) return;
       const girdle = girdleOf(leg);
-      const isHeld = stride.hold === 'all' || (stride.hold === 'hind' && !leg.definition.isFront);
+      const isHeld = isHeldBy(leg, stride);
       if (isHeld) return;
       if (stride.planned) {
         const since = MathUtils.euclideanModulo(stride.cycle - stride.phases[i]!, 1);
@@ -308,7 +312,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     });
     for (const leg of feet) {
       // a held paw is moved by whoever holds it
-      const isHeld = stride.hold === 'all' || (stride.hold === 'hind' && !leg.definition.isFront);
+      const isHeld = isHeldBy(leg, stride);
       if (leg.isSwinging && !isHeld) swing(leg, girdleOf(leg), stride, dt);
       const girdle = girdleOf(leg);
       // around a steep or narrow surface, or up on a ledge it draws itself to

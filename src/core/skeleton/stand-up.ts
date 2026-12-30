@@ -13,7 +13,7 @@ import type { GaitState } from './gait-state';
 const EAGER = 3;
 /** of the way up, where the forepaws leave the ground */
 export const LIFTS = 0.2;
-/** this near the ground it is down again */
+/** this near the ground it is down again, and this near the top up */
 const DOWN = 0.005;
 /** how far below and ahead of its shoulder a forepaw hangs, in lengths of the arm: nearly stretched, never folded up */
 const HANG = [0.85, 0.2] as const;
@@ -58,13 +58,15 @@ export function createStandUp({ footwork, surface, height, state, shoulders }: S
       hasReach = false;
     },
     /** advances `dt`; false while it is down on all fours and stays so */
-    step(dt: number, front: Girdle, rear: Girdle, canRise: boolean): boolean {
-      const target = isWanted && canRise ? 1 : 0;
+    step(dt: number, front: Girdle, rear: Girdle, mayChange: boolean): boolean {
+      // while it may not change it stays as it is
+      const target = mayChange ? Number(isWanted) : state.upright;
       if (!target && state.upright === 0) return false;
       const before = state.upright;
       speed += (EAGER * EAGER * (target - before) - 2 * EAGER * speed) * dt;
       state.upright = MathUtils.clamp(before + speed * dt, 0, 1);
       if (!target && state.upright < DOWN) [state.upright, speed] = [0, 0];
+      if (target === 1 && state.upright > 1 - DOWN) [state.upright, speed] = [1, 0];
       const chest = shoulders(front, rear, state.upright);
       // how far the arms have swung down to hang
       const hung = MathUtils.smoothstep(state.upright, LIFTS, HUNG);

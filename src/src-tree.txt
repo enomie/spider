@@ -151,6 +151,7 @@ src/
 │   │   ├── upright-bones.ts
 │   │   ├── upright-climb.ts
 │   │   ├── upright-feet.ts
+│   │   ├── upright-gait.test.ts
 │   │   ├── upright-hold.ts
 │   │   ├── upright-leap.ts
 │   │   ├── upright-mantle.ts

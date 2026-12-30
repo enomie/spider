@@ -37,6 +37,7 @@ export type { MoveInput, Paw };
 
 /** seconds the digits take to close around what they hold, and a paw to lie onto a new surface */
 const GRASP_TIME = 0.15;
+const STOP: MoveInput = { x: 0, z: 0 };
 /** fastest shoulders and hips pitch against each other, radians per second */
 const SPINE_SPEED = 3.5;
 
@@ -147,9 +148,12 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
       state.duck = Math.max(0, state.duck - animal.duck.rate * dt);
       flight.fly(dt);
     } else {
-      // up on its hind legs it stands where it is: it comes down before it goes anywhere
-      const isStill = input.x === 0 && input.z === 0 && state.movingSpeed < 0.05;
-      if (!standUp.step(dt, path.front, path.rear, isStill)) walk(dt, input);
+      // it rises and comes down standing; all the way up it walks on its hind legs
+      const isStopped = state.movingSpeed < 0.05;
+      const isUp = state.upright === 1;
+      if (isUp) walk(dt, standUp.isWanted ? input : STOP, true);
+      const mayChange = isUp ? standUp.isWanted || isStopped : state.upright > 0 || (isStopped && input.x === 0 && input.z === 0);
+      if (!standUp.step(dt, path.front, path.rear, mayChange)) walk(dt, input);
       flight.finishTurn(dt);
       flight.pushOff(dt);
     }

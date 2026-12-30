@@ -37,6 +37,9 @@ const DOWN = 0.9;
 const BACKWARD = -0.3;
 const STOPPED = 0.05;
 const BACK_SPEED = 0.6;
+/** on its hind legs alone: share of the walking speed, and of each leg's cycle in the air, so one is always down */
+const BIPED_SPEED = 0.6;
+const BIPED_SWING = 0.38;
 /** standing, radians off the view at which it starts to turn, and at which it has */
 const PIVOT = 0.5;
 const PIVOTED = 0.05;
@@ -110,7 +113,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     };
   };
 
-  return (dt: number, input: MoveInput): void => {
+  return (dt: number, input: MoveInput, isBiped = false): void => {
     const strength = Math.min(1, Math.hypot(input.x, input.z));
     const { front } = path;
     onSurface(wanted, input, state.control, front.up);
@@ -147,7 +150,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     const isDown = state.duck > 0 && state.isDucking;
     const flat = state.isBacking ? animal.walk.speed * (isDown ? duck.speed : 1) * BACK_SPEED : isDown ? animal.walk.speed * duck.speed : state.isSprinting ? state.runSpeed : animal.walk.speed;
     const isPulling = (state.isSprinting && !state.isBacking) || footwork.isHooked(path.front);
-    const fastest = isSteep ? (isPulling ? animal.mover.climbSprintSpeed : animal.mover.climbSpeed) : flat;
+    const fastest = isBiped ? animal.walk.speed * BIPED_SPEED : isSteep ? (isPulling ? animal.mover.climbSprintSpeed : animal.mover.climbSpeed) : flat;
     // slower and slower toward where a paw would tear off, so it comes to wait there without a jolt
     let room = footwork.room(path.front, path.rear, path.front.forward);
     // too low to get under it standing: it comes to wait before it
@@ -173,6 +176,8 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     const footfalls = onFloor ? animal.footfalls : undefined;
     const [trot, gallop] = footfalls ?? [PAW_PHASES, PAW_PHASES];
     const phases = PAW_PHASES.map((walk, i) => mixPhase(mixPhase(walk, trot[i]!, Math.min(1, state.blend)), gallop[i]!, Math.max(0, state.blend - 1)));
+    // two legs take turns
+    if (isBiped) phases[3] = (phases[2]! + 0.5) % 1;
     const gait = {
       ...animal.walk.gait,
       // galloping, the two paws of a pair are in the air together
@@ -181,8 +186,9 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
       stepHeight: mixGaits(state.blend, (i) => animal.gaits[i]!.stepHeight),
       maxStride: mixGaits(state.blend, (i) => (onFloor ? animal.gaits[i]!.maxStride : undefined) ?? animal.mover.maxStride) * MathUtils.lerp(1, duck.stride, state.duck),
     };
+    if (isBiped) Object.assign(gait, { isOverlapping: false, swingFraction: BIPED_SWING });
     // the hind legs gather far under the belly and lift high, on floors only
-    const hindReach = onFloor ? mixGaits(state.blend, (i) => animal.gaits[i]!.hind?.reach ?? 1) : 1;
+    const hindReach = onFloor && !isBiped ? mixGaits(state.blend, (i) => animal.gaits[i]!.hind?.reach ?? 1) : 1;
     const hindStepHeight = mixGaits(state.blend, (i) => animal.gaits[i]!.hind?.stepHeight ?? animal.gaits[i]!.stepHeight);
     const isMoving = state.movingSpeed > 0.02 || Math.abs(turned) > 1e-3;
     const cadence = cadenceFor(gait, state.movingSpeed);
@@ -192,7 +198,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     faceFrom.copy(path.front.point).setY(path.front.point.y - rig.height + animal.mover.stepOver + 0.05);
     // before a face or a trunk the paws look for their holds themselves: it is about to climb
     const isBefore = surface.cast(faceFrom, under.copy(faceFrom).addScaledVector(path.front.forward, rig.height * FACE_AHEAD), faceHit);
-    const isPlanning = animal.mover.planFrom !== undefined && !isSteep && !(animal.mover.isClimbingByHolds && isBefore) && path.rear.up.y >= FLOOR && !footwork.isHooked(path.front) && !state.isBacking && state.movingSpeed > animal.mover.planFrom;
+    const isPlanning = !isBiped && animal.mover.planFrom !== undefined && !isSteep && !(animal.mover.isClimbingByHolds && isBefore) && path.rear.up.y >= FLOOR && !footwork.isHooked(path.front) && !state.isBacking && state.movingSpeed > animal.mover.planFrom;
     const planned = isPlanning ? planFor(phases, hindReach, gait, cadence, turned / dt, wanted, strength, goal, most / dt) : undefined;
     footwork.update(dt, path.front, path.rear, {
       travel: state.isBacking ? backward.copy(path.front.forward).negate() : undefined,
@@ -204,7 +210,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
       planned,
       hindReach,
       hindStepHeight,
-      hold: state.hold,
+      hold: isBiped ? 'front' : state.hold,
       near: animal.mover.isSprawled ? NEAR : undefined,
     });
 

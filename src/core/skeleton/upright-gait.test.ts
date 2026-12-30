@@ -1,0 +1,65 @@
+import RAPIER from '@dimforge/rapier3d-simd-compat';
+import { Vector3 } from 'three';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { createWalker } from '../../app/animal-walkers';
+import { createTestFloor } from '../../world/test-floor';
+
+const STILL = { x: 0, z: 0 };
+const AHEAD = { x: 0, z: 1 };
+
+describe('walking on the hind legs', () => {
+  let world: RAPIER.World;
+  beforeAll(async () => {
+    await RAPIER.init();
+    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    createTestFloor(RAPIER, world);
+    world.step();
+  });
+
+  it.each(['gecko', 'tiger', 'chimpanzee', 'humanoidAllFours'] as const)('steps with one hind leg after the other, the forepaws off the ground: %s', (animal) => {
+    const { walker, segments } = createWalker(animal, {
+      rapier: RAPIER, world, proportions: { size: 1, legs: 1, trunk: 1 }, position: new Vector3(), heading: 0,
+    });
+    const at = (id: string) => segments.findIndex((s) => s.id === id);
+    const run = (seconds: number, input: typeof STILL, each: () => void = () => {}) => {
+      for (let i = 0; i < seconds * 60; i++) {
+        walker.update(1 / 60, input);
+        each();
+      }
+    };
+    walker.setUpright!(true);
+    run(3, STILL);
+    const from = walker.center.clone();
+    const size = walker.pose()[at('chest')]!.start.distanceTo(walker.pose()[at('pelvis')]!.start);
+    const handsHigh = walker.pose()[at('frontToesLeft')]!.end.y * 0.6;
+    let lowestHand = Infinity;
+    let lowest = Infinity;
+    let steps = 0;
+    let bothUp = 0;
+    let jump = 0;
+    let was = false;
+    let previous: Vector3[] = [];
+    run(6, AHEAD, () => {
+      const now = walker.pose().map((p) => p.end.clone());
+      previous.forEach((p, k) => (jump = Math.max(jump, p.distanceTo(now[k]!) / size)));
+      previous = now;
+      lowest = Math.min(lowest, ...now.map((p) => p.y / size));
+      lowestHand = Math.min(lowestHand, now[at('frontToesLeft')]!.y);
+      const [left, right] = [walker.paws![2]!.isSwinging, walker.paws![3]!.isSwinging];
+      if (left && !was) steps++;
+      was = left;
+      if (left && right) bothUp++;
+    });
+    expect(walker.upright).toBe(1);
+    expect(walker.center.z - from.z).toBeGreaterThan(size * 2);
+    expect(lowestHand).toBeGreaterThan(handsHigh);
+    expect(steps).toBeGreaterThan(2);
+    expect(bothUp).toBeLessThan(6);
+    expect(jump).toBeLessThan(0.3);
+    expect(lowest).toBeGreaterThan(-0.05);
+    // told to come down on the way, it stops and then goes down
+    walker.setUpright!(false);
+    run(4, STILL);
+    expect(walker.upright).toBe(0);
+  });
+});
