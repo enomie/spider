@@ -1,6 +1,7 @@
 /** Off the surfaces: pushing off, leaping and falling, and taking hold again. */
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { GRAVITY } from '../../shared/constants';
+import { createAirLegs } from './air-legs';
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import type { createAbsorber } from '../absorber';
 import type { createCharge } from '../charge';
@@ -27,11 +28,6 @@ const LET_GO_SPEED = 0.8;
 const MOST_PITCH = 0.55;
 /** and down, less, so the hind paws do not dip as it lands */
 const MOST_DIVE = 0.3;
-/** coming down: how far ahead the forepaws reach and the drawn up hind paws sit, in legs */
-const REACH_AHEAD = 0.4;
-const DRAWN_AHEAD = 0.35;
-/** how far under the body the drawn up hind paws hang, in body heights */
-const DRAWN_DOWN = 0.7;
 /** a fall reaches for the ground from this many body heights */
 const REACHING_FROM = 3;
 /** how high a hind paw gathering under the body lifts, in legs, and how close to its spot it is set down, in legs */
@@ -62,11 +58,11 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
   let flight: { path: JumpPath | null; time: number; frame: Quaternion } = { path: null, time: 0, frame: new Quaternion() };
   /** let go of the jump key: it pushes off as soon as a limb can */
   let pending: { share: number; target: { point: Vector3; normal: Vector3 } | null; waited: number; isRearing: boolean; spots: Vector3[] | null } | null = null;
+  const moveLegs = createAirLegs({ footwork, surface, height });
   const tucked = new Vector3();
   const turned = new Quaternion();
   const aimed = new Quaternion();
   const carried = new Vector3();
-  const joint = new Vector3();
   const still = new Vector3();
   const spin = new Vector3();
   const basis = new Matrix4();
@@ -179,28 +175,6 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     setFlying();
   };
 
-  /**
-   * The legs of a flying body: rising, they stretch from the push and hang toward their places; coming down, the
-   * forelegs reach for where it lands and the hind legs draw up under it. A hind paw still pushing stays.
-   */
-  const moveLegs = (dt: number, carry: Vector3, isComingDown: boolean, left: number): void => {
-    footwork.feet.forEach((foot, i) => {
-      const { isFront, rest, length: leg, mount } = foot.definition;
-      const girdle = isFront ? flying.front : flying.rear;
-      side.crossVectors(girdle.up, girdle.forward);
-      if (!foot.isSwinging) {
-        joint.copy(girdle.point).addScaledVector(side, mount.x).addScaledVector(girdle.up, mount.y).addScaledVector(girdle.forward, mount.z);
-        if (joint.distanceTo(foot.point) <= leg) return;
-      }
-      const ahead = !isComingDown ? rest.z : isFront ? mount.z + leg * REACH_AHEAD : rest.z + leg * DRAWN_AHEAD;
-      const down = !isComingDown ? height - rest.height : height * (isFront ? 1 : DRAWN_DOWN);
-      tucked.copy(girdle.point).addScaledVector(side, rest.x).addScaledVector(girdle.forward, ahead).addScaledVector(girdle.up, -down);
-      const ground = isComingDown ? surface.groundBelow(tucked, height, height * 2) : null;
-      if (ground !== null) tucked.y = Math.max(tucked.y, ground + rest.height);
-      footwork.float(dt, i, tucked, carry, left, ground === null ? null : ground + rest.height);
-    });
-  };
-
   const fly = (dt: number): void => {
     flight.time += dt;
     const jump = flight.path;
@@ -228,7 +202,13 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     // past the top of a leap, or falling near the ground
     const isComingDown = flight.time > animal.jump.reachTime && rising < 0 && (!!jump || surface.groundBelow(air.center, height, height * REACHING_FROM) !== null);
     // coming down, they are there as it lands
-    moveLegs(dt, carried, isComingDown, isComingDown ? (jump ? jump.duration - flight.time : animal.jump.reachTime) : animal.jump.reachTime - flight.time);
+    moveLegs(dt, {
+      girdleOf: (isFront) => (isFront ? flying.front : flying.rear),
+      carry: carried,
+      isComingDown,
+      left: isComingDown ? (jump ? jump.duration - flight.time : animal.jump.reachTime) : animal.jump.reachTime - flight.time,
+      isPushed: true,
+    });
     if (jump) {
       if (flight.time >= jump.duration) {
         const at = jumpPathPoint(jump, jump.duration, new Vector3());

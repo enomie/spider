@@ -365,31 +365,6 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
       }
     },
     /**
-     * Off the ground, the fore or hind paws: a pushing one stays until it is stretched, then each swings toward its place
-     * under the body, or to the ground where that is in reach. Not pushing, they only hang under the body.
-     */
-    fly(dt: number, girdle: Girdle, isFront: boolean, isPushing: boolean, duration: number, speed: number): void {
-      for (const leg of feet) {
-        if (leg.definition.isFront !== isFront) continue;
-        leg.isGripping = false;
-        if (!leg.isSwinging) {
-          if (isPushing && jointOf(leg, girdle, anchor).distanceTo(leg.point) <= leg.definition.length) continue;
-          lift(leg, girdle, duration);
-        }
-        // one that did not push off takes hold of nothing on its way down: until the ground is under its place, a leg
-        // with no reach finds no foothold and hangs there
-        const { home, sole } = limbOf(leg, girdle, 0, 0);
-        // from a way above, as the last tick of a fall takes the body a little under the ground
-        const ground = isPushing ? null : surface.groundBelow(home, leg.definition.length / 2, leg.definition.length);
-        const isHanging = !isPushing && (ground === null || home.y - ground > sole);
-        swingFoot(surface, leg, leg.point, () => (isHanging ? { ...limbOf(leg, girdle, 0, 0), most: 0 } : limbOf(leg, girdle, 0, 0)), {
-          dt, cadence: 1 / duration, stance: 0, stepHeight: 0, fastest: PAW_SPEED + 2 * speed, settle: SETTLE,
-          isAwaited: false, isClearing: false,
-        });
-        leg.normal.copy(girdle.up);
-      }
-    },
-    /**
      * One tick of a paw toward `place`, a spot the body chooses for it (on a ledge, over a wall); `isNew` starts a swing
      * of `duration` seconds.
      */
@@ -442,6 +417,10 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
         leg.velocity.y = Math.max(0, leg.velocity.y);
       }
       leg.last.copy(leg.point);
+    },
+    /** a swinging paw goes on from `shown`, where the body has it: its swing was drawn in its joints */
+    takeOver(i: number, shown: Vector3): void {
+      if (feet[i]!.isSwinging) feet[i]!.point.copy(shown);
     },
     /** a paw moved through the air comes to stand on `spot` */
     set(i: number, spot: Vector3): void {

@@ -152,6 +152,7 @@ export function createPose({ surface, segments, bones, girdle, state, arms, foot
       posedSkeleton[thigh] = lay(posedSkeleton[thigh]!, hip, knee);
       posedSkeleton[shank] = lay(posedSkeleton[shank]!, knee, ankle);
       posedSkeleton[meta] = lay(posedSkeleton[meta]!, ankle, ball);
+      state.shown[i] = ball.clone();
       if (!step.isSwinging) joints[i]!.stand(ankle.clone().sub(hip).applyQuaternion(toHeading));
       // the toes lie on what is under them, not in it
       const toward = foot.toward.clone();

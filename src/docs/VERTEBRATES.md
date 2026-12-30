@@ -28,7 +28,16 @@ A missing ability is a gap, not a design choice. Build it for the oldest body fi
   together under the body, the forepaws come up, the braced hind legs push. The same standing, walking and galloping.
 
 ## Shared base
-- The human on all fours is the same body in another stance (`src/shared/skeleton/humanoid-all-fours.ts`), moved by the
-  locomotion of the animals and bent in the joints of the upright body. Jumping, ducking and gaits come with it.
-- Open: the upright gait on top of the same base; climbing shared; the legs' calm swing done in joint angles.
+One movement code for all four; only the upright gait is added on top for the human. In this order, each tested and
+merged on its own:
 
+| Step | What | State |
+|---|---|---|
+| 1 | the human on all fours over the locomotion of the animals | built |
+| 2 | ducking, take-off, flight and landing from one code, the upright human too | partly: the legs in the air (`src/core/skeleton/air-legs.ts`); the take-off still differs |
+| 3 | climbing trees and rock faces on all fours from one code | open |
+| 4 | the upright gait on top; what is left of the own code goes | open |
+
+- The human on all fours is the same body in another stance (`src/shared/skeleton/humanoid-all-fours.ts`), bent in the
+  joints of the upright body.
+- Open besides: the legs' calm swing done in joint angles (`src/core/skeleton/limb-range.test.ts` names the tolerance).
