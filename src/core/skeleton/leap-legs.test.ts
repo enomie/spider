@@ -1,3 +1,4 @@
+import { TICK } from '../../shared/constants';
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -71,4 +72,26 @@ describe('the upright human in a leap', () => {
     expect(air).toBeGreaterThan(10);
     expect(worst).toBeLessThan(0.14);
   });
+});
+
+// stepped one tick at a time: the second foot sets down and pushes within one frame
+describe('the upright human taking off', () => {
+  // standing, walking and running; let go at different points of the stride
+  it.for([[0, false, 0], [1, false, 0], [1, false, 0.13], [1, true, 0], [1, true, 0.07], [1, true, 0.21]] as const)(
+    'braces both feet under it and pushes, as the animals do, going %i, sprinting: %s, after %d s more', ([z, isSprinting, more]) => {
+      const human = createUpright({ rapier: RAPIER, world, definition: HUMANOID, segments: buildSkeleton(HUMANOID), position: new Vector3(0, 0, -30) });
+      const input = { x: 0, z, isSprinting };
+      for (let i = 0; i < 2 / TICK; i++) human.update(TICK, input);
+      human.charge();
+      for (let i = 0; i < (0.6 + more) / TICK; i++) human.update(TICK, input);
+      human.release();
+      const braced = () => human.feet.map((foot) => !foot.isSwinging && Math.abs(foot.point.z - human.position.z) < 0.45);
+      let last = braced();
+      for (let i = 0; i < 1.5 / TICK && !human.isAirborne; i++) {
+        last = braced();
+        human.update(TICK, input);
+      }
+      expect(human.isAirborne).toBe(true);
+      expect(last).toEqual([true, true]);
+    });
 });

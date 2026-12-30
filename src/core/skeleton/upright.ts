@@ -57,7 +57,7 @@ export function createUpright({ rapier, world, definition, segments, position: s
   const { position, center, forward, read } = state;
   /** of its speed, what goes the way it faces: that carries a jump on */
   const onward = (): number => state.speed * Math.max(0, state.way.dot(state.forward));
-  const leap = createLeap({ surface, footwork, girdle, height, shown: (i) => state.shown[i] ?? null });
+  const leap = createLeap({ surface, footwork, girdle, height, stance: state, shown: (i) => state.shown[i] ?? null });
   const idle = createIdle(HUMANOID_MOTION.idle);
   let lookAt: Vector3 | null = null;
   const mantle = createMantle({ surface, footwork, girdle, height });

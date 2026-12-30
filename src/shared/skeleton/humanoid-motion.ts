@@ -43,7 +43,11 @@ export const HUMANOID_MOTION = {
     /** a foot this close to the ground has arrived as the hips land, meters; the others follow in these seconds */
     touchReach: 0.06,
     followTime: 0.18,
+    /** seconds of the step that gathers both feet under the hips before a leap */
+    gatherTime: 0.18,
     /** fastest take-off, standing and with Shift, meters per second, and the room the path keeps */
+    /** a leap with no aim: two legs push more up than ahead; see leapVelocity in core/jump.ts */
+    leap: { rise: 0.65, reach: 0.4, fadesWithSpeed: true },
     speed: 5.2,
     sprintSpeed: 6.2,
     clearance: 0.35,

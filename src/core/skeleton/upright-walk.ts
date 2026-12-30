@@ -1,4 +1,5 @@
 /** One tick on its feet: it turns, speeds up or stops, the footwork steps, and the pelvis follows. */
+import { stepDuck } from '../duck';
 import { MathUtils, Quaternion, Vector3 } from 'three';
 import { BIPED_PHASES, cadenceFor } from '../gait';
 import { planFootsteps } from '../footstep-plan';
@@ -135,8 +136,8 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     // a brisk style still walks: it stays short of breaking into a run
     const walkSpeed = Math.min(motion.run.from[0], motion.walk.speed * (1 + steps.speed));
     const { duck } = motion;
+    stepDuck(state, duck.rate, dt, isCovered);
     const isDown = state.isDucking || (state.duck > 0 && isCovered());
-    state.duck += MathUtils.clamp(Number(isDown) - state.duck, -duck.rate * dt, duck.rate * dt);
     const fast = isDown ? walkSpeed * duck.speed : input.isSprinting ? state.runSpeed : walkSpeed;
     if (isFacingView && strength > 0) wanted.set(input.x, 0, input.z).normalize();
     else wanted.copy(isFacingView && state.speed > 0 ? state.way : forward);
@@ -241,6 +242,7 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     footwork.update(dt, girdle, girdle, {
       cycle: state.cycle, phases: BIPED_PHASES, gait, cadence, speed: state.speed, travel: isFacingView ? state.way : undefined, isMoving, isSprinting: false, curving: tightness,
       stance,
+      hold: state.hold,
       planned: state.plan.length === 0 ? undefined : (i) => {
         const step = state.plan.find((each) => each.foot === i);
         // a step the leg could not take from here is left to the search

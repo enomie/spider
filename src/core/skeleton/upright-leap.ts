@@ -5,7 +5,7 @@
 import { Vector3 } from 'three';
 import { createAirLegs } from './air-legs';
 import { createAbsorber } from '../absorber';
-import { jumpPathPoint, planJumpPath, type JumpPath, chargedSpeed } from '../jump';
+import { jumpPathPoint, planJumpPath, type JumpPath, chargedSpeed, gatherCoil, leapVelocity } from '../jump';
 import type { Surface } from '../surface';
 import { GRAVITY } from '../../shared/constants';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
@@ -13,7 +13,8 @@ import type { Girdle } from './body-path';
 import type { createFootwork } from './footwork';
 import { createCharge } from '../charge';
 import { createImpact } from '../impact';
-import { findPushLimbs, pushShare, LONE_PUSH, TRAIL } from '../push-off';
+import { LONE_PUSH } from '../push-off';
+import { createTakeOff, type TakeOffState } from './take-off';
 import { findArrivedLimbs } from '../touch-down';
 import { RADIANS, WORLD_UP } from '../math';
 
@@ -25,11 +26,13 @@ export interface LeapOptions {
   girdle: Girdle;
   /** of the hips over the ground, standing */
   height: number;
+  /** where the take-off says which feet stay */
+  stance: TakeOffState;
   /** where the ball of a foot is shown, once it has been */
   shown?: (i: number) => Vector3 | null;
 }
 
-export function createLeap({ surface, footwork, girdle, height, shown }: LeapOptions) {
+export function createLeap({ surface, footwork, girdle, height, stance, shown }: LeapOptions) {
   const jump = HUMANOID_MOTION.jump;
   const absorber = createAbsorber();
   const charge = createCharge(jump.chargeTime);
@@ -38,6 +41,7 @@ export function createLeap({ surface, footwork, girdle, height, shown }: LeapOpt
   let coil = 0;
   /** the key is let go and the jump waits for a limb to push with */
   let isPending = false;
+  const gathering = createTakeOff({ footwork, surface, height, state: stance });
   /** the feet that came down first at the last landing */
   let arrived: readonly number[] = [];
   let aimed: { point: Vector3; normal: Vector3 } | null = null;
@@ -80,6 +84,7 @@ export function createLeap({ surface, footwork, girdle, height, shown }: LeapOpt
     path = route;
     time = 0;
     isPending = false;
+    gathering.stop();
     isAirborne = true;
     absorber.release();
     footwork.feet.forEach((_foot, i) => {
@@ -125,6 +130,7 @@ export function createLeap({ surface, footwork, girdle, height, shown }: LeapOpt
     cancel(): void {
       charge.cancel();
       isPending = false;
+      gathering.stop();
     },
     canJump(point: Vector3, normal: Vector3, speed: number): boolean {
       // on the move one leg may be all there is to push with
@@ -137,6 +143,7 @@ export function createLeap({ surface, footwork, girdle, height, shown }: LeapOpt
       charge.letGo();
       aimed = target && { point: target.point.clone(), normal: target.normal.clone() };
       isPending = true;
+      gathering.start();
     },
     /** whether it flies on its own way, not aimed, toward `forward` */
     isFlyingAt(forward: Vector3): boolean {
@@ -146,6 +153,7 @@ export function createLeap({ surface, footwork, girdle, height, shown }: LeapOpt
     stop(): void {
       isAirborne = false;
       isPending = false;
+      gathering.stop();
       absorber.release();
     },
     /** walked off where there is nothing to step down to */
@@ -160,20 +168,16 @@ export function createLeap({ surface, footwork, girdle, height, shown }: LeapOpt
       isSprinting = sprint;
       absorber.step(dt);
       charge.step(dt);
-      // a short press crouches less; after the push off the legs stretch
-      coil = charge.isHeld ? Math.max(coil, 1 - (1 - charge.power) ** 2) : isPending ? coil : Math.max(0, coil - dt / jump.stretchTime);
+      coil = gatherCoil(coil, charge, isPending, dt, jump.stretchTime);
+      if (!isPending) stance.rear = 0;
       spread += ((isAirborne ? 1 : 0) - spread) * Math.min(1, 10 * dt);
       if (!isPending) return;
-      const limbs = footwork.feet.map(({ point, isSwinging, definition }) => ({
-        isFront: definition.isFront,
-        isSwinging,
-        ahead: goal.subVectors(point, girdle.point).dot(forward) - definition.rest.z,
-      }));
-      const pushing = findPushLimbs(limbs, TRAIL * footwork.feet[0]!.definition.length);
-      if (pushing.length === 0) return;
+      girdle.up.copy(WORLD_UP);
+      const push = gathering.step(dt, { front: girdle, rear: girdle, speed, reachTime: jump.gatherTime, isLevel: true, shown });
+      if (!push) return;
       isPushed = true;
       // let go since: what was built up is kept until the feet leave the ground
-      const full = most(charge.take()) * pushShare(pushing.length, limbs.length, LONE_PUSH);
+      const full = most(charge.take()) * push.strength;
       const route = aimed && plan(aimed.point, aimed.normal, full, speed);
       if (route) {
         girdle.forward.set(route.velocity.x, 0, route.velocity.z).normalize();
@@ -181,9 +185,7 @@ export function createLeap({ surface, footwork, girdle, height, shown }: LeapOpt
         return;
       }
       // nothing in reach: a leap ahead as far as it carries
-      // the faster it already goes, the less its legs can add ahead
-      const added = full * 0.4 * Math.max(0, 1 - speed / full);
-      velocity.copy(forward).multiplyScalar(speed + added).addScaledVector(WORLD_UP, full * 0.65);
+      leapVelocity(jump.leap, forward, WORLD_UP, speed, full, velocity);
       takeOff(null);
     },
     /** one tick in the air; returns the speed along the ground once it has landed, else null */
@@ -220,6 +222,7 @@ export function createLeap({ surface, footwork, girdle, height, shown }: LeapOpt
       return absorber.offset(out);
     },
     shift(x: number, z: number): void {
+      gathering.shift(x, z);
       for (const point of [path?.from, aimed?.point]) {
         if (!point) continue;
         point.x -= x;

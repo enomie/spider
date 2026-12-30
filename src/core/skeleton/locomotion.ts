@@ -26,6 +26,7 @@ import { createSkeletonPose } from './skeleton-pose';
 import { createWalk } from './walk';
 import { moveToward, WORLD_UP } from '../math';
 import type { MoveInput } from '../move-input';
+import { gatherCoil } from '../jump';
 import { createCharge } from '../charge';
 import { createImpact } from '../impact';
 import { createIdle, glanceAt } from './idle';
@@ -126,7 +127,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     absorber.step(dt);
     charge.step(dt);
     // ducked while it waits for its moment to push
-    coil = charge.isHeld ? 1 - (1 - charge.power) ** 2 : flight.isGathering ? coil : Math.max(0, coil - dt / animal.jump.reachTime);
+    coil = gatherCoil(coil, charge, flight.isGathering, dt, animal.jump.reachTime);
     if (!flight.isGathering) state.rear = Math.max(0, state.rear - dt / animal.jump.reachTime);
     if (body.isAirborne) {
       state.duck = Math.max(0, state.duck - animal.duck.rate * dt);

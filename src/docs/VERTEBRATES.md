@@ -34,7 +34,7 @@ merged on its own:
 | Step | What | State |
 |---|---|---|
 | 1 | the human on all fours over the locomotion of the animals | built |
-| 2 | ducking, take-off, flight and landing from one code, the upright human too | partly: the legs in the air (`src/core/skeleton/air-legs.ts`); the take-off still differs |
+| 2 | ducking, take-off, flight and landing from one code, the upright human too | built: `duck.ts`, `take-off.ts`, `air-legs.ts`, `jump.ts`, `touch-down.ts`; the bodies differ by their motion data |
 | 3 | climbing trees and rock faces on all fours from one code | open |
 | 4 | the upright gait on top; what is left of the own code goes | open |
 
