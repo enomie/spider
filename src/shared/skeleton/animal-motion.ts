@@ -21,6 +21,8 @@ export interface GaitSettings {
   stepHeight: number;
   /** longest way over a planted paw in this gait, where it is not the mover's */
   maxStride?: number;
+  /** what the hind legs do apart from the forelegs: `reach` times as far ahead, `stepHeight` high */
+  hind?: { reach: number; stepHeight: number };
 }
 
 export interface RunSettings {

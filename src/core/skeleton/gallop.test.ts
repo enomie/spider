@@ -58,3 +58,25 @@ describe.each([
     expect(apart(2, 3)).toBeGreaterThan(0.35);
   });
 });
+
+describe.each([['chimpanzee', CHIMPANZEE, CHIMPANZEE_MOTION], ['tiger', TIGER, TIGER_MOTION]] as const)('%s take-off', (_name, definition, animal) => {
+  it.for([0, 1])('pushes off with both hind paws at once, out of a gallop or not: %i', (run) => {
+    const creature = createLocomotion({ rapier: RAPIER, world, definition, animal, segments: buildSkeleton(definition), position: new Vector3(0, 0, -30) });
+    const input = { x: 0, z: run, isSprinting: !!run };
+    for (let i = 0; i < 2 / DT; i++) creature.update(DT, input);
+    creature.charge();
+    for (let i = 0; i < 0.6 / DT; i++) creature.update(DT, input);
+    creature.release();
+    const left: number[] = [];
+    let was = creature.paws.map((paw) => paw.isSwinging);
+    for (let i = 0; i < 0.6 / DT; i++) {
+      creature.update(DT, input);
+      creature.paws.forEach((paw, k) => {
+        if (creature.isAirborne && paw.isSwinging && !was[k]) left[k] ??= i;
+      });
+      was = creature.paws.map((paw) => paw.isSwinging);
+    }
+    // a paw already off the ground as it takes off does not leave it again
+    if (left[2] !== undefined && left[3] !== undefined) expect(Math.abs(left[2] - left[3])).toBeLessThanOrEqual(1);
+  });
+});

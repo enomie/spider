@@ -30,6 +30,11 @@ const TOE_CURL = 0.7;
 const HIP_SHARE = 0.9;
 /** closest wrist or hock comes to its shoulder or hip, as a share of the two upper bones: a leg folded that far */
 const FOLDED = 0.35;
+/** how far behind the hip, as a share of the leg, a hind paw is fully pushed off, and how far the hock then stretches */
+const PUSHED = 0.35;
+const STRETCH = 0.4;
+/** degrees the hock folds in mid swing of a gallop */
+const HOCK_FOLD = 30;
 /** that share below which a forepaw starts to lie down while climbing, and at which it lies flat */
 const FOLDING = [0.7, 0.35] as const;
 
@@ -85,6 +90,28 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
   const swung = NAMES.map(() => ({ upper: new Vector3(), lower: new Vector3() }));
   const damp = createBoneSwing();
   /** the legs hang on the trunk and reach for the paws; `posed` are angles set from outside */
+  const hockAxis = new Vector3();
+  /**
+   * The hock of a hind leg, on floors: it folds up behind as the leg swings through fast, and stretches as the paw is
+   * left behind the hip, which is the push of a gallop and of a take-off alike.
+   */
+  const workHock = (stands: Vector3, paw: Paw, hip: Vector3, length: number): void => {
+    const level = 1 - steepness(up);
+    const behind = -hockAxis.subVectors(paw.point, hip).dot(forward);
+    // taking off, the paw still down is what it leaps from: pushed off all the way
+    const push = (body.isAirborne && !paw.isSwinging ? 1 : MathUtils.smoothstep(behind / length, 0, PUSHED)) * level;
+    if (push > 0) {
+      const line = hip.clone().sub(paw.point).normalize();
+      const stretched = new Quaternion().setFromUnitVectors(stands.clone().normalize(), line);
+      stands.applyQuaternion(new Quaternion().slerp(stretched, push * STRETCH));
+    }
+    if (!paw.isSwinging) return;
+    const fast = body.isAirborne ? 0 : MathUtils.clamp(state.blend - 1, 0, 1) * level;
+    // about the axis across the body: the hock goes back and up
+    hockAxis.copy(LATERAL).applyQuaternion(frame);
+    stands.applyAxisAngle(hockAxis, HOCK_FOLD * RADIANS * fast * Math.sin(Math.PI * MathUtils.clamp(paw.progress, 0, 1)) ** 2);
+  };
+
   const pose = (posed: JointAngles = {}): SegmentPose[] => {
     // what is set for a chain holds for each of its segments
     const chosen = Object.fromEntries(
@@ -173,6 +200,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       const surfaceUp = grasps[NAMES.indexOf(paw.name)]!.normal;
       const behind = forward.clone().addScaledVector(surfaceUp, -forward.dot(surfaceUp)).normalize().multiplyScalar(-last);
       const stands = restOf(meta, restPose[meta]!.end).negate();
+      if (!paw.isFront && !animal.mover.isSprawled) workHock(stands, paw, hip, first + second + last);
       const folded = 1 - MathUtils.smoothstep(stands.clone().add(paw.point).distanceTo(hip) / (first + second), FOLDING[1], FOLDING[0]);
       const ankle = stands.lerp(behind, paw.isFront ? steepness(up) * folded : 0).setLength(last).add(paw.point);
       const reach = (first + second) * 0.99;

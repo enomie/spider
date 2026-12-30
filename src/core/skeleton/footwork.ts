@@ -101,6 +101,9 @@ export interface Stride {
   settle?: number;
   /** it is meant to go on, whether or not it gets anywhere */
   isDriven?: boolean;
+  /** the hind paws: how many times as far ahead they come down, and how high they step */
+  hindReach?: number;
+  hindStepHeight?: number;
 }
 
 /** how far a girdle is from standing on level ground, 0..1 */
@@ -212,9 +215,11 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     if (!stride.planned) leg.target = null;
     // a change of pace stretches or shortens the swing with the cycle it belongs to
     if (leg.isScheduled && stride.cadence > 0) leg.duration = stride.gait.swingFraction / stride.cadence;
+    const isHind = !leg.definition.isFront;
     const isDown = swingFoot(
       surface, leg, leg.point, (later, shift) => limbOf(leg, girdle, stride.curving, speed * later, speed * shift, stride.travel), {
-        dt, cadence: stride.cadence, stance: stride.stance, stepHeight: stride.gait.stepHeight,
+        dt, cadence: stride.cadence, stance: (stride.stance ?? 0) * (isHind ? stride.hindReach ?? 1 : 1),
+        stepHeight: (isHind ? stride.hindStepHeight : undefined) ?? stride.gait.stepHeight,
         fastest: PAW_SPEED + 2 * stride.speed, settle: SETTLE, isAwaited: girdle.up.y < STEEP,
         isClearing: !!stride.isClearing, target: leg.target,
       },

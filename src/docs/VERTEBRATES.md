@@ -21,3 +21,5 @@ A missing ability is a gap, not a design choice. Build it for the oldest body fi
 - The human trots and gallops on all fours too. Ducked or crouched it moves much like the chimpanzee. Only the upright
   gait is the human's own.
 - Climbing trees and rock faces is on all four limbs, alike for all of them. Built walls are a different matter.
+- Galloping, the hind legs come down far under the belly and lift high; their hocks fold in the swing and stretch in
+  the push, which is the push of a take-off too (`hind` in the gaits of an animal).

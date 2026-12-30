@@ -27,6 +27,8 @@ export interface Paw {
   /** where the toe joint is, world */
   point: Vector3;
   isSwinging: boolean;
+  /** share of its swing done */
+  progress: number;
   /** the surface under it */
   normal: Vector3;
   /** claws out, holding on around a steep surface */

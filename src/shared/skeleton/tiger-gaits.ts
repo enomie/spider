@@ -7,7 +7,7 @@ import { TIGER_WALK } from './tiger-walk';
 export const TIGER_GAITS = [
   { swingFraction: TIGER_WALK.gait.swingFraction, stepHeight: TIGER_WALK.gait.stepHeight },
   { swingFraction: 0.58, stepHeight: 0.18, maxStride: 0.45 },
-  { swingFraction: 0.65, stepHeight: 0.28, maxStride: 0.45 },
+  { swingFraction: 0.65, stepHeight: 0.28, maxStride: 0.45, hind: { reach: 1.45, stepHeight: 0.4 } },
 ] as const;
 
 export const TIGER_RUN = {

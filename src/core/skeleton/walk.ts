@@ -82,7 +82,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
   const faceHit = new Vector3();
   const faceFrom = new Vector3();
   /** the planned foothold of each paw, by where it belongs under its girdle and how the body moves */
-  const planFor = (phases: readonly number[], 
+  const planFor = (phases: readonly number[], hindReach: number, 
     gait: { swingFraction: number }, cadence: number, turning: number, aim: Vector3, strength: number, goal: number, acceleration: number,
   ): ((i: number) => Vector3 | null) => {
     const { front, rear } = path;
@@ -90,7 +90,9 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     const feet = footwork.feet.map(({ definition }, i) => {
       const girdle = definition.isFront ? front : rear;
       const behind = (girdle.point.x - front.point.x) * front.forward.x + (girdle.point.z - front.point.z) * front.forward.z;
-      return { phase: phases[i]!, across: definition.rest.x, ahead: behind + definition.rest.z, heel: PAD, toe: PAD, most: definition.length * LEAD };
+      // as much further as the footwork sets a hind paw down
+      const gathered = definition.isFront ? 0 : ((hindReach - 1) * state.movingSpeed * (1 - gait.swingFraction)) / cadence / 2;
+      return { phase: phases[i]!, across: definition.rest.x, ahead: behind + definition.rest.z + gathered, heel: PAD, toe: PAD, most: definition.length * LEAD };
     });
     const ground = surface.groundBelow(front.point, rig.height) ?? front.point.y - rig.height;
     const steps = planFootsteps(surface, feet, {
@@ -171,6 +173,9 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
       stepHeight: mixGaits(state.blend, (i) => animal.gaits[i]!.stepHeight),
       maxStride: mixGaits(state.blend, (i) => (onFloor ? animal.gaits[i]!.maxStride : undefined) ?? animal.mover.maxStride) * MathUtils.lerp(1, duck.stride, state.duck),
     };
+    // the hind legs gather far under the belly and lift high, on floors only
+    const hindReach = onFloor ? mixGaits(state.blend, (i) => animal.gaits[i]!.hind?.reach ?? 1) : 1;
+    const hindStepHeight = mixGaits(state.blend, (i) => animal.gaits[i]!.hind?.stepHeight ?? animal.gaits[i]!.stepHeight);
     const isMoving = state.movingSpeed > 0.02 || Math.abs(turned) > 1e-3;
     const cadence = cadenceFor(gait, state.movingSpeed);
     if (isMoving || footwork.isAstray() || footwork.feet.some((foot) => foot.isSwinging)) state.cycle += cadence * dt;
@@ -180,7 +185,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     // before a face or a trunk the paws look for their holds themselves: it is about to climb
     const isBefore = surface.cast(faceFrom, under.copy(faceFrom).addScaledVector(path.front.forward, rig.height * FACE_AHEAD), faceHit);
     const isPlanning = animal.mover.planFrom !== undefined && !isSteep && !(animal.mover.isClimbingByHolds && isBefore) && path.rear.up.y >= FLOOR && !footwork.isHooked(path.front) && !state.isBacking && state.movingSpeed > animal.mover.planFrom;
-    const planned = isPlanning ? planFor(phases, gait, cadence, turned / dt, wanted, strength, goal, most / dt) : undefined;
+    const planned = isPlanning ? planFor(phases, hindReach, gait, cadence, turned / dt, wanted, strength, goal, most / dt) : undefined;
     footwork.update(dt, path.front, path.rear, {
       travel: state.isBacking ? backward.copy(path.front.forward).negate() : undefined,
       cycle: state.cycle, phases, gait, cadence, speed: state.movingSpeed, isMoving, isSprinting: state.isSprinting, isDriven: strength > 0,
@@ -189,7 +194,9 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
       stance: Math.min((1 - gait.swingFraction) / cadence, (2 * LEAD * Math.min(...footwork.feet.map((foot) => foot.definition.length))) / Math.max(state.movingSpeed, 1e-3)),
       curving: state.curving * MathUtils.lerp(animal.mover.turnSpread.still, 1, ramp(state.movingSpeed, [0, animal.mover.turnSpread.fullSpeed])),
       planned,
-      near: NEAR,
+      hindReach,
+      hindStepHeight,
+      near: animal.mover.isSprawled ? NEAR : undefined,
     });
 
     state.unsupported = path.isSupported() ? 0 : state.unsupported + dt;
