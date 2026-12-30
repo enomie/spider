@@ -90,6 +90,8 @@ export interface Stride {
   stance: number;
   /** look all along the next part of a swing, not at one spot of it, for what a foot has to get over */
   isClearing?: boolean;
+  /** how much the hind feet swing as a runner's, 0..1 */
+  kick?: number;
   /**
    * The footstep plan: it says where each paw comes down, and with `phases` and the swing fraction when it lifts and
    * lands. The paws only carry it out; a paw lifts out of turn only if it lost its hold or is torn off.
@@ -231,7 +233,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
         dt, cadence: stride.cadence, stance: (stride.stance ?? 0) * (isHind ? stride.hindReach ?? 1 : 1),
         stepHeight: (isHind ? stride.hindStepHeight : undefined) ?? stride.gait.stepHeight,
         fastest: PAW_SPEED + 2 * stride.speed, settle: SETTLE, isAwaited: girdle.up.y < STEEP,
-        isClearing: !!stride.isClearing, target: leg.target,
+        isClearing: !!stride.isClearing, target: leg.target, kick: isHind ? stride.kick : 0,
       },
     );
     if (!isDown) return;

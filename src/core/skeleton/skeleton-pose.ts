@@ -110,6 +110,8 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
   /** running: how far the trunk leans ahead and the elbows bend, radians */
   const RUN_LEAN = 0.21;
   const RUN_ELBOW = 1.45;
+  /** how far each finger bone closes on the one before it, running */
+  const FIST = 0.8;
   /** how much further the arms swing running than walking */
   const RUN_SWING = 0.7;
   const grasp = createGrasp(segments, hands, surface);
@@ -337,7 +339,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       // running, the elbows are held bent
       return chains[chain]!.upper === i ? swing : ELBOW_SWING * Math.min(0, swing) - RUN_ELBOW * state.running;
     };
-    posture.apply(shaped, risen, facing, (i) => inArm[i]!, swingOf);
+    posture.apply(shaped, risen, facing, (i) => inArm[i]!, swingOf, false, FIST * state.running);
     const result = chain.update(shaped, elapsed, up);
     elapsed = 0;
     return result;

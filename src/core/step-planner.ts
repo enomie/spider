@@ -165,6 +165,8 @@ export interface Swinging {
   /** seconds the foot will stand, to place it that far ahead */
   stance: number;
   stepHeight: number;
+  /** 0 a walking arc; 1 a runner's: the foot first stays behind and comes up high, then swings through */
+  kick?: number;
   /** fastest the foot and its aim move, meters per second */
   fastest: number;
   /** how close to its foothold the aim has to be for the foot to come down */
@@ -185,6 +187,9 @@ const inverse = new Quaternion();
 const aim = new Vector3();
 const offset = new Vector3();
 const change = new Vector3();
+/** a runner's foot: how much later it comes forward and how much earlier it is highest; it also stays high longer */
+const KICK_LAG = 0.35;
+const KICK_EARLY = 0.3;
 const soon = new Vector3();
 const under = new Vector3();
 const before = new Vector3();
@@ -196,7 +201,7 @@ const before = new Vector3();
 export function swingFoot(
   surface: Surface, stepper: Stepper, foot: Vector3, limbAt: (ahead: number, shift: number) => Limb, swinging: Swinging,
 ): boolean {
-  const { dt, cadence, stance, stepHeight, fastest, settle, isAwaited, isClearing, target } = swinging;
+  const { dt, cadence, stance, stepHeight, kick = 0, fastest, settle, isAwaited, isClearing, target } = swinging;
   const { foothold, footholdNormal, swingEnd, liftoff } = stepper;
   stepper.progress = Math.min(1, stepper.progress + dt / stepper.duration);
   stepper.swung += cadence * dt;
@@ -241,9 +246,9 @@ export function swingFoot(
   const { home, up, frame, sole, clearance } = limb;
   // the arc is carried with the body, so a swinging foot never trails behind a fast creature
   const arc = (progress: number, target: Vector3): Vector3 => {
-    offset.copy(aim).lerp(liftoff, 1 - MathUtils.smoothstep(progress, 0, 1)).applyQuaternion(frame);
+    offset.copy(aim).lerp(liftoff, 1 - MathUtils.smoothstep(progress ** (1 + KICK_LAG * kick), 0, 1)).applyQuaternion(frame);
     // squared: it leaves the ground and comes down onto it at no speed
-    return target.copy(home).add(offset).addScaledVector(up, Math.sin(Math.PI * progress) ** 2 * stepHeight);
+    return target.copy(home).add(offset).addScaledVector(up, Math.sin(Math.PI * progress ** (1 - KICK_EARLY * kick)) ** (2 - kick) * stepHeight);
   };
   // over an obstacle, not through it: looked for a little ahead, so the foot rises in time
   let needed = 0;

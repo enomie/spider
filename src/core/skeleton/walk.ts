@@ -42,6 +42,7 @@ const BIPED_SPEED = 0.6;
 const BIPED_SWING = 0.38;
 /** how far ahead a long striding leg sets its foot down, share of its length */
 const BIPED_LEAD = 0.4;
+const RUN_LEAD = 0.28;
 const GRAVITY = 9.81;
 /** standing, radians off the view at which it starts to turn, and at which it has */
 const PIVOT = 0.5;
@@ -203,7 +204,8 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
         isOverlapping: state.running > 0.5,
       });
     }
-    const lead = stride ? BIPED_LEAD : LEAD;
+    // running it comes down nearer under itself and pushes off further behind
+    const lead = stride ? MathUtils.lerp(BIPED_LEAD, RUN_LEAD, state.running) : LEAD;
     // the hind legs gather far under the belly and lift high, on floors only
     const hindReach = onFloor && !isBiped ? mixGaits(state.blend, (i) => animal.gaits[i]!.hind?.reach ?? 1) : 1;
     const hindStepHeight = MathUtils.lerp(
@@ -230,6 +232,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
       planned,
       hindReach,
       hindStepHeight,
+      kick: state.running,
       hold: isBiped ? 'front' : state.hold,
       near: animal.mover.isSprawled ? NEAR : undefined,
     });

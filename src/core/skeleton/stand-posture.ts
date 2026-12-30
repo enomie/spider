@@ -35,14 +35,20 @@ export function createStandPosture(segments: readonly Segment[], definition: Ske
   /** what takes a joint from its rest shape into that one */
   const changes = joints && jointsOf(segments).map((rest, i) => rest.invert().multiply(joints[i]!));
   const none = new Quaternion();
+  // about which each finger bone closes into the palm, which faces back before the hand is rolled
+  const standing = shape ? computePose(shape, {}, new Vector3()) : null;
+  const curls = segments.map(({ definition }, i) => (standing && FINGER.some(([pattern]) => pattern.test(definition.name))
+    ? new Vector3(1, 0, 0).applyQuaternion(standing[i]!.orientation.clone().invert())
+    : null));
 
   return {
     /**
      * Turns the joints of the bones `isMeant` picks `share` of the way into the standing shape, the rest going along;
      * `heading` is the way the body faces, level, and `turned` adds to a joint about the body's side axis, radians. With
-     * `isKept` what the joint is doing, breathing or looking, stays on top; without, it takes the shape as it is.
+     * `isKept` what the joint is doing, breathing or looking, stays on top; without, it takes the shape as it is. `curl`
+     * closes each finger bone on the one before it, radians.
      */
-    apply(poses: SegmentPose[], share: number, heading: Quaternion, isMeant: (i: number) => boolean, turned: (i: number) => number = () => 0, isKept = false): void {
+    apply(poses: SegmentPose[], share: number, heading: Quaternion, isMeant: (i: number) => boolean, turned: (i: number) => number = () => 0, isKept = false, curl = 0): void {
       if (!joints || share <= 0) return;
       const before = poses.map(({ start, orientation }) => ({ start: start.clone(), orientation: orientation.clone() }));
       const side = new Vector3(1, 0, 0).applyQuaternion(heading);
@@ -59,6 +65,7 @@ export function createStandPosture(segments: readonly Segment[], definition: Ske
           const roll = definition.name === 'forearm' ? (posture!.handRoll ?? 0) * sign * share * (Math.PI / 180) : 0;
           if (roll) joint.multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), roll));
         }
+        if (curl && curls[i] && isMeant(i)) joint.multiply(new Quaternion().setFromAxisAngle(curls[i], curl * share));
         const orientation = (above ? poses[parent]!.orientation : heading).clone().multiply(joint);
         const swing = turned(i) * share;
         if (swing) orientation.premultiply(new Quaternion().setFromAxisAngle(side, swing));
