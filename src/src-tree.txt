@@ -84,7 +84,6 @@ src/
 │   │   ├── fall.test.ts
 │   │   ├── flight.ts
 │   │   ├── footwork.ts
-│   │   ├── gait-channels.ts
 │   │   ├── gait-state.ts
 │   │   ├── gallop.test.ts
 │   │   ├── gecko-walk.test.ts
@@ -139,7 +138,8 @@ src/
 │   │   ├── upright-change.test.ts
 │   │   ├── upright-gait.test.ts
 │   │   ├── walk.ts
-│   │   └── walker.ts
+│   │   ├── walker.ts
+│   │   └── zz-golden.test.ts
 │   ├── absorber.ts
 │   ├── air-body.ts
 │   ├── ants.test.ts
@@ -409,7 +409,6 @@ src/
 │   │   ├── gecko-motion.ts
 │   │   ├── gecko.ts
 │   │   ├── humanoid-all-fours.ts
-│   │   ├── humanoid-motion.ts
 │   │   ├── humanoid.ts
 │   │   ├── quadruped-back.ts
 │   │   ├── quadruped-footfalls.ts

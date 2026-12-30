@@ -1,6 +1,7 @@
 # One movement system for all
 
-> The human's own upright code (`core/skeleton/upright*.ts`) named here is removed; see [VERTEBRATES.md](VERTEBRATES.md).
+> The human's own walking code (`upright-*.ts`) is gone; where this names it, read git history. Today's movement:
+> [VERTEBRATES.md](VERTEBRATES.md).
 
 Purpose: the plan for making movement one system for every animal and the humanoid: state today, work per stage, open
 points. Read before any change to walking, IK, contact, jumping, climbing or getting up. Status: **binding plan**; how far

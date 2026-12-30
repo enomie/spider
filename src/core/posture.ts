@@ -40,9 +40,6 @@ const STILL = 0.05;
 /** how far a side has to be lower than the other before the roll side changes */
 const CLEARLY_LOWER = 0.15;
 
-/** whether the back points down, `up` being how far it points up, -1..1: only then does one turn over to get up */
-export const isOnBack = (up: number): boolean => up < 0;
-
 export function createPosture() {
   let rollSide: 1 | -1 = 1;
   let isChosen = false;

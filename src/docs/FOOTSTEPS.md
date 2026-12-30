@@ -1,6 +1,7 @@
 # Planned footsteps
 
-> The human's own upright code (`core/skeleton/upright*.ts`) named here is removed; see [VERTEBRATES.md](VERTEBRATES.md).
+> The human's own walking code (`upright-*.ts`) is gone; where this names it, read git history. Today's movement:
+> [VERTEBRATES.md](VERTEBRATES.md).
 
 Plan, agreed to be written down; each stage waits for the user's OK. It details stages 2 and 4 of
 [UNIFICATION.md](UNIFICATION.md), whose rules apply: one system for all, no fake animation, a change is tried on one body

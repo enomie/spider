@@ -1,11 +1,11 @@
 # Gait style: sway and swagger for the upright walker
 
-Status: **stages 1 and 2 built**, the rest is a plan. How the upright walk gets its sway and swagger, what research says, and how
+Status: **data and sliders only**. The walker that played them is gone; wiring them into the movement of all backboned
+animals is open. How the upright walk gets its sway and swagger, what research says, and how
 one walk can read as a man, a woman, someone motivated or someone drunk.
 
 ## Built
 
-- Stride phase, held to the touch-downs, and the channel sampling: `core/skeleton/gait-channels.ts`.
 - The neutral walk as numbers: `shared/skeleton/gait-style.ts`.
 - Styles as differences to the neutral walk, mixed by weight: man with swagger and motivated (`GAIT_DIFFERENCES`). Each
   also sets step width, toes out, stride, speed and step height.

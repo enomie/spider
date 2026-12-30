@@ -1,5 +1,4 @@
 /** What every movement of a skeleton animal offers, however many legs it stands on. */
-import type { GaitStyle } from '../../shared/skeleton/gait-style';
 import type { Vector3 } from 'three';
 import type { MoveInput } from '../move-input';
 import type { Footstep } from '../footstep-plan';
@@ -14,10 +13,6 @@ export interface Walker {
   /** radians from forward toward left */
   readonly heading: number;
   readonly isAirborne: boolean;
-  /** of one on two feet: how steep the ground it bends over for is, radians */
-  readonly steepness?: number;
-  /** of one on two feet */
-  readonly feet?: readonly { isSwinging: boolean; point: Vector3 }[];
   /** of one on four paws */
   readonly paws?: readonly Paw[];
   /** the footholds planned ahead, of one that plans them */
@@ -47,8 +42,6 @@ export interface Walker {
   takeOver(stood: readonly SegmentPose[]): void;
   /** the floating origin moved by (x, z) */
   shift(x: number, z: number): void;
-  /** how an upright one walks; the others have none */
-  setGaitStyle?(style: GaitStyle): void;
   /** how much the back and upper body move: 0 stiff, 1 as meant */
   setBackMotion(amount: number): void;
   /** meters per second when sprinting */

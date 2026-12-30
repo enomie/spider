@@ -339,7 +339,6 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | chimpanzee | the ape among the skeleton animals | Schimpanse | ape, monkey |
 | humanoid | the upright two-legged figure among the skeleton animals | Humanoide | human, character, NPC |
 | upright walking | the humanoid's walk on two feet | aufrechter Gang | biped gait |
-| stride phase | where the upright walker is between two touch-downs of its left foot (`gait-channels.ts`) | Schrittphase | cycle (the clock of the footwork) |
 | gait channel | one movement of trunk or arms as a wave of the stride phase (`GaitChannel`) | Gangkanal | curve, oscillator |
 | gait style | all gait channels and step settings of one way of walking (`GaitStyle`) | Gangbild | mood, preset, animation |
 | gait difference | what a style adds to the neutral walk, by a weight (`GaitDifference`) | Gangabweichung | overlay, blend |

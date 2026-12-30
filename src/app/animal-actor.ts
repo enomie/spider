@@ -72,7 +72,6 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     const { walker, segments, debug } = createWalker(name, { rapier, world, proportions, position, heading });
     walker.setBackMotion(settings.backMotion);
     walker.setRunSpeed(settings.runSpeed);
-    walker.setGaitStyle?.(settings.gaitStyle);
     debug?.setDebug(isDebug);
     const visual = createSkeletonVisual(segments, kind.colors, kind.flushJoints);
     scene.add(visual.root);
@@ -204,7 +203,6 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       settings = next;
       body.walker.setBackMotion(next.backMotion);
       body.walker.setRunSpeed(next.runSpeed);
-      body.walker.setGaitStyle?.(next.gaitStyle);
       // only new proportions need new shapes and a new walk
       if (isNewShape) rebuild(place());
     },

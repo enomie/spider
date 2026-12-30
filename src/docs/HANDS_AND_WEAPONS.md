@@ -1,6 +1,7 @@
 # Hands: holding weapons, aiming, carrying a crate
 
-> The human's own upright code (`core/skeleton/upright*.ts`) named here is removed; see [VERTEBRATES.md](VERTEBRATES.md).
+> The human's own walking code (`upright-*.ts`) is gone; where this names it, read git history. Today's movement:
+> [VERTEBRATES.md](VERTEBRATES.md).
 
 Status: **plan**, not built. Covers M22, under M17, M23 and M24 ([REQUIREMENTS.md](REQUIREMENTS.md)).
 The humanoid walks, runs and aims with pistol, rifle/MG or rocket launcher, or carries a crate with both hands.

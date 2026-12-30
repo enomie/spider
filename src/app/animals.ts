@@ -5,7 +5,6 @@ import { GECKO } from '../shared/skeleton/gecko';
 import { GECKO_MOTION } from '../shared/skeleton/gecko-motion';
 import { HUMANOID } from '../shared/skeleton/humanoid';
 import { HUMANOID_ALL_FOURS_MOTION, HUMANOID_ON_ALL_FOURS } from '../shared/skeleton/humanoid-all-fours';
-import { HUMANOID_MOTION } from '../shared/skeleton/humanoid-motion';
 import type { SkeletonDefinition } from '../shared/skeleton/skeleton-definition';
 import { TIGER } from '../shared/skeleton/tiger';
 import { TIGER_RUN } from '../shared/skeleton/tiger-gaits';
@@ -26,7 +25,8 @@ export const RUN_SPEEDS: Record<AnimalName, number> = {
   tiger: TIGER_RUN.speed,
   gecko: GECKO_MOTION.run.speed,
   chimpanzee: CHIMPANZEE_MOTION.run.speed,
-  humanoid: HUMANOID_MOTION.run.speed,
+  // on all fours only; upright its pace is its two legs' own
+  humanoid: 6,
   humanoidAllFours: HUMANOID_ALL_FOURS_MOTION.run.speed,
 };
 
