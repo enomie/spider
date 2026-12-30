@@ -12,7 +12,7 @@ const ROOTS = /^(upperArm|thigh)/;
 
 /** `standing` is a pose it stands in, facing `heading` */
 export function toLimbBody(skeleton: readonly Segment[], standing: readonly SegmentPose[], heading: number): LimbBody {
-  const segments = toRagdollSegments(skeleton);
+  const segments = toRagdollSegments(skeleton, 'living');
   const limbs = skeleton.flatMap(({ id, definition: { name } }, root) => {
     if (!ROOTS.test(name)) return [];
     const chain = [root];

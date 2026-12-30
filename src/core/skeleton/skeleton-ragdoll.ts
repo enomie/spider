@@ -50,4 +50,10 @@ export interface LimpOptions {
 }
 
 export const createSkeletonRagdoll = ({ segments, ...rest }: LimpOptions) =>
-  createRagdoll({ ...rest, segments: toRagdollSegments(segments) });
+  createRagdoll({ ...rest, segments: withWorking(segments) });
+
+/** limp ranges, with the living ones for working muscles */
+function withWorking(segments: readonly Segment[]): RagdollSegment[] {
+  const living = toRagdollSegments(segments, 'living');
+  return toRagdollSegments(segments).map((segment, i) => ({ ...segment, working: living[i]!.joint }));
+}

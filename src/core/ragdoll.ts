@@ -37,6 +37,8 @@ export interface RagdollSegment {
   frame: Quaternion;
   /** radians; a hinge only bends */
   joint: { isHinge: boolean; bend: Range; twist: Range; side: Range };
+  /** the wider ranges it has once its muscles work; left out: those of `joint` */
+  working?: { bend: Range; twist: Range; side: Range };
 }
 
 /** radians a hinge may give beyond its range before it is turned back by hand, and the share of the rest per tick */
@@ -54,6 +56,8 @@ const DRIVEN_ITERATIONS = 60;
 const TIGHTEN = 0.6;
 /** motor of a ball joint axis that has left its range */
 const STIFFNESS = 2000;
+/** radians from its aim at which a muscle gives all it has, and its damping against that stiffness */
+const [FULL_PULL, MUSCLE_DAMPING] = [0.3, 0.1];
 const DAMPING = 100;
 /** how round a box collider is, share of its smallest half extent */
 const ROUNDNESS = 0.8;
@@ -72,6 +76,7 @@ interface RawJointSet {
   jointSetLimits(handle: number, axis: number, min: number, max: number): void;
   jointConfigureMotorModel(handle: number, axis: number, model: number): void;
   jointConfigureMotorPosition(handle: number, axis: number, target: number, stiffness: number, damping: number): void;
+  jointSetMotorMaxForce(handle: number, axis: number, force: number): void;
 }
 
 const toVector = ({ x, y, z }: RAPIER.Vector) => new Vector3(x, y, z);
@@ -204,6 +209,8 @@ export function createRagdoll({ rapier, world, segments, poses, before, dt = 0, 
   let age = 0;
   /** what the muscles of ball joints aim at, by the segment they move */
   const aims = new Map<number, { angles: readonly number[]; strength: number; damping: number }>();
+  /** the most a muscle gives, newton meters, as last driven */
+  let torque = 0;
   const holdRanges = (): void => {
     const left = 1 - MathUtils.smoothstep(age, 0, TIGHTEN);
     for (const held of joints) {
@@ -230,6 +237,8 @@ export function createRagdoll({ rapier, world, segments, poses, before, dt = 0, 
           aim ? aim.strength : isOutside ? STIFFNESS : 0,
           aim ? aim.damping : isOutside ? DAMPING : 0,
         );
+        // a joint outside its range is brought back as hard as it takes
+        raw.jointSetMotorMaxForce(joint.handle, axis, aim ? torque : Number.MAX_VALUE);
       });
     }
   };
@@ -305,18 +314,28 @@ export function createRagdoll({ rapier, world, segments, poses, before, dt = 0, 
     },
     /**
      * Turns joints toward angles with their muscles, radians from the rest frame by segment: the bend alone for a hinge,
-     * bend, twist and side for a ball joint. `strength` and `damping` are newton meters per radian and per radian a
-     * second: the body moves only by what it pushes against.
+     * bend, twist and side for a ball joint. No muscle gives more than `most` newton meters.
      */
-    drive(angles: ReadonlyMap<number, number | readonly number[]>, strength: number, damping: number): void {
+    drive(angles: ReadonlyMap<number, number | readonly number[]>, most: number): void {
+      // a limp one lies within its limp ranges, working muscles have the reach of the living animal
+      if (!isDriven) {
+        for (const held of joints) {
+          const working = segments[held.child]!.working;
+          if (working) held.ranges = held.ranges.map((range, i): Range => (range[0] === range[1] ? range : [working.bend, working.twist, working.side][i]!));
+        }
+      }
       isDriven = true;
+      torque = most;
       for (const { joint, child, ranges } of joints) {
         const angle = angles.get(child);
         if (angle === undefined) continue;
         const three = typeof angle === 'number' ? [angle, 0, 0] : angle;
+        const strength = torque / FULL_PULL;
+        const damping = strength * MUSCLE_DAMPING;
         if (joint instanceof rapier.RevoluteImpulseJoint) {
           joint.configureMotorModel(rapier.MotorModel.ForceBased);
           joint.configureMotorPosition(MathUtils.clamp(three[0]!, ...ranges[0]!), strength, damping);
+          (joint as unknown as { rawSet: RawJointSet }).rawSet.jointSetMotorMaxForce(joint.handle, axes[0]!, torque);
         } else {
           aims.set(child, { angles: three, strength, damping });
         }

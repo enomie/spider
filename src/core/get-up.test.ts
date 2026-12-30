@@ -1,13 +1,14 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { WOLF_SPIDER } from '../shared/presets';
+import { PRESETS, WOLF_SPIDER } from '../shared/presets';
 import { TIGER } from '../shared/skeleton/tiger';
 import { TIGER_MOTION } from '../shared/skeleton/tiger-motion';
 import { createCreature } from './creature';
 import { createCreatureRagdoll, describeCreature, snapshotPose } from './creature-ragdoll';
 import { createWorld, FRAME } from './creature-ragdoll-bench';
 import { createGetUp } from './get-up';
+import { type Lying, measureCreature } from './get-up-bench';
 import { toLimbBody } from './skeleton/limb-body';
 import { createLocomotion } from './skeleton/locomotion';
 import { buildSkeleton } from './skeleton/skeleton';
@@ -85,4 +86,16 @@ describe('getting up', () => {
     expect(gettingUp.isStanding).toBe(true);
     ragdoll.dispose();
   });
+
+  // turning the rule does not manage yet, as measured on flat ground; unskip to check
+  const NOT_MET: readonly [id: string, lying: Lying][] = [
+    ['zebraSpider', 'side'], ['zebraSpider', 'back'], ['scifiScorpion', 'side'], ['scifiScorpion', 'back'],
+    ['scifiHarvestman', 'side'], ['scifiHarvestman', 'back'], ['antSoldier', 'back'], ['antWinged', 'back'],
+    ['cockchafer', 'back'], ['scorpion', 'back'], ['shoreCrab', 'back'], ['scifiWarrior', 'back'], ['dragonfly', 'side'],
+  ];
+  for (const [id, lying] of NOT_MET) {
+    it.skip(`not met: turns ${id} belly down from its ${lying}`, () => {
+      expect(measureCreature(PRESETS.find((preset) => preset.id === id)!, lying).takeover).not.toBeNull();
+    });
+  }
 });

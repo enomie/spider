@@ -1,16 +1,15 @@
 /**
- * Getting up, one rule for every body. Muscles work only to turn over: while the belly does not point toward the ground
- * at all, sequences of muscle aims push in the physics world. The tick it does, the movement takes over from the very
- * pose it lies in (`takeover.ts`). Design: `docs/GETTING_UP.md`.
+ * Getting up, one rule for every body. Muscles work only to turn over: each tick the limbs are aimed by how the body
+ * lies, until it is belly down and the movement takes over from the very pose it lies in. Design: `docs/GETTING_UP.md`.
  */
-import { MathUtils, Quaternion, Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import { GRAVITY } from '../shared/constants';
-import type { LimbBody } from './limb';
-import { type RagdollPose } from './ragdoll';
-import { WORLD_UP } from './math';
+import type { Limb, LimbBody } from './limb';
+import { reachLimb } from './limb-reach';
+import { measureTurn, type RagdollPose } from './ragdoll';
 
 export interface Muscles {
-  drive(angles: ReadonlyMap<number, readonly number[]>, strength: number, damping: number): void;
+  drive(angles: ReadonlyMap<number, readonly number[]>, torque: number): void;
   pose(): RagdollPose[];
 }
 
@@ -23,70 +22,33 @@ export interface GetUpOptions {
   groundBelow: (point: Vector3, depth: number) => number | null;
 }
 
-/**
- * The sequences to turn over from the back, found by a search over the bodies (see the doc). Each pose is 15 digits, 0 the
- * low end of a range, 1 its middle, 2 its high end: for left front, left hind, right front and right hind limbs each
- * the bend and side of the first joint and the bend of the others, then bend, twist and side of spine, neck and tail.
- * `strength` is body weights times the longest limb, per radian.
- */
-const TURNING: readonly { strength: number; poses: string }[] = [
-  { strength: 20, poses: '202212202211021 222222212010102 200011222122011 011022122220121' },
-  { strength: 3, poses: '021201111000211 122120222222020 222121002002202 110120221001002' },
-  { strength: 20, poses: '111222001001110 201121001020212 201220000200110 202000011202201' },
-  { strength: 3, poses: '102011002111210 222022100012211 102210001202021 022000001222221' },
-  { strength: 8, poses: '212001020011022 222202122000000 120002012122110 022021001000111' },
-  { strength: 20, poses: '220200020022012 101100222122111 020000112120101 022221010021200' },
-  { strength: 3, poses: '121011212010210 222020120010001 202210002002121 022000201122101' },
-  { strength: 3, poses: '102011002111210 222222100022211 102220001200021 022100001122221' },
-];
-const DAMPING = 0.1;
+/** belly down: the back within this of the world's up (cosine) */
+/** the most torque of a joint, in body weights times the longest limb, one for every body */
+const MUSCLE = 3;
+const BELLY_DOWN = Math.cos(Math.PI / 4);
 /** how near the ground a part of it touches it, share of the longest limb */
 const CONTACT = 0.12;
-/** what counts as getting further, seconds without it that end a pose, and the most one takes */
-const [PROGRESS, STALLED, LONGEST] = [0.02, 0.25, 1.2];
-
+/** how far the left of the trunk has to point up or down to choose the higher side anew (sine) */
+const TILT = 0.3;
+/** one push and draw, seconds for limbs a meter long, growing with the root of the length, and the share pushing */
+const [PUMP, PUSHING] = [1.6, 0.65];
+/** where a tip aims from its hip, shares of the limb length: out to its own side, out of the back (below 0: belly) */
+const PUSH = [0.25, 1] as const;
+const DRAW = [0.3, -0.3] as const;
+/** reaching over: toward the pushing side, and above the hip */
+const [OVER, ABOVE] = [0.8, 0.4];
 
 export function createGetUp({ body: { segments, limbs, trunk, facing }, muscles, standing, groundBelow }: GetUpOptions) {
   const root = trunk[0]!;
-  const weight = segments.reduce((sum, { mass }) => sum + mass, 0) * GRAVITY;
   const reach = Math.max(...limbs.map((limb) => limb.length));
-  const trunkOf = (poses: readonly RagdollPose[]): Quaternion => poses[root]!.orientation.clone().multiply(facing);
-  /** where the world's up is, seen from the trunk, as it stands */
-  const stoodUp = WORLD_UP.clone().applyQuaternion(trunkOf(standing).invert());
+  const period = PUMP * Math.sqrt(reach);
   const height = standing[root]!.start.y - Math.min(...standing.map(({ start, end }) => Math.min(start.y, end.y)));
-  const joints = segments.flatMap((segment, i) => (segment.parent >= 0 && !segment.isCarried ? [i] : []));
-
-  /** the joint aims of one pose; `isMirrored` swaps left and right */
-  const aimsOf = (digits: string, isMirrored: boolean): Map<number, number[]> => {
-    const at = ([min, max]: readonly [number, number], k: number): number => {
-      const digit = digits[k];
-      return digit === '0' ? min : digit === '2' ? max : MathUtils.clamp(0, min, max);
-    };
-    const opposite = (range: readonly [number, number], k: number): number => (isMirrored ? at([range[1], range[0]], k) : at(range, k));
-    const aims = new Map<number, number[]>();
-    for (const i of joints) {
-      const { bend, twist, side } = segments[i]!.joint;
-      aims.set(i, [at(bend, 12), opposite(twist, 13), opposite(side, 14)]);
-    }
-    for (const limb of limbs) {
-      const isLeft = limb.side > 0 !== isMirrored;
-      const first = ((isLeft ? 0 : 2) + (limb.isFront ? 0 : 1)) * 3;
-      limb.segments.forEach((i, j) => {
-        const { bend, side } = segments[i]!.joint;
-        if (aims.has(i)) aims.set(i, j === 0 ? [at(bend, first), 0, at(side, first + 1)] : [at(bend, first + 2), 0, 0]);
-      });
-    }
-    return aims;
-  };
-
-  /** which sequence and which pose of it */
-  const at = { sequence: 0, step: 0, isMirrored: false };
-  let isStarted = false;
-  let aims: Map<number, number[]> | undefined;
-  /** the nearest the trunk has come in this pose, for how long no nearer, and how long it lasts */
-  let [best, waited, time] = [-1, 0, 0];
-
-  const uprightOf = (lies: Quaternion): number => WORLD_UP.clone().applyQuaternion(lies.clone().invert()).dot(stoodUp);
+  const weight = segments.reduce((sum, { mass }) => sum + mass, 0) * GRAVITY;
+  const isLimb = new Set(limbs.flatMap((limb) => limb.segments));
+  const trunkOf = (poses: readonly RagdollPose[]): Quaternion => poses[root]!.orientation.clone().multiply(facing);
+  /** +1 the left side pushes, -1 the right one; 0 not yet chosen */
+  let pushing = 0;
+  let time = 0;
 
   const isTouching = (poses: readonly RagdollPose[]): boolean =>
     poses.some(({ start, end }, i) => [start, end].some((point) => {
@@ -94,46 +56,66 @@ export function createGetUp({ body: { segments, limbs, trunk, facing }, muscles,
       return ground !== null && point.y - segments[i]!.thickness[0] - ground < reach * CONTACT;
     }));
 
-  /** whether the belly points toward the ground at all, that is, the back up, and it is down on it */
-  const canCarry = (poses: readonly RagdollPose[]): boolean => WORLD_UP.clone().applyQuaternion(trunkOf(poses)).y > 0 && isTouching(poses);
+  const isBellyDown = (poses: readonly RagdollPose[]): boolean =>
+    new Vector3(0, 1, 0).applyQuaternion(trunkOf(poses)).y >= BELLY_DOWN && isTouching(poses);
+
+  /** the joint aims that bring every limb's tip toward where its part in the turn puts it */
+  const aimsOf = (poses: readonly RagdollPose[]): Map<number, number[]> => {
+    const lies = trunkOf(poses);
+    const left = new Vector3(1, 0, 0).applyQuaternion(lies);
+    const back = new Vector3(0, 1, 0).applyQuaternion(lies);
+    const higher = left.y > 0 ? 1 : -1;
+    if (!pushing || Math.abs(left.y) > TILT) pushing = higher;
+    const isDrawing = (time % period) / period > PUSHING;
+
+    const world = poses.map(({ start, end, orientation }) => ({ start: start.clone(), end: end.clone(), orientation: orientation.clone() }));
+    const inParent = segments.map(({ parent }) => (parent < 0 ? new Quaternion() : poses[parent]!.orientation.clone().invert()));
+    const turns = segments.map((_, i) => inParent[i]!.clone().multiply(poses[i]!.orientation));
+    const offsets = segments.map(({ parent }, i) => (parent < 0 ? new Vector3() : poses[i]!.start.clone().sub(poses[parent]!.start).applyQuaternion(inParent[i]!)));
+    const compose = (i: number): void => {
+      const { parent, length } = segments[i]!;
+      const at = world[parent]!;
+      world[i]!.start.copy(offsets[i]!).applyQuaternion(at.orientation).add(at.start);
+      world[i]!.orientation.copy(at.orientation).multiply(turns[i]!);
+      world[i]!.end.set(0, length, 0).applyQuaternion(world[i]!.orientation).add(world[i]!.start);
+    };
+
+    const targetOf = (limb: Limb): Vector3 => {
+      const hip = poses[limb.segments[0]!]!.start;
+      const at = ([side, up]: readonly [number, number]): Vector3 =>
+        hip.clone().addScaledVector(left, limb.side * side * limb.length).addScaledVector(back, up * limb.length);
+      // the two sides take turns: while one draws in, the other pushes instead of reaching over
+      if (limb.side === pushing ? !isDrawing : isDrawing) return at(PUSH);
+      if (limb.side === pushing) return at(DRAW);
+      const toward = left.clone().multiplyScalar(pushing).setY(0).normalize();
+      return hip.clone().addScaledVector(toward, OVER * limb.length).add(new Vector3(0, ABOVE * limb.length, 0));
+    };
+
+    // spine, neck and tail twist toward the roll: about the body's long axis, raising the pushing side
+    const roll = new Vector3(0, 0, pushing).applyQuaternion(lies);
+    const aims = new Map<number, number[]>(segments.flatMap((segment, i) => {
+      if (segment.parent < 0 || segment.isCarried) return [];
+      const along = new Vector3(0, 1, 0).applyQuaternion(poses[i]!.orientation).dot(roll);
+      return [[i, [0, isLimb.has(i) ? 0 : segment.joint.twist[along > 0 ? 1 : 0], 0]]];
+    }));
+    for (const limb of limbs) {
+      reachLimb(segments, limb.segments, targetOf(limb), world, (i) => turns[i]!, compose);
+      for (const i of limb.segments) if (aims.has(i)) aims.set(i, measureTurn(segments[i]!.frame.clone().invert().multiply(turns[i]!)));
+    }
+    return aims;
+  };
 
   return {
     get isStanding() {
-      return canCarry(muscles.pose());
+      return isBellyDown(muscles.pose());
     },
     /** call before the ragdoll's update */
     update(dt: number): void {
       const poses = muscles.pose();
-      if (canCarry(poses)) return;
-      const lies = trunkOf(poses);
-      // in the air: it falls
-      if (!isTouching(poses)) return;
-      const upright = uprightOf(lies);
-      // the side that is up pushes first
-      if (!isStarted) at.isMirrored = new Vector3(1, 0, 0).applyQuaternion(lies).y > 0;
-      isStarted = true;
-      if (upright > best + PROGRESS) [best, waited] = [upright, 0];
-      else waited += dt;
+      // in the air it falls
+      if (isBellyDown(poses) || !isTouching(poses)) return;
       time += dt;
-      if (aims && (waited > STALLED || time > LONGEST)) {
-        aims = undefined;
-        at.step++;
-      }
-      const current = TURNING[at.sequence % TURNING.length]!;
-      const own = current.poses.split(' ');
-      if (at.step >= own.length) {
-        at.step = 0;
-        at.sequence++;
-        // every other round through all of them the other way about
-        if (at.sequence % TURNING.length === 0) at.isMirrored = !at.isMirrored;
-        return;
-      }
-      if (!aims) {
-        aims = aimsOf(own[at.step]!, at.isMirrored);
-        [best, waited, time] = [upright, 0, 0];
-      }
-      const power = current.strength * weight * reach;
-      muscles.drive(aims, power, power * DAMPING);
+      muscles.drive(aimsOf(poses), MUSCLE * weight * reach);
     },
   };
 }

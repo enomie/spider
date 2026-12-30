@@ -19,7 +19,7 @@ const DENSITY = 1000;
 /** the lightest a limb segment is, as a share of the whole body: thinner ones would tremble */
 const LEAST_MASS = 0.01;
 /** degrees a pitching joint of a limp limb gives beyond its walking range */
-const LIMP_GIVE = 40;
+const LIMP_GIVE = 80;
 /** degrees a bending body node twists */
 const TWIST = 10;
 /** appendages heavy enough to hang on their own */
