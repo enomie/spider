@@ -107,6 +107,11 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
   const ARM_SWING = 1.2;
   /** how much further the forearm comes forward than its upper arm on the way ahead: the elbow bends */
   const ELBOW_SWING = 0.8;
+  /** running: how far the trunk leans ahead and the elbows bend, radians */
+  const RUN_LEAN = 0.21;
+  const RUN_ELBOW = 1.45;
+  /** how much further the arms swing running than walking */
+  const RUN_SWING = 0.7;
   const grasp = createGrasp(segments, hands, surface);
   const isLeg = new Set(segments.filter((s) => s.definition.part === 'leg').map((s) => s.definition.name));
 
@@ -223,7 +228,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     const hipGoal = jointAt(rear, hips);
     // up off its forepaws before a leap
     const shoulderGoal = jointAt(front, shoulders).addScaledVector(up, height * REAR_RISE * state.rear);
-    rearUp(hipGoal, shoulderGoal, rear.up, forward, state.upright, animal.rearsTo, rig.rearLift, rig.hipsAhead);
+    rearUp(hipGoal, shoulderGoal, rear.up, forward, state.upright, animal.rearsTo, rig.rearLift + state.hop, rig.hipsAhead);
     // the head rights itself: it is not carried back with a trunk that rears up
     const righting = MathUtils.lerp(HEAD_RIGHTING, animal.posture ? 0 : 0.9, state.upright) * (rise(hipGoal, shoulderGoal) - restRise);
     for (const { name } of neck) moved[name] = addAngles(moved[name], { bend: righting / 2 / neck.length });
@@ -242,7 +247,9 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     const risen = MathUtils.smoothstep(state.upright, LIFTS, 1);
     const facing = new Quaternion().setFromAxisAngle(WORLD_UP, Math.atan2(forward.x, forward.z));
     // trunk and head turn as it rises; the arms only once the hands are off the ground
-    posture.apply(posedSkeleton, state.upright, facing, (i) => !inArm[i] && !isLeg.has(segments[i]!.definition.name), undefined, true);
+    posture.apply(posedSkeleton, state.upright, facing, (i) => !inArm[i] && !isLeg.has(segments[i]!.definition.name),
+      // running it leans into its way, the head still looking level
+      (i) => RUN_LEAN * state.running * (segments[i]!.parent < 0 ? 1 : segments[i]!.definition.name === 'skull' ? -1 : 0), true);
     // the line of the trunk, from the hips to the shoulders, which a hip's swing is measured against
     const trunkLine = middleOf(posedSkeleton, 0).sub(middleOf(posedSkeleton, 2)).normalize();
     // reared up, the hips open with the trunk: the swing is measured as with the body level
@@ -326,8 +333,9 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       if (chain < 0 || !rig.feet[chain]!.isFront) return 0;
       const [across, same] = [paws[chain === 0 ? 3 : 2]!.point, paws[chain === 0 ? 2 : 3]!.point];
       // an arm answers to how far the legs are apart, which changes more calmly than where one foot is
-      const swing = (-ARM_SWING / 2) * across.clone().sub(same).dot(forward);
-      return chains[chain]!.upper === i ? swing : ELBOW_SWING * Math.min(0, swing);
+      const swing = (-ARM_SWING / 2) * (1 + RUN_SWING * state.running) * across.clone().sub(same).dot(forward);
+      // running, the elbows are held bent
+      return chains[chain]!.upper === i ? swing : ELBOW_SWING * Math.min(0, swing) - RUN_ELBOW * state.running;
     };
     posture.apply(shaped, risen, facing, (i) => inArm[i]!, swingOf);
     const result = chain.update(shaped, elapsed, up);

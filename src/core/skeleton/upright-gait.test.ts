@@ -63,4 +63,31 @@ describe('walking on the hind legs', () => {
     run(4, STILL);
     expect(walker.upright).toBe(0);
   });
+
+  it('runs from foot to foot with both in the air between, its trunk leaning ahead: humanoidAllFours', async () => {
+    await RAPIER.init();
+    const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    createTestFloor(RAPIER, world);
+    world.step();
+    const { walker, segments } = createWalker('humanoidAllFours', {
+      rapier: RAPIER, world, proportions: { size: 1, legs: 1, trunk: 1 }, position: new Vector3(), heading: 0,
+    });
+    const at = (id: string) => segments.findIndex((s) => s.id === id);
+    const step = (seconds: number, input: typeof STILL & { isSprinting?: boolean }, each: () => void = () => {}) => {
+      for (let i = 0; i < seconds * 60; i++) {
+        walker.update(1 / 60, input);
+        each();
+      }
+    };
+    walker.setUpright!(true);
+    step(3, STILL);
+    step(3, { ...AHEAD, isSprinting: true });
+    let flying = 0;
+    step(3, { ...AHEAD, isSprinting: true }, () => {
+      if (walker.paws![2]!.isSwinging && walker.paws![3]!.isSwinging) flying++;
+    });
+    const trunk = walker.pose()[at('chest')]!.end.clone().sub(walker.pose()[at('pelvis')]!.start);
+    expect(flying).toBeGreaterThan(3 * 60 * 0.15);
+    expect(trunk.z / trunk.y).toBeGreaterThan(0.08);
+  });
 });

@@ -13,6 +13,10 @@ export function createGaitState(runSpeed: number) {
     duck: 0,
     /** how far it is reared up on its hind legs, 0..1 */
     upright: 0,
+    /** on two legs: 0 walking to 1 running; time in the present flight and how high it has it, meters */
+    running: 0,
+    flown: 0,
+    hop: 0,
     /** body space of a held direction: turns with every surface taken */
     control: new Quaternion(),
     carried: new Quaternion(),

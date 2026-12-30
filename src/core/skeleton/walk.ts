@@ -42,6 +42,7 @@ const BIPED_SPEED = 0.6;
 const BIPED_SWING = 0.38;
 /** how far ahead a long striding leg sets its foot down, share of its length */
 const BIPED_LEAD = 0.4;
+const GRAVITY = 9.81;
 /** standing, radians off the view at which it starts to turn, and at which it has */
 const PIVOT = 0.5;
 const PIVOTED = 0.05;
@@ -192,11 +193,23 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     if (isBiped) Object.assign(gait, { isOverlapping: false, swingFraction: BIPED_SWING });
     // long legs take long slow steps, not the quick short ones of four paws
     const stride = isBiped ? animal.twoLegs : undefined;
-    if (stride) Object.assign(gait, { maxStride: stride.stride * MathUtils.lerp(1, duck.stride, state.duck), minCadence: 0.9 });
+    // from walking into running by its speed: less and less time on the ground, until it flies from foot to foot
+    state.running = stride ? MathUtils.smoothstep(state.movingSpeed, stride.speed, stride.run) : 0;
+    if (stride) {
+      Object.assign(gait, {
+        maxStride: MathUtils.lerp(stride.stride, stride.runStride, state.running) * MathUtils.lerp(1, duck.stride, state.duck),
+        minCadence: 0.9,
+        swingFraction: MathUtils.lerp(BIPED_SWING, stride.runSwing, state.running),
+        isOverlapping: state.running > 0.5,
+      });
+    }
     const lead = stride ? BIPED_LEAD : LEAD;
     // the hind legs gather far under the belly and lift high, on floors only
     const hindReach = onFloor && !isBiped ? mixGaits(state.blend, (i) => animal.gaits[i]!.hind?.reach ?? 1) : 1;
-    const hindStepHeight = mixGaits(state.blend, (i) => animal.gaits[i]!.hind?.stepHeight ?? animal.gaits[i]!.stepHeight);
+    const hindStepHeight = MathUtils.lerp(
+      mixGaits(state.blend, (i) => animal.gaits[i]!.hind?.stepHeight ?? animal.gaits[i]!.stepHeight),
+      stride?.runLift ?? 0, state.running,
+    );
     const isMoving = state.movingSpeed > 0.02 || Math.abs(turned) > 1e-3;
     const cadence = cadenceFor(gait, state.movingSpeed);
     if (isMoving || footwork.isAstray() || footwork.feet.some((foot) => foot.isSwinging)) state.cycle += cadence * dt;
@@ -220,6 +233,12 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
       hold: isBiped ? 'front' : state.hold,
       near: animal.mover.isSprawled ? NEAR : undefined,
     });
+
+    // in flight its body goes up and comes down as anything thrown does
+    const flight = stride ? Math.max(0, gait.swingFraction - 0.5) / cadence : 0;
+    const isFlying = flight > 0 && footwork.feet.every((foot, i) => i < 2 || foot.isSwinging);
+    state.flown = isFlying ? state.flown + dt : 0;
+    state.hop = (GRAVITY / 2) * state.flown * Math.max(0, flight - state.flown);
 
     state.unsupported = path.isSupported() ? 0 : state.unsupported + dt;
     if (state.unsupported > animal.mover.fallAfter) {
