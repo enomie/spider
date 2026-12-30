@@ -41,35 +41,38 @@ function extrude(patch, move, color, wallColor) {
 // New half widths by point, front to back
 const WIDTHS = {
   6: 0.1, 7: 0.145, 8: 0.102, 35: 0.116, 36: 0.161,
-  11: 0.112, 12: 0.162, 13: 0.122, 30: 0.126, 31: 0.182, 32: 0.14,
-  16: 0.132, 17: 0.188, 18: 0.15, 48: 0.182, 49: 0.18, 26: 0.172,
+  11: 0.115, 12: 0.168, 13: 0.128, 30: 0.128, 31: 0.181, 32: 0.146,
+  16: 0.132, 17: 0.188, 18: 0.152, 48: 0.182, 49: 0.18, 26: 0.172,
 };
 for (const [i, x] of Object.entries(WIDTHS)) points[i].p[0] = x;
 
-// the armpit: the upper arm's first rings are fuller and their lower side follows the chest in part, so that a raised
-// arm keeps a fold to the flank instead of a thin neck
-const ARM_AXIS = [1.4268, -0.0099];
-// the chest's share of the first ring, whose bones the underside takes over
+// the armpit, one even slope from the flank out under the arm: its torso point lies low, the underside of the arm's
+// first ring high, so that no point of them sticks out as a tooth when the arm is raised. That underside follows the
+// chest and the arm about half each: it neither turns into the flank nor leaves a gap when the arm hangs.
 const [upperArm, shoulderBlade, chest] = points[50].w.map(([bone]) => bone);
-const SHOULDER_RINGS = [
-  { first: 50, swell: 1.12, follow: 0.3 },
-  { first: 58, swell: 1.12, follow: 0.1 },
-];
-for (const { first, swell, follow } of SHOULDER_RINGS) {
-  for (let i = first; i < first + 8; i += 1) {
-    const [x, y, z] = points[i].p;
-    const under = Math.max(0, ARM_AXIS[0] - y) / 0.08;
-    points[i].p = [x, ARM_AXIS[0] + (y - ARM_AXIS[0]) * swell, ARM_AXIS[1] + (z - ARM_AXIS[1]) * swell]
-      .map(round);
-    const share = Object.fromEntries(points[i].w);
-    const moved = Math.min(under, 1) * follow;
-    points[i].w = [
-      [upperArm, share[upperArm] - moved],
-      [shoulderBlade, share[shoulderBlade]],
-      [chest, (share[chest] ?? 0) + moved],
-    ].map(([bone, weight]) => [bone, round(weight)]);
-  }
+points[17].p[1] = 1.325;
+points[17].w = [[chest, 1]];
+points[48].w = [[chest, 1]];
+points[49].w = [[chest, 1]];
+const UNDERSIDE = {
+  53: { y: 1.378, arm: 0.45 }, 54: { y: 1.362, arm: 0.38 }, 55: { y: 1.378, arm: 0.5 },
+};
+for (const [i, { y, arm }] of Object.entries(UNDERSIDE)) {
+  points[i].p[1] = y;
+  points[i].w = [[upperArm, arm], [shoulderBlade, 0.15], [chest, round(0.85 - arm)]];
 }
+
+// around the armpit the other diagonal folds less in the poses of the arm
+function flipDiagonal(first, second) {
+  const [a, b] = [triangles[first], triangles[second]];
+  const apex = a.slice(0, 3).findIndex((id) => !b.slice(0, 3).includes(id));
+  const [x, u, v] = [0, 1, 2].map((k) => a[(apex + k) % 3]);
+  const y = b.slice(0, 3).find((id) => !a.slice(0, 3).includes(id));
+  triangles[first] = [x, u, y, a[3]];
+  triangles[second] = [y, v, x, b[3]];
+}
+for (const pair of [[67, 68], [69, 70], [91, 92]]) flipDiagonal(...pair);
+
 // a flat plate on the chest, without straps
 extrude([24, 25, 32, 33, 40, 41], ([x, y, z]) => [x, y, z + 0.014], 'gray', 'gray');
 
@@ -77,7 +80,7 @@ extrude([24, 25, 32, 33, 40, 41], ([x, y, z]) => [x, y, z + 0.014], 'gray', 'gra
 const JETPACK_HALF = 0.095;
 const JETPACK_TOP = 1.42;
 // the back point under its upper corner comes in, so that the side does not fan out there
-points[27].p[0] = 0.115;
+points[27].p[0] = 0.14;
 const walls = extrude(
   [22, 23, 30, 31, 38, 39, 42, 43],
   ([x, y]) => [x === 0 ? 0 : JETPACK_HALF, y > 1.4 ? JETPACK_TOP : y, -0.165],

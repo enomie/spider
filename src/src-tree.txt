@@ -231,8 +231,10 @@ src/
 │   ├── BEHAVIOR.md
 │   ├── CREATURE_DEFINITION.md
 │   ├── FLIGHT.md
+│   ├── GAIT_STYLE.md
 │   ├── GET_UP_DISCUSSION.md
 │   ├── GETTING_UP.md
+│   ├── HANDS_AND_WEAPONS.md
 │   ├── IMPROVEMENTS.md
 │   ├── PERFORMANCE.md
 │   ├── PLAN.md
