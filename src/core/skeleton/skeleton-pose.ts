@@ -103,8 +103,10 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
   /** the arm and all that hangs on it */
   const inArm: boolean[] = [];
   segments.forEach(({ parent }, i) => (inArm[i] = isArm.has(i) || !!inArm[parent]));
-  /** how far an upper arm swings for each meter the hind paw across from it is ahead, radians */
-  const ARM_SWING = 0.9;
+  /** how far an upper arm swings for each meter the hind paw across from it is ahead of the other, radians */
+  const ARM_SWING = 1.2;
+  /** how much further the forearm comes forward than its upper arm on the way ahead: the elbow bends */
+  const ELBOW_SWING = 0.8;
   const grasp = createGrasp(segments, hands, surface);
   const isLeg = new Set(segments.filter((s) => s.definition.part === 'leg').map((s) => s.definition.name));
 
@@ -320,10 +322,12 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     grasp.layOn(shaped, grasps, elapsed);
     // and its arms hang, swinging against its legs
     const swingOf = (i: number): number => {
-      const chain = chains.findIndex(({ upper }) => upper === i);
+      const chain = chains.findIndex(({ upper, lower }) => upper === i || lower === i);
       if (chain < 0 || !rig.feet[chain]!.isFront) return 0;
-      const across = paws[chain === 0 ? 3 : 2]!.point;
-      return -ARM_SWING * across.clone().sub(rear.point).dot(forward);
+      const [across, same] = [paws[chain === 0 ? 3 : 2]!.point, paws[chain === 0 ? 2 : 3]!.point];
+      // an arm answers to how far the legs are apart, which changes more calmly than where one foot is
+      const swing = (-ARM_SWING / 2) * across.clone().sub(same).dot(forward);
+      return chains[chain]!.upper === i ? swing : ELBOW_SWING * Math.min(0, swing);
     };
     posture.apply(shaped, risen, facing, (i) => inArm[i]!, swingOf);
     const result = chain.update(shaped, elapsed, up);
