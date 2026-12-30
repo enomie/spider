@@ -54,6 +54,8 @@ export function createUpright({ rapier, world, definition, segments, position: s
   const carried = createCarried(segments, surface);
   const state = createState(girdle, height, facingWay);
   const { position, center, forward, read } = state;
+  /** of its speed, what goes the way it faces: that carries a jump on */
+  const onward = (): number => state.speed * Math.max(0, state.way.dot(state.forward));
   const leap = createLeap({ surface, footwork, girdle, height });
   const idle = createIdle(HUMANOID_MOTION.idle);
   let lookAt: Vector3 | null = null;
@@ -83,7 +85,7 @@ export function createUpright({ rapier, world, definition, segments, position: s
       climb.start(forward);
       return;
     }
-    leap.step(dt, forward, state.speed, input.isSprinting ?? false);
+    leap.step(dt, forward, onward(), input.isSprinting ?? false);
     idle.step(dt, strength === 0 && state.speed < 0.05 && leap.coil === 0 && !leap.isAirborne && !footwork.feet.some((foot) => foot.isSwinging),
       glanceAt(lookAt, center, state.heading, HUMANOID_MOTION.idle.look));
     if (leap.isAirborne) {
@@ -125,7 +127,7 @@ export function createUpright({ rapier, world, definition, segments, position: s
       leap.cancel();
     },
     canJump(point: Vector3, normal: Vector3): boolean {
-      return leap.canJump(point, normal, state.speed);
+      return leap.canJump(point, normal, onward());
     },
     /** leaves a wall and drops */
     letGo(): void {

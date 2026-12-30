@@ -9,6 +9,8 @@ export interface MoveInput {
   y?: number;
   /** where the view looks: a flyer that holds its heading faces there */
   facing?: { x: number; z: number };
+  /** one on two legs keeps facing `facing` and goes any way from there; else it faces where it goes */
+  isFacingView?: boolean;
   /** faster running and stronger jumps */
   isSprinting?: boolean;
 }

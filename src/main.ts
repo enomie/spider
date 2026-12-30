@@ -173,13 +173,16 @@ async function boot(): Promise<void> {
   );
 
   blockBrowserControls(() => !menu.isOpen());
+  /** the humanoid faces where the view looks and goes any way from there */
+  let isFacingView = false;
   const keyboard = createKeyboard(
     {
       Space: () => (isSpaceHeld = actor!.isUp),
       KeyR: () => actor!.toggleLimp(),
       KeyB: () => actor!.layOnBack?.(),
       KeyC: () => actor!.toggleDuck?.(),
-      KeyV: toggleDebug,
+      KeyV: () => (isFacingView = !isFacingView),
+      KeyG: toggleDebug,
       KeyF: () => shooting!.toggle(),
       KeyH: () => shooting!.heal(),
       KeyX: () => {
@@ -231,7 +234,7 @@ async function boot(): Promise<void> {
       // once flying, the key only climbs: held on through a landing it must not charge again
       if (current.isFlying) isSpaceHeld = false;
       const tick = meter.start();
-      current.update(dt, bench.input() ?? keyboard.read(stage.camera), aim.read(stage.camera), stage.camera, isSpaceHeld);
+      current.update(dt, bench.input() ?? { ...keyboard.read(stage.camera), isFacingView }, aim.read(stage.camera), stage.camera, isSpaceHeld);
       meter.stop('tick.actor', tick);
       at = meter.start();
       shooting!.update(dt);

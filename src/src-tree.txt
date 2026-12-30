@@ -95,6 +95,7 @@ src/
 │   │   ├── humanoid-jumping.test.ts
 │   │   ├── humanoid-mantle.test.ts
 │   │   ├── humanoid-running.test.ts
+│   │   ├── humanoid-strafe.test.ts
 │   │   ├── humanoid-terrain.test.ts
 │   │   ├── humanoid.test.ts
 │   │   ├── idle.ts

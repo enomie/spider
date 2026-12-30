@@ -123,6 +123,13 @@ export const HUMANOID_MOTION = {
     upright: 1.75,
   },
   turnRate: 130,
+  /** facing the view: how fast it turns after it, degrees per second */
+  viewTurnRate: 360,
+  /** and the share of speed and longest stride that is left going sideways and backward */
+  aside: { speed: 0.5, stride: 0.4 },
+  /** sideways it takes quick steps, cycles per second at least, or the legs would straddle */
+  asideCadence: 1.8,
+  back: { speed: 0.65, stride: 0.75 },
   /** steps per second at least while it turns as fast as it can */
   turnCadence: 1.5,
   /** degrees of the steepest slope it walks */

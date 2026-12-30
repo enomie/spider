@@ -31,6 +31,8 @@ const PAW_SPEED = 9;
 const LEDGE = 0.25;
 /** room to go on that counts as none, meters */
 const NO_ROOM = 0.005;
+/** least two feet of a girdle keep between each other, side to side, on one that goes aside, meters */
+const APART = 0.12;
 
 export interface FootDefinition {
   isFront: boolean;
@@ -63,6 +65,8 @@ export interface Stride {
   /** cycles per second */
   cadence: number;
   speed: number;
+  /** the way the girdles move, if not the way they face */
+  travel?: Vector3;
   isMoving: boolean;
   isSprinting: boolean;
   /** 0..1, how tight the curve is, and how much of its spread the speed calls for */
@@ -108,14 +112,14 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
   };
 
   /** the limb of a paw with its girdle `moved` meters on, looking `further` meters ahead of that */
-  const limbOf = (leg: Leg, girdle: Girdle, curving: number, moved: number, further = 0): Limb => {
+  const limbOf = (leg: Leg, girdle: Girdle, curving: number, moved: number, further = 0, travel = girdle.forward): Limb => {
     const { rest, isFront, side: hand } = leg.definition;
     const isSteep = girdle.up.y < STEEP;
     const spread = isSteep && isFront ? mover.embrace.width : isSteep ? 0 : (isFront ? mover.turnSpread.front : mover.turnSpread.rear) * curving;
     const reachAhead = isSteep && isFront ? mover.embrace.ahead : 0;
     const { limb } = leg;
-    jointOf(leg, girdle, limb.joint).addScaledVector(girdle.forward, moved);
-    limb.body.copy(girdle.point).addScaledVector(girdle.forward, moved);
+    jointOf(leg, girdle, limb.joint).addScaledVector(travel, moved);
+    limb.body.copy(girdle.point).addScaledVector(travel, moved);
     limb.up.copy(girdle.up);
     side.crossVectors(girdle.up, girdle.forward).normalize();
     limb.frame.setFromRotationMatrix(basis.makeBasis(side, girdle.up, ahead.crossVectors(side, girdle.up)));
@@ -123,7 +127,16 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
       .addScaledVector(side, rest.x + hand * spread)
       .addScaledVector(girdle.forward, rest.z + reachAhead)
       .addScaledVector(girdle.up, -height);
-    limb.place.copy(limb.home).addScaledVector(girdle.forward, further);
+    limb.place.copy(limb.home).addScaledVector(travel, further);
+    // going aside, the leading foot takes the step out and the other only closes up, so the legs never cross
+    const across = travel.dot(side) * further;
+    if (travel !== girdle.forward && across !== 0) limb.place.addScaledVector(side, across * hand < 0 ? -across : 0);
+    // and no foot is set down past the one that stands
+    const other = travel === girdle.forward ? undefined : feet.find((each) => each !== leg && each.definition.isFront === isFront);
+    if (other && !other.isSwinging) {
+      const clear = ahead.copy(limb.place).sub(other.point).dot(side) * hand;
+      if (clear < APART) limb.place.addScaledVector(side, (APART - clear) * hand);
+    }
     return limb;
   };
 
@@ -156,7 +169,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
   const swing = (leg: Leg, girdle: Girdle, stride: Stride, dt: number): void => {
     const speed = stride.isMoving ? stride.speed : 0;
     const isDown = swingFoot(
-      surface, leg, leg.point, (later, shift) => limbOf(leg, girdle, stride.curving, speed * later, speed * shift), {
+      surface, leg, leg.point, (later, shift) => limbOf(leg, girdle, stride.curving, speed * later, speed * shift, stride.travel), {
         dt, cadence: stride.cadence, stance: stride.stance, stepHeight: stride.gait.stepHeight,
         fastest: PAW_SPEED + 2 * stride.speed, settle: SETTLE, isAwaited: girdle.up.y < STEEP,
         isClearing: !!stride.isClearing,
