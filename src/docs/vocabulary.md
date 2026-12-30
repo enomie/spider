@@ -357,6 +357,7 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | sprawled | legs held out to the sides, elbows and knees up, as a lizard's | gespreizt | |
 | girdle | shoulders or hips as a point over the surface, with its own up and way ahead | Gürtel | node, joint |
 | body path | the way the shoulders take over any surface and the hips follow | Körperbahn | mover, controller |
+| footstep plan | the next footholds of every foot with their times, from which the body path is computed | Trittplan | prediction, route |
 | trail | samples of the body path behind the shoulders, on which the hips follow | Spur | history, track |
 | spine chain | the segments from the trunk out to the nose and to the tail tip, each following its parent and giving way to obstacles | Wirbelkette | body chain (that is the kit's trailing body) |
 | push off | first part of a leap: forepaws up, the trunk rears, the hind legs still down | Abdrücken | crouch (that is charging) |

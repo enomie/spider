@@ -78,6 +78,8 @@ asserts sprint, climbing and rough ground.
 mantis' tree climbing.
 **Depends on:** 1. **Trial:** wolf spider for step rate, tiger for the four paws.
 
+Root-cause rework of footholds and body path, for stages 2 and 4: [FOOTSTEPS.md](FOOTSTEPS.md).
+
 ### 3. No penetration, ever (M23)
 Posture must never glitch into geometry only because one state forgot to check. Contact is a property of the body,
 present in every state from the start, not a feature added per state.
