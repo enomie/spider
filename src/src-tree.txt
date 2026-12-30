@@ -515,6 +515,7 @@ src/
 │   ├── refresh-colliders.test.ts
 │   ├── refresh-colliders.ts
 │   ├── soil-map.ts
+│   ├── stairs-matrix.test.ts
 │   ├── terrain.test.ts
 │   ├── terrain.ts
 │   ├── test-course.test.ts
