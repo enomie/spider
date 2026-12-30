@@ -2,11 +2,11 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createWalker } from '../../app/animal-walkers';
 import { RADIANS } from '../math';
 import { computePose } from './skeleton';
 import { createObstacleCourse, type Block } from '../../world/obstacle-course';
 import { createTestFloor } from '../../world/test-floor';
+import { createTestWalker } from '../../app/test-animals';
 
 const FACES = {
   trunk: { size: [0.45, 8], position: [20, 4, 3] },
@@ -15,7 +15,7 @@ const FACES = {
   rockSlab: { size: [3, 8, 1], position: [20, 3.6, 4], rotation: [0.3, 0, 0] },
   rockOverhang: { size: [3, 8, 1], position: [20, 4, 3.6], rotation: [-0.2, 0.2, 0] },
 } satisfies Record<string, Block>;
-const ANIMALS = ['gecko', 'tiger', 'chimpanzee', 'humanoidAllFours'] as const;
+const ANIMALS = ['gecko', 'tiger', 'chimpanzee', 'humanoid:all-fours'] as const;
 
 const worlds = new Map<string, RAPIER.World>();
 beforeAll(async () => {
@@ -35,7 +35,7 @@ describe('climbing trees and rock faces', () => {
   it.each(cases)('gets up: $name', ({ animal, face }) => {
     // the gecko is small and slow, and starts close by
     const isSmall = animal === 'gecko';
-    const { walker } = createWalker(animal, {
+    const { walker } = createTestWalker(animal, {
       rapier: RAPIER, world: worlds.get(face)!, proportions: { size: 1, legs: 1, trunk: 1 },
       position: new Vector3(20, 0, isSmall ? 1.6 : 0), heading: 0,
     });
@@ -51,7 +51,7 @@ describe('climbing trees and rock faces', () => {
 describe('the head, climbing', () => {
   // the gecko lies flat on the face: its head has no room to come down, the wall holds it
   it.each(ANIMALS.filter((animal) => animal !== 'gecko'))('is held against the rearing of the trunk, not thrown back with it: %s', (animal) => {
-    const { walker, segments } = createWalker(animal, {
+    const { walker, segments } = createTestWalker(animal, {
       rapier: RAPIER, world: worlds.get('trunk')!, proportions: { size: 1, legs: 1, trunk: 1 },
       position: new Vector3(20, 0, 0), heading: 0,
     });
@@ -70,7 +70,7 @@ describe('the head, climbing', () => {
   });
 
   it('lies along the face on the gecko', () => {
-    const { walker, segments } = createWalker('gecko', {
+    const { walker, segments } = createTestWalker('gecko', {
       rapier: RAPIER, world: worlds.get('trunk')!, proportions: { size: 1, legs: 1, trunk: 1 },
       position: new Vector3(20, 0, 1.6), heading: 0,
     });

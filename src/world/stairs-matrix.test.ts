@@ -1,11 +1,11 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createWalker } from '../app/animal-walkers';
 import { COMPARED_SIZES } from '../app/compared-sizes';
 import { createObstacleCourse } from './obstacle-course';
 import { refreshColliders } from './refresh-colliders';
 import { COURSE_FLOOR, STATIONS } from './test-course';
+import { createTestWalker } from '../app/test-animals';
 
 const DT = 1 / 60;
 /** past the last stair */
@@ -23,7 +23,7 @@ describe.for(['gecko', 'tiger', 'chimpanzee', 'humanoid'] as const)('%s on the s
   it.for(['walk', 'run', 'duck', 'jump'])('gets over them: %s', { timeout: 60_000 }, (mode) => {
     const x = STATIONS.find((s) => s.id === 'stairs')!.x;
     const proportions = { size: COMPARED_SIZES[name], legs: 1, trunk: 1 };
-    const { walker } = createWalker(name, { rapier: RAPIER, world, proportions, position: new Vector3(x, 0, 0), heading: 0 });
+    const { walker } = createTestWalker(name, { rapier: RAPIER, world, proportions, position: new Vector3(x, 0, 0), heading: 0 });
     if (mode === 'duck') walker.toggleDuck?.();
     let charged = -1;
     for (let i = 0; i < 30 / DT && walker.position.z < BEYOND; i++) {
@@ -44,7 +44,7 @@ describe('gecko on the stairs, stepping as planned', () => {
   it.for([['flat', false], ['flat', true], ['stairs', false], ['stairs', true]] as const)('moves without jolts on the %s, sprinting: %s', { timeout: 60_000 }, ([id, isSprinting]) => {
     const x = STATIONS.find((s) => s.id === id)!.x;
     const proportions = { size: COMPARED_SIZES.gecko, legs: 1, trunk: 1 };
-    const { walker } = createWalker('gecko', { rapier: RAPIER, world, proportions, position: new Vector3(x, 0, 0), heading: 0 });
+    const { walker } = createTestWalker('gecko', { rapier: RAPIER, world, proportions, position: new Vector3(x, 0, 0), heading: 0 });
     const last: Vector3[][] = [];
     let jolts = 0;
     for (let i = 0; i < 25 / DT && walker.position.z < BEYOND; i++) {

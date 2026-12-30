@@ -1,8 +1,6 @@
 /** Every body in every state among obstacles, measured: how deep any part of its volume gets. Test support. */
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
-import { createWalker } from '../app/animal-walkers';
-import { ANIMAL_NAMES, type AnimalName } from '../app/animals';
 import { GRAVITY } from '../shared/constants';
 import type { CreatureDefinition } from '../shared/creature-definition';
 import { PRESETS } from '../shared/presets';
@@ -16,16 +14,17 @@ import { createPenetration } from './penetration';
 import { layOnBack } from './skeleton/on-back';
 import { createSkeletonRagdoll } from './skeleton/skeleton-ragdoll';
 import { createSkeletonVolume } from './skeleton/skeleton-volume';
+import { createTestWalker, TEST_ANIMALS, type TestAnimal } from '../app/test-animals';
 
 const DT = 1 / 60;
 /** seconds left out at the start: a body put down among obstacles is pushed out over some ticks */
 const SETTLE = 0.3;
-const SEGMENT_LEGS: Record<AnimalName, number> = { tiger: 0.7, chimpanzee: 0.6, gecko: 0.07, humanoid: 0.9, humanoidAllFours: 0.9 };
+const SEGMENT_LEGS: Record<TestAnimal, number> = { tiger: 0.7, chimpanzee: 0.6, gecko: 0.07, humanoid: 0.9, 'humanoid:all-fours': 0.9 };
 
 export const STATES = ['stand', 'walk', 'turn', 'climb', 'jump', 'limp', 'onBack'] as const;
 export type State = (typeof STATES)[number];
 
-export const PENETRATION_BODIES: readonly string[] = [...PRESETS.map(({ id }) => id), ...ANIMAL_NAMES];
+export const PENETRATION_BODIES: readonly string[] = [...PRESETS.map(({ id }) => id), ...TEST_ANIMALS];
 
 export interface Depth {
   /** meters */
@@ -63,7 +62,7 @@ export async function measurePenetration(id: string, state: State, edit: (d: Cre
   const world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 });
   createTestFloor(RAPIER, world);
   const preset = PRESETS.find((d) => d.id === id);
-  const length = preset ? Math.max(...preset.legs.map((leg) => leg.segments.reduce((sum, s) => sum + s.length, 0))) : SEGMENT_LEGS[id as AnimalName];
+  const length = preset ? Math.max(...preset.legs.map((leg) => leg.segments.reduce((sum, s) => sum + s.length, 0))) : SEGMENT_LEGS[id as TestAnimal];
   createObstacleCourse(RAPIER, world, () => 0, obstacles(length, state));
   world.step();
   const penetration = createPenetration(RAPIER, world);
@@ -112,7 +111,7 @@ export async function measurePenetration(id: string, state: State, edit: (d: Cre
       });
     }
   } else {
-    const { walker, segments } = createWalker(id as AnimalName, {
+    const { walker, segments } = createTestWalker(id as TestAnimal, {
       rapier: RAPIER, world, proportions: { size: 1, legs: 1, trunk: 1 }, position: new Vector3(), heading: 0,
     });
     const volume = createSkeletonVolume(segments);

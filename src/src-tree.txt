@@ -43,6 +43,7 @@ src/
 │   ├── posture-legend.ts
 │   ├── shooting.ts
 │   ├── side-panel.ts
+│   ├── test-animals.ts
 │   └── toolbar.ts
 ├── core/
 │   ├── creature/

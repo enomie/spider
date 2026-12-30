@@ -1,11 +1,11 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createWalker } from '../../app/animal-walkers';
 import { createObstacleCourse } from '../../world/obstacle-course';
 import { COURSE_FLOOR, STATIONS } from '../../world/test-course';
 import { createPenetration } from '../penetration';
 import { createSkeletonVolume } from './skeleton-volume';
+import { createTestWalker } from '../../app/test-animals';
 
 describe('legs on a ramp turning upright', () => {
   const station = STATIONS.find((each) => each.id === 'curve')!;
@@ -20,8 +20,8 @@ describe('legs on a ramp turning upright', () => {
   // its hips come too close to the ramp: the way of the body has to make room, no swivel of a knee can
   it.todo('keeps thighs and shins out of it: tiger');
 
-  it.each(['chimpanzee', 'humanoidAllFours'] as const)('keeps thighs and shins out of it: %s', (animal) => {
-    const { walker, segments } = createWalker(animal, {
+  it.each(['chimpanzee', 'humanoid:all-fours'] as const)('keeps thighs and shins out of it: %s', (animal) => {
+    const { walker, segments } = createTestWalker(animal, {
       rapier: RAPIER, world, proportions: { size: 1, legs: 1, trunk: 1 }, position: new Vector3(station.x, 0, 0), heading: 0,
     });
     const volume = createSkeletonVolume(segments);

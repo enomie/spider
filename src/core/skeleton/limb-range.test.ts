@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ANIMAL_NAMES } from '../../app/animals';
 import { limbAngles } from '../ik';
 import { toBones } from './living-limbs';
 import { playRun, RUNS, type RunName } from './motion-bench';
+import { TEST_ANIMALS } from '../../app/test-animals';
 
 /** radians a drawn limb may be out of its range: its bones are swung on calmly after solving */
 const OUT_OF_RANGE = 0.05;
@@ -11,11 +11,11 @@ const OUT_OF_RANGE = 0.05;
  * them from one pose in range to the next in a straight line, and there that cuts a corner of the hip's range. Open:
  * swinging them in joint angles.
  */
-const CUTS_A_CORNER: Partial<Record<string, number>> = { humanoidAllFours: 0.08 };
+const CUTS_A_CORNER: Partial<Record<string, number>> = { 'humanoid:all-fours': 0.08 };
 const LIMBS = [['upperArm', 'forearm', 'metacarpus'], ['thigh', 'shank', 'metatarsus']] as const;
 
 describe('drawn limbs stay in their joint ranges', () => {
-  it.each(ANIMAL_NAMES)('%s', async (name) => {
+  it.each(TEST_ANIMALS)('%s', async (name) => {
     let excess = 0;
     for (const run of Object.keys(RUNS) as RunName[]) {
       await playRun(name, run, (poses, segments) => {

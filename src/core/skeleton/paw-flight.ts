@@ -17,7 +17,7 @@ export function createPawFlight(surface: Surface, feet: Paws, { limbOf }: PawPla
   const anchor = new Vector3();
   const ahead = new Vector3();
   return {
-      /**
+    /**
      * One tick of a paw toward `place`, a spot the body chooses for it (on a ledge, over a wall); `isNew` starts a swing
      * of `duration` seconds.
      */

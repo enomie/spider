@@ -1,8 +1,8 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createWalker } from '../../app/animal-walkers';
 import { createTestFloor } from '../../world/test-floor';
+import { createTestWalker } from '../../app/test-animals';
 
 const STILL = { x: 0, z: 0 };
 
@@ -15,8 +15,8 @@ describe('rearing up on the hind legs and coming down, standing', () => {
     world.step();
   });
 
-  it.each(['gecko', 'tiger', 'chimpanzee', 'humanoidAllFours'] as const)('by its own legs: %s', (animal) => {
-    const { walker, segments } = createWalker(animal, {
+  it.each(['gecko', 'tiger', 'chimpanzee', 'humanoid:all-fours'] as const)('by its own legs: %s', (animal) => {
+    const { walker, segments } = createTestWalker(animal, {
       rapier: RAPIER, world, proportions: { size: 1, legs: 1, trunk: 1 }, position: new Vector3(), heading: 0,
     });
     const at = (id: string) => segments.findIndex((s) => s.id === id);
@@ -53,7 +53,7 @@ describe('rearing up on the hind legs and coming down, standing', () => {
     expect(Math.abs(rise(back) - flat)).toBeLessThan(5);
     expect(back[at('frontToesLeft')]!.end.distanceTo(hand)).toBeLessThan(foot.distanceTo(hand) * 0.2);
     // the human's hips also rise as its legs stretch, further in the same time
-    expect(jump).toBeLessThan(animal === 'humanoidAllFours' ? 0.17 : 0.15);
+    expect(jump).toBeLessThan(animal === 'humanoid:all-fours' ? 0.17 : 0.15);
     expect(lowest).toBeGreaterThan(-0.05);
   });
 });

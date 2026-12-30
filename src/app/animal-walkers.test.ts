@@ -2,8 +2,7 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createTestFloor } from '../world/test-floor';
-import { createWalker } from './animal-walkers';
-import { ANIMAL_NAMES } from './animals';
+import { createTestWalker, TEST_ANIMALS } from './test-animals';
 
 const DT = 1 / 60;
 const STILL = { x: 0, z: 0 };
@@ -17,8 +16,8 @@ beforeAll(async () => {
   world.step();
 });
 
-describe.each(ANIMAL_NAMES)('%s as a walker', (name) => {
-  const create = () => createWalker(name, { rapier: RAPIER, world, proportions: PROPORTIONS, position: new Vector3(), heading: 1 });
+describe.each(TEST_ANIMALS)('%s as a walker', (name) => {
+  const create = () => createTestWalker(name, { rapier: RAPIER, world, proportions: PROPORTIONS, position: new Vector3(), heading: 1 });
 
   it('tells where it is, which way it faces and how it is posed', () => {
     const { walker, segments } = create();

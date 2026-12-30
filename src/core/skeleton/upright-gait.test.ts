@@ -1,8 +1,8 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createWalker } from '../../app/animal-walkers';
 import { createTestFloor } from '../../world/test-floor';
+import { createTestWalker } from '../../app/test-animals';
 
 const STILL = { x: 0, z: 0 };
 const AHEAD = { x: 0, z: 1 };
@@ -16,8 +16,8 @@ describe('walking on the hind legs', () => {
     world.step();
   });
 
-  it.each(['gecko', 'tiger', 'chimpanzee', 'humanoidAllFours'] as const)('steps with one hind leg after the other, the forepaws off the ground: %s', (animal) => {
-    const { walker, segments } = createWalker(animal, {
+  it.each(['gecko', 'tiger', 'chimpanzee', 'humanoid:all-fours'] as const)('steps with one hind leg after the other, the forepaws off the ground: %s', (animal) => {
+    const { walker, segments } = createTestWalker(animal, {
       rapier: RAPIER, world, proportions: { size: 1, legs: 1, trunk: 1 }, position: new Vector3(), heading: 0,
     });
     const at = (id: string) => segments.findIndex((s) => s.id === id);
@@ -64,12 +64,12 @@ describe('walking on the hind legs', () => {
     expect(walker.upright).toBe(0);
   });
 
-  it.each(['gecko', 'tiger', 'chimpanzee', 'humanoidAllFours'] as const)('runs from foot to foot with both in the air between: %s', async (animal) => {
+  it.each(['gecko', 'tiger', 'chimpanzee', 'humanoid:all-fours'] as const)('runs from foot to foot with both in the air between: %s', async (animal) => {
     await RAPIER.init();
     const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     createTestFloor(RAPIER, world);
     world.step();
-    const { walker, segments } = createWalker(animal, {
+    const { walker, segments } = createTestWalker(animal, {
       rapier: RAPIER, world, proportions: { size: 1, legs: 1, trunk: 1 }, position: new Vector3(), heading: 0,
     });
     const at = (id: string) => segments.findIndex((s) => s.id === id);
@@ -95,7 +95,7 @@ describe('walking on the hind legs', () => {
     step(3, { ...AHEAD, isSprinting: true }, () => {
       if (walker.paws![2]!.isSwinging && walker.paws![3]!.isSwinging) flying++;
     });
-    if (animal !== 'humanoidAllFours') return;
+    if (animal !== 'humanoid:all-fours') return;
     // closing the fist leaves the thumbs as they lie, not wrung over the fingers
     expect(Math.max(...thumbBend())).toBeLessThan(0.6);
     const trunk = walker.pose()[at('chest')]!.end.clone().sub(walker.pose()[at('pelvis')]!.start);

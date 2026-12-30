@@ -6,7 +6,7 @@ import { t } from './i18n';
 /** the groups of the dropdown: who is in them, and the key of each one's name */
 export const PICKER_GROUPS = [
   { key: 'group.arthropods', entries: PRESETS.map(({ id }) => ({ id, key: `preset.${id}` })) },
-  { key: 'group.vertebrates', entries: ANIMAL_NAMES.filter((id) => id !== 'humanoidAllFours').map((id) => ({ id: id as string, key: `animals.${id}` })) },
+  { key: 'group.vertebrates', entries: ANIMAL_NAMES.map((id) => ({ id: id as string, key: `animals.${id}` })) },
 ] as const;
 
 export function createCreaturePicker(host: HTMLElement, onPick: (id: string) => void) {

@@ -20,6 +20,8 @@ export interface WalkerOptions {
   proportions: Proportions;
   position: Vector3;
   heading: number;
+  /** of one that would go upright from the start: it starts on all fours instead */
+  isOnAllFours?: boolean;
 }
 
 /** what the debug view shows of one that has it */
@@ -44,22 +46,18 @@ const onFourPaws = (definitionOf: (proportions: Proportions) => typeof CHIMPANZE
 const FACTORIES: Record<AnimalName, Factory> = {
   tiger: onFourPaws((proportions) => createTiger(proportions.neckSegments), TIGER_MOTION),
   chimpanzee: onFourPaws(() => CHIMPANZEE, CHIMPANZEE_MOTION),
-  // the one human body: moved in the stance on all fours; drawn, simulated and bent at its joints as it is
-  humanoidAllFours: ({ proportions, ...options }) => {
-    const definition = resize(HUMANOID_ON_ALL_FOURS, proportions);
-    const body = buildSkeleton(resize(HUMANOID, proportions));
-    const walker = createLocomotion({ ...options, definition, animal: HUMANOID_ALL_FOURS_MOTION, segments: buildSkeleton(definition), anatomy: body });
-    return { walker, segments: body, debug: walker };
-  },
   gecko: ({ rapier, world, position, proportions, heading }) => {
     const walker = createGecko(rapier, world, position, proportions, heading);
     return { walker, segments: walker.segments };
   },
-  // the same body and movement, going upright unless told not to
-  humanoid: (options) => {
-    const built = FACTORIES.humanoidAllFours(options);
-    built.walker.startUpright!(HUMANOID_ALL_FOURS_MOTION.rearsTo * RADIANS);
-    return built;
+  // the one human body: moved in the stance on all fours; drawn, simulated and bent at its joints as it is. It goes
+  // upright unless told not to
+  humanoid: ({ proportions, isOnAllFours, ...options }) => {
+    const definition = resize(HUMANOID_ON_ALL_FOURS, proportions);
+    const body = buildSkeleton(resize(HUMANOID, proportions));
+    const walker = createLocomotion({ ...options, definition, animal: HUMANOID_ALL_FOURS_MOTION, segments: buildSkeleton(definition), anatomy: body });
+    if (!isOnAllFours) walker.startUpright(HUMANOID_ALL_FOURS_MOTION.rearsTo * RADIANS);
+    return { walker, segments: body, debug: walker };
   },
 };
 

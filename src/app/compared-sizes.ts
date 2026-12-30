@@ -4,4 +4,4 @@
  */
 import type { AnimalName } from './animals';
 
-export const COMPARED_SIZES: Record<AnimalName, number> = { gecko: 6, tiger: 0.85, chimpanzee: 1.5, humanoid: 1.2, humanoidAllFours: 1.2 };
+export const COMPARED_SIZES: Record<AnimalName, number> = { gecko: 6, tiger: 0.85, chimpanzee: 1.5, humanoid: 1.2 };

@@ -1,14 +1,13 @@
 /** Scripted runs of every creature, skeleton animal and the humanoid, telling what each foot does. Test support. */
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
-import { createWalker } from '../app/animal-walkers';
-import type { AnimalName } from '../app/animals';
 import { GRAVITY } from '../shared/constants';
 import { PRESETS } from '../shared/presets';
 import { createObstacleCourse, type Block } from '../world/obstacle-course';
 import { createTestFloor } from '../world/test-floor';
 import { createCreature } from './creature';
 import type { MoveInput } from './move-input';
+import { createTestWalker, type TestAnimal } from '../app/test-animals';
 
 const DT = 1 / 60;
 /** the face of the wall they climb */
@@ -61,7 +60,7 @@ export async function playFootRun(id: string, run: FootRunName): Promise<{ lengt
   const x = run === 'climb' ? 20 : run === 'rough' ? 60 : 0;
   // the small and the upright one have their own way up a wall
   const z = run === 'climb' ? FACE - Math.max(0.3, 1.2 * length) : 0;
-  const ANIMAL_LEGS: Partial<Record<string, number>> = { tiger: 0.7, chimpanzee: 0.6, gecko: 0.07, humanoid: 0.9, humanoidAllFours: 0.9 };
+  const ANIMAL_LEGS: Partial<Record<string, number>> = { tiger: 0.7, chimpanzee: 0.6, gecko: 0.07, humanoid: 0.9, 'humanoid:all-fours': 0.9 };
   length ||= ANIMAL_LEGS[id]!;
   createObstacleCourse(RAPIER, world, () => 0, [
     { size: [6, 8, 0.5], position: [20, 4, FACE + 0.25] },
@@ -83,7 +82,7 @@ export async function playFootRun(id: string, run: FootRunName): Promise<{ lengt
       })),
     });
   } else {
-    const { walker, segments } = createWalker(id as AnimalName, {
+    const { walker, segments } = createTestWalker(id as TestAnimal, {
       rapier: RAPIER, world, proportions: { size: 1, legs: 1, trunk: 1 }, position, heading: 0,
     });
     const at = (name: string) => segments.findIndex((s) => s.id === name);

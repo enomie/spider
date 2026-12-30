@@ -1,10 +1,9 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createWalker } from '../../app/animal-walkers';
 import { createObstacleCourse } from '../../world/obstacle-course';
 import { COURSE_FLOOR, STATIONS } from '../../world/test-course';
-import type { AnimalName } from '../../app/animals';
+import { createTestWalker, type TestAnimal } from '../../app/test-animals';
 
 const AHEAD = { x: 0, z: 1 };
 
@@ -18,8 +17,8 @@ describe('changing between upright and all fours on the way', () => {
     world.step();
   });
 
-  const start = (animal: AnimalName, z: number) => {
-    const { walker, segments } = createWalker(animal, {
+  const start = (animal: TestAnimal, z: number) => {
+    const { walker, segments } = createTestWalker(animal, {
       rapier: RAPIER, world, proportions: { size: 1, legs: 1, trunk: 1 }, position: new Vector3(station.x, 0, z), heading: 0,
     });
     const at = (id: string) => segments.findIndex((s) => s.id === id);
@@ -39,7 +38,7 @@ describe('changing between upright and all fours on the way', () => {
     return { walker, run, seen, size };
   };
 
-  it.each(['gecko', 'tiger', 'chimpanzee', 'humanoidAllFours'] as const)('rears up and comes down without stopping: %s', (animal) => {
+  it.each(['gecko', 'tiger', 'chimpanzee', 'humanoid:all-fours'] as const)('rears up and comes down without stopping: %s', (animal) => {
     const { walker, run, seen, size } = start(animal, -6);
     run(1);
     const from = walker.center.z;
@@ -51,11 +50,11 @@ describe('changing between upright and all fours on the way', () => {
     run(3.5);
     expect(walker.upright).toBe(0);
     // the human's hips also rise as its legs stretch, further in the same time
-    expect(seen.jump).toBeLessThan(animal === 'humanoidAllFours' ? 0.33 : 0.3);
+    expect(seen.jump).toBeLessThan(animal === 'humanoid:all-fours' ? 0.33 : 0.3);
   });
 
   // going down, the human's body drops and catches again once on the ramp: not solved
-  it.todo('goes down on all fours up a slope that gets too steep: humanoidAllFours');
+  it.todo('goes down on all fours up a slope that gets too steep: humanoid:all-fours');
 
   it.each(['tiger', 'chimpanzee'] as const)('goes down on all fours up a slope that gets too steep: %s', (animal) => {
     const { walker, run } = start(animal, 0);
