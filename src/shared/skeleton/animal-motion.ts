@@ -132,6 +132,11 @@ export interface DuckSettings {
 export interface AnimalMotion {
   /** how steeply the trunk stands reared up on the hind legs, degrees */
   rearsTo: number;
+  /**
+   * How it goes on two legs, where that differs from a bent kneed shuffle: how far its legs stretch standing, share of
+   * the straight leg, and its pace and running pace, meters per second.
+   */
+  twoLegs?: { stands: number; speed: number; run: number };
   duck: DuckSettings;
   idle: IdleSettings;
   walk: WalkSettings;

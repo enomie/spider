@@ -4,9 +4,6 @@ import type { Vector3 } from 'three';
 import { createGecko } from '../core/skeleton/gecko-walker';
 import { createLocomotion } from '../core/skeleton/locomotion';
 import { buildSkeleton, resize, type Proportions, type Segment } from '../core/skeleton/skeleton';
-import { createUpright } from '../core/skeleton/upright';
-import { createUprightOrFours } from '../core/skeleton/upright-or-fours';
-import { createSurface } from '../core/surface';
 import type { Walker } from '../core/skeleton/walker';
 import { CHIMPANZEE } from '../shared/skeleton/chimpanzee';
 import { CHIMPANZEE_MOTION } from '../shared/skeleton/chimpanzee-motion';
@@ -15,6 +12,7 @@ import { HUMANOID_ALL_FOURS_MOTION, HUMANOID_ON_ALL_FOURS } from '../shared/skel
 import { createTiger } from '../shared/skeleton/tiger';
 import { TIGER_MOTION } from '../shared/skeleton/tiger-motion';
 import type { AnimalName } from './animals';
+import { RADIANS } from '../core/math';
 
 export interface WalkerOptions {
   rapier: typeof RAPIER;
@@ -57,21 +55,11 @@ const FACTORIES: Record<AnimalName, Factory> = {
     const walker = createGecko(rapier, world, position, proportions, heading);
     return { walker, segments: walker.segments };
   },
-  // walks upright, and climbs slopes on all fours; drawn as one body
-  humanoid: ({ proportions, rapier, world, position, heading }) => {
-    const definition = resize(HUMANOID, proportions);
-    const segments = buildSkeleton(definition);
-    const walker = createUprightOrFours({
-      surface: createSurface(rapier, world), position, heading,
-      trunkOf(pose) {
-        const at = (id: string) => pose[segments.findIndex((s) => s.id === id)]!;
-        const line = at('chest').end.clone().sub(at('pelvis').start);
-        return Math.asin(line.y / line.length());
-      },
-      upright: (at, facing) => createUpright({ rapier, world, definition, segments, position: at, heading: facing }),
-      fours: (at, facing) => FACTORIES.humanoidAllFours({ rapier, world, proportions, position: at, heading: facing }).walker,
-    });
-    return { walker, segments };
+  // the same body and movement, going upright unless told not to
+  humanoid: (options) => {
+    const built = FACTORIES.humanoidAllFours(options);
+    built.walker.startUpright!(HUMANOID_ALL_FOURS_MOTION.rearsTo * RADIANS);
+    return built;
   },
 };
 

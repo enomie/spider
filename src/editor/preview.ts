@@ -6,14 +6,15 @@ import { MAGNIFIED_GECKO } from '../app/body-library';
 import { mirrorBodyNet, type BodyNet } from '../core/skeleton/body-net';
 import type { BindSkeleton } from '../core/skeleton/body-fit';
 import { createLocomotion } from '../core/skeleton/locomotion';
-import { createUpright } from '../core/skeleton/upright';
+import { HUMANOID_ALL_FOURS_MOTION, HUMANOID_ON_ALL_FOURS } from '../shared/skeleton/humanoid-all-fours';
+import { RADIANS } from '../core/math';
 import { createBodyVisual } from '../render/skeleton/body-visual';
 import { createSkeletonVisual } from '../render/skeleton/skeleton-visual';
 import type { FigureColors } from '../shared/skeleton/body-palette';
 import { CHIMPANZEE } from '../shared/skeleton/chimpanzee';
 import { CHIMPANZEE_MOTION } from '../shared/skeleton/chimpanzee-motion';
 import { GECKO_MOTION } from '../shared/skeleton/gecko-motion';
-import { HUMANOID } from '../shared/skeleton/humanoid';
+import { buildSkeleton } from '../core/skeleton/skeleton';
 import { createTiger } from '../shared/skeleton/tiger';
 import { TIGER_MOTION } from '../shared/skeleton/tiger-motion';
 import { createTestFloor } from '../world/test-floor';
@@ -90,7 +91,12 @@ export async function createPreview(figure: Figure, net: BodyNet, bind: BindSkel
   };
 
   const startHumanoid = () => {
-    const walker = createUpright({ rapier: RAPIER, world, definition: HUMANOID, segments: bind.segments, position: new Vector3() });
+    const walker = createLocomotion({
+      rapier: RAPIER, world, definition: HUMANOID_ON_ALL_FOURS, animal: HUMANOID_ALL_FOURS_MOTION,
+      segments: buildSkeleton(HUMANOID_ON_ALL_FOURS), anatomy: bind.segments, position: new Vector3(),
+    });
+    // jumping and climbing are done on all fours, as by every backboned animal
+    if (movement !== 'jump' && movement !== 'climb') walker.startUpright(HUMANOID_ALL_FOURS_MOTION.rearsTo * RADIANS);
     let time = 0;
     let isCharging = false;
     let hasClimbed = false;

@@ -96,17 +96,6 @@ src/
 │   │   ├── hind-legs.test.ts
 │   │   ├── hips.test.ts
 │   │   ├── humanoid-all-fours.test.ts
-│   │   ├── humanoid-drop.test.ts
-│   │   ├── humanoid-duck.test.ts
-│   │   ├── humanoid-footsteps.test.ts
-│   │   ├── humanoid-gait-style.test.ts
-│   │   ├── humanoid-idle.test.ts
-│   │   ├── humanoid-jumping.test.ts
-│   │   ├── humanoid-mantle.test.ts
-│   │   ├── humanoid-running.test.ts
-│   │   ├── humanoid-strafe.test.ts
-│   │   ├── humanoid-terrain.test.ts
-│   │   ├── humanoid.test.ts
 │   │   ├── idle.ts
 │   │   ├── knee-clearance.test.ts
 │   │   ├── knee-clearance.ts
@@ -146,24 +135,8 @@ src/
 │   │   ├── take-off.ts
 │   │   ├── test-bench.ts
 │   │   ├── turn-spread.test.ts
-│   │   ├── upright-ahead.ts
-│   │   ├── upright-arms.ts
-│   │   ├── upright-bones.ts
-│   │   ├── upright-climb.ts
-│   │   ├── upright-feet.ts
+│   │   ├── upright-change.test.ts
 │   │   ├── upright-gait.test.ts
-│   │   ├── upright-hold.ts
-│   │   ├── upright-leap.ts
-│   │   ├── upright-mantle.ts
-│   │   ├── upright-off-feet.ts
-│   │   ├── upright-or-fours.test.ts
-│   │   ├── upright-or-fours.ts
-│   │   ├── upright-pose.ts
-│   │   ├── upright-shared.ts
-│   │   ├── upright-state.ts
-│   │   ├── upright-swing.ts
-│   │   ├── upright-walk.ts
-│   │   ├── upright.ts
 │   │   ├── walk.ts
 │   │   └── walker.ts
 │   ├── absorber.ts
@@ -521,8 +494,6 @@ src/
 │   ├── forest.test.ts
 │   ├── forest.ts
 │   ├── ground-cover.test.ts
-│   ├── humanoid-course.test.ts
-│   ├── humanoid-legs.test.ts
 │   ├── losing-hold.test.ts
 │   ├── losing-hold.ts
 │   ├── meadow-layout.ts

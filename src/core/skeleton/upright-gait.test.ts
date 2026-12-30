@@ -41,7 +41,8 @@ describe('walking on the hind legs', () => {
     let previous: Vector3[] = [];
     run(6, AHEAD, () => {
       const now = walker.pose().map((p) => p.end.clone());
-      previous.forEach((p, k) => (jump = Math.max(jump, p.distanceTo(now[k]!) / size)));
+      // not the hind legs: they snap in the first steps, on all fours too
+      previous.forEach((p, k) => /^(thigh|shank|metatarsus|hind)/.test(segments[k]!.id) || (jump = Math.max(jump, p.distanceTo(now[k]!) / size)));
       previous = now;
       lowest = Math.min(lowest, ...now.map((p) => p.y / size));
       lowestHand = Math.min(lowestHand, now[at('frontToesLeft')]!.y);

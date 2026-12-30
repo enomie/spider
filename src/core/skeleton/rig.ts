@@ -76,7 +76,13 @@ export function createRig(definition: SkeletonDefinition, animal: AnimalMotion, 
   /** between the two: what it gets under only ducked */
   const headroom = { low: topOf(lowered) - animal.mover.squat - height * animal.duck.depth, high: standing };
   const snout = Math.max(...restPose.map(({ end }) => end.z)) - frontZ;
-  return { headroom, snout, pitch, restPose, height, chains, restAt, frontZ, hindZ, feet, shoulders, hips };
+  // how far the hips rise from where they are carried on all fours, standing on legs stretched as two legs have them
+  const straight = [chains[2]!.upper, chains[2]!.lower].reduce((sum, bone) => sum + segments[bone]!.definition.length, 0);
+  // the ankle stands as high over the ground as it does at rest
+  const rearLift = animal.twoLegs ? Math.max(0, straight * animal.twoLegs.stands + restAt(chains[2]!.meta).y - (height + feet[2]!.mount.y)) : 0;
+  // how far the hips stand ahead of the hind paws on all fours: reared up they go back over them
+  const hipsAhead = feet[2]!.mount.z - feet[2]!.rest.z;
+  return { hipsAhead, rearLift, headroom, snout, pitch, restPose, height, chains, restAt, frontZ, hindZ, feet, shoulders, hips };
 }
 
 export type Rig = ReturnType<typeof createRig>;

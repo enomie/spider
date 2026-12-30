@@ -3,7 +3,7 @@ import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import { dampShare, signedAngle, RADIANS } from '../math';
 import type { BodyFrame } from './body-frame';
 
-export function createBodyMotion(animal: AnimalMotion, { center, forward, up }: BodyFrame, paws: readonly { isSwinging: boolean }[]) {
+export function createBodyMotion(animal: AnimalMotion, { center, forward, up }: BodyFrame, paws: readonly { isSwinging: boolean; isFront: boolean }[], isRearedUp: () => boolean) {
   const motion = {
     /** 0 standing, 1 walking, eased */
     stir: 0,
@@ -25,7 +25,8 @@ export function createBodyMotion(animal: AnimalMotion, { center, forward, up }: 
     motion.turning += (turned / RADIANS / dt - motion.turning) * share;
     lastCenter.copy(center);
     lastForward.copy(forward);
-    motion.isStanding = motion.speed < 0.05 && !paws.some((paw) => paw.isSwinging);
+    // a forepaw held in the air, reared up, is not stepping
+    motion.isStanding = motion.speed < 0.05 && !paws.some((paw) => paw.isSwinging && !(paw.isFront && isRearedUp()));
     motion.stir += ((motion.isStanding ? 0 : 1) - motion.stir) * share;
     const { most, ease, swing, brake } = animal.back.counter;
     const eased = dampShare(ease, dt);

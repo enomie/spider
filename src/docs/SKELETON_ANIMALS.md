@@ -8,7 +8,7 @@ Purpose: the vertebrates and the humanoid: what they do, their skeleton, movemen
 | Tiger | walks, trots, gallops, leaps, climbs walls, ceilings and trunks | branches; milestones below |
 | Gecko | walks, trots and gallops on sprawled legs with a winding trunk, climbs | ceilings not tried; flicking pauses, spreading toes, debug view |
 | Chimpanzee | walks on its knuckles | grasping around thin wood, walking upright, swinging from hand to hand; leaps are still the tiger's |
-| Humanoid | walks, runs, jumps and falls upright over slopes, stairs and low obstacles, ducks under low ones with C (`core/skeleton/upright.ts`, `core/skeleton/upright-leap.ts`), pulls itself up onto ledges and over thin walls with Space (`core/skeleton/upright-mantle.ts`), climbs high walls and trunks (`core/skeleton/upright-climb.ts`); standing, breathes, looks around and moves its tail if it has one (`core/skeleton/idle.ts`, used by all skeleton animals) | running, jumping, idle motion |
+| Humanoid | the movement of the four paws (`core/skeleton/locomotion.ts`), going upright on the hind legs unless switched off (`core/skeleton/stand-up.ts`); upright it does not yet jump, pull itself up or use gait styles | idle motion |
 
 All are in the dropdown of the demo and are posed by sliders in the side panel. The tiger led the way: milestones 0 to 5
 are done (back motion: `core/skeleton/back.ts`; gaits: `shared/skeleton/tiger-gaits.ts`; jumps: `core/jump.ts` of the kit), and of
@@ -89,7 +89,7 @@ speed and paw order. Values: the mover settings of each animal.
 - `core/skeleton/footwork.ts`: a planted paw is within reach and has a surface under it; on steep surfaces one paw at a time, a
   pair when fast. It steps once per gait cycle, early if the leg runs out of reach.
 - `core/skeleton/locomotion.ts` wires its parts: walking (`walk.ts`), leaping and falling (`flight.ts`) and posing the
-  skeleton (`skeleton-pose.ts`). `upright.ts` is split the same way into `upright-*.ts`.
+  skeleton (`skeleton-pose.ts`).
 - What any limb needs is apart: `core/skeleton/limbs.ts` (laying and swinging bones), `core/skeleton/living-limbs.ts`
   (the shared IK), `core/skeleton/grasp.ts` (digits closing around what they hold).
 - `core/skeleton/spine-chain.ts`: neck, head and tail hang on the trunk at their posed angles and give way to obstacles. It knows

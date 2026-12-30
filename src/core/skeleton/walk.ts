@@ -150,7 +150,8 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     const isDown = state.duck > 0 && state.isDucking;
     const flat = state.isBacking ? animal.walk.speed * (isDown ? duck.speed : 1) * BACK_SPEED : isDown ? animal.walk.speed * duck.speed : state.isSprinting ? state.runSpeed : animal.walk.speed;
     const isPulling = (state.isSprinting && !state.isBacking) || footwork.isHooked(path.front);
-    const fastest = isBiped ? animal.walk.speed * BIPED_SPEED : isSteep ? (isPulling ? animal.mover.climbSprintSpeed : animal.mover.climbSpeed) : flat;
+    const pace = animal.twoLegs ? (state.isSprinting ? animal.twoLegs.run : animal.twoLegs.speed) : animal.walk.speed * BIPED_SPEED;
+    const fastest = isBiped ? pace : isSteep ? (isPulling ? animal.mover.climbSprintSpeed : animal.mover.climbSpeed) : flat;
     // slower and slower toward where a paw would tear off, so it comes to wait there without a jolt
     let room = footwork.room(path.front, path.rear, path.front.forward);
     // too low to get under it standing: it comes to wait before it

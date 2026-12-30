@@ -118,7 +118,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     limits: airLimits(toRagdollSegments(segments), segments.flatMap((s, i) => (s.definition.part === 'trunk' ? [i] : []))),
   });
   const walk = createWalk({ animal, path, footwork, body, surface, rig, state, charge, drop: flight.drop });
-  const movement = createBodyMotion(animal, body, paws);
+  const movement = createBodyMotion(animal, body, paws, () => state.upright > LIFTS);
   const hipsUp = new Vector3();
   const shouldersUp = new Vector3();
   const standUp = createStandUp({
@@ -127,7 +127,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
       for (const [out, girdle, { mount }] of [[hipsUp, rear, feet[2]!], [shouldersUp, front, feet[0]!]] as const) {
         out.copy(girdle.point).addScaledVector(girdle.up, mount.y).addScaledVector(girdle.forward, mount.z);
       }
-      rearUp(hipsUp, shouldersUp, rear.up, front.forward, upright, animal.rearsTo);
+      rearUp(hipsUp, shouldersUp, rear.up, front.forward, upright, animal.rearsTo, rig.rearLift, rig.hipsAhead);
       return { hips: hipsUp, shoulders: shouldersUp };
     },
   });

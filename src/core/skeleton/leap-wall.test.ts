@@ -7,11 +7,9 @@ import { CHIMPANZEE } from '../../shared/skeleton/chimpanzee';
 import { CHIMPANZEE_MOTION } from '../../shared/skeleton/chimpanzee-motion';
 import { TIGER } from '../../shared/skeleton/tiger';
 import { TIGER_MOTION } from '../../shared/skeleton/tiger-motion';
-import { HUMANOID } from '../../shared/skeleton/humanoid';
 import { createGecko } from './gecko-walker';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton } from './skeleton';
-import { createUpright } from './upright';
 
 /** the face of a block too high to leap onto */
 const FACE = 4;
@@ -84,23 +82,5 @@ describe('leaping at a wall', () => {
     }
     expect(gecko.isAirborne).toBe(false);
     expect(gecko.up.z).toBeLessThan(-0.9);
-  });
-
-  it.each([1.2, 1.6, 2])('takes hold of a wall it leaps at from %f meters: humanoid', (distance) => {
-    const humanoid = createUpright({
-      rapier: RAPIER, world, definition: HUMANOID, segments: buildSkeleton(HUMANOID), position: new Vector3(30, 0, FACE - distance),
-    });
-    for (let i = 0; i < 30; i++) humanoid.update(1 / 60, { x: 0, z: 0 });
-    humanoid.charge();
-    for (let i = 0; i < 60; i++) humanoid.update(1 / 60, { x: 0, z: 0 });
-    humanoid.release();
-    let last = humanoid.center.clone();
-    for (let i = 0; i < 180; i++) {
-      humanoid.update(1 / 60, { x: 0, z: 0 });
-      expect(humanoid.center.z).toBeLessThan(FACE - 0.05);
-      expect(humanoid.center.distanceTo(last)).toBeLessThan(0.15);
-      last = humanoid.center.clone();
-    }
-    expect(humanoid.isClimbing).toBe(true);
   });
 });

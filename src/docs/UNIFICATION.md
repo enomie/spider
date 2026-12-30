@@ -1,5 +1,7 @@
 # One movement system for all
 
+> The human's own upright code (`core/skeleton/upright*.ts`) named here is removed; see [VERTEBRATES.md](VERTEBRATES.md).
+
 Purpose: the plan for making movement one system for every animal and the humanoid: state today, work per stage, open
 points. Read before any change to walking, IK, contact, jumping, climbing or getting up. Status: **binding plan**; how far
 each stage is: [Progress](#progress), what comes next: [Next steps](#next-steps). The requirements themselves are in [REQUIREMENTS.md](REQUIREMENTS.md) (M17 to M27).

@@ -1,5 +1,7 @@
 # Architecture
 
+> The human's own upright code (`core/skeleton/upright*.ts`) named here is removed; see [VERTEBRATES.md](VERTEBRATES.md).
+
 Purpose: how the built code works: layers, a tick, folders. Read before changing the structure. Status: **describes what
 is built**; what changes is planned in [UNIFICATION.md](UNIFICATION.md).
 
