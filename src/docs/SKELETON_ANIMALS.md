@@ -86,10 +86,12 @@ speed and paw order. Values: the mover settings of each animal.
 
 - `core/skeleton/body-path.ts`: the shoulders lead over the surfaces, turning up early before a wall and wrapping around outer
   edges; the hips follow their trail. What is low it walks over, what is high and broad it climbs.
-- `core/skeleton/footwork.ts`: a planted paw is within reach and has a surface under it; on steep surfaces one paw at a time, a
+- `core/skeleton/footwork.ts` (what a paw is: `paw.ts`; where it can go: `paw-places.ts`; its way without stepping:
+  `paw-flight.ts`): a planted paw is within reach and has a surface under it; on steep surfaces one paw at a time, a
   pair when fast. It steps once per gait cycle, early if the leg runs out of reach.
 - `core/skeleton/locomotion.ts` wires its parts: walking (`walk.ts`), leaping and falling (`flight.ts`) and posing the
-  skeleton (`skeleton-pose.ts`).
+  skeleton (`skeleton-pose.ts`, with `trunk-angles.ts`, `leg-pose.ts`, and reared up `two-legs.ts` and
+  `stand-posture.ts`; gait styles in `style-pose.ts`).
 - What any limb needs is apart: `core/skeleton/limbs.ts` (laying and swinging bones), `core/skeleton/living-limbs.ts`
   (the shared IK), `core/skeleton/grasp.ts` (digits closing around what they hold).
 - `core/skeleton/spine-chain.ts`: neck, head and tail hang on the trunk at their posed angles and give way to obstacles. It knows

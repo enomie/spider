@@ -1,4 +1,4 @@
-# Gait style: sway and swagger for the upright walker
+# Gait style: sway and swagger for every backboned animal
 
 Status: **wired into the movement of all backboned animals**, both stances. How the upright walk gets its sway and swagger, what research says, and how
 one walk can read as a man, a woman, someone motivated or someone drunk.
@@ -94,6 +94,7 @@ planted feet. Mixing styles mixes their **numbers**, not poses.
 
 - Styles for woman and downcast, and the irregularity of steps.
 - The arms of the run as channels (stage 3).
+- The values are not tuned or judged by eye on any animal yet.
 - Holding a weapon takes over the arms: [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md). The arm channels have to give way
   there.
 
