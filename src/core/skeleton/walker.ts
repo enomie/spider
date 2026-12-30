@@ -26,6 +26,8 @@ export interface Walker {
   toggleDuck?(): void;
   /** whether it may go upright; only one that can go either way */
   setUpright?(isAllowed: boolean): void;
+  /** from all fours onto the hind legs or back; false where it does not stand on the ground, so nothing happens */
+  toggleUpright?(): boolean;
   /** how far one on four paws is reared up, 0..1 */
   readonly upright?: number;
   startUpright?(elevation: number): void;

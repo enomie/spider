@@ -261,6 +261,11 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     setUpright(isAllowed: boolean): void {
       standUp.isWanted = isAllowed;
     },
+    toggleUpright(): boolean {
+      if (body.isAirborne || up.y < FLOOR) return false;
+      standUp.isWanted = !standUp.isWanted;
+      return true;
+    },
     /** it takes over from one that stands: reared up from the start */
     startUpright(elevation: number): void {
       standUp.startUp(path.front, path.rear, elevation);

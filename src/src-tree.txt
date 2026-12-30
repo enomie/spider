@@ -152,6 +152,7 @@ src/
 │   │   ├── two-legs.ts
 │   │   ├── upright-change.test.ts
 │   │   ├── upright-gait.test.ts
+│   │   ├── upright-key.test.ts
 │   │   ├── walk.ts
 │   │   └── walker.ts
 │   ├── absorber.ts

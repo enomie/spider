@@ -262,6 +262,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     setUpright(isAllowed) {
       body.walker.setUpright?.(isAllowed);
     },
+    toggleUpright: () => limp.isUp && (body.walker.toggleUpright?.() ?? false),
     toggleDuck() {
       if (limp.isUp) body.walker.toggleDuck?.();
     },
