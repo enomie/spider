@@ -62,7 +62,19 @@ export function createRig(definition: SkeletonDefinition, animal: AnimalMotion, 
   });
   /** shoulders and hips from their girdles, the middle of both sides */
   const [shoulders, hips] = [feet[0]!.mount, feet[2]!.mount].map((mount) => mount.clone().setX(0)) as [Vector3, Vector3];
-  return { pitch, restPose, height, chains, restAt, frontZ, hindZ, feet, shoulders, hips };
+  /** how high it reaches standing and ducked, without its tail, and how far its head is ahead of the shoulders */
+  const topOf = (pose: typeof restPose) =>
+    Math.max(...pose.flatMap(({ start, end }, i) => (segments[i]!.id.startsWith('tail') ? [] : [start.y, end.y]))) + lift;
+  const necks = segments.filter((s) => s.id.startsWith('neck'));
+  const lowered = computePose(
+    segments, Object.fromEntries(necks.map((s) => [s.definition.name, { bend: animal.duck.neck / necks.length }])),
+    new Vector3(0, definition.rootHeight, 0), new Quaternion().setFromAxisAngle(LATERAL, pitch),
+  );
+  const standing = topOf(restPose) - animal.mover.squat;
+  /** between the two: what it gets under only ducked */
+  const headroom = { low: topOf(lowered) - animal.mover.squat - height * animal.duck.depth, high: standing };
+  const snout = Math.max(...restPose.map(({ end }) => end.z)) - frontZ;
+  return { headroom, snout, pitch, restPose, height, chains, restAt, frontZ, hindZ, feet, shoulders, hips };
 }
 
 export type Rig = ReturnType<typeof createRig>;

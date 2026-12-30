@@ -108,7 +108,19 @@ export interface IdleSettings {
   look: { first: number; every: readonly [number, number]; turn: number; nod: number; eyes: number; eyeRate: number; headRate: number };
 }
 
+export interface DuckSettings {
+  /** share of the path height the body goes down, and degrees the neck goes down */
+  depth: number;
+  neck: number;
+  /** share of the walking speed and of the longest stride */
+  speed: number;
+  stride: number;
+  /** how fast it goes down and up, per second */
+  rate: number;
+}
+
 export interface AnimalMotion {
+  duck: DuckSettings;
   idle: IdleSettings;
   walk: WalkSettings;
   /** walk, trot and gallop */

@@ -65,6 +65,10 @@ export function createMagnified({ rapier, world, position = new Vector3(), ...op
     pose: (posed?: Parameters<typeof inner.pose>[0]) => inner.pose(posed).map(small),
     update: (dt: number, input: MoveInput) => inner.update(dt, input),
     look: (point: Vector3 | null) => inner.look(point && looked.copy(point).divideScalar(scale)),
+    toggleDuck: () => inner.toggleDuck(),
+    get headroom() {
+      return { low: inner.headroom.low * scale, high: inner.headroom.high * scale };
+    },
     charge: () => inner.charge(),
     cancelCharge: () => inner.cancelCharge(),
     letGo: () => inner.letGo(),

@@ -9,7 +9,8 @@ import type { MoveInput } from './move-input';
 import { createResolver } from './resolver';
 import { createAirborne } from './creature/airborne';
 import { createCondition } from './creature/condition';
-import { createContext, FLOOR_UP, still } from './creature/context';
+import { createHeadroom, stepDuck } from './duck';
+import { createContext, DUCK, FLOOR_UP, still } from './creature/context';
 import { createFalling } from './creature/falling';
 import { createFlight } from './creature/flight';
 import { createJumping } from './creature/jumping';
@@ -56,6 +57,21 @@ export function createCreature(options: CreatureOptions): Creature {
   chain.reset();
   stepping.plant();
   solve();
+  /** its highest point over the ground as posed, of the trunk or of the legs too */
+  const topOf = (withLegs: boolean): number => {
+    const trunk = current.bodyNodes.map((node, i) => node.y + definition.body[i]!.size[1] / 2);
+    const legPoints = withLegs ? current.legs.flatMap((leg) => leg.points.map((point) => point.y)) : [];
+    return Math.max(...trunk, ...legPoints) - (position.y - definition.stanceHeight);
+  };
+  const high = topOf(true);
+  ctx.headroom = { low: topOf(false) - definition.stanceHeight * DUCK.depth, high };
+  const isBlockedAt = createHeadroom(surface);
+  const spots = current.bodyNodes.map(() => new Vector3());
+  const isCovered = (): boolean =>
+    isBlockedAt(
+      spots.map((spot, i) => spot.copy(current.bodyNodes[i]!).setY(position.y - definition.stanceHeight)),
+      ctx.headroom.low, ctx.headroom.high,
+    );
   const limbBody = toCreatureLimbBody(definition, current);
   ctx.airLimits = airLimits(limbBody.segments, limbBody.trunk);
   const resolver = definition.isSolid ? createResolver(options.rapier, options.world, definition, current, legs, options.isGround) : null;
@@ -114,11 +130,13 @@ export function createCreature(options: CreatureOptions): Creature {
         perception.impact = null;
         if (isAirborne()) falling.foresee();
       } else if (ctx.mode === 'flying') {
+        ctx.duck = 0;
         flight.hover(input);
       } else if (ctx.isCharging && flyStep && wings?.preparation === 1) {
         air.takeFlight(ctx.power);
       } else {
         perception.impact = null;
+        stepDuck(ctx, DUCK.rate, TICK, isCovered);
         if (ctx.isCharging) ctx.power = Math.min(1, ctx.power + TICK / movement.chargeTime);
         steering.drive(ctx.balance.isDowned ? still : ctx.isCharging && !ctx.isSteered ? steering.aimInput() : input);
         if (!ctx.balance.isDowned && !ctx.isCharging && !ctx.isSteered) steering.turnToLook();
@@ -249,8 +267,16 @@ export function createCreature(options: CreatureOptions): Creature {
     get preparation() {
       return wings?.preparation ?? 0;
     },
+    toggleDuck: () => {
+      ctx.isDucking = !ctx.isDucking;
+    },
+    get headroom() {
+      return ctx.headroom;
+    },
     charge: (toward) => {
       if (ctx.mode !== 'attached' || ctx.balance.isDowned) return;
+      // to jump it stands up
+      ctx.isDucking = false;
       ctx.isCharging = true;
       if (toward) ctx.chargeToward.copy(toward);
       else ctx.chargeToward.set(0, 0, 0);

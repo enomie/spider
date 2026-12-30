@@ -343,7 +343,7 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | gait style | all gait channels and step settings of one way of walking (`GaitStyle`) | Gangbild | mood, preset, animation |
 | gait difference | what a style adds to the neutral walk, by a weight (`GaitDifference`) | Gangabweichung | overlay, blend |
 | weight shift | the pelvis going sideways over the standing foot | Gewichtsverlagerung | sway (that is of appendages) |
-| ducking | walking or standing low on bent legs, the trunk forward, to get under things (`toggleDuck`) | Ducken | crouch (that is of a jump's charge), sneaking |
+| ducking | getting low on bent legs to get under things (`toggleDuck`), every one who walks (`core/duck.ts`) | Ducken | crouch (that is of a jump's charge), sneaking |
 | foot roll | a foot rocking from its heel onto its ball while it steps | Abrollen | heel-toe as a term |
 | mantle | the humanoid pulling itself up over a ledge by its hands | Hochziehen | pull up as a term in code |
 | vault over | mantling a thin wall and dropping down behind it | Überklettern | jump over |

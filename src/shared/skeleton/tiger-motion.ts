@@ -9,6 +9,7 @@ import { TIGER_WALK } from './tiger-walk';
 import { QUADRUPED_IDLE } from './quadruped-idle';
 
 export const TIGER_MOTION: AnimalMotion = {
+  duck: { depth: 0.3, neck: 40, speed: 0.5, stride: 0.7, rate: 2.5 },
   walk: TIGER_WALK,
   gaits: TIGER_GAITS,
   run: TIGER_RUN,

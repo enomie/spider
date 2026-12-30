@@ -15,6 +15,8 @@ const PROBE_DEPTH = 0.35;
 const FACING = 0.35;
 /** closest the path gets to any surface, as a share of its height */
 const NEAREST = 0.6;
+/** share of it that is left ducked */
+const DUCKED = 0.25;
 /** half the least width of what it climbs, meters */
 const HALF_WIDTH = 0.2;
 /** on level ground, a surface under the shoulders leaning further than this (cosine) does not tilt them */
@@ -80,6 +82,8 @@ export function createBodyPath({ surface, height, length, rounding, stepOver }: 
   const edge = new Vector3();
   const reach = new Vector3();
   const beside = new Vector3();
+  /** over the path, no wall is looked for higher: what is above it, it gets under */
+  let ceiling = Infinity;
   /** whether the obstacle found last is wide enough to climb */
   let isBroad = false;
 
@@ -88,7 +92,7 @@ export function createBodyPath({ surface, height, length, rounding, stepOver }: 
     let nearest = Infinity;
     isBroad = false;
     for (const rise of [stepOver - height, 0, 0.2]) {
-      from.copy(front.point).addScaledVector(front.up, rise);
+      from.copy(front.point).addScaledVector(front.up, Math.min(rise, ceiling - height));
       to.copy(from).addScaledVector(front.forward, range);
       if (!surface.cast(from, to, hit, normal)) continue;
       if (normal.dot(front.forward) > -FACING || normal.dot(front.up) > 0.64) continue;
@@ -150,7 +154,9 @@ export function createBodyPath({ surface, height, length, rounding, stepOver }: 
       }
     }
     const gap = away(front.point);
-    if (gap < height * NEAREST) front.point.addScaledVector(normal, height * NEAREST - gap);
+    // ducked, something over it comes closer
+    const nearest = height * NEAREST * (ceiling < Infinity ? DUCKED : 1);
+    if (gap < nearest) front.point.addScaledVector(normal, nearest - gap);
   };
 
   const remember = (): void => {
@@ -210,6 +216,9 @@ export function createBodyPath({ surface, height, length, rounding, stepOver }: 
     reset,
     /** something too high to step over is within `range` meters ahead */
     isWallAhead: (range: number): boolean => obstacle(wall, range) < range,
+    setCeiling(value: number): void {
+      ceiling = value;
+    },
     /** turns the way ahead, radians, positive to the left */
     turn(angle: number): void {
       front.forward.applyAxisAngle(front.up, angle);

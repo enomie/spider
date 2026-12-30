@@ -158,6 +158,9 @@ export function createCreatureActor({ rapier, world, scene, groundAt }: ActorCon
       walked = undefined;
       limp.goLimp(createLimpBody);
     },
+    toggleDuck() {
+      if (limp.isUp) creature.toggleDuck();
+    },
     letGo() {
       if (!limp.isUp) return;
       creature.cancelCharge();

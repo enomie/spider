@@ -8,6 +8,10 @@ import type { MoveInput } from '../move-input';
 import type { BodyFrame } from './body-frame';
 import type { createBodyPath } from './body-path';
 import type { createFootwork } from './footwork';
+import type { Rig } from './rig';
+import type { Girdle } from './body-path';
+import type { Surface } from '../surface';
+import { createHeadroom, stepDuck } from '../duck';
 import { mixGaits, type GaitState } from './gait-state';
 import { FLOOR } from './locomotion-axes';
 import { NAMES } from './rig';
@@ -17,6 +21,11 @@ import { RADIANS } from '../math';
 /** furthest a paw lands ahead by its stance, share of its leg */
 const LEAD = 0.25;
 const BRAKE = 3;
+/** ducked this far it goes under things */
+const DOWN = 0.9;
+/** how far past its braking distance the head looks for low things, and in what steps, meters */
+const LOOK_MARGIN = 0.4;
+const LOOK_STEP = 0.1;
 /** in the order of the paws */
 export const PAW_PHASES = NAMES.map((name) => legPhase(name.startsWith('front') ? 0 : 1, name.endsWith('Right'), 2));
 export interface WalkOptions {
@@ -24,13 +33,31 @@ export interface WalkOptions {
   path: ReturnType<typeof createBodyPath>;
   footwork: ReturnType<typeof createFootwork>;
   body: BodyFrame;
+  surface: Surface;
+  rig: Rig;
   state: GaitState;
   charge: ReturnType<typeof createCharge>;
   /** it lost its hold and drops, moving at `velocity` */
   drop: (velocity: Vector3, travel: Vector3) => void;
 }
 
-export function createWalk({ animal, path, footwork, body, state, charge, drop }: WalkOptions) {
+export function createWalk({ animal, path, footwork, body, surface, rig, state, charge, drop }: WalkOptions) {
+  const headroom = createHeadroom(surface);
+  const { low, high } = rig.headroom;
+  const { duck } = animal;
+  const spots = [new Vector3(), new Vector3(), new Vector3()];
+  /** the ground `ahead` of a girdle */
+  const below = (spot: Vector3, { point, up, forward }: Girdle, ahead: number) =>
+    spot.copy(point).addScaledVector(up, -rig.height).addScaledVector(forward, ahead);
+  const isCovered = () =>
+    headroom([below(spots[0]!, path.rear, 0), below(spots[1]!, path.front, 0), below(spots[2]!, path.front, rig.snout)], low, high);
+  /** meters the head has left before something it would run into standing, up to where it would look */
+  const clear = (range: number): number => {
+    for (let far = 0; far <= range; far += LOOK_STEP) {
+      if (headroom([below(spots[0]!, path.front, rig.snout + far)], low, high)) return far;
+    }
+    return Infinity;
+  };
   const { forward, up } = body;
   const ramp = (value: number, [from, to]: readonly [number, number]) => MathUtils.smoothstep(value, from, to);
   const wanted = new Vector3();
@@ -48,11 +75,18 @@ export function createWalk({ animal, path, footwork, body, state, charge, drop }
     state.curving += (tightness - state.curving) * Math.min(1, 6 * dt);
     // the shoulders set the pace: once they are over a ledge it walks on
     const isSteep = path.front.up.y < FLOOR;
-    const flat = state.isSprinting ? state.runSpeed : animal.walk.speed;
+    stepDuck(state, duck.rate, dt, isCovered);
+    path.setCeiling(state.duck > 0 ? low : Infinity);
+    const isDown = state.duck > 0 && state.isDucking;
+    const flat = isDown ? animal.walk.speed * duck.speed : state.isSprinting ? state.runSpeed : animal.walk.speed;
     const isPulling = state.isSprinting || footwork.isHooked(path.front);
     const fastest = isSteep ? (isPulling ? animal.mover.climbSprintSpeed : animal.mover.climbSpeed) : flat;
     // slower and slower toward where a paw would tear off, so it comes to wait there without a jolt
-    const room = footwork.room(path.front, path.rear, path.front.forward);
+    let room = footwork.room(path.front, path.rear, path.front.forward);
+    // too low to get under it standing: it comes to wait before it
+    if (state.duck < DOWN && !isSteep) {
+      room = Math.min(room, Math.max(0, clear(state.movingSpeed ** 2 / (2 * BRAKE) + LOOK_MARGIN) - LOOK_STEP));
+    }
     const goal = Math.min(charge.isHeld && !strength ? 0 : strength * fastest, Math.sqrt(2 * BRAKE * room));
     const most = (state.isSprinting ? animal.run.acceleration : animal.walk.acceleration * 2) * dt;
     state.movingSpeed += MathUtils.clamp(goal - state.movingSpeed, -Math.max(most, BRAKE * dt), most);
@@ -67,7 +101,7 @@ export function createWalk({ animal, path, footwork, body, state, charge, drop }
       ...animal.walk.gait,
       swingFraction: mixGaits(state.blend, (i) => animal.gaits[i]!.swingFraction),
       stepHeight: mixGaits(state.blend, (i) => animal.gaits[i]!.stepHeight),
-      maxStride: animal.mover.maxStride,
+      maxStride: animal.mover.maxStride * MathUtils.lerp(1, duck.stride, state.duck),
     };
     const isMoving = state.movingSpeed > 0.02 || Math.abs(turned) > 1e-3;
     const cadence = cadenceFor(gait, state.movingSpeed);

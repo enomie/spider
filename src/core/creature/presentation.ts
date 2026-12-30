@@ -7,7 +7,7 @@ import { createGaze } from '../gaze';
 import { solveLeg } from '../leg-solver';
 import { dampShare } from '../math';
 import { createBreathing } from './breathing';
-import { CROUCH_DEPTH, forwardAxis, leftAxis, type CreatureContext } from './context';
+import { CROUCH_DEPTH, DUCK, forwardAxis, leftAxis, type CreatureContext } from './context';
 import { twitchStump } from './stump-twitch';
 import type { CreaturePose } from './types';
 
@@ -68,7 +68,7 @@ export function createPresentation(ctx: CreatureContext, current: CreaturePose) 
 
   /** body nodes from the simulated chain: leaning, crouched, sagging and dipping */
   const poseBody = (crouch: number): void => {
-    const dip = definition.stanceHeight * CROUCH_DEPTH * crouch;
+    const dip = definition.stanceHeight * (CROUCH_DEPTH * crouch + DUCK.depth * ctx.duck);
     absorber.offset(absorbed);
     lean.setFromAxisAngle(leftAxis, sag.pitch - CROUCH_LEAN * crouch).multiply(rolled.setFromAxisAngle(forwardAxis, sag.roll));
     current.orientation.copy(orientation).multiply(lean);

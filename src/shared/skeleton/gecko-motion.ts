@@ -13,6 +13,7 @@ export const GECKO_MAGNIFIED = 10;
 const TROT = { swingFraction: 0.4, stepHeight: 0.12 };
 
 export const GECKO_MOTION: AnimalMotion = {
+  duck: { depth: 0.35, neck: 15, speed: 0.5, stride: 0.7, rate: 2.5 },
   walk: {
     gait: { swingFraction: 0.4, maxStride: 0.45, stepHeight: 0.12, sprintStride: 0.5, sprintStepHeight: 0.12, minCadence: 2 },
     speed: 1.6,

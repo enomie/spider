@@ -104,7 +104,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   const flight = createFlight({ animal, rig, surface, path, footwork, body, state, charge, absorber, impact,
     limits: airLimits(toRagdollSegments(segments), segments.flatMap((s, i) => (s.definition.part === 'trunk' ? [i] : []))),
   });
-  const walk = createWalk({ animal, path, footwork, body, state, charge, drop: flight.drop });
+  const walk = createWalk({ animal, path, footwork, body, surface, rig, state, charge, drop: flight.drop });
   const movement = createBodyMotion(animal, body, paws);
   const skeleton = createSkeletonPose({
     world, animal, segments, rig, surface, body, state, movement, paws, grasps, pitched, absorber, idle, coil: () => coil,
@@ -118,8 +118,10 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     absorber.step(dt);
     charge.step(dt);
     coil = charge.isHeld ? 1 - (1 - charge.power) ** 2 : Math.max(0, coil - dt / animal.jump.reachTime);
-    if (body.isAirborne) flight.fly(dt);
-    else {
+    if (body.isAirborne) {
+      state.duck = Math.max(0, state.duck - animal.duck.rate * dt);
+      flight.fly(dt);
+    } else {
       walk(dt, input);
       flight.finishTurn(dt);
       flight.pushOff();
@@ -220,8 +222,16 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     get isClimbing() {
       return !body.isAirborne && up.y < FLOOR;
     },
+    /** ducks, or stands up again */
+    toggleDuck(): void {
+      state.isDucking = !state.isDucking;
+    },
+    /** heights over the ground between which it gets under things only ducked */
+    headroom: rig.headroom,
     /** holds the jump key: builds up power */
     charge(): void {
+      // to jump it stands up
+      state.isDucking = false;
       if (!body.isAirborne) charge.start();
     },
     cancelCharge(): void {

@@ -2,7 +2,7 @@ import { MathUtils, Quaternion, Vector3 } from 'three';
 import { TICK } from '../../shared/constants';
 import { cadenceFor, legNeighbors } from '../gait';
 import { liftFoot, planStep, swingFoot } from '../step-planner';
-import { FLOOR_UP, type CreatureContext } from './context';
+import { DUCK, FLOOR_UP, type CreatureContext } from './context';
 import { holdFoot, unrest, type Leg } from './legs';
 import { solveLeg } from '../leg-solver';
 import type { Probe } from './probe';
@@ -77,7 +77,7 @@ export function createStepping(ctx: CreatureContext, prober: Probe) {
     const sprinting = MathUtils.clamp(
       (velocity.length() - movement.speed) / Math.max(1e-6, movement.sprintSpeed - movement.speed), 0, 1,
     );
-    const maxStride = MathUtils.lerp(gait.maxStride, gait.sprintStride, sprinting);
+    const maxStride = MathUtils.lerp(gait.maxStride, gait.sprintStride, sprinting) * MathUtils.lerp(1, DUCK.stride, ctx.duck);
     const stepHeight = MathUtils.lerp(gait.stepHeight, gait.sprintStepHeight, sprinting);
     const cadence = cadenceFor({ ...ctx.walking, maxStride }, footSpeed);
     if (isStepping || legs.some(({ state }) => state.isSwinging)) ctx.cycle += cadence * TICK;

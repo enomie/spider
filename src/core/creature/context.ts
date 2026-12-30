@@ -25,6 +25,8 @@ const SPAWN_SEARCH = 2;
 export const RIGHTING_RATE = 6;
 /** how deep the body crouches at full charge, in stance heights */
 export const CROUCH_DEPTH = 0.6;
+/** ducked: how far the body goes down, in stance heights, and the share of its speed and longest stride left */
+export const DUCK = { depth: 0.35, speed: 0.5, stride: 0.7, rate: 3 };
 /** impact speed that gives the deepest dip on landing */
 export const HARD_LANDING = 10;
 /** speed of an impact after a fall that makes a creature go limp, meters per second */
@@ -127,6 +129,11 @@ export function createContext(options: CreatureOptions) {
     jumpPath: null as JumpPath | null,
     isCharging: false,
     power: 0,
+    /** told to duck, and how far down it is, 0..1 */
+    isDucking: false,
+    duck: 0,
+    /** heights over the ground between which it gets under things only ducked */
+    headroom: { low: 0, high: 0 },
     chargeToward: new Vector3(),
     /** let go of the jump key: it pushes off as soon as a limb can */
     pending: null as { share: number; target: { point: Vector3; normal: Vector3 } | null } | null,

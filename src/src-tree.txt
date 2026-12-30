@@ -1,4 +1,5 @@
 src/
+├── animals/
 ├── app/
 │   ├── locales/
 │   │   ├── de.json
@@ -170,6 +171,8 @@ src/
 │   ├── creature.test.ts
 │   ├── creature.ts
 │   ├── dragonfly.test.ts
+│   ├── duck.test.ts
+│   ├── duck.ts
 │   ├── flight-preparation.test.ts
 │   ├── flying.test.ts
 │   ├── flying.ts

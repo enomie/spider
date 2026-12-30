@@ -4,7 +4,8 @@ import { TICK } from '../../shared/constants';
 import { REACTION } from '../gaze';
 import { dampShare, signedAngle, WORLD_UP } from '../math';
 import type { MoveInput } from '../move-input';
-import { CLEARANCE, FLOOR_UP, identity, still, type CreatureContext } from './context';
+import { createHeadroom } from '../duck';
+import { CLEARANCE, DUCK, FLOOR_UP, identity, still, type CreatureContext } from './context';
 import type { Leg } from './legs';
 import { onSurface, returnToWorld, turnToward } from '../control-frame';
 
@@ -19,6 +20,8 @@ const LOOK_START = 0.35;
 const LOOK_STOP = 0.05;
 /** a point closer than this to the lead body node, in stance heights, gives no direction */
 const LOOK_NEAR = 2;
+/** share of its clearance a ducked body gives up */
+const DUCK_CLOSER = 0.75;
 
 export type Steering = ReturnType<typeof createSteering>;
 
@@ -66,6 +69,26 @@ export function createSteering(ctx: CreatureContext) {
   const change = new Vector3();
   const before = new Vector3();
 
+  const isBlockedAt = createHeadroom(surface);
+  const spot = new Vector3();
+  /** ducked this far it goes under things */
+  const DOWN = 0.9;
+  /** whether it would run its front into something it gets under only ducked */
+  const isTooLow = (way: Vector3): boolean => {
+    if (ctx.duck >= DOWN || up.y <= FLOOR_UP) return false;
+    const front = definition.body[0]!.size[2] / 2;
+    const braking = velocity.lengthSq() / (2 * movement.acceleration);
+    const { low, high } = ctx.headroom;
+    for (let far = front; far <= front + braking + definition.stanceHeight / 2; far += definition.stanceHeight / 8) {
+      spot.copy(position).addScaledVector(up, -definition.stanceHeight).addScaledVector(way, far);
+      if (isBlockedAt([spot], low, high)) return true;
+    }
+    return false;
+  };
+
+  /** how far the body keeps from surfaces; ducked, something over it comes closer */
+  const clearance = (): number => definition.stanceHeight * CLEARANCE * (1 - DUCK_CLOSER * ctx.duck);
+
   const drive = (input: MoveInput): void => {
     const strength = Math.min(1, Math.hypot(input.x, input.z));
     onSurface(wanted, input, control, up).setLength(strength);
@@ -80,12 +103,13 @@ export function createSteering(ctx: CreatureContext) {
       orient();
     }
     velocity.addScaledVector(up, -velocity.dot(up));
+    if (strength > 0 && isTooLow(spot.copy(wanted).normalize().clone())) wanted.set(0, 0, 0);
     const pace = 1 - ctx.limp * (LIMP.steady + LIMP.lurch * (0.5 + 0.5 * Math.sin(2 * Math.PI * ctx.cycle)));
-    change.copy(wanted).multiplyScalar(pace * (ctx.isSprinting ? movement.sprintSpeed : movement.speed)).sub(velocity).clampLength(0, movement.acceleration * TICK);
+    change.copy(wanted).multiplyScalar(pace * (ctx.duck > 0 && ctx.isDucking ? movement.speed * DUCK.speed : ctx.isSprinting ? movement.sprintSpeed : movement.speed)).sub(velocity).clampLength(0, movement.acceleration * TICK);
     velocity.add(change);
     before.copy(position);
     position.addScaledVector(velocity, TICK);
-    surface.keepOutside(before, position, definition.stanceHeight * CLEARANCE);
+    surface.keepOutside(before, position, clearance());
   };
 
   /** a creature charging without move input turns toward its aim */
@@ -170,7 +194,7 @@ export function createSteering(ctx: CreatureContext) {
     const height = cross.subVectors(position, center).dot(up);
     before.copy(position);
     position.addScaledVector(up, (definition.stanceHeight - height) * blend);
-    surface.keepOutside(before, position, definition.stanceHeight * CLEARANCE);
+    surface.keepOutside(before, position, clearance());
   };
 
   /** Turns the control frame so that "toward `heading`" keeps meaning the same after a change of surface. */

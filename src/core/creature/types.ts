@@ -71,6 +71,10 @@ export interface Creature {
   /** jumps with the charged power (a winged creature charged through its flight preparation has flown off before): onto the target if the power suffices, else as far as it carries toward it */
   release(target?: { point: Vector3; normal: Vector3 } | null): void;
   cancelCharge(): void;
+  /** ducks, or stands up again */
+  toggleDuck(): void;
+  /** heights over the ground between which it gets under things only ducked */
+  readonly headroom: { low: number; high: number };
   /** turns a standing creature, or its eye stalks, toward a world point; null looks ahead */
   look(toward: Vector3 | null): void;
   /** too few legs to stand on: it lies and can neither walk nor jump */

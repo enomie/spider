@@ -119,6 +119,9 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       const names = name === 'neck' ? neck.map((s) => s.name) : [name];
       for (const each of names) moved[each] = addAngles(moved[each], { side: own.side / names.length });
     }
+    // ducking the neck goes down, and the head stays level enough to look ahead
+    for (const { name } of neck) moved[name] = addAngles(moved[name], { bend: (animal.duck.neck * state.duck) / neck.length });
+    moved.skull = addAngles(moved.skull, { bend: (-animal.duck.neck * state.duck) / 2 });
     // the back bends from the hips to the shoulders
     for (const name of ['lowerBack', 'chest']) moved[name] = addAngles(moved[name], { bend });
     for (const [name, share] of [['lowerBack', 1], ['chest', 0.5]] as const) {
@@ -144,7 +147,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     const align = new Quaternion().setFromUnitVectors(middleOf(trial, 0).sub(hipNow).normalize(), shoulderGoal.sub(hipGoal).normalize());
     swayed.premultiply(align);
     // a dip as it gathers itself and lands, and the bounce of the gait
-    const dip = height * animal.jump.crouchDepth * coil();
+    const dip = height * (animal.jump.crouchDepth * coil() + animal.duck.depth * state.duck);
     absorber.offset(absorbed);
     const root = hipGoal.clone().sub(hipNow.applyQuaternion(align)).addScaledVector(up, (motion.rise + run.rise * movement.stir) - dip).add(absorbed);
     const posedSkeleton = computePose(segments, moved, root, swayed);
