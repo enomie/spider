@@ -34,6 +34,9 @@ export interface WalkOptions {
   footOf: ReturnType<typeof createRockedFeet>;
 }
 
+/** it runs only if the way it goes is this far ahead (cosine) */
+const RUNNING_AHEAD = 0.7;
+
 export function createWalk({ surface, footwork, girdle, bones, state, leap, footOf }: WalkOptions) {
   const motion = HUMANOID_MOTION;
   const { legs, lengthOf, height, radius } = bones;
@@ -44,18 +47,23 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
   const stridePhase = createStridePhase();
   const pelvis = new Quaternion();
   const joint = new Vector3();
+  const wanted = new Vector3();
+  const change = new Vector3();
 
   return (dt: number, input: MoveInput): void => {
     const strength = Math.min(1, Math.hypot(input.x, input.z));
     let turned = 0;
-    if (strength > 0) {
-      const difference = Math.atan2(input.x, input.z) - state.heading;
+    const isFacingView = !!input.isFacingView && !!input.facing;
+    const turnRate = isFacingView ? motion.viewTurnRate : motion.turnRate;
+    const aim = isFacingView ? input.facing! : strength > 0 ? input : null;
+    if (aim) {
+      const difference = Math.atan2(aim.x, aim.z) - state.heading;
       const shortest = wrapAngle(difference);
-      const most = motion.turnRate * RADIANS * dt;
+      const most = turnRate * RADIANS * dt;
       turned = MathUtils.clamp(shortest, -most, most);
       state.heading += turned;
-      // far off its way it turns first, then sets off
-      state.facing = Math.max(0, 2 * Math.cos(shortest) - 1);
+      // far off its way it turns first, then sets off; facing the view it goes any way at once
+      state.facing = isFacingView ? 1 : Math.max(0, 2 * Math.cos(shortest) - 1);
     }
     forward.set(Math.sin(state.heading), 0, Math.cos(state.heading));
     girdle.forward.copy(forward);
@@ -68,19 +76,36 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     const isDown = state.isDucking || (state.duck > 0 && isCovered());
     state.duck += MathUtils.clamp(Number(isDown) - state.duck, -duck.rate * dt, duck.rate * dt);
     const fast = isDown ? walkSpeed * duck.speed : input.isSprinting ? state.runSpeed : walkSpeed;
-    const blocked = isBlocked();
-    const goal = blocked ? 0 : strength * state.facing * fast * (1 - climbing / 2);
+    if (isFacingView && strength > 0) wanted.set(input.x, 0, input.z).normalize();
+    else wanted.copy(isFacingView && state.speed > 0 ? state.way : forward);
+    /** 1 the way it goes is ahead, 0 to the side, -1 behind */
+    const ahead = isFacingView ? wanted.dot(forward) : 1;
+    const least = ahead < 0 ? motion.back : motion.aside;
+    const share = (of: 'speed' | 'stride') => MathUtils.lerp(motion.aside[of], ahead < 0 ? least[of] : 1, Math.abs(ahead));
+    // it runs only ahead
+    const top = ahead > RUNNING_AHEAD ? fast : Math.min(fast, walkSpeed) * share('speed');
+    const blocked = isBlocked(wanted);
+    const goal = blocked ? 0 : strength * state.facing * top * (1 - climbing / 2);
     const up = (state.running > 0 ? motion.run.acceleration : motion.walk.acceleration) * dt;
     const down = (blocked || state.running > 0 ? motion.run.brake : motion.walk.acceleration) * dt;
-    state.speed += MathUtils.clamp(goal - state.speed, -down, up);
+    if (!isFacingView) {
+      state.speed += MathUtils.clamp(goal - state.speed, -down, up);
+      state.way.copy(forward);
+    } else {
+      // from one way to another over standing still, not round a corner at full speed
+      change.copy(wanted).multiplyScalar(goal).addScaledVector(state.way, -state.speed);
+      change.clampLength(0, goal < state.speed ? down : up).addScaledVector(state.way, state.speed);
+      state.speed = change.length();
+      if (state.speed > 1e-4) state.way.copy(change).divideScalar(state.speed);
+    }
     state.running = MathUtils.smoothstep(state.speed, ...motion.run.from);
     state.sprinting = MathUtils.clamp((state.speed - motion.run.from[1]) / (motion.run.speed - motion.run.from[1]), 0, 1);
-    girdle.point.addScaledVector(forward, state.speed * dt);
+    girdle.point.addScaledVector(state.way, state.speed * dt);
     read();
     // between the ground under the hips and that under the feet, so a step does not throw them up
     const below = surface.groundBelow(position, motion.stepOver * 2, DROP);
     if (below === null || below < position.y - motion.stepOver) {
-      leap.fall(forward, state.speed);
+      leap.fall(state.way, state.speed);
       return;
     }
     {
@@ -93,12 +118,12 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     const gait: GaitDefinition = {
       ...motion.walk.gait,
       swingFraction: mix((g) => g.swingFraction),
-      maxStride: mix((g) => g.maxStride) * MathUtils.lerp(1 + steps.length, 1, state.running) * MathUtils.lerp(1, duck.stride, state.duck),
-      minCadence: mix((g) => g.minCadence),
+      maxStride: mix((g) => g.maxStride) * MathUtils.lerp(1 + steps.length, 1, state.running) * MathUtils.lerp(1, duck.stride, state.duck) * (isFacingView ? share('stride') : 1),
+      minCadence: Math.max(mix((g) => g.minCadence), isFacingView && state.speed > 0.05 ? motion.asideCadence * Math.sqrt(Math.max(0, 1 - ahead * ahead)) : 0),
       stepHeight: mix((g) => g.stepHeight) * MathUtils.lerp(1, MathUtils.lerp(motion.run.jog, 1, state.sprinting), state.running)
         + steps.height * (1 - state.running),
     };
-    const tightness = dt > 0 ? Math.min(1, Math.abs(turned) / (motion.turnRate * RADIANS * dt)) : 0;
+    const tightness = dt > 0 ? Math.min(1, Math.abs(turned) / (turnRate * RADIANS * dt)) : 0;
     // turning on the spot it takes quicker steps, so the feet keep up
     const cadence = Math.max(cadenceFor(gait, state.speed), tightness * motion.turnCadence);
     const isMoving = state.speed > 0.05 || Math.abs(turned) > 1e-3;
@@ -108,7 +133,7 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     const advance = isMoving || isApart || footwork.feet.some((foot) => foot.isSwinging) ? cadence * dt : 0;
     state.cycle += advance;
     footwork.update(dt, girdle, girdle, {
-      cycle: state.cycle, phases: BIPED_PHASES, gait, cadence, speed: state.speed, isMoving, isSprinting: false, curving: tightness,
+      cycle: state.cycle, phases: BIPED_PHASES, gait, cadence, speed: state.speed, travel: isFacingView ? state.way : undefined, isMoving, isSprinting: false, curving: tightness,
       stance: ((1 - gait.swingFraction) / cadence) * MathUtils.lerp(1, motion.run.reach, state.running),
       isClearing: true,
       settle: SETTLED,
@@ -116,7 +141,10 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
 
     const ease = Math.min(1, EASE * dt);
     state.stride = stridePhase(dt, advance, footwork.feet.map((foot) => foot.isSwinging));
-    state.gaitShare += (Math.min(1, state.speed / motion.walk.speed) - state.gaitShare) * ease;
+    /** how much of it goes ahead: trunk and arms swing and the feet roll by that */
+    const onward = state.way.dot(forward);
+    const swung = onward > 0 ? onward : -onward / 2;
+    state.gaitShare += (Math.min(1, state.speed / motion.walk.speed) * swung - state.gaitShare) * ease;
     footwork.feet.forEach((foot, i) => {
       const sole = state.soles[i]!;
       if (foot.isSwinging) {
@@ -128,7 +156,7 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
       const push = MathUtils.smoothstep(-ahead, 0.05, 0.35) * MathUtils.lerp(motion.roll.push, motion.run.push, state.running);
       // running it lands flat on the ball
       const strike = MathUtils.smoothstep(ahead, 0.1, 0.35) * motion.roll.strike * (1 - state.running);
-      const wanted = (push - strike) * RADIANS * Math.min(1, state.speed / motion.walk.speed);
+      const wanted = (push - strike) * RADIANS * Math.min(1, state.speed / motion.walk.speed) * Math.max(0, onward);
       sole.roll += (wanted - sole.roll) * ease;
       sole.normal.lerp(foot.normal.y > 0.7 ? foot.normal : WORLD_UP, ease).normalize();
     });

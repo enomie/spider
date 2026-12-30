@@ -23,19 +23,19 @@ export function createAhead(surface: Surface, state: UprightState) {
   const hit = new Vector3();
   const normal = new Vector3();
   /** whether a rise too high to step onto, a slope too steep or something at head height lies ahead */
-  const isBlocked = (): boolean => {
+  const isBlocked = (way: Vector3 = forward): boolean => {
     // far enough to stop in
     const far = state.speed ** 2 / (2 * motion.run.brake) + AHEAD;
     // ducked it looks lower, and gets under what is higher than that
     from.copy(position).addScaledVector(WORLD_UP, MathUtils.lerp(HEAD, motion.duck.head, state.duck));
-    if (surface.cast(from, to.copy(from).addScaledVector(forward, far), hit)) return true;
+    if (surface.cast(from, to.copy(from).addScaledVector(way, far), hit)) return true;
     let level = position.y;
     let steep = 0;
     for (let ahead = SAMPLE; ahead <= far; ahead += SAMPLE) {
       // a face higher than a step, however high and thin: the look from above would start inside it
-      from.copy(position).addScaledVector(forward, ahead - SAMPLE).setY(level + motion.stepOver);
-      if (surface.cast(from, to.copy(from).addScaledVector(forward, SAMPLE), hit)) return true;
-      from.copy(position).addScaledVector(forward, ahead).setY(level + LOOK_FROM);
+      from.copy(position).addScaledVector(way, ahead - SAMPLE).setY(level + motion.stepOver);
+      if (surface.cast(from, to.copy(from).addScaledVector(way, SAMPLE), hit)) return true;
+      from.copy(position).addScaledVector(way, ahead).setY(level + LOOK_FROM);
       // a deep drop it walks off, and falls
       if (!surface.cast(from, to.copy(from).setY(level - DROP), hit, normal)) return false;
       if (hit.y - level > motion.stepOver) return true;

@@ -27,6 +27,8 @@ export function createState(girdle: Girdle, height: number, facingWay: number) {
     forward: new Vector3(),
     heading: facingWay,
     speed: 0,
+    /** the way it goes; its own `forward` unless it faces the view */
+    way: new Vector3(0, 0, 1),
     cycle: 0,
     /** of the pelvis, over the ground */
     rise: girdle.point.y,

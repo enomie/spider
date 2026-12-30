@@ -17,7 +17,7 @@ The humanoid walks, runs and aims with pistol, rifle/MG or rocket launcher, or c
 **Missing**
 - IK reaches a position only: no hand orientation, no shoulder blade or spine in the solve.
 - Walking arms are joint angles from the foot distance, not targets.
-- The humanoid always faces where it moves: no strafing, no walking backwards. **This blocks aiming on the move.**
+- Facing the view and moving any way exists (`isFacingView`, V); the game cameras do not yet.
 - No center of mass, no load.
 - Weapons have no mass and no named anchor points; the first-person hands are baked into the models.
 - No crate anywhere.
