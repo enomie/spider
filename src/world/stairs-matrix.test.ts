@@ -39,3 +39,23 @@ describe.for(['gecko', 'tiger', 'chimpanzee', 'humanoid'] as const)('%s on the s
     expect(Math.abs(walker.position.x - x)).toBeLessThan(0.3);
   });
 });
+
+describe('gecko on the stairs, stepping as planned', () => {
+  it.for([['flat', false], ['flat', true], ['stairs', false], ['stairs', true]] as const)('moves without jolts on the %s, sprinting: %s', { timeout: 60_000 }, ([id, isSprinting]) => {
+    const x = STATIONS.find((s) => s.id === id)!.x;
+    const proportions = { size: COMPARED_SIZES.gecko, legs: 1, trunk: 1 };
+    const { walker } = createWalker('gecko', { rapier: RAPIER, world, proportions, position: new Vector3(x, 0, 0), heading: 0 });
+    const last: Vector3[][] = [];
+    let jolts = 0;
+    for (let i = 0; i < 25 / DT && walker.position.z < BEYOND; i++) {
+      walker.update(DT, { x: 0, z: 1, isSprinting });
+      const points = walker.pose().map((pose) => pose.end.clone().sub(walker.position as Vector3));
+      // a bone end that changes its speed by this much within one frame jolts
+      if (i > 1 / DT && last.length === 2 && points.some((point, k) => point.clone().addScaledVector(last[1]![k]!, -2).add(last[0]![k]!).length() > 0.12)) jolts++;
+      last.push(points);
+      if (last.length > 2) last.shift();
+    }
+    // before steps were planned it was 40 and more
+    expect(jolts).toBeLessThan(15);
+  });
+});

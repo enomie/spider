@@ -93,6 +93,8 @@ export interface Stride {
    * lands. The paws only carry it out; a paw lifts out of turn only if it lost its hold or is torn off.
    */
   planned?: (i: number) => Vector3 | null;
+  /** a planned foothold further than this share of the leg from the one found there is dropped */
+  near?: number;
   /** standing, a paw this far from its place steps there; `SETTLE` without it */
   settle?: number;
   /** it is meant to go on, whether or not it gets anywhere */
@@ -258,6 +260,11 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
         lift(leg, girdle, (isDue ? left : stride.gait.swingFraction) / stride.cadence);
         // out of turn it is a step to catch itself: the plan's foothold belongs to a later landing
         leg.target = isDue ? stride.planned(i) : null;
+        // on sprawled legs, one they would reach only by twisting past their joints is left to the search
+        if (leg.target && stride.near !== undefined) {
+          const found = find(leg, girdle, stride.speed * left / stride.cadence, stride.curving);
+          if (!found || leg.target.distanceTo(leg.foothold) > leg.definition.length * stride.near) leg.target = null;
+        }
         leg.isScheduled = isDue;
         leg.from.copy(leg.point);
         return;

@@ -3,6 +3,8 @@ import { MathUtils, Vector3 } from 'three';
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import type { createCharge } from '../charge';
 import { cadenceFor, legPhase } from '../gait';
+import { wrapAngle } from '../math';
+import { planFootsteps } from '../footstep-plan';
 import { onSurface, returnToWorld, turnToward } from '../control-frame';
 import type { MoveInput } from '../move-input';
 import type { BodyFrame } from './body-frame';
@@ -19,6 +21,10 @@ import { RADIANS } from '../math';
 
 /** how hard it brakes before a paw it has to wait for, meters per second squared */
 /** furthest a paw lands ahead by its stance, share of its leg */
+/** meters per second from which the steps of a planning animal follow the plan, and the half length of a paw */
+const PLAN_FROM = 0.3;
+const PAD = 0.04;
+const NEAR = 0.3;
 const LEAD = 0.25;
 const BRAKE = 3;
 /** ducked this far it goes under things */
@@ -71,6 +77,30 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
   const fallVelocity = new Vector3();
   const toward = new Vector3();
   const backward = new Vector3();
+  const under = new Vector3();
+  /** the planned foothold of each paw, by where it belongs under its girdle and how the body moves */
+  const planFor = (
+    gait: { swingFraction: number }, cadence: number, turning: number, aim: Vector3, strength: number, goal: number, acceleration: number,
+  ): ((i: number) => Vector3 | null) => {
+    const { front, rear } = path;
+    const heading = Math.atan2(front.forward.x, front.forward.z);
+    const feet = footwork.feet.map(({ definition }, i) => {
+      const girdle = definition.isFront ? front : rear;
+      const behind = (girdle.point.x - front.point.x) * front.forward.x + (girdle.point.z - front.point.z) * front.forward.z;
+      return { phase: PAW_PHASES[i]!, across: definition.rest.x, ahead: behind + definition.rest.z, heel: PAD, toe: PAD, most: definition.length * LEAD };
+    });
+    const ground = surface.groundBelow(front.point, rig.height) ?? front.point.y - rig.height;
+    const steps = planFootsteps(surface, feet, {
+      position: under.copy(front.point).setY(ground), heading, turning, turnLeft: strength > 0 ? wrapAngle(Math.atan2(aim.x, aim.z) - heading) : 0,
+      speed: state.movingSpeed, goal, acceleration, cycle: state.cycle, cadence, swingFraction: gait.swingFraction,
+      stance: (1 - gait.swingFraction) / cadence, shorten: 0,
+    });
+    return (i) => {
+      const step = steps.find((each) => each.foot === i);
+      return step?.isSound ? step.point : null;
+    };
+  };
+
   return (dt: number, input: MoveInput): void => {
     const strength = Math.min(1, Math.hypot(input.x, input.z));
     const { front } = path;
@@ -132,6 +162,9 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     const isMoving = state.movingSpeed > 0.02 || Math.abs(turned) > 1e-3;
     const cadence = cadenceFor(gait, state.movingSpeed);
     if (isMoving || footwork.isAstray() || footwork.feet.some((foot) => foot.isSwinging)) state.cycle += cadence * dt;
+    // on a floor and going ahead, the footsteps are planned and the paws carry them out
+    const isPlanning = !!animal.mover.isPlanned && !isSteep && !state.isBacking && state.movingSpeed > PLAN_FROM;
+    const planned = isPlanning ? planFor(gait, cadence, turned / dt, wanted, strength, goal, most / dt) : undefined;
     footwork.update(dt, path.front, path.rear, {
       travel: state.isBacking ? backward.copy(path.front.forward).negate() : undefined,
       cycle: state.cycle, phases: PAW_PHASES, gait, cadence, speed: state.movingSpeed, isMoving, isSprinting: state.isSprinting, isDriven: strength > 0,
@@ -139,6 +172,8 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
       // but no further than its shortest leg comfortably reaches
       stance: Math.min((1 - gait.swingFraction) / cadence, (2 * LEAD * Math.min(...footwork.feet.map((foot) => foot.definition.length))) / Math.max(state.movingSpeed, 1e-3)),
       curving: state.curving * MathUtils.lerp(animal.mover.turnSpread.still, 1, ramp(state.movingSpeed, [0, animal.mover.turnSpread.fullSpeed])),
+      planned,
+      near: NEAR,
     });
 
     state.unsupported = path.isSupported() ? 0 : state.unsupported + dt;

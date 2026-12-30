@@ -52,5 +52,7 @@ bodies. Quick steering changes make a plan stale; near steps must stay, far ones
 Stage 1 built: `src/core/footstep-plan.ts`, drawn in the debug view of the humanoid (`src/render/footstep-view.ts`).
 Predicts from speed and turning; the feet do not follow it yet.
 
+The gecko steps as planned too, on floors (`src/core/skeleton/walk.ts`); tiger and chimpanzee not yet.
+
 ## Open
 - How far ahead is planned, and what counts as a valid foothold: tried out in stage 1, values in the motion data.
