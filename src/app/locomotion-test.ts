@@ -56,6 +56,8 @@ async function boot(): Promise<void> {
   let isRunningLaps = query.get('run') === '1';
   let isDebug = false;
   let isSpaceHeld = false;
+  /** kept from run to run */
+  let isDucked = false;
   let actor: Actor | undefined;
   let autopilot = createAutopilot(station.end);
 
@@ -75,6 +77,7 @@ async function boot(): Promise<void> {
     const preset = PRESETS.find((p) => p.id === creatureId);
     actor = isAnimalName(creatureId) ? createAnimalActor(context, creatureId, place) : createCreatureActor(context, preset!, place);
     actor.setDebug(isDebug);
+    if (isDucked) actor.toggleDuck?.();
     autopilot.reset();
     if (!isNewView) return;
     const { point } = actor.focus(stage.camera);
@@ -102,6 +105,7 @@ async function boot(): Promise<void> {
     pauseButton.setAttribute('aria-pressed', String(isPaused));
     slowButton.setAttribute('aria-pressed', String(isSlow));
     runButton.setAttribute('aria-pressed', String(isRunningLaps));
+    duckButton.setAttribute('aria-pressed', String(isDucked));
   };
   const goTo = (index: number): void => {
     const next = STATIONS[index];
@@ -135,6 +139,21 @@ async function boot(): Promise<void> {
     showState();
     remember();
   };
+  const toggleDuck = (): void => {
+    isDucked = !isDucked;
+    actor!.toggleDuck?.();
+    showState();
+  };
+  /** the jump key, also while the autopilot steers: it gathers while held and jumps when let go */
+  const holdJump = (): void => {
+    isSpaceHeld = actor!.isUp;
+  };
+  const letJump = (): void => {
+    if (!isSpaceHeld) return;
+    isSpaceHeld = false;
+    // the autopilot does not aim: it jumps the way it goes
+    actor!.release(isAuto ? null : aim.read(stage.camera));
+  };
   stationSelect.addEventListener('change', () => {
     goTo(Number(stationSelect.value));
     stationSelect.blur();
@@ -144,9 +163,16 @@ async function boot(): Promise<void> {
   const pauseButton = toggle(togglePause);
   const slowButton = toggle(toggleSlow);
   const runButton = toggle(toggleRun);
+  const duckButton = toggle(toggleDuck);
+  const jumpButton = toggle(() => {});
+  jumpButton.addEventListener('pointerdown', (event) => {
+    jumpButton.setPointerCapture(event.pointerId);
+    holdJump();
+  });
+  for (const type of ['pointerup', 'pointercancel']) jumpButton.addEventListener(type, letJump);
   const states = document.createElement('div');
   states.className = 'segmented';
-  states.append(autoButton, runButton, resetButton, pauseButton, slowButton);
+  states.append(autoButton, runButton, duckButton, jumpButton, resetButton, pauseButton, slowButton);
   panel.append(stationSelect, states);
 
   const picker = createCreaturePicker(hud, (id) => {
@@ -168,6 +194,8 @@ async function boot(): Promise<void> {
     pauseButton.textContent = t('course.pause');
     slowButton.textContent = t('course.slow');
     runButton.textContent = t('course.run');
+    duckButton.textContent = t('course.duck');
+    jumpButton.textContent = t('course.jump');
     menu.relabel();
   };
 
@@ -187,13 +215,10 @@ async function boot(): Promise<void> {
       KeyP: togglePause,
       KeyL: toggleSlow,
       KeyF: toggleRun,
-      Space: () => {
-        setAuto(false);
-        isSpaceHeld = actor!.isUp;
-      },
+      Space: holdJump,
       KeyR: () => actor!.toggleLimp(),
       KeyB: () => actor!.layOnBack?.(),
-      KeyC: () => actor!.toggleDuck?.(),
+      KeyC: toggleDuck,
       KeyV: () => actor!.setDebug((isDebug = !isDebug)),
       KeyX: () => {
         isSpaceHeld = false;
@@ -201,11 +226,7 @@ async function boot(): Promise<void> {
       },
     },
     {
-      Space: () => {
-        if (!isSpaceHeld) return;
-        isSpaceHeld = false;
-        actor!.release(aim.read(stage.camera));
-      },
+      Space: letJump,
     },
     () => {
       isSpaceHeld = false;

@@ -242,6 +242,8 @@
   "course.reset": "Zurücksetzen",
   "course.pause": "Pause",
   "course.run": "Laufen",
+  "course.duck": "Ducken",
+  "course.jump": "Springen",
   "course.slow": "Zeitlupe",
   "station.flat": "Flacher Boden",
   "station.stairs": "Treppe",
