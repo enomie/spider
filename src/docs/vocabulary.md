@@ -346,6 +346,7 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | weight shift | the pelvis going sideways over the standing foot | Gewichtsverlagerung | sway (that is of appendages) |
 | view mode | how one plays or looks on: view (orbit), third person, first person (`app/game-camera.ts`) | Ansicht | camera mode |
 | facing the view | a mode in which one faces where the camera looks and goes any way from there (`isFacingView`) | Blickmodus | strafe mode, aim mode |
+| rearing up | going from all fours up onto the hind legs and back (`stand-up.ts`), every backboned animal | Aufrichten | getting up (that is from lying), upright gait (that is walking so) |
 | ducking | getting low on bent legs to get under things (`toggleDuck`), every one who walks (`core/duck.ts`) | Ducken | crouch (that is of a jump's charge), sneaking |
 | foot roll | a foot rocking from its heel onto its ball while it steps | Abrollen | heel-toe as a term |
 | mantle | the humanoid pulling itself up over a ledge by its hands | Hochziehen | pull up as a term in code |

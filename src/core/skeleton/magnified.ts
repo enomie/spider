@@ -66,6 +66,10 @@ export function createMagnified({ rapier, world, position = new Vector3(), ...op
     update: (dt: number, input: MoveInput) => inner.update(dt, input),
     look: (point: Vector3 | null) => inner.look(point && looked.copy(point).divideScalar(scale)),
     toggleDuck: () => inner.toggleDuck(),
+    setUpright: (isAllowed: boolean) => inner.setUpright(isAllowed),
+    get upright() {
+      return inner.upright;
+    },
     get headroom() {
       return { low: inner.headroom.low * scale, high: inner.headroom.high * scale };
     },

@@ -23,6 +23,8 @@ import { toRagdollSegments } from './skeleton-ragdoll';
 import { createRig, NAMES, type Paw } from './rig';
 import type { JointAngles, Segment, SegmentPose } from './skeleton';
 import { createSkeletonPose } from './skeleton-pose';
+import { createStandUp } from './stand-up';
+import { rearUp } from './rear-up';
 import { createWalk } from './walk';
 import { moveToward, WORLD_UP } from '../math';
 import type { MoveInput } from '../move-input';
@@ -115,6 +117,18 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   });
   const walk = createWalk({ animal, path, footwork, body, surface, rig, state, charge, drop: flight.drop });
   const movement = createBodyMotion(animal, body, paws);
+  const hipsUp = new Vector3();
+  const shouldersUp = new Vector3();
+  const standUp = createStandUp({
+    footwork, surface, height, state,
+    shoulders(front, rear, upright) {
+      for (const [out, girdle, { mount }] of [[hipsUp, rear, feet[2]!], [shouldersUp, front, feet[0]!]] as const) {
+        out.copy(girdle.point).addScaledVector(girdle.up, mount.y).addScaledVector(girdle.forward, mount.z);
+      }
+      rearUp(hipsUp, shouldersUp, rear.up, front.forward, upright, animal.rearsTo);
+      return shouldersUp;
+    },
+  });
   const skeleton = createSkeletonPose({
     world, animal, segments, anatomy, rig, surface, body, state, movement, paws, grasps, pitched, absorber, idle, coil: () => coil,
   });
@@ -133,7 +147,9 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
       state.duck = Math.max(0, state.duck - animal.duck.rate * dt);
       flight.fly(dt);
     } else {
-      walk(dt, input);
+      // up on its hind legs it stands where it is: it comes down before it goes anywhere
+      const isStill = input.x === 0 && input.z === 0 && state.movingSpeed < 0.05;
+      if (!standUp.step(dt, path.front, path.rear, isStill)) walk(dt, input);
       flight.finishTurn(dt);
       flight.pushOff(dt);
     }
@@ -233,6 +249,18 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     get isClimbing() {
       return !body.isAirborne && up.y < FLOOR;
     },
+    /** rears up on its hind legs while it stands, or comes down */
+    setUpright(isAllowed: boolean): void {
+      standUp.isWanted = isAllowed;
+    },
+    /** it takes over from one that stands: reared up from the start */
+    startUpright(): void {
+      standUp.startUp();
+    },
+    /** how far it is reared up, 0..1 */
+    get upright() {
+      return state.upright;
+    },
     /** ducks, or stands up again */
     toggleDuck(): void {
       state.isDucking = !state.isDucking;
@@ -243,7 +271,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     charge(): void {
       // to jump it stands up
       state.isDucking = false;
-      if (!body.isAirborne) charge.start();
+      if (!body.isAirborne && state.upright === 0) charge.start();
     },
     cancelCharge(): void {
       charge.cancel();

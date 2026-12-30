@@ -36,5 +36,6 @@ export const HUMANOID_ON_ALL_FOURS: SkeletonDefinition = {
 
 export const HUMANOID_ALL_FOURS_MOTION: AnimalMotion = {
   ...CHIMPANZEE_MOTION,
+  rearsTo: 78,
   mover: { ...CHIMPANZEE_MOTION.mover, stance: 0.94, climbStance: 0.7, turnRate: 100 },
 };

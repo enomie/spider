@@ -51,7 +51,7 @@ Today the human changes between two movements, which shows. Instead one movement
 - What decides: the slope, the wish to stay on all fours (switch in the test level), and each animal's preference
   (only the human prefers upright).
 
-Order, each tested and merged on its own: stand up and go down while standing (all four) → walk upright on the hind
+Order, each tested and merged on its own: stand up and go down while standing (all four; built, `src/core/skeleton/stand-up.ts`) → walk upright on the hind
 legs → change while walking and on slopes → drop the human's own walking code.
 
 ## Thoughts noted, not decided and not built

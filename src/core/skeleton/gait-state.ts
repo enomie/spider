@@ -11,6 +11,8 @@ export function createGaitState(runSpeed: number) {
     /** share of its standing height it is carried at, less before and on a face */
     carry: 1,
     duck: 0,
+    /** how far it is reared up on its hind legs, 0..1 */
+    upright: 0,
     /** body space of a held direction: turns with every surface taken */
     control: new Quaternion(),
     carried: new Quaternion(),

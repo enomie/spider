@@ -130,6 +130,8 @@ export interface DuckSettings {
 }
 
 export interface AnimalMotion {
+  /** how steeply the trunk stands reared up on the hind legs, degrees */
+  rearsTo: number;
   duck: DuckSettings;
   idle: IdleSettings;
   walk: WalkSettings;

@@ -62,11 +62,12 @@ export function createUprightOrFours({ surface, upright, fours, position, headin
   const isLevelAt = (at: Vector3): boolean =>
     [-0.4, 0, 0.4, 0.8].every((ahead) => look(at, ahead, at.y) !== null && normal.y > LEVEL && Math.abs(hit.y - at.y) < 0.2);
 
-  const goOnAs = (next: typeof upright, at: Vector3): void => {
+  const goOnAs = (next: typeof upright, at: Vector3, isReared = false): void => {
     const stood = active.pose();
     active = next(at, active.heading);
     if (settings.runSpeed !== undefined) active.setRunSpeed(settings.runSpeed);
     if (settings.backMotion !== undefined) active.setBackMotion(settings.backMotion);
+    if (isReared) active.startUpright?.();
     active.takeOver(stood);
   };
 
@@ -76,7 +77,10 @@ export function createUprightOrFours({ surface, upright, fours, position, headin
     if (!isUprightAllowed) {
       if (isOnFours) return;
       isOnFours = true;
-      goOnAs(fours, ground.copy(active.position));
+      // standing, it goes down by its own legs from the height it stands at
+      const isStanding = Math.hypot(input.x, input.z) === 0;
+      goOnAs(fours, ground.copy(active.position), isStanding);
+      if (isStanding) active.setUpright!(false);
       return;
     }
     const isStill = Math.hypot(input.x, input.z) === 0;
@@ -95,6 +99,9 @@ export function createUprightOrFours({ surface, upright, fours, position, headin
     if (height === null) return;
     ground.copy(active.center).setY(height);
     if (!isLevelAt(ground)) return;
+    // standing, it first rears up by its own legs
+    active.setUpright!(isStill);
+    if (isStill && active.upright! < 0.98) return;
     isOnFours = false;
     goOnAs(upright, ground);
   };

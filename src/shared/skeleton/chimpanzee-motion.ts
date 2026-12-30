@@ -8,6 +8,7 @@ import { QUADRUPED_IDLE } from './quadruped-idle';
 
 
 export const CHIMPANZEE_MOTION: AnimalMotion = {
+  rearsTo: 70,
   duck: { depth: 0.3, neck: 30, speed: 0.5, stride: 0.7, rate: 2.5 },
   walk: {
     gait: { swingFraction: 0.3, maxStride: 0.45, stepHeight: 0.09, sprintStride: 0.5, sprintStepHeight: 0.12, minCadence: 1.2 },

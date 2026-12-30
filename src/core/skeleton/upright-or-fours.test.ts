@@ -93,7 +93,8 @@ describe('when going upright is switched off', () => {
       rapier: RAPIER, world, proportions: { size: 1, legs: 1, trunk: 1 }, position: new Vector3(station.x, 0, -3), heading: 0,
     });
     const step = (): void => {
-      for (let i = 0; i < 30; i++) walker.update(1 / 60, { x: 0, z: 0 });
+      // as long as going down or rearing up takes it
+      for (let i = 0; i < 180; i++) walker.update(1 / 60, { x: 0, z: 0 });
     };
     step();
     expect(walker.paws).toBeUndefined();

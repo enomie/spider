@@ -127,6 +127,7 @@ src/
 │   │   ├── paw-net.ts
 │   │   ├── ragdoll-animals.test.ts
 │   │   ├── ragdoll.test.ts
+│   │   ├── rear-up.ts
 │   │   ├── rig.ts
 │   │   ├── running.test.ts
 │   │   ├── shift.test.ts
@@ -138,6 +139,8 @@ src/
 │   │   ├── smooth.test.ts
 │   │   ├── spine-chain.ts
 │   │   ├── spine.test.ts
+│   │   ├── stand-up.test.ts
+│   │   ├── stand-up.ts
 │   │   ├── stand.ts
 │   │   ├── tail.test.ts
 │   │   ├── take-off.ts

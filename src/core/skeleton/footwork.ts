@@ -423,6 +423,17 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
       }
       leg.last.copy(leg.point);
     },
+    /** a paw off the ground that its body takes along, at `spot` now */
+    carry(i: number, spot: Vector3, dt: number): void {
+      const leg = feet[i]!;
+      leg.isSwinging = true;
+      leg.isGripping = false;
+      leg.target = null;
+      leg.isScheduled = false;
+      leg.velocity.subVectors(spot, leg.point).divideScalar(Math.max(dt, 1e-6));
+      leg.point.copy(spot);
+      leg.last.copy(spot);
+    },
     /** a swinging paw goes on from `shown`, where the body has it: its swing was drawn in its joints */
     takeOver(i: number, shown: Vector3): void {
       if (feet[i]!.isSwinging) feet[i]!.point.copy(shown);

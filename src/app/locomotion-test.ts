@@ -59,7 +59,8 @@ async function boot(): Promise<void> {
   let isSpaceHeld = false;
   /** kept from run to run */
   let isDucked = false;
-  let isUpright = true;
+  /** only the human prefers to go upright */
+  let isUpright = creatureId === 'humanoid';
   let actor: Actor | undefined;
   let autopilot = createAutopilot(station.end);
 
@@ -158,6 +159,8 @@ async function boot(): Promise<void> {
   };
   const toggleUpright = (): void => {
     isUpright = !isUpright;
+    // walking it would come down again at once
+    setAuto(false);
     actor!.setUpright?.(isUpright);
     showState();
   };
@@ -195,6 +198,7 @@ async function boot(): Promise<void> {
 
   const picker = createCreaturePicker(hud, (id) => {
     creatureId = id;
+    isUpright = id === 'humanoid';
     restart(true);
     showState();
     remember();

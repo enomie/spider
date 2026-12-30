@@ -22,6 +22,8 @@ import { FLOOR, FORWARD, LATERAL } from './locomotion-axes';
 import { NAMES, type Paw, type Rig } from './rig';
 import { computePose, type JointAngles, type Segment, type SegmentPose } from './skeleton';
 import { createSpineChain } from './spine-chain';
+import { rearUp } from './rear-up';
+import { HUNG, LIFTS } from './stand-up';
 import { computeIdleTail, type createIdle } from './idle';
 import { RADIANS, WORLD_UP } from '../math';
 
@@ -169,7 +171,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     const moved: Record<string, NonNullable<JointAngles[string]>> = {};
     for (const [name, own] of Object.entries(chosen)) moved[name] = { ...own };
     for (const [name, own] of Object.entries(motion.angles)) moved[name] = addAngles(moved[name], own);
-    for (const [name, own] of Object.entries(computeTail(tailCount, movement.tail.swing, movement.tail.lift + coil() * animal.jump.tailLift))) moved[name] = addAngles(moved[name], own);
+    for (const [name, own] of Object.entries(computeTail(tailCount, movement.tail.swing, movement.tail.lift + coil() * animal.jump.tailLift + state.upright * animal.rearsTo))) moved[name] = addAngles(moved[name], own);
     for (const [name, own] of Object.entries(run.angles)) moved[name] = addAngles(moved[name], { bend: own.bend * backMotion });
     for (const [name, own] of Object.entries(computeIdleTail(animal.back, tailCount, age, 1 - movement.stir))) moved[name] = addAngles(moved[name], own);
     // the tail is the end of the spine: it carries the curve of the back on
@@ -203,8 +205,9 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     const hipGoal = jointAt(rear, hips);
     // up off its forepaws before a leap
     const shoulderGoal = jointAt(front, shoulders).addScaledVector(up, height * REAR_RISE * state.rear);
+    rearUp(hipGoal, shoulderGoal, up, forward, state.upright, animal.rearsTo);
     // the head rights itself: it is not carried back with a trunk that rears up
-    const righting = HEAD_RIGHTING * (rise(hipGoal, shoulderGoal) - restRise);
+    const righting = MathUtils.lerp(HEAD_RIGHTING, 0.9, state.upright) * (rise(hipGoal, shoulderGoal) - restRise);
     for (const { name } of neck) moved[name] = addAngles(moved[name], { bend: righting / 2 / neck.length });
     moved.skull = addAngles(moved.skull, { bend: righting / 2 });
     const trial = computePose(segments, moved, new Vector3(), swayed);
@@ -219,6 +222,8 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     const posedSkeleton = computePose(segments, moved, root, swayed);
     // the line of the trunk, from the hips to the shoulders, which a hip's swing is measured against
     const trunkLine = middleOf(posedSkeleton, 0).sub(middleOf(posedSkeleton, 2)).normalize();
+    // reared up, the hips open with the trunk: the swing is measured as with the body level
+    trunkLine.lerp(forward, MathUtils.smoothstep(state.upright, 0, 0.3)).normalize();
     paws.forEach((paw) => {
       const { blade, upper, lower, meta, toes } = paw.chain;
       // the shoulder blade swings toward the paw without stretching
@@ -238,6 +243,11 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       const behind = forward.clone().addScaledVector(surfaceUp, -forward.dot(surfaceUp)).normalize().multiplyScalar(-last);
       const stands = restOf(meta, restPose[meta]!.end).negate();
       if (!paw.isFront && !animal.mover.isSprawled) workHock(stands, paw, hip, first + second + last);
+      // the hand of a hanging arm is in line with it, fingers below the wrist
+      if (paw.isFront && state.upright > 0) {
+        const hung = MathUtils.smoothstep(state.upright, LIFTS, HUNG);
+        stands.setLength(1).lerp(hip.clone().sub(paw.point).normalize(), hung);
+      }
       const folded = 1 - MathUtils.smoothstep(stands.clone().add(paw.point).distanceTo(hip) / (first + second), FOLDING[1], FOLDING[0]);
       const ankle = stands.lerp(behind, paw.isFront ? steepness(up) * folded : 0).setLength(last).add(paw.point);
       const reach = (first + second) * 0.99;
@@ -272,6 +282,8 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       along.addScaledVector(normal, -along.dot(normal));
       if (along.lengthSq() < 1e-6) along.copy(up);
       along.normalize();
+      // a hand off the ground hangs
+      if (paw.isFront) along.addScaledVector(up, -2 * state.upright).normalize();
       along.addScaledVector(normal, -TOE_CURL * claws).normalize();
       const tip = along.multiplyScalar(segments[toes]!.definition.length).add(foot!);
       posedSkeleton[toes] = lay(posedSkeleton[toes]!, foot!, tip);

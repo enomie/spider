@@ -30,6 +30,9 @@ export interface Walker {
   toggleDuck?(): void;
   /** whether it may go upright; only one that can go either way */
   setUpright?(isAllowed: boolean): void;
+  /** how far one on four paws is reared up, 0..1 */
+  readonly upright?: number;
+  startUpright?(): void;
   /** holds the jump key: builds up power */
   charge(): void;
   cancelCharge(): void;
