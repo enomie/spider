@@ -26,8 +26,8 @@ export const CHIMPANZEE_MOTION: AnimalMotion = {
     toTrot: [1.2, 1.8],
     toGallop: [2.2, 2.8],
     shift: 3,
-    bounce: { trot: 0.02, trotAt: 0.25, gallop: 0, gallopAt: 0 },
-    flex: { lowerBack: 0, chest: 0, pelvis: 0 },
+    bounce: { trot: 0.02, trotAt: 0.04, gallop: 0.06, gallopAt: 0.645 },
+    flex: { lowerBack: 18, chest: 10, pelvis: 11 },
   },
   footfalls: QUADRUPED_FOOTFALLS,
   back: {
