@@ -20,7 +20,7 @@ import { createSkeletonVolume } from './skeleton/skeleton-volume';
 const DT = 1 / 60;
 /** seconds left out at the start: a body put down among obstacles is pushed out over some ticks */
 const SETTLE = 0.3;
-const SEGMENT_LEGS: Record<AnimalName, number> = { tiger: 0.7, chimpanzee: 0.6, gecko: 0.07, humanoid: 0.9 };
+const SEGMENT_LEGS: Record<AnimalName, number> = { tiger: 0.7, chimpanzee: 0.6, gecko: 0.07, humanoid: 0.9, humanoidAllFours: 0.9 };
 
 export const STATES = ['stand', 'walk', 'turn', 'climb', 'jump', 'limp', 'onBack'] as const;
 export type State = (typeof STATES)[number];

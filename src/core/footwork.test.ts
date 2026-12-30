@@ -15,7 +15,7 @@ const TOGETHER = 0.03;
 const WAVES = ['bandedCentipede'];
 
 /** not met yet: the four paws still lift by their own gaits, where neighbors overlap */
-const OVERLAPS = ['tiger', 'chimpanzee', 'gecko'];
+const OVERLAPS = ['tiger', 'chimpanzee', 'gecko', 'humanoidAllFours'];
 /** not met yet: turning, their planted feet get out of reach or their neighbors lift with them */
 const DRAGS_TURNING = ['gecko'];
 const LIFTS_TOGETHER_TURNING = ['wolfSpider', 'harvestman'];

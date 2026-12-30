@@ -89,6 +89,7 @@
   "animals.gecko": "Gecko",
   "animals.chimpanzee": "Chimpanzee",
   "animals.humanoid": "Humanoid",
+  "animals.humanoidAllFours": "Human on all fours",
   "humanoid.segment.frontToes": "Knuckles",
   "humanoid.segment.frontDigit": "Finger bones",
   "humanoid.segment.frontMiddle": "Middle finger bones",

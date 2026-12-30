@@ -47,6 +47,8 @@ export interface SkeletonPoseOptions {
   world: RAPIER.World;
   animal: AnimalMotion;
   segments: readonly Segment[];
+  /** whose joint ranges the legs are solved in */
+  anatomy: readonly Segment[];
   rig: Rig;
   surface: ReturnType<typeof createSurface>;
   body: BodyFrame;
@@ -64,7 +66,7 @@ export interface SkeletonPoseOptions {
 }
 
 export function createSkeletonPose(options: SkeletonPoseOptions) {
-  const { world, animal, segments, rig, surface, body, state, movement, paws, grasps, pitched, absorber, coil, idle } = options;
+  const { world, animal, segments, anatomy, rig, surface, body, state, movement, paws, grasps, pitched, absorber, coil, idle } = options;
   const { pitch, restPose, height, chains, shoulders, hips } = rig;
   const { forward, up, frame } = body;
   const basis = new Matrix4();
@@ -80,7 +82,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     meta,
     toes,
   }));
-  const solve = createLimbSolver(segments);
+  const solve = createLimbSolver(anatomy);
   const grasp = createGrasp(segments, hands, surface);
   const isLeg = new Set(segments.filter((s) => s.definition.part === 'leg').map((s) => s.definition.name));
 

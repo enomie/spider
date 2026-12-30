@@ -61,7 +61,7 @@ export async function playFootRun(id: string, run: FootRunName): Promise<{ lengt
   const x = run === 'climb' ? 20 : run === 'rough' ? 60 : 0;
   // the small and the upright one have their own way up a wall
   const z = run === 'climb' ? FACE - Math.max(0.3, 1.2 * length) : 0;
-  const ANIMAL_LEGS: Partial<Record<string, number>> = { tiger: 0.7, chimpanzee: 0.6, gecko: 0.07, humanoid: 0.9 };
+  const ANIMAL_LEGS: Partial<Record<string, number>> = { tiger: 0.7, chimpanzee: 0.6, gecko: 0.07, humanoid: 0.9, humanoidAllFours: 0.9 };
   length ||= ANIMAL_LEGS[id]!;
   createObstacleCourse(RAPIER, world, () => 0, [
     { size: [6, 8, 0.5], position: [20, 4, FACE + 0.25] },

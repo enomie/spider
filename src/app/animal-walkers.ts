@@ -9,6 +9,7 @@ import type { Walker } from '../core/skeleton/walker';
 import { CHIMPANZEE } from '../shared/skeleton/chimpanzee';
 import { CHIMPANZEE_MOTION } from '../shared/skeleton/chimpanzee-motion';
 import { HUMANOID } from '../shared/skeleton/humanoid';
+import { HUMANOID_ALL_FOURS_MOTION, HUMANOID_ON_ALL_FOURS } from '../shared/skeleton/humanoid-all-fours';
 import { createTiger } from '../shared/skeleton/tiger';
 import { TIGER_MOTION } from '../shared/skeleton/tiger-motion';
 import type { AnimalName } from './animals';
@@ -43,6 +44,13 @@ const onFourPaws = (definitionOf: (proportions: Proportions) => typeof CHIMPANZE
 const FACTORIES: Record<AnimalName, Factory> = {
   tiger: onFourPaws((proportions) => createTiger(proportions.neckSegments), TIGER_MOTION),
   chimpanzee: onFourPaws(() => CHIMPANZEE, CHIMPANZEE_MOTION),
+  // the one human body: moved in the stance on all fours; drawn, simulated and bent at its joints as it is
+  humanoidAllFours: ({ proportions, ...options }) => {
+    const definition = resize(HUMANOID_ON_ALL_FOURS, proportions);
+    const body = buildSkeleton(resize(HUMANOID, proportions));
+    const walker = createLocomotion({ ...options, definition, animal: HUMANOID_ALL_FOURS_MOTION, segments: buildSkeleton(definition), anatomy: body });
+    return { walker, segments: body, debug: walker };
+  },
   gecko: ({ rapier, world, position, proportions, heading }) => {
     const walker = createGecko(rapier, world, position, proportions, heading);
     return { walker, segments: walker.segments };

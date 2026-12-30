@@ -26,3 +26,9 @@ A missing ability is a gap, not a design choice. Build it for the oldest body fi
   the push, which is the push of a take-off too (`hind` in the gaits of an animal).
 - A leap comes out of the stride at its moment (`src/core/skeleton/flight.ts`): ducked, the hind paws set down
   together under the body, the forepaws come up, the braced hind legs push. The same standing, walking and galloping.
+
+## Shared base
+- The human on all fours is the same body in another stance (`src/shared/skeleton/humanoid-all-fours.ts`), moved by the
+  locomotion of the animals and bent in the joints of the upright body. Jumping, ducking and gaits come with it.
+- Open: the upright gait on top of the same base; climbing shared; the legs' calm swing done in joint angles.
+

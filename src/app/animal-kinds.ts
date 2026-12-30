@@ -41,19 +41,23 @@ const ON_FOUR_PAWS = {
   bindHeight: () => 0,
 } satisfies Partial<AnimalKind>;
 
+const HUMAN: AnimalKind = {
+  scale: 1,
+  view: VIEW,
+  colors: { bone: 0xc8b8a6, joint: 0x5a4a40, hasClaws: false },
+  flushJoints: [],
+  hasOwnEyes: true,
+  bindAngles: HUMANOID_BIND,
+  bindHeight: (legs) => HUMANOID.rootHeight * legs,
+  loadBody: (target) => loadHumanoidBody(target, loadPartChoice()),
+};
+
 /** dark hide, and nails instead of claws */
 export const ANIMAL_KINDS: Record<AnimalName, AnimalKind> = {
   tiger: { ...ON_FOUR_PAWS, colors: undefined, flushJoints: TIGER_FLUSH_JOINTS, coat: ANIMAL_COATS.tiger, loadBody: loadTigerBody },
   gecko: { ...ON_FOUR_PAWS, scale: 1 / GECKO_MAGNIFIED, view: CLOSE_UP, colors: { bone: 0x6d8fa8, joint: 0x2f4456 }, loadBody: loadGeckoBody },
   chimpanzee: { ...ON_FOUR_PAWS, coat: ANIMAL_COATS.chimpanzee, colors: { bone: 0x7a6a60, joint: 0x3a2f2a, hasClaws: false, iris: 0x4a2c17 }, loadBody: loadChimpanzeeBody },
-  humanoid: {
-    scale: 1,
-    view: VIEW,
-    colors: { bone: 0xc8b8a6, joint: 0x5a4a40, hasClaws: false },
-    flushJoints: [],
-    hasOwnEyes: true,
-    bindAngles: HUMANOID_BIND,
-    bindHeight: (legs) => HUMANOID.rootHeight * legs,
-    loadBody: (target) => loadHumanoidBody(target, loadPartChoice()),
-  },
+  humanoid: HUMAN,
+  // the same body, moved on all fours
+  humanoidAllFours: HUMAN,
 };

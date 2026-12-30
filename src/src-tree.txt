@@ -93,6 +93,7 @@ src/
 │   │   ├── hand-net.ts
 │   │   ├── hind-legs.test.ts
 │   │   ├── hips.test.ts
+│   │   ├── humanoid-all-fours.test.ts
 │   │   ├── humanoid-drop.test.ts
 │   │   ├── humanoid-duck.test.ts
 │   │   ├── humanoid-footsteps.test.ts
@@ -422,6 +423,7 @@ src/
 │   │   ├── gecko-head.ts
 │   │   ├── gecko-motion.ts
 │   │   ├── gecko.ts
+│   │   ├── humanoid-all-fours.ts
 │   │   ├── humanoid-motion.ts
 │   │   ├── humanoid.ts
 │   │   ├── quadruped-back.ts

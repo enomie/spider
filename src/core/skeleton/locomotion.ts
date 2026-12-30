@@ -44,13 +44,18 @@ export interface LocomotionOptions {
   /** how this animal moves */
   animal: AnimalMotion;
   segments: readonly Segment[];
+  /**
+   * The same bones in the pose the joint ranges count from, where `definition` is another stance of one body: the legs
+   * are solved within the joints of the body as it is.
+   */
+  anatomy?: readonly Segment[];
   position?: Vector3;
   /** the way it faces, radians from forward toward left */
   heading?: number;
 }
 
 /** an animal on four paws */
-export function createLocomotion({ rapier, world, definition, animal, segments, position: start = new Vector3(), heading: facing = 0 }: LocomotionOptions) {
+export function createLocomotion({ rapier, world, definition, animal, segments, anatomy = segments, position: start = new Vector3(), heading: facing = 0 }: LocomotionOptions) {
   const rig = createRig(definition, animal, segments);
   const { height, chains, restAt, frontZ, hindZ, feet } = rig;
 
@@ -110,7 +115,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   const walk = createWalk({ animal, path, footwork, body, surface, rig, state, charge, drop: flight.drop });
   const movement = createBodyMotion(animal, body, paws);
   const skeleton = createSkeletonPose({
-    world, animal, segments, rig, surface, body, state, movement, paws, grasps, pitched, absorber, idle, coil: () => coil,
+    world, animal, segments, anatomy, rig, surface, body, state, movement, paws, grasps, pitched, absorber, idle, coil: () => coil,
   });
 
   const ramp = (value: number, [from, to]: readonly [number, number]) => MathUtils.smoothstep(value, from, to);
