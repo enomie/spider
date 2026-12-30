@@ -1,6 +1,7 @@
 import { HemisphereLight, MOUSE, PerspectiveCamera, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { fog, rangeFogFactor } from 'three/tsl';
+import { watchDeviceLoss } from '../app/device-loss';
 import { createGodRays, createSky } from '../sky';
 import { createSun, SUN_DIRECTION } from './sun';
 
@@ -12,6 +13,7 @@ const FOG = { near: 30, far: 300 };
 export async function createStage(host: HTMLElement, sunDirection = SUN_DIRECTION) {
   // reversed depth: precise from close up to the horizon, as the terrain expects
   const renderer = new WebGPURenderer({ antialias: true, reversedDepthBuffer: true });
+  watchDeviceLoss(renderer);
   await renderer.init();
   renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_PIXEL_RATIO));
   renderer.shadowMap.enabled = true;

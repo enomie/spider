@@ -36,6 +36,7 @@ One name per concept. Add a term here before using it in code.
 | reach | horizontal distance from mount to rest point | Reichweite | radius |
 | stance height | height of the lead body node above the footholds | Standhöhe | ride height |
 | pose | node positions of a creature at one time | Haltung | state, snapshot |
+| device loss | the browser taking the GPU away from a page; nothing is drawn afterwards | Ausfall der Grafikkarte | crash, context loss |
 | test floor | flat ground for development | Testboden | ground plane |
 | move input | wanted direction and strength of movement on the ground | Bewegungseingabe | control, command |
 | phase | position of a leg in the gait cycle | Phase | timing, offset |
