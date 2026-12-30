@@ -8,6 +8,7 @@ import { TIGER_MOTION } from '../../shared/skeleton/tiger-motion';
 import { GECKO } from '../../shared/skeleton/gecko';
 import { GECKO_MOTION } from '../../shared/skeleton/gecko-motion';
 import { createTestFloor } from '../../world/test-floor';
+import { createGecko } from './gecko-walker';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton } from './skeleton';
 
@@ -67,7 +68,9 @@ describe.each([['chimpanzee', CHIMPANZEE, CHIMPANZEE_MOTION], ['tiger', TIGER, T
   // standing, walking and galloping; let go at different points of the stride
   it.for([[0, false, 0], [1, false, 0], [1, false, 0.13], [1, true, 0], [1, true, 0.07], [1, true, 0.21]] as const)(
     'leaps off its hind paws with the forepaws up, going %i, sprinting: %s, after %d s more', ([z, isSprinting, more]) => {
-      const creature = createLocomotion({ rapier: RAPIER, world, definition, animal, segments: buildSkeleton(definition), position: new Vector3(0, 0, -30) });
+      const position = new Vector3(0, 0, -30);
+      // the gecko moves magnified, so it is built the way it is walked
+      const creature = definition === GECKO ? createGecko(RAPIER, world, position) : createLocomotion({ rapier: RAPIER, world, definition, animal, segments: buildSkeleton(definition), position });
       const input = { x: 0, z, isSprinting };
       for (let i = 0; i < 2 / DT; i++) creature.update(DT, input);
       creature.charge();

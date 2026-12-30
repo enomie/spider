@@ -8,6 +8,11 @@ Full guidelines: https://github.com/enomie/General-Project-Guidelines (README.md
 - **Find the doc** in [src/docs/README.md](src/docs/README.md): one line per doc, which are binding.
 - **Vocabulary first.** Add new terms before using them in code.
 
+## Fix the root cause, never a workaround
+- Always find why it happens and fix it where it arises: no smoothing filter, clamp, special case or loosened test over a
+  symptom. "Optimize the code" means this, not polishing the output.
+- A test threshold is loosened only for a cause that is real and named, and the user is told.
+
 ## Do only what was asked
 - Change only what the request names. If more is needed, say what and why and wait for a yes.
 

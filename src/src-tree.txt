@@ -105,6 +105,7 @@ src/
 │   │   ├── humanoid-terrain.test.ts
 │   │   ├── humanoid.test.ts
 │   │   ├── idle.ts
+│   │   ├── leap-legs.test.ts
 │   │   ├── leap-wall.test.ts
 │   │   ├── limb-body.ts
 │   │   ├── limb-range.test.ts

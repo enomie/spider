@@ -34,6 +34,9 @@ const DRAWN_AHEAD = 0.35;
 const DRAWN_DOWN = 0.7;
 /** a fall reaches for the ground from this many body heights */
 const REACHING_FROM = 3;
+/** how high a hind paw gathering under the body lifts, in legs, and how close to its spot it is set down, in legs */
+const GATHER_RISE = 0.2;
+const SET = 0.08;
 /** a landing turn this close is done, radians */
 const SETTLED = 0.05;
 
@@ -62,6 +65,9 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
   const tucked = new Vector3();
   const turned = new Quaternion();
   const aimed = new Quaternion();
+  const carried = new Vector3();
+  const joint = new Vector3();
+  const still = new Vector3();
   const spin = new Vector3();
   const basis = new Matrix4();
   const side = new Vector3();
@@ -173,17 +179,25 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     setFlying();
   };
 
-  const reachToLand = (dt: number, speed: number): void => {
-    footwork.feet.forEach(({ definition }, i) => {
-      const { isFront, rest, length: leg, mount } = definition;
+  /**
+   * The legs of a flying body: rising, they stretch from the push and hang toward their places; coming down, the
+   * forelegs reach for where it lands and the hind legs draw up under it. A hind paw still pushing stays.
+   */
+  const moveLegs = (dt: number, carry: Vector3, isComingDown: boolean, left: number): void => {
+    footwork.feet.forEach((foot, i) => {
+      const { isFront, rest, length: leg, mount } = foot.definition;
       const girdle = isFront ? flying.front : flying.rear;
-      tucked.copy(girdle.point).addScaledVector(side.crossVectors(girdle.up, girdle.forward), rest.x)
-        .addScaledVector(girdle.forward, isFront ? mount.z + leg * REACH_AHEAD : rest.z + leg * DRAWN_AHEAD)
-        .addScaledVector(girdle.up, -height * (isFront ? 1 : DRAWN_DOWN));
-      // never into the ground it comes down on
-      const ground = surface.groundBelow(tucked, height, height * 2);
+      side.crossVectors(girdle.up, girdle.forward);
+      if (!foot.isSwinging) {
+        joint.copy(girdle.point).addScaledVector(side, mount.x).addScaledVector(girdle.up, mount.y).addScaledVector(girdle.forward, mount.z);
+        if (joint.distanceTo(foot.point) <= leg) return;
+      }
+      const ahead = !isComingDown ? rest.z : isFront ? mount.z + leg * REACH_AHEAD : rest.z + leg * DRAWN_AHEAD;
+      const down = !isComingDown ? height - rest.height : height * (isFront ? 1 : DRAWN_DOWN);
+      tucked.copy(girdle.point).addScaledVector(side, rest.x).addScaledVector(girdle.forward, ahead).addScaledVector(girdle.up, -down);
+      const ground = isComingDown ? surface.groundBelow(tucked, height, height * 2) : null;
       if (ground !== null) tucked.y = Math.max(tucked.y, ground + rest.height);
-      footwork.draw(dt, i, tucked, leg / animal.jump.reachTime + 2 * speed);
+      footwork.float(dt, i, tucked, carry, left, ground === null ? null : ground + rest.height);
     });
   };
 
@@ -209,14 +223,12 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     air.up.set(0, 1, 0).applyQuaternion(turned);
     air.forward.set(0, 0, 1).applyQuaternion(turned);
     setFlying();
-    const speed = jump ? jump.velocity.length() : velocity.length();
-    // past the top of a leap the forelegs reach for where it comes down and the hind legs draw up under it
+    carried.copy(jump ? jump.velocity : velocity);
+    if (jump) carried.y -= GRAVITY * flight.time;
+    // past the top of a leap, or falling near the ground
     const isComingDown = flight.time > animal.jump.reachTime && rising < 0 && (!!jump || surface.groundBelow(air.center, height, height * REACHING_FROM) !== null);
-    if (isComingDown) reachToLand(dt, speed);
-    else {
-      footwork.fly(dt, flying.front, true, true, animal.jump.reachTime, speed);
-      footwork.fly(dt, flying.rear, false, true, animal.jump.reachTime, speed);
-    }
+    // coming down, they are there as it lands
+    moveLegs(dt, carried, isComingDown, isComingDown ? (jump ? jump.duration - flight.time : animal.jump.reachTime) : animal.jump.reachTime - flight.time);
     if (jump) {
       if (flight.time >= jump.duration) {
         const at = jumpPathPoint(jump, jump.duration, new Vector3());
@@ -285,7 +297,12 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
           hind.forEach((i, k) => {
             // the one already there waits for the other
             if (!isFirst && !footwork.feet[i]!.isSwinging) return;
-            footwork.draw(dt, i, pending!.spots![k]!, footwork.feet[i]!.definition.length / animal.jump.reachTime + 2 * state.movingSpeed, true);
+            // lifted over its way, down onto the spot
+            const spot = pending!.spots![k]!;
+            const { point, definition } = footwork.feet[i]!;
+            tucked.copy(spot).y += Math.min(Math.hypot(spot.x - point.x, spot.z - point.z), definition.length * GATHER_RISE);
+            footwork.float(dt, i, tucked, still, animal.jump.reachTime - pending!.waited, spot.y);
+            if (point.distanceTo(spot) <= definition.length * SET) footwork.set(i, spot);
           });
           return;
         }
@@ -302,7 +319,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
         tucked.copy(front.point).addScaledVector(side.crossVectors(front.up, front.forward), rest.x)
           .addScaledVector(front.forward, mount.z);
         tucked.y = (surface.groundBelow(tucked, height / 2, height * 2) ?? tucked.y - height) + rest.height + leg * TUCK;
-        footwork.draw(dt, i, tucked, leg / animal.jump.reachTime + 2 * state.movingSpeed);
+        footwork.float(dt, i, tucked, carried.copy(front.forward).multiplyScalar(state.movingSpeed), animal.jump.reachTime * (1 - state.rear), null);
         isUp &&= gaps[i]! > leg * CLEAR_OF_GROUND;
       });
       // it pushes as it is up, or before the hind legs are left behind
