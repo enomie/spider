@@ -42,11 +42,11 @@ the current velocities. The body is **not** fully simulated while it stands.
 ## Order of one tick
 
 1. **Intent:** aim target, travel direction and speed, held thing.
-2. **Feet and pelvis:** the existing walker; facing comes from the aim, travel from the input.
-3. **Held thing:** its place from the body's anchor (shoulder, eyes, chest) and the aim line, moved by its springs.
-4. **Trunk:** yaw and pitch shared between pelvis, lower back, chest, shoulder blades and neck, within joint ranges.
-5. **Arms:** each hand goes to a grip frame (position and orientation); elbow by pole; forearm carries the twist.
-6. **Correction:** hand cannot reach or wrist over its range: first shoulder blade, then elbow, trunk, last the held
+1. **Feet and pelvis:** the existing walker; facing comes from the aim, travel from the input.
+2. **Held thing:** its place from the body's anchor (shoulder, eyes, chest) and the aim line, moved by its springs.
+3. **Trunk:** yaw and pitch shared between pelvis, lower back, chest, shoulder blades and neck, within joint ranges.
+4. **Arms:** each hand goes to a grip frame (position and orientation); elbow by pole; forearm carries the twist.
+5. **Correction:** hand cannot reach or wrist over its range: first shoulder blade, then elbow, trunk, last the held
    thing. Few fixed passes.
 7. **Fingers** curl onto the grip; the index finger to the trigger.
 8. **Head:** brings the aiming eye onto the sight line.
@@ -89,21 +89,15 @@ A style change only changes the **targets**; the springs carry the weapon there.
 - Sprinting lowers the weapon; aiming limits the pace.
 - Jumping, climbing, ledges and getting up need free hands: the weapon goes to a sling or holster, or is dropped.
 
-## Open: the rifle does not fit the body
+## The rifle: true size
 
-The rifle model (`src/player/weapon-models/rifle.ts`, scale in `view-model.ts`, both in the game) is about as long as
-the humanoid is tall (`shared/skeleton/humanoid.ts`). With the butt in the shoulder, the support hand cannot reach
-the shroud. Choices:
-
-| Choice | Effect |
-|---|---|
-| **A** (recommended): a third-person model at true size, first-person view unchanged | shouldered and aimed like a real rifle |
-| **B:** carry it as a heavy MG at the hip, aimed from there | keeps the size, no sight picture |
-| **C:** shorten the model everywhere | changes the look in first person |
+The rifle has the size of a real heavy machine gun, in the game's one model (`src/player/view-model.ts`), so the
+third-person figure takes it as it is. Butt to the first-person support hand is still long for the humanoid's arm
+(`shared/skeleton/humanoid.ts`): the third-person support grip lies further back, at the rear of the shroud.
+Reach is measured in stage 2; if it fails, the rifle is carried at the hip.
 
 ## To decide before building
 
-1. Rifle: A, B or C?
 2. Do springs that carry a weapon from one target to the next satisfy "no fake animation"? (Assumed yes.)
 3. Right-handed only at first? (Assumed yes; the models are built so.)
 4. Weapon switching: visible holster and sling, or only later? (Assumed later.)
