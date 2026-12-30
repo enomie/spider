@@ -14,6 +14,7 @@ Each topic has one home; other docs point there.
 | [PLAN.md](PLAN.md) | milestones, assumptions, known limits | what is built | plan and record |
 | [SKELETON_ANIMALS.md](SKELETON_ANIMALS.md) | vertebrates and humanoid | `core/skeleton/` | plan and record |
 | [CREATURE_DEFINITION.md](CREATURE_DEFINITION.md) | data of a creature | types, presets | record |
+| [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md) | holding weapons, aiming, carrying a crate | hands, weapons, carrying | plan |
 | [FLIGHT.md](FLIGHT.md) | wings, flying, landing | flight | plan and record |
 | [BEHAVIOR.md](BEHAVIOR.md) | behavior, attacks, Swarmfront | attacks, AI | plan |
 | [GAIT_STYLE.md](GAIT_STYLE.md) | sway and swagger of the upright walk, gait styles, sources | how the humanoid walks | proposal |

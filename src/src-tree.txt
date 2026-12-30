@@ -1,5 +1,4 @@
 src/
-├── animals/
 ├── app/
 │   ├── locales/
 │   │   ├── de.json
@@ -232,6 +231,7 @@ src/
 │   ├── FLIGHT.md
 │   ├── GAIT_STYLE.md
 │   ├── GETTING_UP.md
+│   ├── HANDS_AND_WEAPONS.md
 │   ├── IMPROVEMENTS.md
 │   ├── PERFORMANCE.md
 │   ├── PLAN.md
