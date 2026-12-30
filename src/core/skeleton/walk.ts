@@ -19,6 +19,7 @@ import { mixGaits, type GaitState } from './gait-state';
 import { FLOOR } from './locomotion-axes';
 import { NAMES } from './rig';
 import { RADIANS } from '../math';
+import { createTwoLegs } from './two-legs';
 
 /** how hard it brakes before a paw it has to wait for, meters per second squared */
 /** furthest a paw lands ahead by its stance, share of its leg */
@@ -37,20 +38,6 @@ const DOWN = 0.9;
 const BACKWARD = -0.3;
 const STOPPED = 0.05;
 const BACK_SPEED = 0.6;
-/** on its hind legs alone: share of the walking speed, and of each leg's cycle in the air, so one is always down */
-const BIPED_SPEED = 0.6;
-const BIPED_SWING = 0.38;
-/** how far ahead a long striding leg sets its foot down, share of its length */
-const BIPED_LEAD = 0.4;
-/** how any animal goes on two legs, by the length of its hind legs (shares of it; the lift by the height of its hips), where it says nothing of its own */
-const BIPED_STRIDE = 0.7;
-const RUN_STRIDE = 0.76;
-const RUN_SWING = 0.64;
-const RUN_LIFT = 0.42;
-/** running pace, meters per second on a leg of one meter; with the square root of the leg, as strides do */
-const RUN_PACE = 3;
-const RUN_LEAD = 0.28;
-const GRAVITY = 9.81;
 /** standing, radians off the view at which it starts to turn, and at which it has */
 const PIVOT = 0.5;
 const PIVOTED = 0.05;
@@ -76,13 +63,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
   const headroom = createHeadroom(surface);
   const { low, high } = rig.headroom;
   const { duck } = animal;
-  const leg = rig.feet[2]!.length;
-  // a foot comes up behind no higher than the hips stand, however long a sprawled leg is
-  const hipHeight = Math.min(leg, rig.height + rig.feet[2]!.mount.y);
-  const onTwo = animal.twoLegs ?? {
-    speed: animal.walk.speed * BIPED_SPEED, run: RUN_PACE * Math.sqrt(leg),
-    stride: BIPED_STRIDE * leg, runStride: RUN_STRIDE * leg, runSwing: RUN_SWING, runLift: RUN_LIFT * hipHeight,
-  };
+  const twoLegs = createTwoLegs(animal, rig);
   const spots = [new Vector3(), new Vector3(), new Vector3()];
   /** the ground `ahead` of a girdle */
   const below = (spot: Vector3, { point, up, forward }: Girdle, ahead: number) =>
@@ -168,7 +149,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     const isDown = state.duck > 0 && state.isDucking;
     const flat = state.isBacking ? animal.walk.speed * (isDown ? duck.speed : 1) * BACK_SPEED : isDown ? animal.walk.speed * duck.speed : state.isSprinting ? state.runSpeed : animal.walk.speed;
     const isPulling = (state.isSprinting && !state.isBacking) || footwork.isHooked(path.front);
-    const pace = state.isSprinting ? onTwo.run : onTwo.speed;
+    const pace = state.isSprinting ? twoLegs.run : twoLegs.speed;
     const fastest = isBiped ? pace : isSteep ? (isPulling ? animal.mover.climbSprintSpeed : animal.mover.climbSpeed) : flat;
     // slower and slower toward where a paw would tear off, so it comes to wait there without a jolt
     let room = footwork.room(path.front, path.rear, path.front.forward);
@@ -205,26 +186,16 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
       stepHeight: mixGaits(state.blend, (i) => animal.gaits[i]!.stepHeight),
       maxStride: mixGaits(state.blend, (i) => (onFloor ? animal.gaits[i]!.maxStride : undefined) ?? animal.mover.maxStride) * MathUtils.lerp(1, duck.stride, state.duck),
     };
-    if (isBiped) Object.assign(gait, { isOverlapping: false, swingFraction: BIPED_SWING });
-    // long legs take long slow steps, not the quick short ones of four paws
-    const stride = isBiped ? onTwo : undefined;
-    // from walking into running by its speed: less and less time on the ground, until it flies from foot to foot
-    state.running = stride ? MathUtils.smoothstep(state.movingSpeed, stride.speed, stride.run) : 0;
-    if (stride) {
-      Object.assign(gait, {
-        maxStride: MathUtils.lerp(stride.stride, stride.runStride, state.running) * MathUtils.lerp(1, duck.stride, state.duck),
-        minCadence: 0.9,
-        swingFraction: MathUtils.lerp(BIPED_SWING, stride.runSwing, state.running),
-        isOverlapping: state.running > 0.5,
-      });
-    }
+    // on two legs, from walking into running by its speed
+    state.running = isBiped ? twoLegs.running(state.movingSpeed) : 0;
+    if (isBiped) Object.assign(gait, twoLegs.gait(state.running, MathUtils.lerp(1, duck.stride, state.duck)));
     // running it comes down nearer under itself and pushes off further behind
-    const lead = stride ? MathUtils.lerp(BIPED_LEAD, RUN_LEAD, state.running) : LEAD;
+    const lead = isBiped ? twoLegs.lead(state.running) : LEAD;
     // the hind legs gather far under the belly and lift high, on floors only
     const hindReach = onFloor && !isBiped ? mixGaits(state.blend, (i) => animal.gaits[i]!.hind?.reach ?? 1) : 1;
     const hindStepHeight = MathUtils.lerp(
       mixGaits(state.blend, (i) => animal.gaits[i]!.hind?.stepHeight ?? animal.gaits[i]!.stepHeight),
-      stride?.runLift ?? 0, state.running,
+      twoLegs.runLift, state.running,
     );
     const isMoving = state.movingSpeed > 0.02 || Math.abs(turned) > 1e-3;
     const cadence = cadenceFor(gait, state.movingSpeed);
@@ -251,11 +222,8 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
       near: animal.mover.isSprawled ? NEAR : undefined,
     });
 
-    // in flight its body goes up and comes down as anything thrown does
-    const flight = stride ? Math.max(0, gait.swingFraction - 0.5) / cadence : 0;
-    const isFlying = flight > 0 && footwork.feet.every((foot, i) => i < 2 || foot.isSwinging);
-    state.flown = isFlying ? state.flown + dt : 0;
-    state.hop = (GRAVITY / 2) * state.flown * Math.max(0, flight - state.flown);
+    const flight = isBiped ? Math.max(0, gait.swingFraction - 0.5) / cadence : 0;
+    twoLegs.fly(state, flight > 0 && footwork.feet.every((foot, i) => i < 2 || foot.isSwinging), flight, dt);
 
     state.unsupported = path.isSupported() ? 0 : state.unsupported + dt;
     if (state.unsupported > animal.mover.fallAfter) {

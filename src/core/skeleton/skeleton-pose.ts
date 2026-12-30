@@ -18,6 +18,7 @@ import type { GaitState } from './gait-state';
 import { addAngles, createGrasp } from './grasp';
 import { createKneeClearance } from './knee-clearance';
 import { createStandPosture } from './stand-posture';
+import { createTwoLegs } from './two-legs';
 import { createLimbSolver } from './living-limbs';
 import { createBoneSwing, lay } from './limbs';
 import { FLOOR, FORWARD, LATERAL } from './locomotion-axes';
@@ -103,20 +104,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
   /** the arm and all that hangs on it */
   const inArm: boolean[] = [];
   segments.forEach(({ parent }, i) => (inArm[i] = isArm.has(i) || !!inArm[parent]));
-  /** how far an upper arm swings for each meter the hind paw across from it is ahead of the other, radians */
-  const ARM_SWING = 1.2;
-  /** how much further the forearm comes forward than its upper arm on the way ahead: the elbow bends */
-  const ELBOW_SWING = 0.8;
-  /** running: how far the trunk leans ahead, and how far bent the elbows are then held, radians */
-  const RUN_LEAN = 0.21;
-  const RUN_ELBOW = 1.45;
-  // what an elbow lacks to that, one carried bent already needs less
-  const { upperArm = 0, forearm = 0 } = animal.posture ?? {};
-  const runBend = Math.max(0, RUN_ELBOW - (forearm - upperArm) * RADIANS);
-  /** how far each finger bone closes on the one before it, running */
-  const FIST = 0.8;
-  /** how much further the arms swing running than walking */
-  const RUN_SWING = 0.7;
+  const twoLegs = createTwoLegs(animal, rig);
   const grasp = createGrasp(segments, hands, surface);
   const isLeg = new Set(segments.filter((s) => s.definition.part === 'leg').map((s) => s.definition.name));
 
@@ -253,8 +241,8 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     const facing = new Quaternion().setFromAxisAngle(WORLD_UP, Math.atan2(forward.x, forward.z));
     // trunk and head turn as it rises; the arms only once the hands are off the ground
     posture.apply(posedSkeleton, state.upright, facing, (i) => !inArm[i] && !isLeg.has(segments[i]!.definition.name),
-      // running it leans into its way, the head still looking level
-      (i) => RUN_LEAN * state.running * (segments[i]!.parent < 0 ? 1 : segments[i]!.definition.name === 'skull' ? -1 : 0), true);
+      // running it leans into its way
+      (i) => twoLegs.lean(segments[i]!.parent < 0, segments[i]!.definition.name === 'skull', state.running), true);
     // the line of the trunk, from the hips to the shoulders, which a hip's swing is measured against
     const trunkLine = middleOf(posedSkeleton, 0).sub(middleOf(posedSkeleton, 2)).normalize();
     // reared up, the hips open with the trunk: the swing is measured as with the body level
@@ -337,12 +325,9 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       const chain = chains.findIndex(({ upper, lower }) => upper === i || lower === i);
       if (chain < 0 || !rig.feet[chain]!.isFront) return 0;
       const [across, same] = [paws[chain === 0 ? 3 : 2]!.point, paws[chain === 0 ? 2 : 3]!.point];
-      // an arm answers to how far the legs are apart, which changes more calmly than where one foot is
-      const swing = (-ARM_SWING / 2) * (1 + RUN_SWING * state.running) * across.clone().sub(same).dot(forward);
-      // running, the elbows are held bent
-      return chains[chain]!.upper === i ? swing : ELBOW_SWING * Math.min(0, swing) - runBend * state.running;
+      return twoLegs.armSwing(chains[chain]!.upper === i, across, same, forward, state.running);
     };
-    posture.apply(shaped, risen, facing, (i) => inArm[i]!, swingOf, false, FIST * state.running);
+    posture.apply(shaped, risen, facing, (i) => inArm[i]!, swingOf, false, twoLegs.fist(state.running));
     const result = chain.update(shaped, elapsed, up);
     elapsed = 0;
     return result;
