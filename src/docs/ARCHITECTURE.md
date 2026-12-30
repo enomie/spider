@@ -65,7 +65,8 @@ animal apart on the stage is in `app/animal-kinds.ts`.
 | move input, steering on any surface | `core/move-input.ts`, `core/control-frame.ts` |
 | what counts as ground, ray casts | `core/surface.ts` |
 | jump paths, the held jump key, hard impacts | `core/jump.ts`, `core/charge.ts`, `core/impact.ts` |
-| absorbing a landing, blended getting up (to be replaced) | `core/absorber.ts`, `core/rise.ts` |
+| absorbing a landing | `core/absorber.ts` |
+| getting up, taking over | `core/get-up.ts`, `core/takeover.ts` |
 
 Standing, a skeleton animal breathes and looks around or at the pointer (`core/skeleton/idle.ts`); a creature of the kit
 breathes with its free rear, else with its whole body on its planted legs (`core/creature/breathing.ts`) and looks with its eye stalks or turns as a whole. The base of all idle motion is one circle function
@@ -111,17 +112,9 @@ and joint ranges, builds Rapier bodies from them and steps the world itself. It 
 the weight, unless its muscles work. Its parts do not collide with each other, except legs and body of a creature's. `core/creature-ragdoll.ts` makes these segments from a creature and
 writes the result back into its pose; while limp the host updates the ragdoll instead of the creature.
 
-A wolf spider gets up by its own strength: its joints have motors (`drive` in `core/ragdoll.ts`), so it moves only by
-what it pushes against. While limp its joints allow more than when walking (`WOLF_LIMBER`). `core/get-up.ts`
-decides by how it lies. Only on its back `core/roll-over.ts` turns it over, acting by the posture: each leg by its role, the pushing side stroking in time with
-the body, starting over (every second time over the other side) when the body gets no further. On its belly,
-`core/stand-up.ts` draws the feet in and pushes up to the angles it stood with, aiming further where a joint gives under
-the load. Once it stands (`hasStoodUp`), the movement takes over, over a short blend for what is left. A try that fails
-leaves it limp. See [GETTING_UP.md](GETTING_UP.md) for what is left.
-
-All others still use `core/rise.ts`: from how it lies through key poses to the pose the movement goes on from, the parts staying
-joined. It is blended, not simulated. A creature with too few legs stays lying. The skeleton animals use both through
-`core/skeleton/skeleton-ragdoll.ts` and their own key poses.
+Every body gets up by one rule: the joints have motors (`drive` in `core/ragdoll.ts`), so it turns over only by what it
+pushes against (`core/get-up.ts`), and once its belly points down the walking code raises it on planted limbs
+(`core/takeover.ts`). See [GETTING_UP.md](GETTING_UP.md).
 
 ## Wings
 `core/wings.ts` opens, beats and folds wings in the space of the part that carries them, so it does not depend on the

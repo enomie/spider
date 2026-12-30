@@ -53,11 +53,7 @@ The ragdoll knows no creature (`core/ragdoll.ts`); `core/skeleton/skeleton-ragdo
 the pose and speed of the motion, carries the smallest segments rigidly, and its parts do not collide with each other.
 Every animal here goes limp by key (`main.ts`) or after a hard fall (`limpSpeed` in its motion). A joint that only
 bends and twists, as the humanoid's forearm, keeps its twist. The creatures of the kit go limp through `core/creature-ragdoll.ts`, which writes the ragdoll back into their pose.
-Getting up still blends from the lying pose through key poses (`core/rise.ts`), against M17; to be replaced
-([GETTING_UP.md](GETTING_UP.md)). Four legged ones are brought onto the belly and
-push up (`core/skeleton/quadruped-rise.ts`). The humanoid pushes itself up, turning onto its belly first only from its back
-(`isOnBack` in `core/posture.ts`), then goes through a squat (`core/skeleton/upright-rise.ts`). The creatures of the kit roll over one body node after the other
-(`core/creature-ragdoll.ts`); with too few legs they stay lying.
+Getting up: [GETTING_UP.md](GETTING_UP.md).
 
 ## Motion layers
 1. Locomotion: standing, walk, trot, gallop, jump, landing, climbing. Places the paws.

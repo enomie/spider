@@ -1,8 +1,8 @@
 # One movement system for all
 
 Purpose: the plan for making movement one system for every animal and the humanoid: state today, work per stage, open
-points. Read before any change to walking, IK, contact, jumping, climbing or getting up. Status: **binding plan**, stages
-1 and 2 partly built. The requirements themselves are in [REQUIREMENTS.md](REQUIREMENTS.md) (M17 to M27).
+points. Read before any change to walking, IK, contact, jumping, climbing or getting up. Status: **binding plan**; how far
+each stage is: [Progress](#progress), what comes next: [Next steps](#next-steps). The requirements themselves are in [REQUIREMENTS.md](REQUIREMENTS.md) (M17 to M27).
 
 "Arthropods" are the creature kit (`core/creature/`), "four paws" are tiger, chimpanzee and gecko, both they and the
 humanoid are skeletons (`core/skeleton/`). Paths are under `src/core/`.
@@ -28,11 +28,25 @@ humanoid are skeletons (`core/skeleton/`). Paths are under `src/core/`.
 | Trunk and steering | `creature/steering`, trunk follows feet | `skeleton/walk`, trunk leads | `skeleton/upright-walk` | 4 |
 | Jumping, falling, landing | `creature/jumping`, `falling`, `airborne` | `skeleton/flight` | `skeleton/upright-leap` | 5 (`jump`, `absorber` shared partly) |
 | Climbing | like walking | the walk, with own speed and paw order | `skeleton/upright-climb`, `upright-mantle` | 6 |
-| Getting up | `get-up` (no turn over yet) | `get-up` (no turn over yet) | `get-up` (does not stand yet) | 7 |
+| Getting up | `get-up`, `takeover` | `get-up`, `takeover` | `get-up`, `takeover` | 7 |
 | Breathing, looking around | `creature/breathing`, `gaze` | `skeleton/idle` | `skeleton/idle` | 4 |
 | Hands, carrying, weapons | – | – | `skeleton/grasp` | stays, humans only |
 
 Wings, flying and severed legs are abilities of single bodies, not a movement system, and stay as they are.
+
+## Progress
+Judged from the code and the tests in it; the tests were not run and nothing was judged by eye for this overview.
+
+| Stage | State | Missing |
+|---|---|---|
+| 1 Body and IK | mostly built | ranges wider than anatomy; hands, feet, toes, shoulder blade unchecked |
+| 2 Footwork | one planner; goals not met | four paws' neighbors and turning, climbing paw by paw, step rates |
+| 3 No penetration | trial only, stopped | every state but walking and standing, skeletons, self and others |
+| 4 Look ahead, trunk, steering | not started | only small helpers are shared |
+| 5 Jump and landing | shared modules built | foot jumps at push off and touch down, landing limit, righting unproven |
+| 6 Climbing | not started | the humanoid has its own climb; grip is not data |
+| 7 Getting up | one rule, old systems deleted | proof per body and lie: tests cover only a wolf spider and a tiger on its belly |
+| 8 Delete old systems | partly (stages 2 and 7) | follows 4 to 6 |
 
 ## Stages
 The order matters: each stage builds on the ones before. "Trial" is the first animal a visible change is tried on;
@@ -53,7 +67,7 @@ joint free to turn all the way round without a reason in its anatomy.
 **State:** one planner for every body (`step-planner.ts`): when a foot lifts (`planStep`), where it finds a foothold and
 how far it reaches (`findFoothold`), how long it swings (seconds) and along which path (`swingFoot`). A body hands in its
 limbs and speeds as data (`creature/probe.ts` with `creature/stepping.ts`, `skeleton/footwork.ts`). The former drag of an
-arthropod foot that could not step is removed. Not run by tests and not judged by eye since the merge of the planners.
+arthropod foot that could not step is removed. `footwork.test.ts` skips what is not met; not judged by eye.
 Jumps, landing and climbing use it too (stage 5).
 **Ideas sent with the requirement, not yet checked against the code:** a fixed beat (eight legs in alternating groups of
 four, four legs in diagonal pairs or singly), an own reach for every leg, touching down ahead of the rest point.
@@ -130,7 +144,7 @@ trunk. One idle behavior (breathing, looking around).
 ### 5. One course for jumping, falling and landing
 Requirements: M7, M8, M11, M12, M25, M26, M27.
 
-**State:** one course for every body. Not run by tests and not judged by eye.
+**State:** one course for every body. Some checks are skipped as not met; not judged by eye.
 - Push off: every body waits for a planted limb and scales its strength (`push-off.ts`); no timed rearing.
 - Flight: the body turns by its spin; fastest rate and change come from the mass and length of legs and tail against
   the trunk (`air-body.ts`). What is left at touch down is turned at the same rate, the bending nodes of long bodies
@@ -204,8 +218,9 @@ lost.
 
 ### 7. Getting up by muscles for all
 Design and get-up order: [GETTING_UP.md](GETTING_UP.md).
-**State:** one rule by muscles for every body (`get-up.ts`), the blended systems are deleted. Turning over from the back
-and the humanoid's standing up do not succeed yet; see the open list in GETTING_UP.md.
+**State:** one rule by muscles for every body (`get-up.ts`) turns it over, `takeover.ts` raises it; the blended systems
+are deleted. Not shown for every body and lie; open list in GETTING_UP.md. An unmerged branch (`feat/get-up-simple`)
+decides by position alone instead of searched sequences, and reports bodies that then do not get up.
 **Done when:** every animal gets up from a fixed set of lies (flat, slope, bumps) by its own limbs only, and nothing
 moves at the hand over.
 **Depends on:** 1, 3. **Trial:** wolf spider and tiger.
@@ -218,6 +233,38 @@ checks.
 **Risks:** behavior that only the old code had gets lost; compare by the tests first.
 **Depends on:** 2 to 7.
 
+## Next steps
+In order; each row is one slice of at most ten minutes of work or one decision. The check of a slice is agreed before it
+is written (see Tests). "User" rows block what follows them in the same block.
+
+| # | Stage | Step | Who |
+|---|---|---|---|
+| A1 | 7 | Keep or drop `feat/get-up-simple` | user |
+| A2 | all | Judge in the demo: foot lift-off, breathing, jumps, getting up | user |
+| A3 | 7 | One table test: every body from belly, back and side; record who fails | code |
+| B1 | 3 | Decide tolerance, accepted cost and the two landing checks that conflict with M23 | user |
+| B2 | 3 | Trial animal: jump and fall through the resolver | code |
+| B3 | 3 | Trial animal: landing and climbing | code |
+| B4 | 3 | Trial animal: getting up, limp, hand-over, laying on the back | code |
+| B5 | 3 | Skeleton trunks and limbs through the resolver, walking first | code |
+| B6 | 3 | Self and other bodies; then all animals; remove replaced checks | code, several slices |
+| C1 | 2 | Four paws: neighbors never lift together, also turning | code |
+| C2 | 2 | Climbing lifts one paw at a time | code |
+| C3 | 2 | Step rate of the other arthropods; legs do not cross | code, judged by user |
+| C4 | 1 | Range check hands, feet, toes, shoulder blade; narrow wide ranges, gecko first | code, judged by user |
+| D1 | 4 | One look ahead report from `perception.ts`, used by the tiger | code |
+| D2 | 4 | One steering with braking distance, tiger | code, judged by user |
+| D3 | 4 | One trunk following the planted feet, tiger | code, judged by user |
+| D4 | 4 | Other animals one at a time, the humanoid last; one idle behavior | code, one slice each |
+| E1 | 5 | No foot jumps at push off and touch down (skipped checks) | code |
+| E2 | 5 | Decide the open points of flight and landing below | user |
+| E3 | 5 | Landing limit, righting by tail and spine: prove per animal | code |
+| F1 | 6 | Grip as data of the body | code |
+| F2 | 6 | Humanoid climbs by the shared walk; climbing speeds stay | code, judged by user |
+| G1 | 8 | Delete what stages 4 to 6 replaced | code |
+
+Block A can start at once. C does not wait for B. D needs B and C, then E, F, G.
+
 ## Open points
 | Point | Where |
 |---|---|
@@ -228,7 +275,7 @@ checks.
 | The limp test of the banded centipede failed once, not reproduced; a timeout under load is only a guess | `creature-ragdoll.test.ts` |
 | Checks skipped as not met (reason at each): neighbors lifting together, climbing paw by paw, humanoid thin wall and resting feet, joints out of range (gecko, humanoid), trees (cockchafer, scifi mantis), foot speed at push off and touch down | search the tests for `not met` |
 | Living ranges still wider than anatomy: chimpanzee shoulder twist (full circle) and elbow, gecko hip and shoulder twist, tiger elbow, others less so | `shared/skeleton/` |
-| Narrowed ranges were measured on the limb motion runs only; other movements are not recorded | `skeleton/limb-motion.test.ts` |
+| Narrowed ranges were measured on the limb motion runs only; other movements are not recorded | `skeleton/limb-range.test.ts` |
 | Hands, feet, toes, shoulder blade are not range checked | `skeleton/` |
 | A creature's `LimbBody` is described alive too (`describeCreature`), but only its ragdoll and volume read it | `creature-ragdoll.ts` |
 | Not judged by eye: foot lift-off change for all arthropods, breathing and head turning, the humanoid's turn-over | demo |

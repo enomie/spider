@@ -19,12 +19,10 @@ Each one ends runnable and tested.
 Milestone 3 carries the most risk (edge transitions); it comes before anything that builds on it.
 
 ## Ragdoll and getting up
-Ragdoll and blended getting up are built for every creature and skeleton animal (M15, M16; see
-[ARCHITECTURE.md](ARCHITECTURE.md#ragdoll-and-getting-up)). Getting up by own strength replaces the blend: design, order
-and state in [GETTING_UP.md](GETTING_UP.md).
+Ragdoll and getting up are built for every creature and skeleton animal (M15, M16; see
+[ARCHITECTURE.md](ARCHITECTURE.md#ragdoll-and-getting-up)). Design and what is open: [GETTING_UP.md](GETTING_UP.md).
 
 Left open:
-- Blended getting up: hands and feet do not bear it and can slide or dip into the ground.
 - The parts of an animal's ragdoll pass through each other; a creature's legs and body do not, its hips excepted.
 - A ragdoll steps the physics world itself, so breaking wood that moves at the same time runs too fast.
 - The ragdoll tests are heavy and can time out on a busy machine.
