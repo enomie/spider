@@ -6,7 +6,7 @@ Purpose: the vertebrates and the humanoid: what they do, their skeleton, movemen
 | Animal | Does | Open |
 |---|---|---|
 | Tiger | walks, trots, gallops, leaps, climbs walls, ceilings and trunks | branches; milestones below |
-| Gecko | trots on sprawled legs with a winding trunk, climbs | ceilings not tried; flicking pauses, spreading toes, debug view |
+| Gecko | walks, trots and gallops on sprawled legs with a winding trunk, climbs | ceilings not tried; flicking pauses, spreading toes, debug view |
 | Chimpanzee | walks on its knuckles | grasping around thin wood, walking upright, swinging from hand to hand; leaps are still the tiger's |
 | Humanoid | walks, runs, jumps and falls upright over slopes, stairs and low obstacles, ducks under low ones with C (`core/skeleton/upright.ts`, `core/skeleton/upright-leap.ts`), pulls itself up onto ledges and over thin walls with Space (`core/skeleton/upright-mantle.ts`), climbs high walls and trunks (`core/skeleton/upright-climb.ts`); standing, breathes, looks around and moves its tail if it has one (`core/skeleton/idle.ts`, used by all skeleton animals) | running, jumping, idle motion |
 
