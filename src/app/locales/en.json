@@ -234,5 +234,22 @@
   "role.catch": "catch",
   "role.free": "free",
   "role.plant": "plant",
-  "role.lift": "lift"
+  "role.lift": "lift",
+  "navigation.locomotion": "Locomotion test",
+  "course.title": "Locomotion test",
+  "course.station": "Station",
+  "course.autopilot": "Autopilot",
+  "course.reset": "Reset",
+  "course.pause": "Pause",
+  "course.slow": "Slow motion",
+  "station.flat": "Flat ground",
+  "station.stairs": "Stairs",
+  "station.ramps": "Ramps",
+  "station.ledge": "Ledge and drop",
+  "station.gap": "Gap",
+  "station.beam": "Beam",
+  "station.wall": "Wall",
+  "station.ceiling": "Ceiling",
+  "station.rough": "Rough ground",
+  "course.hint": "1–9: station · T: reset · G: autopilot · P: pause · L: slow motion · WASD / arrows: steer yourself · Shift: sprint · hold Space: charge, release: jump to pointer · X: let go · C: duck (human) · R: go limp / get up · B: lay on back · V: debug view · drag: orbit · Esc: menu"
 }

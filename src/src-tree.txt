@@ -11,6 +11,8 @@ src/
 │   ├── animal-walkers.test.ts
 │   ├── animal-walkers.ts
 │   ├── animals.ts
+│   ├── autopilot.test.ts
+│   ├── autopilot.ts
 │   ├── benchmark-scene.ts
 │   ├── body-library.test.ts
 │   ├── body-library.ts
@@ -24,6 +26,7 @@ src/
 │   ├── i18n.ts
 │   ├── keyboard.ts
 │   ├── limp-state.ts
+│   ├── locomotion-test.ts
 │   ├── menu.css
 │   ├── page-menu.ts
 │   ├── page-navigation.test.ts
@@ -369,6 +372,7 @@ src/
 │   ├── lawn-patch.test.ts
 │   ├── lawn-patch.ts
 │   ├── lawn.ts
+│   ├── meter-grid.ts
 │   ├── perception-view.ts
 │   ├── posture-view.ts
 │   ├── soil.ts
@@ -496,6 +500,8 @@ src/
 │   ├── soil-map.ts
 │   ├── terrain.test.ts
 │   ├── terrain.ts
+│   ├── test-course.test.ts
+│   ├── test-course.ts
 │   ├── test-floor.ts
 │   ├── test-obstacles.ts
 │   └── tree.ts

@@ -9,7 +9,7 @@ const MAX_PIXEL_RATIO = 1.5;
 const FOG = { near: 30, far: 300 };
 
 /** Renderer, camera, lights and orbit controls, filling `host`. */
-export async function createStage(host: HTMLElement) {
+export async function createStage(host: HTMLElement, sunDirection = SUN_DIRECTION) {
   // reversed depth: precise from close up to the horizon, as the terrain expects
   const renderer = new WebGPURenderer({ antialias: true, reversedDepthBuffer: true });
   await renderer.init();
@@ -18,7 +18,7 @@ export async function createStage(host: HTMLElement) {
   host.appendChild(renderer.domElement);
 
   const scene = new Scene();
-  const sky = createSky({ sunDirection: SUN_DIRECTION });
+  const sky = createSky({ sunDirection });
   scene.add(sky.object);
   scene.fogNode = fog(sky.hazeColor, rangeFogFactor(FOG.near, FOG.far));
 
@@ -36,11 +36,11 @@ export async function createStage(host: HTMLElement) {
     { capture: true },
   );
 
-  const sun = createSun(camera);
+  const sun = createSun(camera, sunDirection);
   // sky light from above, ground bounce from below: weak enough to leave the shadows readable
   scene.add(new HemisphereLight(0xc4dcf5, 0x5a5040, 1.1), sun.light, sun.light.target);
 
-  const godRays = createGodRays({ renderer, scene, camera, sunDirection: SUN_DIRECTION });
+  const godRays = createGodRays({ renderer, scene, camera, sunDirection });
 
   const resize = (): void => {
     renderer.setSize(host.clientWidth, host.clientHeight);

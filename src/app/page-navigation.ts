@@ -5,6 +5,7 @@ export const PAGES = [
   { id: 'game', href: './index.html', labelKey: 'navigation.game' },
   { id: 'plants', href: './plants.html', labelKey: 'navigation.plants' },
   { id: 'editor', href: './editor.html', labelKey: 'navigation.editor' },
+  { id: 'locomotion', href: './locomotion-test.html', labelKey: 'navigation.locomotion' },
 ] as const;
 
 export type PageId = (typeof PAGES)[number]['id'];

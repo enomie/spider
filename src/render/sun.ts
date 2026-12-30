@@ -11,7 +11,6 @@ const AZIMUTH = 0;
 /** distance of the light from the followed point, meters */
 const DISTANCE = 115;
 export const SUN_DIRECTION = getSunDirection(ELEVATION, AZIMUTH);
-const OFFSET = SUN_DIRECTION.clone().multiplyScalar(DISTANCE);
 const CASCADES = 3;
 const SHADOW_MAP = 2048;
 /** view depth that still gets shadows */
@@ -29,14 +28,15 @@ const SPLIT_STEP = 0.5;
  * Sun with cascaded shadows: the finest cascade ends just behind the followed point, so thin legs stay sharp at any
  * zoom, and coarser ones cover the rest of the view.
  */
-export function createSun(camera: PerspectiveCamera) {
+export function createSun(camera: PerspectiveCamera, direction = SUN_DIRECTION) {
+  const offset = direction.clone().multiplyScalar(DISTANCE);
   const light = new DirectionalLight(COLOR, INTENSITY);
   light.castShadow = true;
-  light.position.copy(OFFSET);
+  light.position.copy(offset);
   const { shadow } = light;
   shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
   shadow.camera.near = 1;
-  shadow.camera.far = OFFSET.length() + LIGHT_MARGIN * 3;
+  shadow.camera.far = offset.length() + LIGHT_MARGIN * 3;
   shadow.bias = -0.00002;
   // small against the thinnest leg, else the shadow comes loose from the foot
   shadow.normalBias = 0.006;
@@ -57,7 +57,7 @@ export function createSun(camera: PerspectiveCamera) {
     light,
     follow(point: Vector3): void {
       light.target.position.copy(point);
-      light.position.copy(point).add(OFFSET);
+      light.position.copy(point).add(offset);
       light.target.updateMatrixWorld();
       light.updateMatrixWorld();
       const wanted = Math.min(camera.position.distanceTo(point) + NEAR_REACH, SHADOW_DISTANCE / MIDDLE_REACH - 1);

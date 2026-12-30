@@ -38,5 +38,9 @@ export function createCreaturePicker(host: HTMLElement, onPick: (id: string) => 
     }
   };
   relabel();
-  return { relabel };
+  return {
+    relabel,
+    /** shows who is picked, without picking */
+    select: (id: string): void => void (select.value = id),
+  };
 }

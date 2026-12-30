@@ -1,6 +1,7 @@
 # Locomotion test course
 
-Plan, not built yet. A page of its own, `locomotion-test.html`, to tune movement together.
+A page of its own, `locomotion-test.html`, to tune movement together.
+Stations: `src/world/test-course.ts`. Page and keys: `src/app/locomotion-test.ts`. Autopilot: `src/app/autopilot.ts`.
 
 ## Goal
 - One plain test course with good light, so that feet and body posture are easy to see.
@@ -20,10 +21,14 @@ Flat ground, steps and stairs, ramps, ledge and drop, gap, beam, wall, ceiling, 
 All stations stand in one scene; each is defined once, as data.
 
 ## Controls
-- Pick a station by key, list or URL; the creature and the camera jump to its start.
+- Pick a station by key, list or URL; the creature and the camera jump to its start. The URL also names the creature.
 - Autopilot runs the station in a loop. A movement key takes over; another key hands back.
 - Reset, pause, slow motion.
 
 ## Limits
 - Movement code and terrain stay unchanged by this work.
 - A creature that cannot manage a station is left as it is; that is a finding to tune later.
+
+## Findings to tune
+- Gap: the autopilot does not jump; take over to try jumping.
+- Ceiling: creatures differ. A wolf spider goes round the roof and over the top; a worker ant drops and tries again.
