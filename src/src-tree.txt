@@ -1,4 +1,5 @@
 src/
+├── animals/
 ├── app/
 │   ├── locales/
 │   │   ├── de.json
@@ -142,6 +143,7 @@ src/
 │   │   ├── stand-up.ts
 │   │   ├── stand.ts
 │   │   ├── style-pose.ts
+│   │   ├── tail-root.test.ts
 │   │   ├── tail.test.ts
 │   │   ├── take-off.ts
 │   │   ├── test-bench.ts

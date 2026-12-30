@@ -65,8 +65,8 @@ export const createTiger = (neckSegments: number = NECK_SEGMENTS): SkeletonDefin
   rootHeight: 0.81,
   segments: [
     {
-      name: 'pelvis', part: 'trunk', at: 0, offset: [0, 0, 0], direction: 0,
-      length: 0.3, thickness: [0.11, 0.17], mass: 30, isSeverable: false,
+      name: 'pelvis', part: 'trunk', at: 0, offset: [0, 0, 0.06], direction: 0,
+      length: 0.24, thickness: [0.11, 0.17], mass: 30, isSeverable: false,
     },
     {
       name: 'lowerBack', parent: 'pelvis', part: 'trunk', at: 1, offset: [0, 0, 0], direction: 5,
@@ -134,7 +134,7 @@ export const createTiger = (neckSegments: number = NECK_SEGMENTS): SkeletonDefin
       length: [0.035, 0.03], thickness: [0.022, 0.018, 0.012], mass: 0.1,
     }),
     {
-      name: 'thigh', parent: 'pelvis', part: 'leg', isMirrored: true, at: 0.3, offset: [0.13, 0, 0],
+      name: 'thigh', parent: 'pelvis', part: 'leg', isMirrored: true, at: 0.125, offset: [0.13, 0, 0],
       direction: -60, length: 0.4, thickness: [0.13, 0.07], mass: 9, isSeverable: true,
       joint: { kind: 'ball', bend: [-60, 70], twist: [-20, 20], side: [-30, 30],
         living: { bend: [-105, 125], twist: [-45, 30], side: [-45, 55] } },

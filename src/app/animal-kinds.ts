@@ -2,7 +2,7 @@
 import { Vector3 } from 'three';
 import type { BodyNet } from '../core/skeleton/body-net';
 import type { BindSkeleton } from '../core/skeleton/body-fit';
-import { createSkeletonVisual, TIGER_FLUSH_JOINTS } from '../render/skeleton/skeleton-visual';
+import { createSkeletonVisual } from '../render/skeleton/skeleton-visual';
 import { ANIMAL_COATS, type AnimalCoat } from '../shared/skeleton/animal-coats';
 import { HUMANOID_BIND } from '../shared/skeleton/body-bind';
 import { GECKO_MAGNIFIED } from '../shared/skeleton/gecko-motion';
@@ -17,7 +17,6 @@ export interface AnimalKind {
   /** where the camera stands */
   view: Vector3;
   colors: Parameters<typeof createSkeletonVisual>[1];
-  flushJoints: Parameters<typeof createSkeletonVisual>[2];
   /** its eyes come with its body, not with the skeleton */
   hasOwnEyes: boolean;
   /** fur and marking; left out = bare */
@@ -35,7 +34,6 @@ const CLOSE_UP = new Vector3(0.42, 0.22, 0.2);
 const ON_FOUR_PAWS = {
   scale: 1,
   view: VIEW,
-  flushJoints: [],
   hasOwnEyes: false,
   bindAngles: {},
   bindHeight: () => 0,
@@ -45,7 +43,6 @@ const HUMAN: AnimalKind = {
   scale: 1,
   view: VIEW,
   colors: { bone: 0xc8b8a6, joint: 0x5a4a40, hasClaws: false },
-  flushJoints: [],
   hasOwnEyes: true,
   bindAngles: HUMANOID_BIND,
   bindHeight: (legs) => HUMANOID.rootHeight * legs,
@@ -54,7 +51,7 @@ const HUMAN: AnimalKind = {
 
 /** dark hide, and nails instead of claws */
 export const ANIMAL_KINDS: Record<AnimalName, AnimalKind> = {
-  tiger: { ...ON_FOUR_PAWS, colors: undefined, flushJoints: TIGER_FLUSH_JOINTS, coat: ANIMAL_COATS.tiger, loadBody: loadTigerBody },
+  tiger: { ...ON_FOUR_PAWS, colors: undefined, coat: ANIMAL_COATS.tiger, loadBody: loadTigerBody },
   gecko: { ...ON_FOUR_PAWS, scale: 1 / GECKO_MAGNIFIED, view: CLOSE_UP, colors: { bone: 0x6d8fa8, joint: 0x2f4456 }, loadBody: loadGeckoBody },
   chimpanzee: { ...ON_FOUR_PAWS, coat: ANIMAL_COATS.chimpanzee, colors: { bone: 0x7a6a60, joint: 0x3a2f2a, hasClaws: false, iris: 0x4a2c17 }, loadBody: loadChimpanzeeBody },
   humanoid: HUMAN,

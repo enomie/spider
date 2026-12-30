@@ -70,8 +70,5 @@ Open:
 - Ape, tiger and gecko would use an edge to pull themselves up just as the human does; how the pull-up then runs for each
   body needs thought.
 - Every creature, the spider too, can hang from a branch or an edge by one arm only, as in real life.
-- The ball the tail starts from (the coccyx) sits too far behind the hind legs and is a little too big, on every
-  backboned animal. It belongs between the buttocks, smaller: the tail can then round off backward better, walking
-  upright works better and it no longer looks wrong.
 - Keys: C ducks, on the human too. A further key, X for instance, makes an animal go upright (X drops off a wall in the
   test level today, so one of the two has to move).

@@ -32,14 +32,12 @@ export interface SkeletonColors {
   iris?: number;
 }
 
-/** the thigh balls are the buttocks, so the pelvis ball between them stays flush with its stick */
-export const TIGER_FLUSH_JOINTS = ['pelvis'] as const;
+/** the thigh balls are the buttocks, so the balls between them, where the tail leaves, stay flush with their sticks */
+const FLUSH_JOINTS: readonly string[] = ['pelvis', 'tail1'];
 
 export function createSkeletonVisual(
   segments: readonly Segment[],
   colors: SkeletonColors = { bone: 0xd98b2b, joint: 0x3a2a1c },
-  /** segments whose ball at the joint is no thicker than the stick */
-  flushJoints: readonly string[] = [],
 ) {
   const root = new Group();
   const bone = new MeshStandardNodeMaterial({ color: colors.bone, roughness: 0.7 });
@@ -56,7 +54,7 @@ export function createSkeletonVisual(
     const [near, far] = definition.thickness;
     const stick = add(new CylinderGeometry(far * STICK, near * STICK, definition.length, 12), bone);
     const start = add(BALL, joint);
-    start.scale.setScalar(near * (flushJoints.includes(definition.name) ? STICK : 0.75));
+    start.scale.setScalar(near * (FLUSH_JOINTS.includes(definition.name) ? STICK : 0.75));
     const end = add(BALL, bone);
     end.scale.setScalar(far * STICK);
     // an eye is an eyeball with its pupil ahead of it, not a bone
