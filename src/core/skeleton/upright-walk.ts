@@ -68,7 +68,7 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
   const motion = HUMANOID_MOTION;
   const { legs, lengthOf, height, radius } = bones;
   const { position, forward, read } = state;
-  const { isBlocked, isCovered, measureSlope } = createAhead(surface, state);
+  const { isBlocked, isCovered, measureSlope, measureSteepness } = createAhead(surface, state);
   const from = new Vector3();
   const hit = new Vector3();
   const stridePhase = createStridePhase();
@@ -130,6 +130,7 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     }
     forward.set(Math.sin(state.heading), 0, Math.cos(state.heading));
     girdle.forward.copy(forward);
+    state.steepness += (measureSteepness() - state.steepness) * Math.min(1, EASE * dt);
     state.slope += (measureSlope() - state.slope) * Math.min(1, EASE / 2 * dt);
     const climbing = Math.min(1, Math.abs(state.slope) / (motion.steepest * RADIANS));
     const { steps } = state.style;

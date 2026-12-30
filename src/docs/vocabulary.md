@@ -362,6 +362,7 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | trail | samples of the body path behind the shoulders, on which the hips follow | Spur | history, track |
 | spine chain | the segments from the trunk out to the nose and to the tail tip, each following its parent and giving way to obstacles | Wirbelkette | body chain (that is the kit's trailing body) |
 | push off | first part of a leap: forepaws up, the trunk rears, the hind legs still down | Abdrücken | crouch (that is charging) |
+| stoop | bending over from the hips up a slope, the more the steeper | gebückt gehen | crouch (that is charging), duck |
 | settle | last part of a leap: the hips come down behind the planted forepaws | Aufsetzen | landing (that is the whole touchdown) |
 | footwork | where and when the paws step | Schrittführung | stepper |
 | body net | triangle net over a skeleton, only the left half stored and the rest its mirror image; generated, later edited | Körpernetz | mesh, skin (that is a look) |

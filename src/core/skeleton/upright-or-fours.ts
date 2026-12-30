@@ -11,7 +11,7 @@ import { RADIANS, WORLD_UP } from '../math';
 import type { Walker } from './walker';
 
 /** how far ahead it looks for a slope, the spacing of the looks and how far above the ground they start, meters */
-const LOOK = 1;
+const LOOK = 1.6;
 const SAMPLE = 0.15;
 const ABOVE = 0.6;
 /** under this slope it is level enough to stand up on, cosine */
@@ -73,7 +73,9 @@ export function createUprightOrFours({ surface, upright, fours, position, headin
     if (active.isAirborne || Math.hypot(input.x, input.z) === 0) return;
     forward.set(Math.sin(active.heading), 0, Math.cos(active.heading));
     if (!isOnFours) {
-      if (!isSlopeAhead(active.position)) return;
+      // bent right over first, so it goes down from there
+      const bent = (active.steepness ?? 0) >= HUMANOID_MOTION.stoop.onFours * RADIANS * 0.95;
+      if (!bent || !isSlopeAhead(active.position)) return;
       isOnFours = true;
       goOnAs(fours, ground.copy(active.position));
       return;
@@ -99,6 +101,9 @@ export function createUprightOrFours({ surface, upright, fours, position, headin
     },
     get isAirborne() {
       return active.isAirborne;
+    },
+    get steepness() {
+      return active.steepness;
     },
     get feet() {
       return active.feet;

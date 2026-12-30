@@ -14,6 +14,8 @@ export interface Walker {
   /** radians from forward toward left */
   readonly heading: number;
   readonly isAirborne: boolean;
+  /** of one on two feet: how steep the ground it bends over for is, radians */
+  readonly steepness?: number;
   /** of one on two feet */
   readonly feet?: readonly { isSwinging: boolean; point: Vector3 }[];
   /** of one on four paws */

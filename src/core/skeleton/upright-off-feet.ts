@@ -52,6 +52,7 @@ export function createOffFeet({ footwork, girdle, state, idle, leap, mantle, cli
     state.bounceHeight = 0;
     state.gaitShare *= 1 - Math.min(1, EASE * dt);
     state.duck *= 1 - Math.min(1, EASE * dt);
+    state.steepness *= 1 - Math.min(1, EASE * dt);
     for (const sole of state.soles) {
       sole.heading = state.heading;
       sole.roll += ((leap.isAirborne ? motion.roll.strike * RADIANS : 0) - sole.roll) * Math.min(1, EASE * dt);

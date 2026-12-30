@@ -14,6 +14,8 @@ const LOOK_FROM = 1.2;
 const HEAD = 1.6;
 /** half the distance over which the slope under it is measured, meters */
 const SPAN = 0.3;
+/** where it looks how steep the ground is that it bends over for, meters ahead */
+const STOOP_LOOKS = [0, 0.3, 0.6];
 
 export function createAhead(surface: Surface, state: UprightState) {
   const motion = HUMANOID_MOTION;
@@ -60,5 +62,24 @@ export function createAhead(surface: Surface, state: UprightState) {
     return surface.cast(from, to.copy(from).setY(position.y + motion.duck.upright), hit);
   });
 
-  return { isBlocked, isCovered, measureSlope };
+  /**
+   * How steep the slope under and just ahead of it is, radians, going up. Only ground that stays sloped from one look to
+   * the next counts: neither the flat treads of a stair nor the round of a log it steps over.
+   */
+  const measureSteepness = (): number => {
+    let steepest = 0;
+    let before = 0;
+    let level = position.y;
+    for (const [i, ahead] of STOOP_LOOKS.entries()) {
+      from.copy(position).addScaledVector(forward, ahead).setY(level + motion.stepOver);
+      if (!surface.cast(from, to.copy(from).setY(level - motion.stepOver), hit, normal) || hit.y < level - 0.02) break;
+      const here = Math.acos(Math.min(1, normal.y));
+      if (i > 0) steepest = Math.max(steepest, Math.min(before, here));
+      before = here;
+      level = hit.y;
+    }
+    return steepest;
+  };
+
+  return { isBlocked, isCovered, measureSlope, measureSteepness };
 }

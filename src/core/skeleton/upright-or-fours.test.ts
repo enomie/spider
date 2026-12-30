@@ -42,3 +42,26 @@ describe('the upright human at a slope', () => {
     expect(walk(id, 8).onFours).toBe(0);
   });
 });
+
+describe('stooping as the ground gets steeper', () => {
+  it('bends over further and further, and goes over to all fours without a jump', () => {
+    const station = STATIONS.find((each) => each.id === 'curve')!;
+    const { walker, segments } = createWalker('humanoid', {
+      rapier: RAPIER, world, proportions: { size: 1, legs: 1, trunk: 1 }, position: new Vector3(station.x, 0, 0), heading: 0,
+    });
+    const [pelvis, chest] = ['pelvis', 'chest'].map((id) => segments.findIndex((s) => s.id === id));
+    /** degrees the trunk is from upright, and whether on all fours */
+    const ticks: { lean: number; isOnFours: boolean }[] = [];
+    for (let i = 0; i < 10 * 60; i++) {
+      walker.update(1 / 60, { x: 0, z: 1 });
+      const poses = walker.pose();
+      const trunk = poses[chest!]!.end.clone().sub(poses[pelvis!]!.start).normalize();
+      ticks.push({ lean: (Math.acos(trunk.y) * 180) / Math.PI, isOnFours: !!walker.paws });
+    }
+    const change = ticks.findIndex((t) => t.isOnFours);
+    const flat = ticks[60]!.lean;
+    expect(ticks[change - 1]!.lean).toBeGreaterThan(flat + 25);
+    const jumps = ticks.slice(60, change + 90).map((t, i, all) => (i ? Math.abs(t.lean - all[i - 1]!.lean) : 0));
+    expect(Math.max(...jumps)).toBeLessThan(4);
+  });
+});

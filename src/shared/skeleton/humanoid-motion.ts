@@ -138,6 +138,11 @@ export const HUMANOID_MOTION = {
   turnCadence: 1.5,
   /** degrees of the steepest slope it walks */
   steepest: 40,
+  /**
+   * going up a slope it bends over, the more the steeper: by `lean` degrees at ground of `onFours` degrees, from where it
+   * goes on all fours if the slope gets too steep to walk
+   */
+  stoop: { onFours: 32, lean: 55 },
   /** share of the slope the trunk leans by, going up and going down */
   lean: { up: 0.45, down: 0.2 },
   /** higher than this it does not step: it stops before it */

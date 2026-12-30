@@ -108,6 +108,10 @@ export function createUpright({ rapier, world, definition, segments, position: s
     get heading() {
       return state.heading;
     },
+    /** of the ground it has bent over for, radians */
+    get steepness() {
+      return state.steepness;
+    },
     get speed() {
       return state.speed;
     },

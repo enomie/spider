@@ -52,6 +52,8 @@ export function createState(girdle: Girdle, height: number, facingWay: number) {
     /** the feet a take-off holds, and how far it is up; see take-off.ts */
     hold: null as 'hind' | 'all' | null,
     rear: 0,
+    /** how far it bends over for the steepness, radians of ground, eased */
+    steepness: 0,
     soles: SIDES.map(() => ({ heading: facingWay, roll: 0, normal: new Vector3(0, 1, 0) })),
     slope: 0,
     /** 0 walking .. 1 running, by the speed, and how far toward a sprint */
