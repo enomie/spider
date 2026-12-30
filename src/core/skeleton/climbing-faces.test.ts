@@ -3,6 +3,8 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createWalker } from '../../app/animal-walkers';
+import { RADIANS } from '../math';
+import { computePose } from './skeleton';
 import { createObstacleCourse, type Block } from '../../world/obstacle-course';
 import { createTestFloor } from '../../world/test-floor';
 
@@ -43,5 +45,43 @@ describe('climbing trees and rock faces', () => {
       top = Math.max(top, walker.center.y);
     }
     expect(top).toBeGreaterThan(2);
+  });
+});
+
+describe('the head, climbing', () => {
+  // the gecko lies flat on the face: its head has no room to come down, the wall holds it
+  it.each(ANIMALS.filter((animal) => animal !== 'gecko'))('is held against the rearing of the trunk, not thrown back with it: %s', (animal) => {
+    const { walker, segments } = createWalker(animal, {
+      rapier: RAPIER, world: worlds.get('trunk')!, proportions: { size: 1, legs: 1, trunk: 1 },
+      position: new Vector3(20, 0, 0), heading: 0,
+    });
+    const skull = segments.findIndex((s) => s.id === 'skull');
+    const rest = computePose(segments, {}, new Vector3())[skull]!.orientation.clone().invert();
+    const raised: number[] = [];
+    for (let i = 0; i < 8 * 60; i++) {
+      walker.update(1 / 60, { x: 0, z: 1 });
+      const poses = walker.pose();
+      if (walker.center.y < 1.5) continue;
+      const face = new Vector3(0, 0, 1).applyQuaternion(poses[skull]!.orientation.clone().multiply(rest));
+      raised.push(Math.asin(face.y) / RADIANS);
+    }
+    expect(raised.length).toBeGreaterThan(30);
+    expect(raised.sort((a, b) => a - b)[raised.length >> 1]).toBeLessThan(60);
+  });
+
+  it('lies along the face on the gecko', () => {
+    const { walker, segments } = createWalker('gecko', {
+      rapier: RAPIER, world: worlds.get('trunk')!, proportions: { size: 1, legs: 1, trunk: 1 },
+      position: new Vector3(20, 0, 1.6), heading: 0,
+    });
+    const skull = segments.findIndex((s) => s.id === 'skull');
+    const off: number[] = [];
+    for (let i = 0; i < 30 * 60; i++) {
+      walker.update(1 / 60, { x: 0, z: 1 });
+      const snout = walker.pose()[skull]!.end;
+      if (walker.center.y > 1.5) off.push(Math.hypot(snout.x - 20, snout.z - 3) - FACES.trunk.size[0]!);
+    }
+    expect(off.length).toBeGreaterThan(30);
+    expect(off.sort((a, b) => a - b)[off.length >> 1]).toBeLessThan(0.03);
   });
 });

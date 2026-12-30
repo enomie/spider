@@ -37,6 +37,8 @@ const PUSHED = 0.35;
 const STRETCH = 0.4;
 /** degrees the hock folds in mid swing of a gallop */
 const HOCK_FOLD = 30;
+/** of the trunk rearing up out of its rest line or dropping, the share the neck and head take out again */
+const HEAD_RIGHTING = 0.5;
 /** degrees a thigh turns ahead of and behind straight down */
 const HIP_AHEAD = 75;
 const HIP_BACK = 55;
@@ -68,6 +70,11 @@ export interface SkeletonPoseOptions {
 export function createSkeletonPose(options: SkeletonPoseOptions) {
   const { world, animal, segments, anatomy, rig, surface, body, state, movement, paws, grasps, pitched, absorber, coil, idle } = options;
   const { pitch, restPose, height, chains, shoulders, hips } = rig;
+  /** how steeply a line rises, degrees */
+  const rise = (from: Vector3, to: Vector3): number => Math.asin(MathUtils.clamp((to.y - from.y) / (from.distanceTo(to) || 1), -1, 1)) / RADIANS;
+  const restRise = rise(
+    restPose[chains[2]!.upper]!.start, restPose[chains[0]!.upper]!.start,
+  );
   const { forward, up, frame } = body;
   const basis = new Matrix4();
   const side = new Vector3();
@@ -194,6 +201,10 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     const hipGoal = jointAt(rear, hips);
     // up off its forepaws before a leap
     const shoulderGoal = jointAt(front, shoulders).addScaledVector(up, height * REAR_RISE * state.rear);
+    // the head rights itself: it is not carried back with a trunk that rears up
+    const righting = HEAD_RIGHTING * (rise(hipGoal, shoulderGoal) - restRise);
+    for (const { name } of neck) moved[name] = addAngles(moved[name], { bend: righting / 2 / neck.length });
+    moved.skull = addAngles(moved.skull, { bend: righting / 2 });
     const trial = computePose(segments, moved, new Vector3(), swayed);
     const middleOf = (pose: readonly SegmentPose[], i: number) => pose[chains[i]!.upper]!.start.clone().add(pose[chains[i + 1]!.upper]!.start).multiplyScalar(0.5);
     const hipNow = middleOf(trial, 2);
