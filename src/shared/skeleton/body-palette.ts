@@ -8,6 +8,7 @@ export const BODY_PALETTE = {
   cream: 0xe6cfa6,
   brown: 0x6b4a33,
   gray: 0x77716a,
+  lightGray: 0xb3ada4,
   pink: 0xc9837c,
   olive: 0x556b2f,
   navy: 0x000080,

@@ -389,6 +389,92 @@ for (let i = triangles.length - 1; i >= 0; i--) if (new Set(triangles[i].slice(0
   }
 }
 
+// the chin strap: cut into the surface along the jaw and raised a little, two lanes, so the head stays one mesh
+{
+  // height of its middle by the angle around the head, from under the chin up to the helmet beside the ear
+  const course = table([[0, 1.5705], [20, 1.5725], [40, 1.579], [58, 1.589], [68, 1.601], [74, 1.618], [80, 1.65], [90, 1.7]]);
+  const [HALF, LIFT, SNAP, ARM] = [0.0085, 0.0028, 0.0018, 0.07];
+  /** how far a point lies above (positive) or below the middle of the strap, across it */
+  const across = (id) => {
+    const [x, y, z] = points[id].p;
+    const angle = (Math.atan2(x, z - Z) * 180) / Math.PI;
+    const slope = (course(angle + 2) - course(angle - 2)) / (4 * DEG * ARM);
+    return (y - course(angle)) / Math.hypot(1, slope);
+  };
+  const isStrappable = (color) => color === 'skin' || color === 'hair';
+  const sidesOf = (t) => [0, 1, 2].map((k) => [t[k], t[(k + 1) % 3]]);
+  const keyOf = (a, b) => (a < b ? `${a},${b}` : `${b},${a}`);
+  for (const level of [HALF, 0, -HALF]) {
+    const off = new Map();
+    const offOf = (id) => {
+      if (!off.has(id)) off.set(id, Math.abs(across(id) - level) < SNAP ? 0 : across(id) - level);
+      return off.get(id);
+    };
+    const cuts = new Map();
+    for (const t of triangles.filter((t) => isStrappable(t[3]))) {
+      for (const [a, b] of sidesOf(t)) {
+        if (offOf(a) * offOf(b) >= 0 || cuts.has(keyOf(a, b))) continue;
+        const share = offOf(a) / (offOf(a) - offOf(b));
+        const id = add(points[a].p.map((v, k) => v + (points[b].p[k] - v) * share), points[share < 0.5 ? a : b].w);
+        off.set(id, 0);
+        cuts.set(keyOf(a, b), id);
+      }
+    }
+    // every face on a cut edge takes the new point, so no gap opens, the helmet's rim included
+    for (let i = triangles.length - 1; i >= 0; i--) {
+      const t = triangles[i];
+      const ring = sidesOf(t).flatMap(([a, b]) => (cuts.has(keyOf(a, b)) ? [a, cuts.get(keyOf(a, b))] : [a]));
+      if (ring.length === 3) continue;
+      const ends = isStrappable(t[3]) ? ring.filter((id) => offOf(id) === 0) : [];
+      const parts = [];
+      const fan = (polygon) => {
+        // from a new point, so that no face has three points on one edge
+        const first = Math.max(0, polygon.findIndex((id) => !t.slice(0, 3).includes(id)));
+        const turned = [...polygon.slice(first), ...polygon.slice(0, first)];
+        for (let k = 1; k + 1 < turned.length; k++) parts.push([turned[0], turned[k], turned[k + 1], t[3]]);
+      };
+      const [from, to] = ends.map((id) => ring.indexOf(id)).sort((a, b) => a - b);
+      if (ends.length === 2 && to - from > 1 && ring.length - (to - from) > 1) {
+        fan(ring.slice(from, to + 1));
+        fan([...ring.slice(to), ...ring.slice(0, from + 1)]);
+      } else fan(ring);
+      triangles.splice(i, 1, ...parts);
+    }
+  }
+  const inStrap = triangles.map((t) => {
+    if (!isStrappable(t[3])) return undefined;
+    const middle = t.slice(0, 3).reduce((sum, id) => sum + across(id), 0) / 3;
+    const isLow = t.slice(0, 3).every((id) => points[id].p[1] < 1.66);
+    return isLow && Math.abs(middle) < HALF ? (middle > 0 ? 'lightGray' : 'gray') : undefined;
+  });
+  const strap = triangles.flatMap((t, i) => (inStrap[i] ? [i] : []));
+  // lifted along the mean direction of the strap's faces at each point
+  const directions = new Map();
+  for (const i of strap) {
+    const [a, b, c] = triangles[i].slice(0, 3).map((id) => points[id].p);
+    const [u, v] = [b, c].map((p) => p.map((value, k) => value - a[k]));
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const length = Math.hypot(...n) || 1;
+    for (const id of triangles[i].slice(0, 3)) {
+      directions.set(id, (directions.get(id) ?? [0, 0, 0]).map((value, k) => value + n[k] / length));
+    }
+  }
+  const lifted = new Map([...directions].map(([id, n]) => {
+    const { p, w } = points[id];
+    const straight = p[0] === 0 ? [0, n[1], n[2]] : n;
+    const length = Math.hypot(...straight) || 1;
+    return [id, add(p.map((value, k) => value + (straight[k] / length) * LIFT), w)];
+  }));
+  // a side wall wherever the strap borders the rest
+  const outside = new Set(triangles.flatMap((t, i) => (inStrap[i] ? [] : sidesOf(t).map(([a, b]) => `${a},${b}`))));
+  const walls = strap.flatMap((i) => sidesOf(triangles[i]).filter(([a, b]) => outside.has(`${b},${a}`)));
+  for (const i of strap) triangles[i] = [...triangles[i].slice(0, 3).map((id) => lifted.get(id)), inStrap[i]];
+  for (const [a, b] of walls) {
+    triangles.push([a, b, lifted.get(b), 'gray'], [a, lifted.get(b), lifted.get(a), 'gray']);
+  }
+  console.log('chin strap faces', strap.length);
+}
+
 // one surface and one eyeball per half, nothing else
 const root = points.map((_, i) => i);
 const find = (i) => (root[i] === i ? i : (root[i] = find(root[i])));

@@ -378,6 +378,7 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | part variant | another body file of a part, `humanoid-<part>-<variant>.json`; without a variant name it is the base one | Teilvariante | scifi variant (a creature of the kit) |
 | SwarmFront uniform | the humanoid's own soldier outfit, made of part variants | SwarmFront-Uniform | trooper, armor (that is a skin) |
 | bead | the slight swelling around the lower edge of the helmet | Wulst | brim |
+| chin strap | the raised two-lane band along the jaw that holds the helmet; part of the head's surface | Kinnriemen | a separate strap piece |
 | view link | an address of the body editor that says what to show and from where | Direktlink | deep link |
 | soldier | a humanoid fighter of Swarmfront: the player or an NPC comrade | Soldat | trooper, marine |
 | enemy | a hostile creature of Swarmfront, one of the spider kinds | Gegner | monster, mob |
