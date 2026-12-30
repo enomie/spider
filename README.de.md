@@ -8,6 +8,7 @@ so wie `suspension`.
 über Gelände, Hindernisse, Wände und Decken, springen aus dem Stand oder mit Anlauf, landen und fallen.
 Eine geflügelte Ameise hebt ab, fliegt und landet auf jeder Fläche; eine Libelle gleitet auch und fliegt rückwärts; ein Maikäfer pumpt, klappt seine Deckflügel auf und landet hart.
 Unter den Vorlagen sind Tiere und eine mechanische Metallspinne.
+Alle können sich ducken und in Third oder First Person gespielt werden.
 
 ## Starten
 ```bash
