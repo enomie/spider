@@ -17,6 +17,7 @@ src/
 │   ├── body-library.test.ts
 │   ├── body-library.ts
 │   ├── browser-controls.ts
+│   ├── compared-sizes.ts
 │   ├── creature-actor.ts
 │   ├── creature-panel.test.ts
 │   ├── creature-panel.ts
