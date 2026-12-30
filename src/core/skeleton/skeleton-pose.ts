@@ -39,7 +39,7 @@ const STRETCH = 0.4;
 const HOCK_FOLD = 30;
 /** degrees a thigh turns ahead of and behind straight down */
 const HIP_AHEAD = 75;
-const HIP_BACK = 50;
+const HIP_BACK = 55;
 /** that share below which a forepaw starts to lie down while climbing, and at which it lies flat */
 const FOLDING = [0.7, 0.35] as const;
 
@@ -117,12 +117,13 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     stands.applyAxisAngle(hockAxis, HOCK_FOLD * RADIANS * fast * Math.sin(Math.PI * MathUtils.clamp(paw.progress, 0, 1)) ** 2);
   };
 
-  /** turns the thigh, from `hip` to `knee`, back into the swing of the hip, the shank going with it */
-  const turnWithinHip = (knee: Vector3, hock: Vector3, hip: Vector3): void => {
-    const across = new Vector3().crossVectors(up, forward).normalize();
-    const along = new Vector3().crossVectors(across, up);
+  /** turns the thigh, from `hip` to `knee`, back into the swing of the hip against the `trunk`, the shank going with it */
+  const turnWithinHip = (knee: Vector3, hock: Vector3, hip: Vector3, trunk: Vector3): void => {
+    const across = new Vector3().crossVectors(up, trunk).normalize();
+    // straight down from the trunk, leaning as it leans
+    const down = up.clone().addScaledVector(trunk, -up.dot(trunk)).normalize().negate();
     const way = knee.clone().sub(hip);
-    const turned = Math.atan2(way.dot(along), -way.dot(up));
+    const turned = Math.atan2(way.dot(trunk), way.dot(down));
     const allowed = MathUtils.clamp(turned, -HIP_BACK * RADIANS, HIP_AHEAD * RADIANS);
     if (allowed === turned) return;
     // a turn about the axis across the body carries a thigh that hangs down back
@@ -201,6 +202,8 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     absorber.offset(absorbed);
     const root = hipGoal.clone().sub(hipNow.applyQuaternion(align)).addScaledVector(up, (motion.rise + run.rise * movement.stir) - dip).add(absorbed);
     const posedSkeleton = computePose(segments, moved, root, swayed);
+    // the line of the trunk, from the hips to the shoulders, which a hip's swing is measured against
+    const trunkLine = middleOf(posedSkeleton, 0).sub(middleOf(posedSkeleton, 2)).normalize();
     paws.forEach((paw) => {
       const { blade, upper, lower, meta, toes } = paw.chain;
       // the shoulder blade swings toward the paw without stretching
@@ -239,7 +242,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
           .lerp(outward.normalize(), animal.mover.climbSprawl * steepness(up));
       const [bent, reached] = solve(posedSkeleton, upper, lower, hip, ankle, pole);
       // on floors and in the air a hind leg turns at the hip as far as a hip goes
-      if (!paw.isFront && !animal.mover.isSprawled && up.y >= FLOOR) turnWithinHip(bent, reached, hip);
+      if (!paw.isFront && !animal.mover.isSprawled && up.y >= FLOOR) turnWithinHip(bent, reached, hip, trunkLine);
       const own = swung[NAMES.indexOf(paw.name)]!;
       const knee = damp(own.upper, bent.clone().sub(hip), frame, elapsed).multiplyScalar(first).add(hip);
       const hock = damp(own.lower, reached.sub(bent), frame, elapsed).multiplyScalar(second).add(knee);

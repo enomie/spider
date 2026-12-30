@@ -27,6 +27,13 @@ const LET_GO_SPEED = 0.8;
 const MOST_PITCH = 0.55;
 /** and down, less, so the hind paws do not dip as it lands */
 const MOST_DIVE = 0.3;
+/** coming down: how far ahead the forepaws reach and the drawn up hind paws sit, in legs */
+const REACH_AHEAD = 0.4;
+const DRAWN_AHEAD = 0.35;
+/** how far under the body the drawn up hind paws hang, in body heights */
+const DRAWN_DOWN = 0.7;
+/** a fall reaches for the ground from this many body heights */
+const REACHING_FROM = 3;
 /** a landing turn this close is done, radians */
 const SETTLED = 0.05;
 
@@ -166,6 +173,20 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     setFlying();
   };
 
+  const reachToLand = (dt: number, speed: number): void => {
+    footwork.feet.forEach(({ definition }, i) => {
+      const { isFront, rest, length: leg, mount } = definition;
+      const girdle = isFront ? flying.front : flying.rear;
+      tucked.copy(girdle.point).addScaledVector(side.crossVectors(girdle.up, girdle.forward), rest.x)
+        .addScaledVector(girdle.forward, isFront ? mount.z + leg * REACH_AHEAD : rest.z + leg * DRAWN_AHEAD)
+        .addScaledVector(girdle.up, -height * (isFront ? 1 : DRAWN_DOWN));
+      // never into the ground it comes down on
+      const ground = surface.groundBelow(tucked, height, height * 2);
+      if (ground !== null) tucked.y = Math.max(tucked.y, ground + rest.height);
+      footwork.draw(dt, i, tucked, leg / animal.jump.reachTime + 2 * speed);
+    });
+  };
+
   const fly = (dt: number): void => {
     flight.time += dt;
     const jump = flight.path;
@@ -189,8 +210,13 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     air.forward.set(0, 0, 1).applyQuaternion(turned);
     setFlying();
     const speed = jump ? jump.velocity.length() : velocity.length();
-    footwork.fly(dt, flying.front, true, true, animal.jump.reachTime, speed);
-    footwork.fly(dt, flying.rear, false, true, animal.jump.reachTime, speed);
+    // past the top of a leap the forelegs reach for where it comes down and the hind legs draw up under it
+    const isComingDown = flight.time > animal.jump.reachTime && rising < 0 && (!!jump || surface.groundBelow(air.center, height, height * REACHING_FROM) !== null);
+    if (isComingDown) reachToLand(dt, speed);
+    else {
+      footwork.fly(dt, flying.front, true, true, animal.jump.reachTime, speed);
+      footwork.fly(dt, flying.rear, false, true, animal.jump.reachTime, speed);
+    }
     if (jump) {
       if (flight.time >= jump.duration) {
         const at = jumpPathPoint(jump, jump.duration, new Vector3());

@@ -106,3 +106,26 @@ describe.each([['chimpanzee', CHIMPANZEE, CHIMPANZEE_MOTION], ['tiger', TIGER, T
     expect(Math.min(...nose)).toBeLessThan(-0.05);
   });
 });
+
+describe.each([['chimpanzee', CHIMPANZEE, CHIMPANZEE_MOTION], ['tiger', TIGER, TIGER_MOTION]] as const)('%s coming down from a leap', (_name, definition, animal) => {
+  it.each([0, 1])('reaches its forepaws to the ground first, hind legs drawn up, going %d', (z) => {
+    const segments = buildSkeleton(definition);
+    const creature = createLocomotion({ rapier: RAPIER, world, definition, animal, segments, position: new Vector3(0, 0, -30) });
+    const input = { x: 0, z, isSprinting: z > 0 };
+    for (let i = 0; i < 90; i++) creature.update(DT, input);
+    creature.charge();
+    for (let i = 0; i < 40; i++) creature.update(DT, input);
+    creature.release();
+    let last: number[] = [];
+    let hasFlown = false;
+    for (let i = 0; i < 3 / DT; i++) {
+      creature.update(DT, input);
+      if (creature.isAirborne) {
+        hasFlown = true;
+        last = creature.paws.map((paw) => paw.point.y);
+      } else if (hasFlown) break;
+    }
+    const [frontLeft, frontRight, hindLeft, hindRight] = last as [number, number, number, number];
+    expect(Math.max(frontLeft, frontRight)).toBeLessThan(Math.min(hindLeft, hindRight) - 0.05);
+  });
+});
