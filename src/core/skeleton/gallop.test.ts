@@ -63,24 +63,24 @@ describe.each([
   });
 });
 
-describe.each([['chimpanzee', CHIMPANZEE, CHIMPANZEE_MOTION], ['tiger', TIGER, TIGER_MOTION]] as const)('%s take-off', (_name, definition, animal) => {
-  it.for([0, 1])('pushes off with both hind paws at once, out of a gallop or not: %i', (run) => {
-    const creature = createLocomotion({ rapier: RAPIER, world, definition, animal, segments: buildSkeleton(definition), position: new Vector3(0, 0, -30) });
-    const input = { x: 0, z: run, isSprinting: !!run };
-    for (let i = 0; i < 2 / DT; i++) creature.update(DT, input);
-    creature.charge();
-    for (let i = 0; i < 0.6 / DT; i++) creature.update(DT, input);
-    creature.release();
-    const left: number[] = [];
-    let was = creature.paws.map((paw) => paw.isSwinging);
-    for (let i = 0; i < 0.6 / DT; i++) {
-      creature.update(DT, input);
-      creature.paws.forEach((paw, k) => {
-        if (creature.isAirborne && paw.isSwinging && !was[k]) left[k] ??= i;
-      });
-      was = creature.paws.map((paw) => paw.isSwinging);
-    }
-    // a paw already off the ground as it takes off does not leave it again
-    if (left[2] !== undefined && left[3] !== undefined) expect(Math.abs(left[2] - left[3])).toBeLessThanOrEqual(1);
-  });
+describe.each([['chimpanzee', CHIMPANZEE, CHIMPANZEE_MOTION], ['tiger', TIGER, TIGER_MOTION], ['gecko', GECKO, GECKO_MOTION]] as const)('%s take-off', (_name, definition, animal) => {
+  // standing, walking and galloping; let go at different points of the stride
+  it.for([[0, false, 0], [1, false, 0], [1, false, 0.13], [1, true, 0], [1, true, 0.07], [1, true, 0.21]] as const)(
+    'leaps off its hind paws with the forepaws up, going %i, sprinting: %s, after %d s more', ([z, isSprinting, more]) => {
+      const creature = createLocomotion({ rapier: RAPIER, world, definition, animal, segments: buildSkeleton(definition), position: new Vector3(0, 0, -30) });
+      const input = { x: 0, z, isSprinting };
+      for (let i = 0; i < 2 / DT; i++) creature.update(DT, input);
+      creature.charge();
+      for (let i = 0; i < (0.6 + more) / DT; i++) creature.update(DT, input);
+      creature.release();
+      const isDownNow = () => creature.paws.map((paw) => !paw.isSwinging && paw.point.y < paw.rest.height + 0.03);
+      let isDown = isDownNow();
+      for (let i = 0; i < 1.5 / DT && !creature.isAirborne; i++) {
+        isDown = isDownNow();
+        creature.update(DT, input);
+      }
+      expect(creature.isAirborne).toBe(true);
+      // forepaws away, both hind paws braced
+      expect(isDown).toEqual([false, false, true, true]);
+    });
 });

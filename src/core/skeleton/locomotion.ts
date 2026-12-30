@@ -120,14 +120,16 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     state.blend = moveToward(state.blend, wantedGait, animal.run.shift * dt);
     absorber.step(dt);
     charge.step(dt);
-    coil = charge.isHeld ? 1 - (1 - charge.power) ** 2 : Math.max(0, coil - dt / animal.jump.reachTime);
+    // ducked while it waits for its moment to push
+    coil = charge.isHeld ? 1 - (1 - charge.power) ** 2 : flight.isGathering ? coil : Math.max(0, coil - dt / animal.jump.reachTime);
+    if (!flight.isGathering) state.rear = Math.max(0, state.rear - dt / animal.jump.reachTime);
     if (body.isAirborne) {
       state.duck = Math.max(0, state.duck - animal.duck.rate * dt);
       flight.fly(dt);
     } else {
       walk(dt, input);
       flight.finishTurn(dt);
-      flight.pushOff();
+      flight.pushOff(dt);
     }
     body.read();
     for (const [i, { isSwinging, isGripping, normal }] of footwork.feet.entries()) {

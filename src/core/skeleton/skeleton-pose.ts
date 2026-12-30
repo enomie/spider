@@ -30,6 +30,8 @@ const TOE_CURL = 0.7;
 const HIP_SHARE = 0.9;
 /** closest wrist or hock comes to its shoulder or hip, as a share of the two upper bones: a leg folded that far */
 const FOLDED = 0.35;
+/** how far the shoulders come up before a leap, in heights of the hips */
+const REAR_RISE = 0.3;
 /** how far behind the hip, as a share of the leg, a hind paw is fully pushed off, and how far the hock then stretches */
 const PUSHED = 0.35;
 const STRETCH = 0.4;
@@ -171,7 +173,8 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
         .applyMatrix4(basis.makeBasis(side.crossVectors(girdle.up, girdle.forward), girdle.up, girdle.forward))
         .add(girdle.point);
     const hipGoal = jointAt(rear, hips);
-    const shoulderGoal = jointAt(front, shoulders);
+    // up off its forepaws before a leap
+    const shoulderGoal = jointAt(front, shoulders).addScaledVector(up, height * REAR_RISE * state.rear);
     const trial = computePose(segments, moved, new Vector3(), swayed);
     const middleOf = (pose: readonly SegmentPose[], i: number) => pose[chains[i]!.upper]!.start.clone().add(pose[chains[i + 1]!.upper]!.start).multiplyScalar(0.5);
     const hipNow = middleOf(trial, 2);

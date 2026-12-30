@@ -47,7 +47,8 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
   /** the path it flies, and the frame it wants to land in */
   let flight: { path: JumpPath | null; time: number; frame: Quaternion } = { path: null, time: 0, frame: new Quaternion() };
   /** let go of the jump key: it pushes off as soon as a limb can */
-  let pending: { share: number; target: { point: Vector3; normal: Vector3 } | null } | null = null;
+  let pending: { share: number; target: { point: Vector3; normal: Vector3 } | null; waited: number; isRearing: boolean; spots: Vector3[] | null } | null = null;
+  const tucked = new Vector3();
   const turned = new Quaternion();
   const spin = new Vector3();
   const basis = new Matrix4();
@@ -71,6 +72,11 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     }
   };
 
+  const stopGathering = (): void => {
+    pending = null;
+    state.hold = null;
+  };
+
   const takeOff = (jump: JumpPath | null, landingUp: Vector3, travel: Vector3): void => {
     air.center.copy(center);
     air.up.copy(up);
@@ -78,7 +84,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     frameOf(up, forward, turned);
     spin.set(0, 0, 0);
     flight = { path: jump, time: 0, frame: frameOf(landingUp, travel, new Quaternion()) };
-    pending = null;
+    stopGathering();
     absorber.release();
     state.curving = 0;
     body.isAirborne = true;
@@ -200,11 +206,15 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     if (!charge.isHeld) return;
     const share = charge.take();
     if (body.isAirborne) return;
-    pending = { share, target: target && { point: target.point.clone(), normal: target.normal.clone() } };
+    pending = { share, target: target && { point: target.point.clone(), normal: target.normal.clone() }, waited: 0, isRearing: false, spots: null };
   };
 
-  /** the planted limbs push; with none that can, it waits for the next footfall */
-  const pushOff = (): void => {
+  /**
+   * A leap comes out of the stride at its moment: the hind paws set down under the body and stay, the forequarters come
+   * up off the forepaws, and the braced hind legs push. On a steep surface, and where that moment does not come, the
+   * planted limbs push as they are.
+   */
+  const pushOff = (dt: number): void => {
     if (!pending || body.isAirborne) return;
     const [front, rear] = girdles();
     const limbs = footwork.feet.map(({ point, isSwinging, definition }) => {
@@ -212,11 +222,60 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
       return { isFront: definition.isFront, isSwinging, ahead: aim.subVectors(point, girdle.point).dot(girdle.forward) - definition.rest.z };
     });
     const length = footwork.feet.reduce((sum, foot) => sum + foot.definition.length, 0) / footwork.feet.length;
-    const pushing = findPushLimbs(limbs, TRAIL * length);
+    pending.waited += dt;
+    const isLevel = up.y >= FLOOR && pending.waited < GATHER_MOST;
+    let pushing = findPushLimbs(limbs, TRAIL * length);
+    if (!isLevel) state.hold = null;
+    if (isLevel) {
+      state.hold = 'hind';
+      const hind = limbs.flatMap((limb, i) => (limb.isFront ? [] : [i]));
+      const isBraced = hind.every((i) => !limbs[i]!.isSwinging);
+      if (!pending.isRearing) {
+        const isUnder = hind.every((i) => limbs[i]!.ahead > -GATHERED * length);
+        // having gathered once, it goes as soon as both are down
+        if (!(isBraced && (isUnder || pending.spots))) {
+          // one quick step of both together, to where they will be under the hips
+          const isFirst = !pending.spots;
+          pending.spots ??= hind.map((i) => {
+            const { rest } = footwork.feet[i]!.definition;
+            const spot = rear.point.clone().addScaledVector(side.crossVectors(rear.up, rear.forward), rest.x)
+              .addScaledVector(rear.forward, rest.z + state.movingSpeed * animal.jump.reachTime);
+            const ground = surface.groundBelow(spot, height / 2, height * 2);
+            return spot.setY((ground ?? spot.y - height) + rest.height);
+          });
+          hind.forEach((i, k) => {
+            // the one already there waits for the other
+            if (!isFirst && !footwork.feet[i]!.isSwinging) return;
+            footwork.draw(dt, i, pending!.spots![k]!, footwork.feet[i]!.definition.length / animal.jump.reachTime + 2 * state.movingSpeed, true);
+          });
+          return;
+        }
+      }
+      pending.isRearing = true;
+      state.hold = 'all';
+      state.rear = Math.min(1, state.rear + dt / animal.jump.reachTime);
+      let isUp = true;
+      const gaps = footwork.gaps();
+      footwork.feet.forEach((foot, i) => {
+        const { isFront, rest, length: leg, mount } = foot.definition;
+        if (!isFront) return;
+        // drawn up under the shoulder
+        tucked.copy(front.point).addScaledVector(side.crossVectors(front.up, front.forward), rest.x)
+          .addScaledVector(front.forward, mount.z);
+        tucked.y = (surface.groundBelow(tucked, height / 2, height * 2) ?? tucked.y - height) + rest.height + leg * TUCK;
+        footwork.draw(dt, i, tucked, leg / animal.jump.reachTime + 2 * state.movingSpeed);
+        isUp &&= gaps[i]! > leg * CLEAR_OF_GROUND;
+      });
+      // it pushes as it is up, or before the hind legs are left behind
+      const isSpent = hind.some((i) => limbs[i]!.ahead < -TRAIL * length);
+      if (!(isUp && (state.rear >= 1 || isSpent))) return;
+      pushing = hind;
+    }
     if (pushing.length === 0) return;
     const { share, target } = pending;
-    const strength = pushShare(pushing.length, limbs.length, LONE_PUSH);
-    pending = null;
+    // braced, the hind legs give all they have
+    const strength = isLevel ? 1 : pushShare(pushing.length, limbs.length, LONE_PUSH);
+    stopGathering();
     const jump = target && jumpTo(target.point, target.normal, share, strength);
     if (jump) {
       takeOff(jump, target.normal, jump.velocity.clone().setY(0).normalize());
@@ -231,6 +290,10 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
 
   return {
     fly,
+    /** let go, and not off the ground yet */
+    get isGathering(): boolean {
+      return !!pending;
+    },
     finishTurn,
     jumpTo,
     release,
@@ -244,13 +307,13 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     letGo: (): void => {
       if (body.isAirborne || up.y >= FLOOR) return;
       charge.cancel();
-      pending = null;
+      stopGathering();
       velocity.copy(up).multiplyScalar(LET_GO_SPEED);
       takeOff(null, WORLD_UP, forward);
     },
     /** the floating origin moved by (x, z): what a leap keeps in world coordinates */
     shift(x: number, z: number): void {
-      for (const point of [air.center, flying.front.point, flying.rear.point, flight.path?.from, pending?.target?.point]) {
+      for (const point of [air.center, flying.front.point, flying.rear.point, flight.path?.from, pending?.target?.point, ...(pending?.spots ?? [])]) {
         if (!point) continue;
         point.x -= x;
         point.z -= z;
@@ -258,3 +321,11 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     },
   };
 }
+/** longest it waits for its moment, seconds, and how high over the ground a forepaw is drawn up, in legs */
+const GATHER_MOST = 0.8;
+const TUCK = 0.35;
+/** hind paws no further behind their hips than this share of a leg need no step to gather */
+const GATHERED = 0.25;
+/** off the ground by this share of its leg a forepaw is up */
+const CLEAR_OF_GROUND = 0.08;
+

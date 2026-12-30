@@ -16,6 +16,9 @@ export function createGaitState(runSpeed: number) {
     runSpeed,
     isSprinting: false,
     cycle: 0,
+    /** before a leap: the paws that stay where they stand, and how far its forequarters are up, 0..1 */
+    hold: null as 'hind' | 'all' | null,
+    rear: 0,
     /** 0 walk, 1 trot, 2 gallop, and between; changes no faster than the paws can follow */
     blend: 0,
     curving: 0,

@@ -23,3 +23,5 @@ A missing ability is a gap, not a design choice. Build it for the oldest body fi
 - Climbing trees and rock faces is on all four limbs, alike for all of them. Built walls are a different matter.
 - Galloping, the hind legs come down far under the belly and lift high; their hocks fold in the swing and stretch in
   the push, which is the push of a take-off too (`hind` in the gaits of an animal).
+- A leap comes out of the stride at its moment (`src/core/skeleton/flight.ts`): ducked, the hind paws set down
+  together under the body, the forepaws come up, the braced hind legs push. The same standing, walking and galloping.

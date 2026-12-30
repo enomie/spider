@@ -20,8 +20,9 @@ beforeAll(async () => {
 
 describe('floating origin', () => {
   it.each([
-    ['as it pushes off', 4],
-    ['in the middle of a jump', 20],
+    // it gathers itself first, so it leaves the ground a while after the key is let go
+    ['as it pushes off', 14],
+    ['in the middle of a jump', 30],
   ])('carries a leap along %s', (_name, ticks) => {
     const [shifted, kept] = [0, 1].map(() => {
       const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, animal: TIGER_MOTION, segments });

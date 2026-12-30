@@ -196,6 +196,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
       planned,
       hindReach,
       hindStepHeight,
+      hold: state.hold,
       near: animal.mover.isSprawled ? NEAR : undefined,
     });
 

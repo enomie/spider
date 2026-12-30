@@ -104,11 +104,15 @@ export interface Stride {
   /** the hind paws: how many times as far ahead they come down, and how high they step */
   hindReach?: number;
   hindStepHeight?: number;
+  /** before a leap no paw of these lifts anew, or the forepaws are up in the air */
+  hold?: 'hind' | 'all' | null;
 }
 
 /** how far a girdle is from standing on level ground, 0..1 */
 export const steepness = (up: Vector3): number => MathUtils.smoothstep(1 - up.y, 0.2, 1);
 
+/** how high a paw drawn to a spot passes over its way, at most, in legs */
+const DRAW_RISE = 0.2;
 /** height of a shoulder or hip from its girdle: climbing, it comes down close to the surface */
 export const mountHeight = (mount: Vector3, up: Vector3, height: number, mover: Pick<MoverSettings, 'climbClearance'>): number =>
   MathUtils.lerp(mount.y, mover.climbClearance - height, steepness(up));
@@ -254,6 +258,8 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     feet.forEach((leg, i) => {
       if (leg.isSwinging) return;
       const girdle = girdleOf(leg);
+      const isHeld = stride.hold === 'all' || (stride.hold === 'hind' && !leg.definition.isFront);
+      if (isHeld) return;
       if (stride.planned) {
         const since = MathUtils.euclideanModulo(stride.cycle - stride.phases[i]!, 1);
         const turn = Math.floor(stride.cycle - stride.phases[i]!);
@@ -295,7 +301,9 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
       if (cycles !== null) lift(leg, girdle, isClimbing ? (stride.isSprinting ? boundTime : time) : cycles / stride.cadence);
     });
     for (const leg of feet) {
-      if (leg.isSwinging) swing(leg, girdleOf(leg), stride, dt);
+      // a held paw is moved by whoever holds it
+      const isHeld = stride.hold === 'all' || (stride.hold === 'hind' && !leg.definition.isFront);
+      if (leg.isSwinging && !isHeld) swing(leg, girdleOf(leg), stride, dt);
       const girdle = girdleOf(leg);
       // around a steep or narrow surface, or up on a ledge it draws itself to
       const rise = anchor.copy(leg.point).sub(girdle.point).dot(girdle.up) + height - leg.definition.rest.height;
@@ -397,6 +405,25 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
         isAwaited: false, isClearing: false,
       });
       leg.normal.copy(girdle.up);
+    },
+    /**
+     * One tick of a paw drawn through the air toward `place`, at most `speed` meters per second, over what lies between;
+     * with `isSetting` it stands once it is there.
+     */
+    draw(dt: number, i: number, place: Vector3, speed: number, isSetting = false): void {
+      const leg = feet[i]!;
+      leg.isSwinging = true;
+      leg.isGripping = false;
+      leg.target = null;
+      leg.isScheduled = false;
+      anchor.subVectors(place, leg.point);
+      const far = Math.hypot(anchor.x, anchor.z);
+      if (isSetting) anchor.y += Math.min(far, leg.definition.length * DRAW_RISE);
+      leg.point.add(anchor.clampLength(0, speed * dt));
+      if (!isSetting || leg.point.distanceTo(place) > SETTLE) return;
+      leg.isSwinging = false;
+      leg.point.copy(place);
+      leg.normal.set(0, 1, 0);
     },
     /** how far each paw is above the surface */
     gaps: (): number[] => feet.map((leg) => surface.distanceTo(leg.point) - leg.definition.rest.height),
