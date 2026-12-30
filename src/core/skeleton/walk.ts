@@ -42,6 +42,13 @@ const BIPED_SPEED = 0.6;
 const BIPED_SWING = 0.38;
 /** how far ahead a long striding leg sets its foot down, share of its length */
 const BIPED_LEAD = 0.4;
+/** how any animal goes on two legs, by the length of its hind legs (shares of it), where it says nothing of its own */
+const BIPED_STRIDE = 0.7;
+const RUN_STRIDE = 0.76;
+const RUN_SWING = 0.64;
+const RUN_LIFT = 0.42;
+/** running pace, meters per second on a leg of one meter; with the square root of the leg, as strides do */
+const RUN_PACE = 3;
 const RUN_LEAD = 0.28;
 const GRAVITY = 9.81;
 /** standing, radians off the view at which it starts to turn, and at which it has */
@@ -69,6 +76,11 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
   const headroom = createHeadroom(surface);
   const { low, high } = rig.headroom;
   const { duck } = animal;
+  const leg = rig.feet[2]!.length;
+  const onTwo = animal.twoLegs ?? {
+    speed: animal.walk.speed * BIPED_SPEED, run: RUN_PACE * Math.sqrt(leg),
+    stride: BIPED_STRIDE * leg, runStride: RUN_STRIDE * leg, runSwing: RUN_SWING, runLift: RUN_LIFT * leg,
+  };
   const spots = [new Vector3(), new Vector3(), new Vector3()];
   /** the ground `ahead` of a girdle */
   const below = (spot: Vector3, { point, up, forward }: Girdle, ahead: number) =>
@@ -154,7 +166,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     const isDown = state.duck > 0 && state.isDucking;
     const flat = state.isBacking ? animal.walk.speed * (isDown ? duck.speed : 1) * BACK_SPEED : isDown ? animal.walk.speed * duck.speed : state.isSprinting ? state.runSpeed : animal.walk.speed;
     const isPulling = (state.isSprinting && !state.isBacking) || footwork.isHooked(path.front);
-    const pace = animal.twoLegs ? (state.isSprinting ? animal.twoLegs.run : animal.twoLegs.speed) : animal.walk.speed * BIPED_SPEED;
+    const pace = state.isSprinting ? onTwo.run : onTwo.speed;
     const fastest = isBiped ? pace : isSteep ? (isPulling ? animal.mover.climbSprintSpeed : animal.mover.climbSpeed) : flat;
     // slower and slower toward where a paw would tear off, so it comes to wait there without a jolt
     let room = footwork.room(path.front, path.rear, path.front.forward);
@@ -193,7 +205,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     };
     if (isBiped) Object.assign(gait, { isOverlapping: false, swingFraction: BIPED_SWING });
     // long legs take long slow steps, not the quick short ones of four paws
-    const stride = isBiped ? animal.twoLegs : undefined;
+    const stride = isBiped ? onTwo : undefined;
     // from walking into running by its speed: less and less time on the ground, until it flies from foot to foot
     state.running = stride ? MathUtils.smoothstep(state.movingSpeed, stride.speed, stride.run) : 0;
     if (stride) {

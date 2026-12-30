@@ -64,12 +64,12 @@ describe('walking on the hind legs', () => {
     expect(walker.upright).toBe(0);
   });
 
-  it('runs from foot to foot with both in the air between, its trunk leaning ahead: humanoidAllFours', async () => {
+  it.each(['gecko', 'tiger', 'chimpanzee', 'humanoidAllFours'] as const)('runs from foot to foot with both in the air between: %s', async (animal) => {
     await RAPIER.init();
     const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     createTestFloor(RAPIER, world);
     world.step();
-    const { walker, segments } = createWalker('humanoidAllFours', {
+    const { walker, segments } = createWalker(animal, {
       rapier: RAPIER, world, proportions: { size: 1, legs: 1, trunk: 1 }, position: new Vector3(), heading: 0,
     });
     const at = (id: string) => segments.findIndex((s) => s.id === id);
@@ -95,6 +95,7 @@ describe('walking on the hind legs', () => {
     step(3, { ...AHEAD, isSprinting: true }, () => {
       if (walker.paws![2]!.isSwinging && walker.paws![3]!.isSwinging) flying++;
     });
+    if (animal !== 'humanoidAllFours') return;
     // closing the fist leaves the thumbs as they lie, not wrung over the fingers
     expect(Math.max(...thumbBend())).toBeLessThan(0.6);
     const trunk = walker.pose()[at('chest')]!.end.clone().sub(walker.pose()[at('pelvis')]!.start);
