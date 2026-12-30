@@ -241,6 +241,7 @@
   "course.autopilot": "Automatik",
   "course.reset": "Zurücksetzen",
   "course.pause": "Pause",
+  "course.run": "Laufen",
   "course.slow": "Zeitlupe",
   "station.flat": "Flacher Boden",
   "station.stairs": "Treppe",
@@ -251,6 +252,6 @@
   "station.wall": "Wand",
   "station.ceiling": "Decke",
   "station.rough": "Holpriger Boden",
-  "course.hint": "1–9: Station · T: zurücksetzen · G: Automatik · P: Pause · L: Zeitlupe · WASD / Pfeile: selbst steuern · Shift: Sprint · Leertaste halten: aufladen, loslassen: zum Zeiger springen · X: loslassen · C: ducken (Mensch) · R: schlaff / aufstehen · B: auf den Rücken · V: Debug-Ansicht · Ziehen: drehen · Esc: Menü",
+  "course.hint": "1–9: Station · T: zurücksetzen · G: Automatik · F: Automatik läuft · P: Pause · L: Zeitlupe · WASD / Pfeile: selbst steuern · Shift: Sprint · Leertaste halten: aufladen, loslassen: zum Zeiger springen · X: loslassen · C: ducken (Mensch) · R: schlaff / aufstehen · B: auf den Rücken · V: Debug-Ansicht · Ziehen: drehen · Esc: Menü",
   "station.heights": "Höhen"
 }

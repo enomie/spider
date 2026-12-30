@@ -52,6 +52,8 @@ async function boot(): Promise<void> {
   let isAuto = query.get('auto') !== '0';
   let isPaused = false;
   let isSlow = false;
+  /** the autopilot runs instead of walking */
+  let isRunningLaps = query.get('run') === '1';
   let isDebug = false;
   let isSpaceHeld = false;
   let actor: Actor | undefined;
@@ -61,6 +63,7 @@ async function boot(): Promise<void> {
   const remember = (): void => {
     const next = new URLSearchParams({ station: String(STATIONS.indexOf(station) + 1), creature: creatureId });
     if (!isAuto) next.set('auto', '0');
+    if (isRunningLaps) next.set('run', '1');
     history.replaceState(null, '', `?${next}`);
   };
 
@@ -98,6 +101,7 @@ async function boot(): Promise<void> {
     autoButton.setAttribute('aria-pressed', String(isAuto));
     pauseButton.setAttribute('aria-pressed', String(isPaused));
     slowButton.setAttribute('aria-pressed', String(isSlow));
+    runButton.setAttribute('aria-pressed', String(isRunningLaps));
   };
   const goTo = (index: number): void => {
     const next = STATIONS[index];
@@ -123,6 +127,14 @@ async function boot(): Promise<void> {
     isSlow = !isSlow;
     showState();
   };
+  /** the next run of the station, walked or run */
+  const toggleRun = (): void => {
+    isRunningLaps = !isRunningLaps;
+    isAuto = true;
+    restart();
+    showState();
+    remember();
+  };
   stationSelect.addEventListener('change', () => {
     goTo(Number(stationSelect.value));
     stationSelect.blur();
@@ -131,9 +143,10 @@ async function boot(): Promise<void> {
   const resetButton = toggle(() => restart());
   const pauseButton = toggle(togglePause);
   const slowButton = toggle(toggleSlow);
+  const runButton = toggle(toggleRun);
   const states = document.createElement('div');
   states.className = 'segmented';
-  states.append(autoButton, resetButton, pauseButton, slowButton);
+  states.append(autoButton, runButton, resetButton, pauseButton, slowButton);
   panel.append(stationSelect, states);
 
   const picker = createCreaturePicker(hud, (id) => {
@@ -154,6 +167,7 @@ async function boot(): Promise<void> {
     resetButton.textContent = t('course.reset');
     pauseButton.textContent = t('course.pause');
     slowButton.textContent = t('course.slow');
+    runButton.textContent = t('course.run');
     menu.relabel();
   };
 
@@ -172,6 +186,7 @@ async function boot(): Promise<void> {
       KeyG: () => setAuto(!isAuto),
       KeyP: togglePause,
       KeyL: toggleSlow,
+      KeyF: toggleRun,
       Space: () => {
         setAuto(false);
         isSpaceHeld = actor!.isUp;
@@ -215,7 +230,7 @@ async function boot(): Promise<void> {
       if (actor!.isFlying) isSpaceHeld = false;
       const auto = isAuto ? autopilot.update(dt, actor!.center, actor!.height, actor!.isUp) : null;
       if (auto?.isDone) restart();
-      actor!.update(dt, auto?.input ?? manual, aim.read(stage.camera), stage.camera, isSpaceHeld || !!auto?.isCharging);
+      actor!.update(dt, auto ? { ...auto.input, isSprinting: isRunningLaps } : manual, aim.read(stage.camera), stage.camera, isSpaceHeld || !!auto?.isCharging);
       if (auto?.isReleasing) actor!.release(null);
     }
     const current = actor!;

@@ -22,7 +22,7 @@ All stations stand in one scene; each is defined once, as data.
 
 ## Controls
 - Pick a station by key, list or URL; the creature and the camera jump to its start. The URL also names the creature.
-- Autopilot runs the station in a loop and tries the jump key where it gets nowhere. A movement key takes over; another key hands back.
+- Autopilot runs the station in a loop and tries the jump key where it gets nowhere. A movement key takes over; another key hands back. A button lets the autopilot run instead of walk.
 - Reset, pause, slow motion.
 
 ## Limits

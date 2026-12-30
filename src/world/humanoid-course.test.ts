@@ -95,6 +95,19 @@ describe('humanoid on the test course', () => {
     expect(shakes).toBeLessThan(6);
   });
 
+  it('runs down the stairs on its legs, not leaping over them', () => {
+    const station = STATIONS.find((s) => s.id === 'stairs')!;
+    const humanoid = createUpright({ rapier: RAPIER, world, definition: HUMANOID, segments, position: new Vector3(station.x, 0, 0) });
+    let flying = 0;
+    for (let i = 0; i < 5 / DT; i++) {
+      humanoid.update(DT, { x: 0, z: 1, isSprinting: true });
+      humanoid.pose();
+      // flying is falling here: a stride in the air is not reported as airborne
+      if (humanoid.position.z > 2.8 && humanoid.position.z < 9.8 && humanoid.isAirborne) flying++;
+    }
+    expect(flying * DT).toBeLessThan(0.1);
+  });
+
   it('never turns a thigh further than a hip can, over the walls', () => {
     const station = STATIONS.find((s) => s.id === 'wall')!;
     const humanoid = createUpright({ rapier: RAPIER, world, definition: HUMANOID, segments, position: new Vector3(station.x, 0, 0) });

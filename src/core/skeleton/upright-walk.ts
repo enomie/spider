@@ -55,6 +55,8 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
   let heave = 0;
   /** where walking left the hips: if something else has moved them since, they start from rest */
   let left = 0;
+  /** the ground it walked on last tick */
+  let under = 0;
   const change = new Vector3();
 
   return (dt: number, input: MoveInput): void => {
@@ -111,13 +113,16 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     read();
     // between the ground under the hips and that under the feet, so a step does not throw them up
     const below = surface.groundBelow(position, motion.stepOver * 2, DROP);
-    if (below === null || below < position.y - motion.stepOver) {
+    // a ledge is where the ground itself drops away; hips that lag behind on stairs are none
+    const floor = girdle.point.y === left ? Math.min(under, position.y) : position.y;
+    under = below ?? under;
+    if (below === null || below < floor - motion.stepOver) {
       leap.fall(state.way, state.speed);
       return;
     }
     {
-      const under = footwork.feet.reduce((sum, foot) => sum + (foot.point.y - radius) / 2, 0);
-      let wanted = (below + under) / 2 + height;
+      const stood = footwork.feet.reduce((sum, foot) => sum + (foot.point.y - radius) / 2, 0);
+      let wanted = (below + stood) / 2 + height;
       // going down the hips sink until the leg gets to where a paw stands or is about to
       for (const { point, foothold, isSwinging, definition } of footwork.feet) {
         const at = isSwinging ? foothold : point;
@@ -131,7 +136,8 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
       const stiff = EASE;
       if (girdle.point.y !== left) heave = 0;
       heave += (stiff * stiff * (wanted - girdle.point.y) / 4 - stiff * heave) * Math.min(dt, 1 / stiff);
-      girdle.point.y += heave * dt;
+      // running, the ground changes too fast to only follow: along a slope or stairs the hips go with the way gone
+      girdle.point.y += heave * dt + Math.tan(state.slope) * state.speed * state.running * dt;
       left = girdle.point.y;
     }
     read();
