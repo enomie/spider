@@ -47,8 +47,10 @@ export interface BackSettings {
 }
 
 export interface MoverSettings {
-  /** its footsteps are planned ahead, not looked for as each paw lifts */
-  isPlanned?: boolean;
+  /** meters per second from which its footsteps are planned ahead; without it each paw looks as it lifts */
+  planFrom?: number;
+  /** it takes holds to climb: before a face or a high edge its paws look for themselves, not by the plan */
+  isClimbingByHolds?: boolean;
   stance: number;
   /** elbows and knees out to the sides and up, as a lizard's, not back and ahead under the body */
   isSprawled?: boolean;

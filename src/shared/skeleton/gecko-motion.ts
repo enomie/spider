@@ -42,7 +42,7 @@ export const GECKO_MOTION: AnimalMotion = {
     ease: 8,
   },
   mover: {
-    isPlanned: true,
+    planFrom: 0.3,
     stance: 0.8,
     isSprawled: true,
     squat: 0.03,

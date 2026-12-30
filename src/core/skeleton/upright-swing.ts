@@ -7,11 +7,11 @@ import { MathUtils, Vector3 } from 'three';
 
 /** the knee bent in mid swing, degrees, and more of it per meter the step goes up or down */
 const BEND = 72;
-const BEND_PER_METER = 90;
+const BEND_PER_METER = 60;
 /** fastest the angles it makes for change as the foothold does, radians per second */
 const RETARGET = 5;
 /** the most a knee bends to get over something, and in what steps it is looked for, degrees */
-const MOST_BEND = 135;
+const MOST_BEND = 105;
 const BEND_STEP = 4;
 /** where in the swing it is looked at */
 const LOOKS = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8];

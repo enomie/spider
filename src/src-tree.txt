@@ -267,6 +267,7 @@ src/
 │   ├── STAIRS.md
 │   ├── SWARMFRONT_UNIFORM.md
 │   ├── UNIFICATION.md
+│   ├── VERTEBRATES.md
 │   └── vocabulary.md
 ├── editor/
 │   ├── body-net-rules.test.ts

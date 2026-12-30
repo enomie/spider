@@ -57,3 +57,12 @@ Full guidelines: https://github.com/enomie/General-Project-Guidelines (README.md
 - Plan and open questions: [src/docs/PLAN.md](src/docs/PLAN.md).
 - Terrain is copied from `suspension` and stays unchanged here.
 - Entry points: `src/core/index.ts` (kit), `src/main.ts` (demo). Dev port: see `vite.config.ts`.
+
+## Backboned animals
+- Gecko, tiger, chimpanzee and human are the model examples, inherited like genetics: **gecko > tiger > chimpanzee > human**.
+  What the older one can, the next one gets and adapts.
+- **All four can always do everything** (ideal): duck, walk, trot, gallop, jump off the hind legs and land, climb walls and
+  ceilings, pull themselves up with the legs helping. See [src/docs/VERTEBRATES.md](src/docs/VERTEBRATES.md).
+- Gaits: the chimpanzee walks, trots and gallops. The human does the same on all fours, and ducked or crouched moves much
+  like the chimpanzee; only the upright gait is its own.
+- Climbing trees and rock faces (not built walls) is on all four limbs, the same for every backboned animal.

@@ -21,10 +21,11 @@ import { RADIANS } from '../math';
 
 /** how hard it brakes before a paw it has to wait for, meters per second squared */
 /** furthest a paw lands ahead by its stance, share of its leg */
-/** meters per second from which the steps of a planning animal follow the plan, and the half length of a paw */
-const PLAN_FROM = 0.3;
+/** half the length of a paw */
 const PAD = 0.04;
 const NEAR = 0.3;
+/** how far ahead a face ends the planning, in heights of the shoulders */
+const FACE_AHEAD = 3;
 const LEAD = 0.25;
 const BRAKE = 3;
 /** ducked this far it goes under things */
@@ -78,6 +79,8 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
   const toward = new Vector3();
   const backward = new Vector3();
   const under = new Vector3();
+  const faceHit = new Vector3();
+  const faceFrom = new Vector3();
   /** the planned foothold of each paw, by where it belongs under its girdle and how the body moves */
   const planFor = (
     gait: { swingFraction: number }, cadence: number, turning: number, aim: Vector3, strength: number, goal: number, acceleration: number,
@@ -97,7 +100,8 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     });
     return (i) => {
       const step = steps.find((each) => each.foot === i);
-      return step?.isSound ? step.point : null;
+      // a step the leg could not take from here, up a face or off a ledge, is left to the search
+      return step?.isSound && (!animal.mover.isClimbingByHolds || Math.abs(step.point.y - ground) <= animal.mover.stepOver) ? step.point : null;
     };
   };
 
@@ -163,7 +167,11 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     const cadence = cadenceFor(gait, state.movingSpeed);
     if (isMoving || footwork.isAstray() || footwork.feet.some((foot) => foot.isSwinging)) state.cycle += cadence * dt;
     // on a floor and going ahead, the footsteps are planned and the paws carry them out
-    const isPlanning = !!animal.mover.isPlanned && !isSteep && !state.isBacking && state.movingSpeed > PLAN_FROM;
+    // looked for above what a step gets over, so a stair is none
+    faceFrom.copy(path.front.point).setY(path.front.point.y - rig.height + animal.mover.stepOver + 0.05);
+    // before a face or a trunk the paws look for their holds themselves: it is about to climb
+    const isBefore = surface.cast(faceFrom, under.copy(faceFrom).addScaledVector(path.front.forward, rig.height * FACE_AHEAD), faceHit);
+    const isPlanning = animal.mover.planFrom !== undefined && !isSteep && !(animal.mover.isClimbingByHolds && isBefore) && path.rear.up.y >= FLOOR && !footwork.isHooked(path.front) && !state.isBacking && state.movingSpeed > animal.mover.planFrom;
     const planned = isPlanning ? planFor(gait, cadence, turned / dt, wanted, strength, goal, most / dt) : undefined;
     footwork.update(dt, path.front, path.rear, {
       travel: state.isBacking ? backward.copy(path.front.forward).negate() : undefined,

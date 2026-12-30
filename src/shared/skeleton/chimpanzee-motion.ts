@@ -37,6 +37,8 @@ export const CHIMPANZEE_MOTION: AnimalMotion = {
     tail: { sway: 0, lag: 0, follow: 0, followSegments: 0 },
   },
   mover: {
+    planFrom: 2,
+    isClimbingByHolds: true,
     stance: 0.92,
     squat: 0.03,
     // chest close to the wood, knees wide

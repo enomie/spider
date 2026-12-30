@@ -9,6 +9,7 @@ Each topic has one home; other docs point there.
 | [vocabulary.md](vocabulary.md) | the name of a concept | before naming anything | binding |
 | [UNIFICATION.md](UNIFICATION.md) | one movement system: state, stages, contact, open points | walking, IK, contact, jumping, climbing | binding plan |
 | [FOOTSTEPS.md](FOOTSTEPS.md) | planned footholds and the body path from them, root-cause rework of walking and running | walking, running, stairs, slopes | plan |
+| [VERTEBRATES.md](VERTEBRATES.md) | what gecko, tiger, chimpanzee and human can all do, inherited in that order | abilities, backboned animals | rules binding |
 | [STAIRS.md](STAIRS.md) | how stairs are taken walking, running and ducked, and what is built of it | stairs | plan |
 | [GETTING_UP.md](GETTING_UP.md) | getting up: one rule for all, what does not work yet | getting up, ragdoll | built, rules binding |
 | [RIGHTING.md](RIGHTING.md) | how real spiders, humans and cats roll off their back (unverified) | designing getting up | record |

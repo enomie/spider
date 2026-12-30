@@ -2,6 +2,8 @@
  * How the tiger moves over floors, walls, trunks and ceilings. Meters, seconds and degrees.
  */
 export const TIGER_MOVER = {
+  planFrom: 2,
+  isClimbingByHolds: true,
   /** height of the body path over the surface, as a share of the hip height of the skeleton */
   stance: 0.8,
   /** how much lower than the path the legs carry the trunk: bent legs have room to reach */

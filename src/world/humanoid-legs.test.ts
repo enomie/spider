@@ -14,6 +14,8 @@ const at = (id: string) => segments.findIndex((segment) => segment.id === id);
 /** fastest a knee turns, degrees per second, and share of a leg's length past which it counts as straight */
 const KNEE_SPEED = 500;
 const STRAIGHT = 0.985;
+/** share of a swing from which the leg reaches out for the ground */
+const REACHING = 0.85;
 
 let world: RAPIER.World;
 beforeAll(async () => {
@@ -48,7 +50,9 @@ function walkStairs() {
         const speed = Math.abs(knee - last!.knees[k]!) / DT;
         seen.frames++;
         if (speed > KNEE_SPEED) seen.fast++;
-        if (stretch > STRAIGHT) seen.straight++;
+        // reaching out for the heel to strike, a leg is all but straight, as a person's is
+        const { isSwinging, progress } = humanoid.feet[k]!;
+        if (stretch > STRAIGHT && !(isSwinging && progress > REACHING)) seen.straight++;
         if (speed > seen.top) Object.assign(seen, { top: speed, worst: `${i} swinging ${humanoid.feet[k]!.isSwinging} stretch ${stretch.toFixed(3)} knee ${last!.knees[k]!.toFixed(0)}>${knee.toFixed(0)}` });
       });
     }

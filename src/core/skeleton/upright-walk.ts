@@ -35,6 +35,9 @@ const KNEE_SOFT = 0.97;
 const ROOM_SINK = 0.08;
 /** by how much of its lead a walked step up or down is shortened at most */
 /** of its speed one loses at most on steps; a step this much higher or lower than a slope asks for all of it, meters */
+/** on steps: the share by which its steps are slower, and by which a leg swings longer in each */
+const STAIR_PACE = 0.2;
+const STAIR_SWING = 0.07;
 const STAIR_SLOW = 0.3;
 const STAIR_SLOW_RUN = 0.45;
 const SLOPE_RISE = 0.1;
@@ -43,7 +46,7 @@ const SHORTEN = 0.3;
 /** how fast the turning the plan reckons with follows, per second */
 const TURN_EASE = 8;
 /** most the hips go under their height over the ground, meters */
-const MOST_SINK = 0.25;
+const MOST_SINK = 0.3;
 /** share of the leg's length a planned foothold lies ahead at most */
 const AHEAD_MOST = 0.45;
 export interface WalkOptions {
@@ -90,6 +93,7 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
 
   /** how much the hips ride the line of the footholds, 0..1: on stairs */
   let ramp = 0;
+  let onFlight = 0;
   /** the height at the hips of the line from the hindmost standing foot to the foremost one standing or coming */
   const lineHeight = (): number => {
     const along = (point: Vector3): number => (point.x - girdle.point.x) * state.way.x + (point.z - girdle.point.z) * state.way.z;
@@ -145,6 +149,10 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     const blocked = isBlocked(wanted);
     // and on steps, which the plan sees coming, one walks slower still: the knee needs the time
     const step = Math.max(0, ...state.plan.slice(0, 2).map((each) => Math.abs(each.point.y - under)));
+    // a flight goes one way tread after tread; strewn blocks go up and down
+    const rises = state.plan.slice(0, 3).map((each, i, plan) => Math.sign(Math.round((each.point.y - (plan[i - 1]?.point.y ?? under)) / SLOPE_RISE)));
+    const isOneWay = !(rises.includes(1) && rises.includes(-1));
+    onFlight += ((isOneWay ? MathUtils.smoothstep(ramp, 0.5, 1) : 0) - onFlight) * Math.min(1, EASE * dt);
     const onSteps = MathUtils.clamp((step - SLOPE_RISE) / STEP_RISE, 0, 1)
       // steps have level treads; a slope as steep is no stair
       * (state.plan.slice(0, 2).every((each) => each.isLevel) ? 1 : 0);
@@ -205,7 +213,7 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     const mix = (of: (gait: GaitDefinition) => number) => MathUtils.lerp(of(motion.walk.gait), of(motion.run.gait), state.running);
     const gait: GaitDefinition = {
       ...motion.walk.gait,
-      swingFraction: mix((g) => g.swingFraction),
+      swingFraction: mix((g) => g.swingFraction) + STAIR_SWING * onFlight * (1 - state.running),
       maxStride: mix((g) => g.maxStride) * MathUtils.lerp(1 + steps.length, 1, state.running) * MathUtils.lerp(1, duck.stride, state.duck) * (isFacingView ? share('stride') : 1),
       minCadence: Math.max(mix((g) => g.minCadence), isFacingView && state.speed > 0.05 ? motion.asideCadence * Math.sqrt(Math.max(0, 1 - ahead * ahead)) : 0),
       stepHeight: mix((g) => g.stepHeight) * MathUtils.lerp(1, MathUtils.lerp(motion.run.jog, 1, state.sprinting), state.running)
@@ -213,7 +221,8 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     };
     const tightness = dt > 0 ? Math.min(1, Math.abs(turned) / (turnRate * RADIANS * dt)) : 0;
     // turning on the spot it takes quicker steps, so the feet keep up
-    const cadence = Math.max(cadenceFor(gait, state.speed), tightness * motion.turnCadence);
+    // on steps a leg swings longer: it has further to bend
+    const cadence = Math.max(cadenceFor(gait, state.speed) * (1 - STAIR_PACE * onFlight), tightness * motion.turnCadence);
     const isMoving = state.speed > 0.05 || Math.abs(turned) > 1e-3;
     const side = hit.crossVectors(WORLD_UP, forward);
     const isApart = footwork.feet.some(({ point, definition: foot }) =>

@@ -22,6 +22,8 @@ const DROP_AHEAD = 0.3;
 const DROP_LEAST = 0.12;
 /** share of a swing window within which a planned step still starts */
 const DUE = 0.5;
+/** a turn that begins within this share of a cycle counts as taken by a step just before it */
+const SOON = 0.3;
 /** share of its full length a leg reaches */
 const REACH = 0.96;
 /** and the least: closer in, the leg would fold up and whip around */
@@ -206,6 +208,8 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
 
   const swing = (leg: Leg, girdle: Girdle, stride: Stride, dt: number): void => {
     const speed = stride.isMoving ? stride.speed : 0;
+    // where the plan ends, as before a wall, a swing under way looks for its foothold again
+    if (!stride.planned) leg.target = null;
     // a change of pace stretches or shortens the swing with the cycle it belongs to
     if (leg.isScheduled && stride.cadence > 0) leg.duration = stride.gait.swingFraction / stride.cadence;
     const isDown = swingFoot(
@@ -252,7 +256,8 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
         // running, a leg trails stretched as it pushes off into the flight
         const isOff = !isOnSurface(leg) || jointOf(leg, girdle, anchor).distanceTo(leg.point) > leg.definition.length * (stride.gait.swingFraction > 0.5 ? 1 : REACH);
         if (!isDue && !isOff) return;
-        leg.turn.taken = turn;
+        // coming just before its turn, a step out of turn stands for that one: else it would set down and lift right again
+        leg.turn.taken = !isDue && since > 1 - SOON ? turn + 1 : turn;
         leg.turn.isWaiting = false;
         // to come down when the plan says
         const left = Math.max(stride.gait.swingFraction - since, stride.gait.swingFraction / 2);

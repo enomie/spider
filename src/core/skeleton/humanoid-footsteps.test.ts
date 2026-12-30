@@ -79,9 +79,10 @@ describe('humanoid footstep plan', () => {
       humanoid.update(DT, { x: 0, z: 1, isSprinting });
       const steps = humanoid.footsteps;
       humanoid.feet.forEach((foot, k) => {
-        const next = steps.find((step) => step.foot === k && step.isSound);
-        // a flight's last tick starts the next step
-        if (foot.isSwinging && next && next.time > 0.1) planned[k] = next.point.clone();
+        // the step of this very swing: where that one is unsound, a later one says nothing about it
+        const next = steps.find((step) => step.foot === k);
+        // at a flight's end its own step has left the list, and the foot's next one stands in its place
+        if (foot.isSwinging && foot.progress < 0.9 && next && next.time > 0.1) planned[k] = next.isSound ? next.point.clone() : null;
         if (was[k] && !foot.isSwinging && planned[k] && i > (isSprinting ? 2 : 1) / DT) misses.push(Math.hypot(foot.point.x - planned[k]!.x, foot.point.z - planned[k]!.z));
         was[k] = foot.isSwinging;
       });

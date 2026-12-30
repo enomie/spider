@@ -1,0 +1,22 @@
+# The four backboned animals
+
+Gecko, tiger, chimpanzee and human are the model examples, inherited in this order: what the older one can, the next
+one gets and adapts. The fish they all start from is not built.
+
+Ideally each of the four can do all of this:
+
+- duck
+- walk and trot
+- gallop
+- jump off the hind legs and land
+- climb walls and ceilings (the human with holds, which are not considered yet)
+- climb up and pull itself up, the legs helping
+
+A missing ability is a gap, not a design choice. Build it for the oldest body first, in the shared kit.
+
+## How they share it
+
+- Gaits on all fours are walk, trot and gallop. The chimpanzee is to get the gallop.
+- The human trots and gallops on all fours too. Ducked or crouched it moves much like the chimpanzee. Only the upright
+  gait is the human's own.
+- Climbing trees and rock faces is on all four limbs, alike for all of them. Built walls are a different matter.
