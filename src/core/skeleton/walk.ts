@@ -1,4 +1,5 @@
 /** Going over surfaces: turns and drives the body path at the pace the paws allow, and sets the footwork its gait. */
+import { moveToward } from '../math';
 import { MathUtils, Vector3 } from 'three';
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import type { createCharge } from '../charge';
@@ -24,6 +25,8 @@ import { RADIANS } from '../math';
 /** half the length of a paw */
 const PAD = 0.04;
 const NEAR = 0.3;
+/** how fast it comes close to a face and rises from it, shares of its height per second */
+const CARRY_RATE = 1.5;
 /** how far ahead a face ends the planning, in heights of the shoulders */
 const FACE_AHEAD = 3;
 const LEAD = 0.25;
@@ -134,6 +137,11 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     state.curving += (tightness - state.curving) * Math.min(1, 6 * dt);
     // the shoulders set the pace: once they are over a ledge it walks on
     const isSteep = path.front.up.y < FLOOR;
+    // before and on a face it comes close to it, as far as its legs need
+    const isAtFace = isSteep || path.rear.up.y < FLOOR || path.isWallAhead(rig.height + animal.mover.rounding);
+    state.carry = moveToward(state.carry, isAtFace ? animal.mover.climbStance ?? 1 : 1, CARRY_RATE * dt);
+    path.setHeight(rig.height * state.carry);
+    footwork.setHeight(rig.height * state.carry);
     stepDuck(state, duck.rate, dt, isCovered);
     path.setCeiling(state.duck > 0 ? low : Infinity);
     const isDown = state.duck > 0 && state.isDucking;

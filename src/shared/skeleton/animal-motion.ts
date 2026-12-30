@@ -61,6 +61,8 @@ export interface MoverSettings {
   squat: number;
   /** climbing: height of the hip and shoulder joints over the surface, and how far elbows and knees turn out, 0..1 */
   climbClearance: number;
+  /** share of its carrying height it keeps before and on a face: short forelimbs need the body close to it; 1 without */
+  climbStance?: number;
   climbSprawl: number;
   turnRate: number;
   rounding: number;

@@ -150,6 +150,8 @@ src/
 │   │   ├── upright-leap.ts
 │   │   ├── upright-mantle.ts
 │   │   ├── upright-off-feet.ts
+│   │   ├── upright-or-fours.test.ts
+│   │   ├── upright-or-fours.ts
 │   │   ├── upright-pose.ts
 │   │   ├── upright-shared.ts
 │   │   ├── upright-state.ts

@@ -5,6 +5,8 @@ import { createGecko } from '../core/skeleton/gecko-walker';
 import { createLocomotion } from '../core/skeleton/locomotion';
 import { buildSkeleton, resize, type Proportions, type Segment } from '../core/skeleton/skeleton';
 import { createUpright } from '../core/skeleton/upright';
+import { createUprightOrFours } from '../core/skeleton/upright-or-fours';
+import { createSurface } from '../core/surface';
 import type { Walker } from '../core/skeleton/walker';
 import { CHIMPANZEE } from '../shared/skeleton/chimpanzee';
 import { CHIMPANZEE_MOTION } from '../shared/skeleton/chimpanzee-motion';
@@ -55,10 +57,16 @@ const FACTORIES: Record<AnimalName, Factory> = {
     const walker = createGecko(rapier, world, position, proportions, heading);
     return { walker, segments: walker.segments };
   },
-  humanoid: ({ proportions, ...options }) => {
+  // walks upright, and climbs slopes on all fours; drawn as one body
+  humanoid: ({ proportions, rapier, world, position, heading }) => {
     const definition = resize(HUMANOID, proportions);
     const segments = buildSkeleton(definition);
-    return { walker: createUpright({ ...options, definition, segments }), segments };
+    const walker = createUprightOrFours({
+      surface: createSurface(rapier, world), position, heading,
+      upright: (at, facing) => createUpright({ rapier, world, definition, segments, position: at, heading: facing }),
+      fours: (at, facing) => FACTORIES.humanoidAllFours({ rapier, world, proportions, position: at, heading: facing }).walker,
+    });
+    return { walker, segments };
   },
 };
 

@@ -14,11 +14,6 @@ const FACES = {
   rockOverhang: { size: [3, 8, 1], position: [20, 4, 3.6], rotation: [-0.2, 0.2, 0] },
 } satisfies Record<string, Block>;
 const ANIMALS = ['gecko', 'tiger', 'chimpanzee', 'humanoidAllFours'] as const;
-/**
- * Not met: the human carries its body as high as its arms are long, so a forepaw has nothing in reach as it turns up
- * these. Carried lower it gets up them, but would then crawl on floors too.
- */
-const NOT_MET = ['humanoidAllFours trunk', 'humanoidAllFours rockOverhang'];
 
 const worlds = new Map<string, RAPIER.World>();
 beforeAll(async () => {
@@ -35,7 +30,7 @@ beforeAll(async () => {
 describe('climbing trees and rock faces', () => {
   const cases = ANIMALS.flatMap((animal) => Object.keys(FACES).map((face) => ({ animal, face, name: `${animal} ${face}` })));
 
-  it.each(cases.filter((c) => !NOT_MET.includes(c.name)))('gets up: $name', ({ animal, face }) => {
+  it.each(cases)('gets up: $name', ({ animal, face }) => {
     // the gecko is small and slow, and starts close by
     const isSmall = animal === 'gecko';
     const { walker } = createWalker(animal, {
@@ -49,6 +44,4 @@ describe('climbing trees and rock faces', () => {
     }
     expect(top).toBeGreaterThan(2);
   });
-
-  it.skip.each(cases.filter((c) => NOT_MET.includes(c.name)))('gets up: $name', () => {});
 });

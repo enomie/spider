@@ -188,7 +188,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     moved.skull = addAngles(moved.skull, { side: -look.twist!, bend: look.bend! });
     // the hips sit on their girdle, the trunk points at the shoulders over theirs
     const jointAt = (girdle: Girdle, mount: Vector3) =>
-      new Vector3(mount.x, mountHeight(mount, girdle.up, height, animal.mover), mount.z)
+      new Vector3(mount.x, mountHeight(mount, girdle.up, height * state.carry, animal.mover), mount.z)
         .applyMatrix4(basis.makeBasis(side.crossVectors(girdle.up, girdle.forward), girdle.up, girdle.forward))
         .add(girdle.point);
     const hipGoal = jointAt(rear, hips);

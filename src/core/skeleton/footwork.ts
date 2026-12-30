@@ -118,7 +118,9 @@ const STEPS = 4;
 export const mountHeight = (mount: Vector3, up: Vector3, height: number, mover: Pick<MoverSettings, 'climbClearance'>): number =>
   MathUtils.lerp(mount.y, mover.climbClearance - height, steepness(up));
 
-export function createFootwork(surface: Surface, definitions: readonly FootDefinition[], height: number, mover: FootworkSettings) {
+export function createFootwork(surface: Surface, definitions: readonly FootDefinition[], standing: number, mover: FootworkSettings) {
+  /** how high the body is carried now */
+  let height = standing;
   const feet = definitions.map((definition) => ({
     definition,
     point: new Vector3(),
@@ -322,6 +324,9 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
   return {
     feet: feet as readonly Foot[],
     update,
+    setHeight(value: number): void {
+      height = value;
+    },
     isAstray: (): boolean => astray,
     /** whether a forepaw has hold of a flat top above a steep face, to draw itself up by */
     isHooked(front: Girdle): boolean {

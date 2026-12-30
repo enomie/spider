@@ -8,6 +8,8 @@ export function createGaitState(runSpeed: number) {
     /** walking backward, and turning on the spot to the view */
     isBacking: false,
     isPivoting: false,
+    /** share of its standing height it is carried at, less before and on a face */
+    carry: 1,
     duck: 0,
     /** body space of a held direction: turns with every surface taken */
     control: new Quaternion(),

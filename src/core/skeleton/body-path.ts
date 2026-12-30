@@ -47,7 +47,9 @@ export interface BodyPathOptions {
   stepOver: number;
 }
 
-export function createBodyPath({ surface, height, length, rounding, stepOver }: BodyPathOptions) {
+export function createBodyPath({ surface, height: standing, length, rounding, stepOver }: BodyPathOptions) {
+  /** the height it is carried at now */
+  let height = standing;
   const front = createGirdle();
   const rear = createGirdle();
   /** newest first */
@@ -232,6 +234,9 @@ export function createBodyPath({ surface, height, length, rounding, stepOver }: 
     reset,
     /** something too high to step over is within `range` meters ahead */
     isWallAhead: (range: number): boolean => obstacle(wall, range) < range,
+    setHeight(value: number): void {
+      height = value;
+    },
     setCeiling(value: number): void {
       ceiling = value;
     },
