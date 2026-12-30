@@ -45,7 +45,8 @@ function stagePlant(plant: FieldPlant) {
   const sun = new DirectionalLight(0xffffff, Math.PI * BAKE_SUN);
   sun.castShadow = true;
   sun.shadow.mapSize.set(SHADOW_SIZE, SHADOW_SIZE);
-  scene.add(field.object, sun, sun.target, new HemisphereLight(0xffffff, 0x404040, Math.PI * BAKE_SKY));
+  const sky = new HemisphereLight(0xffffff, 0x404040, Math.PI * BAKE_SKY);
+  scene.add(field.object, sun, sun.target, sky);
   const box = new Box3().setFromObject(field.object);
   const size = box.getSize(new Vector3());
   const centre = box.getCenter(new Vector3());
@@ -58,6 +59,11 @@ function stagePlant(plant: FieldPlant) {
   sun.shadow.camera.updateProjectionMatrix();
   return {
     scene, camera, half, height: size.y, bottom: box.min.y, top: box.max.y,
+    /**
+     * Takes the lights away: what shines of itself is all that stays visible. Dimming them would not do, as a light
+     * is read only once per frame.
+     */
+    darken: () => scene.remove(sun, sun.target, sky),
     dispose: () => {
       field.dispose();
       sun.shadow.dispose();
@@ -79,13 +85,14 @@ function photograph(renderer: WebGPURenderer, target: RenderTarget, draw: () => 
   renderer.autoClear = autoClear;
 }
 
-/** the look of the pictures; lit as if facing the sky of the plant, from both sides alike */
-function pictureMaterial(map: RenderTarget['texture'], at?: Node<'vec2'>): MeshStandardNodeMaterial {
+/** the look of the pictures; lit as if facing the sky of the plant, from both sides alike, and shining where `glow` does */
+function pictureMaterial(map: RenderTarget['texture'], glow: RenderTarget['texture'], at?: Node<'vec2'>): MeshStandardNodeMaterial {
   const material = new MeshStandardNodeMaterial({ alphaTest: CUT, side: DoubleSide, roughness: 1 });
   // an own place in the map replaces the look-up of the material, but keeps its color
   if (at) material.colorNode = texture(map, at).mul(materialColor);
   else material.map = map;
   material.color.setScalar(PICTURE_SHADE);
+  material.emissiveNode = (at ? texture(glow, at) : texture(glow)).rgb;
   material.normalNode = transformNormalToView(normalLocal.toVarying()).normalize();
   return material;
 }
@@ -96,16 +103,20 @@ export function createImpostor(renderer: WebGPURenderer, plant: FieldPlant): Imp
   const width = Math.max(128, Math.min(HEIGHT * 2, Math.round((HEIGHT * 4 * stage.half) / stage.height)));
   const target = new RenderTarget(width, HEIGHT, { generateMipmaps: true });
   photograph(renderer, target, () => renderer.render(stage.scene, stage.camera));
+  const glow = new RenderTarget(width, HEIGHT, { generateMipmaps: true });
+  stage.darken();
+  photograph(renderer, glow, () => renderer.render(stage.scene, stage.camera));
   stage.dispose();
 
   const geometry = createPictureQuads(stage.half, stage.bottom, stage.top);
-  const material = pictureMaterial(target.texture);
+  const material = pictureMaterial(target.texture, glow.texture);
   material.maskNode = ditherMask(attribute<'float'>('fade', 'float'));
   return {
     geometry,
     material,
     dispose: () => {
       target.dispose();
+      glow.dispose();
       geometry.dispose();
       material.dispose();
     },
@@ -132,35 +143,43 @@ export interface ImpostorAtlas extends Impostor {
 export function createImpostorAtlas(renderer: WebGPURenderer, plants: readonly FieldPlant[]): ImpostorAtlas {
   const { columns, rows } = pictureCell(0, plants.length);
   const target = new RenderTarget(columns * CELL.width, rows * CELL.height, { generateMipmaps: true });
+  const glow = new RenderTarget(target.width, target.height, { generateMipmaps: true });
   const sizes: ImpostorAtlas['sizes'] = [];
-  photograph(renderer, target, () => {
-    plants.forEach((plant, i) => {
-      const stage = stagePlant(plant);
+  const stages = plants.map((plant) => stagePlant(plant));
+  /** draws every plant into its cell of `into` */
+  const fill = (into: RenderTarget): void => photograph(renderer, into, () => {
+    stages.forEach((stage, i) => {
       const { column, row } = pictureCell(i, plants.length);
-      // a wider view than the plant leaves the clear rim around it
-      stage.camera.zoom = 1 - PADDING * 2;
-      stage.camera.updateProjectionMatrix();
-      target.viewport.set(column * CELL.width, row * CELL.height, CELL.width, CELL.height);
+      into.viewport.set(column * CELL.width, row * CELL.height, CELL.width, CELL.height);
       // the first picture clears the whole atlas, the others are added to it
       renderer.autoClear = i === 0;
       renderer.render(stage.scene, stage.camera);
-      const grow = 1 / stage.camera.zoom, middle = (stage.top + stage.bottom) / 2;
-      sizes.push({ half: stage.half * grow, bottom: middle - (stage.height * grow) / 2, top: middle + (stage.height * grow) / 2 });
-      stage.dispose();
     });
+    into.viewport.set(0, 0, into.width, into.height);
   });
-  target.viewport.set(0, 0, target.width, target.height);
+  for (const stage of stages) {
+    // a wider view than the plant leaves the clear rim around it
+    stage.camera.zoom = 1 - PADDING * 2;
+    stage.camera.updateProjectionMatrix();
+    const grow = 1 / stage.camera.zoom, middle = (stage.top + stage.bottom) / 2;
+    sizes.push({ half: stage.half * grow, bottom: middle - (stage.height * grow) / 2, top: middle + (stage.height * grow) / 2 });
+  }
+  fill(target);
+  for (const stage of stages) stage.darken();
+  fill(glow);
+  for (const stage of stages) stage.dispose();
 
   const geometry = createPictureQuads();
   const picture = attribute<'float'>('picture', 'float');
   const cell = vec2(picture.mod(columns), picture.div(columns).floor());
-  const material = pictureMaterial(target.texture, uv().add(cell).div(vec2(columns, rows)));
+  const material = pictureMaterial(target.texture, glow.texture, uv().add(cell).div(vec2(columns, rows)));
   return {
     geometry,
     material,
     sizes,
     dispose: () => {
       target.dispose();
+      glow.dispose();
       geometry.dispose();
       material.dispose();
     },
