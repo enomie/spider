@@ -138,7 +138,8 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
   const ramp = (value: number, [from, to]: readonly [number, number]) => MathUtils.smoothstep(value, from, to);
 
   const step = (dt: number, input: MoveInput): void => {
-    const wantedGait = ramp(state.movingSpeed, animal.run.toTrot) + ramp(state.movingSpeed, animal.run.toGallop);
+    // trot and gallop are gaits of four legs: reared up it walks and runs, its spine not working as in a gallop
+    const wantedGait = state.upright > LIFTS ? 0 : ramp(state.movingSpeed, animal.run.toTrot) + ramp(state.movingSpeed, animal.run.toGallop);
     state.blend = moveToward(state.blend, wantedGait, animal.run.shift * dt);
     absorber.step(dt);
     charge.step(dt);
