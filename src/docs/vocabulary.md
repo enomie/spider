@@ -278,6 +278,11 @@ Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `re
 | fall | how a broken piece topples about the break and settles on the ground | Sturz | topple animation |
 | blast | hits on everything of a plant that an explosion reaches | Sprengung | explosion damage |
 | splinter | chip or jagged end of light wood where a shot or a break opened it | Splitter | shard, debris |
+| test course | the plain scene of `locomotion-test.html` for tuning movement | Teststrecke | level, parkour in code |
+| station | one obstacle or stretch of the test course with its start point | Station | stage (of a plan), checkpoint |
+| meter grid | lines one meter apart in world coordinates | Meterraster | texture, checkerboard |
+| autopilot | steering that runs a station in a loop without input | Automatik | AI, behavior |
+
 
 ## Skeleton animals
 

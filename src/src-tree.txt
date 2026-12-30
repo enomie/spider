@@ -1,5 +1,4 @@
 src/
-├── animals/
 ├── app/
 │   ├── locales/
 │   │   ├── de.json
@@ -240,6 +239,7 @@ src/
 │   ├── GETTING_UP.md
 │   ├── HANDS_AND_WEAPONS.md
 │   ├── IMPROVEMENTS.md
+│   ├── LOCOMOTION_TEST.md
 │   ├── PERFORMANCE.md
 │   ├── PLAN.md
 │   ├── README.md
