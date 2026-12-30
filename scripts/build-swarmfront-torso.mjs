@@ -37,6 +37,39 @@ function extrude(patch, move, color, wallColor) {
   });
 }
 
+// a man's back under the jacket: broad at the armpits and along the flanks, so that hanging arms lie close to it.
+// New half widths by point, front to back
+const WIDTHS = {
+  6: 0.1, 7: 0.145, 8: 0.102, 35: 0.116, 36: 0.161,
+  11: 0.112, 12: 0.162, 13: 0.122, 30: 0.126, 31: 0.182, 32: 0.14,
+  16: 0.132, 17: 0.188, 18: 0.15, 48: 0.182, 49: 0.18, 26: 0.172,
+};
+for (const [i, x] of Object.entries(WIDTHS)) points[i].p[0] = x;
+
+// the armpit: the upper arm's first rings are fuller and their lower side follows the chest in part, so that a raised
+// arm keeps a fold to the flank instead of a thin neck
+const ARM_AXIS = [1.4268, -0.0099];
+// the chest's share of the first ring, whose bones the underside takes over
+const [upperArm, shoulderBlade, chest] = points[50].w.map(([bone]) => bone);
+const SHOULDER_RINGS = [
+  { first: 50, swell: 1.12, follow: 0.3 },
+  { first: 58, swell: 1.12, follow: 0.1 },
+];
+for (const { first, swell, follow } of SHOULDER_RINGS) {
+  for (let i = first; i < first + 8; i += 1) {
+    const [x, y, z] = points[i].p;
+    const under = Math.max(0, ARM_AXIS[0] - y) / 0.08;
+    points[i].p = [x, ARM_AXIS[0] + (y - ARM_AXIS[0]) * swell, ARM_AXIS[1] + (z - ARM_AXIS[1]) * swell]
+      .map(round);
+    const share = Object.fromEntries(points[i].w);
+    const moved = Math.min(under, 1) * follow;
+    points[i].w = [
+      [upperArm, share[upperArm] - moved],
+      [shoulderBlade, share[shoulderBlade]],
+      [chest, (share[chest] ?? 0) + moved],
+    ].map(([bone, weight]) => [bone, round(weight)]);
+  }
+}
 // a flat plate on the chest, without straps
 extrude([24, 25, 32, 33, 40, 41], ([x, y, z]) => [x, y, z + 0.014], 'gray', 'gray');
 
