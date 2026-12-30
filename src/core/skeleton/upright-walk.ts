@@ -32,7 +32,9 @@ const PLAN_FROM = 0.3;
 /** share of its length a leg is stretched at most: it keeps a little bend */
 const KNEE_SOFT = 0.97;
 /** most the hips go down ahead of a landing, meters */
-const ROOM_SINK = 0.15;
+const ROOM_SINK = 0.08;
+/** by how much of its lead a walked step up or down is shortened at most */
+const SHORTEN = 0.3;
 /** how fast the turning the plan reckons with follows, per second */
 const TURN_EASE = 8;
 /** most the hips go under their height over the ground, meters */
@@ -191,7 +193,7 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     // facing the view it goes where it does not face: not planned yet
     state.plan = state.speed > PLAN_FROM && advance > 0 && !isFacingView ? planFootsteps(surface, planned, {
       position: from.copy(position).setY(under), heading: state.heading, turning: state.turning, turnLeft: aim ? wrapAngle(Math.atan2(aim.x, aim.z) - state.heading) : 0, speed: state.speed, goal, acceleration: goal > state.speed ? up / dt : down / dt,
-      cycle: state.cycle, cadence, swingFraction: gait.swingFraction, stance,
+      cycle: state.cycle, cadence, swingFraction: gait.swingFraction, stance, shorten: SHORTEN * (1 - state.running),
     }) : [];
     footwork.update(dt, girdle, girdle, {
       cycle: state.cycle, phases: BIPED_PHASES, gait, cadence, speed: state.speed, travel: isFacingView ? state.way : undefined, isMoving, isSprinting: false, curving: tightness,

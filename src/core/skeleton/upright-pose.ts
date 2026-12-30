@@ -27,8 +27,12 @@ const LEFT_UP = 1;
 const AWAY = -1;
 /** how far over and under the toe tips the ground is looked for, meters */
 const TOE_LIFT = 0.15;
-/** how softly the swinging ankle comes up onto the path over what is in the way, meters */
-const CLEAR_SOFT = 0.02;
+/** how far the ankle of a swinging leg passes over the ground in mid swing, on top of its height standing, meters */
+const CLEAR = 0.07;
+/** how far below it that ground is looked for */
+const DROP_LOOK = 1;
+/** ground this far above the line from where a step began to where it ends is something in the way */
+const OVER = 0.04;
 
 export interface PoseOptions {
   surface: Surface;
@@ -122,13 +126,19 @@ export function createPose({ surface, segments, bones, girdle, state, arms, foot
         const left = (1 - step.progress) * step.duration;
         const landing = step.foothold.clone().add(foot.ankle).sub(step.point).sub(hip).addScaledVector(ahead, -state.speed * left);
         const rise = step.foothold.y - (state.position.y + bones.radius);
+        const arch = foot.ankle.y - foot.ball.y + bones.radius;
+        const from = hip.clone();
+        const isClear = (share: number, way: Vector3): boolean => {
+          // where hip and ankle will be then
+          const point = way.clone().applyQuaternion(frame).add(from).addScaledVector(ahead, state.speed * (share - step.progress) * step.duration);
+          const ground = surface.groundBelow(point, motion.stepOver, DROP_LOOK);
+          const level = MathUtils.lerp(step.from.y, step.foothold.y, share) - bones.radius;
+          return ground === null || ground < level + OVER || point.y >= ground + arch + CLEAR * Math.sin(Math.PI * share);
+        };
         const way = joints[i]!.swing(
-          { progress: step.progress, duration: step.duration, speed: state.speed }, landing.applyQuaternion(toHeading), rise, new Vector3(),
+          { progress: step.progress, duration: step.duration, speed: state.speed }, landing.applyQuaternion(toHeading), rise, isClear, new Vector3(),
         ).applyQuaternion(frame);
         const ankle = way.add(hip);
-        // and never lower than the path that goes over what lies on the way
-        const above = foot.ankle.y - ankle.y;
-        ankle.y += (above + Math.hypot(above, CLEAR_SOFT)) / 2;
         foot.ball.add(ankle).sub(foot.ankle);
         foot.ankle.copy(ankle);
       }

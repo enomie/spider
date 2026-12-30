@@ -65,6 +65,8 @@ export interface Foot {
   readonly isScheduled: boolean;
   readonly progress: number;
   readonly duration: number;
+  /** of a planned swing: where it left the ground */
+  readonly from: Vector3;
 }
 
 export interface Stride {
@@ -115,6 +117,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     target: null as Vector3 | null,
     /** its swing keeps time with the gait cycle */
     isScheduled: false,
+    from: new Vector3(),
     limb: createLimb({
       height, sole: definition.rest.height, length: definition.length, most: REACH, least: FOLDED, clearance: CLEARANCE, toe: mover.toeReach,
     }),
@@ -256,6 +259,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
         // out of turn it is a step to catch itself: the plan's foothold belongs to a later landing
         leg.target = isDue ? stride.planned(i) : null;
         leg.isScheduled = isDue;
+        leg.from.copy(leg.point);
         return;
       }
       const error = find(leg, girdle, 0, stride.curving) ? leg.foothold.distanceTo(leg.point) : 0;
@@ -380,8 +384,8 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     /** how far each paw is above the surface */
     gaps: (): number[] => feet.map((leg) => surface.distanceTo(leg.point) - leg.definition.rest.height),
     shift(x: number, z: number): void {
-      for (const { point, foothold, swingEnd } of feet) {
-        for (const each of [point, foothold, swingEnd]) {
+      for (const { point, foothold, swingEnd, from } of feet) {
+        for (const each of [point, foothold, swingEnd, from]) {
           each.x -= x;
           each.z -= z;
         }

@@ -2,7 +2,7 @@
  * Plans the next footholds of every foot: when each comes down, and where, from how the body moves and the rhythm of its
  * gait. A foothold lies where the whole foot has room. See `src/docs/FOOTSTEPS.md`.
  */
-import { Vector3 } from 'three';
+import { MathUtils, Vector3 } from 'three';
 import type { Surface } from './surface';
 
 export interface PlanFoot {
@@ -36,6 +36,8 @@ export interface Motion {
   swingFraction: number;
   /** seconds of travel a foothold is set ahead for: half of them */
   stance: number;
+  /** by how much of its lead a step up or down is shortened: walking; running one takes it in its stride */
+  shorten: number;
 }
 
 export interface Footstep {
@@ -52,6 +54,10 @@ export interface Footstep {
 const COUNT = 3;
 /** how much the ground under heel, ball and toe may differ, meters */
 const LEVEL = 0.03;
+/** a step this far up or down is shortened the most, meters */
+const HIGH_STEP = 0.2;
+/** less than this is a slope or a curb, and walked as it comes */
+const SLOPE_STEP = 0.15;
 /** the steepest slope a foot is planned onto, rise over run */
 const STEEPEST = 0.6;
 /** how far a foothold is shifted to find room for the whole foot, and in what steps */
@@ -62,7 +68,7 @@ const UP = 0.6;
 const DOWN = 1;
 
 export function planFootsteps(surface: Surface, feet: readonly PlanFoot[], motion: Motion): Footstep[] {
-  const { position, heading, turning, turnLeft, speed, goal, acceleration, cycle, cadence, swingFraction, stance } = motion;
+  const { position, heading, turning, turnLeft, speed, goal, acceleration, cycle, cadence, swingFraction, stance, shorten } = motion;
   const from = new Vector3();
   const spot = new Vector3();
   const steps: Footstep[] = [];
@@ -90,7 +96,11 @@ export function planFootsteps(surface: Surface, feet: readonly PlanFoot[], motio
       const forward = new Vector3(Math.sin(way), 0, Math.cos(way));
       const aside = new Vector3(Math.cos(way), 0, -Math.sin(way));
       // half the stance ahead, so the body passes over it
-      const wanted = body.clone().addScaledVector(aside, across).addScaledVector(forward, ahead + Math.min(most, (speedAt(time) * stance) / 2));
+      const lead = Math.min(most, (speedAt(time) * stance) / 2);
+      const wanted = body.clone().addScaledVector(aside, across).addScaledVector(forward, ahead + lead);
+      // up or down one steps shorter rather than into a lunge or the splits
+      const under = surface.groundBelow(spot.copy(wanted).setY(height), UP, DOWN);
+      if (under !== null) wanted.addScaledVector(forward, -lead * shorten * MathUtils.clamp((Math.abs(under - height) - SLOPE_STEP) / HIGH_STEP, 0, 1));
 
       const groundAt = (along: number): number | null =>
         surface.groundBelow(spot.copy(wanted).addScaledVector(forward, along).setY(height), UP, DOWN);
