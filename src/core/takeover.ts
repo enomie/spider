@@ -10,6 +10,7 @@ import { clampTurn, reachLimb } from './limb-reach';
 import { measureTurn, type RagdollPose } from './ragdoll';
 import type { Surface } from './surface';
 import { WORLD_UP } from './math';
+import { GRAVITY } from '../shared/constants';
 
 /** fastest the trunk turns and a joint turns, radians per second */
 const [TRUNK_TURN, JOINT_TURN] = [3, 4];
@@ -110,6 +111,19 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
     };
   });
   let waited = 0;
+  /** meters per second the trunk falls while nothing planted carries it */
+  let falling = 0;
+
+  /** a foot, or the trunk, this near over the ground lies on it */
+  const gapUnder = (point: Vector3, radius: number): number => {
+    const ground = surface.groundBelow(point, speed, speed * 4);
+    return ground === null ? Infinity : point.y - radius - ground;
+  };
+  const isPlanted = ({ limb, foot, isSupport, swung }: (typeof steppers)[number]): boolean =>
+    isSupport && swung >= 1 && gapUnder(foot, segments[limb.segments.at(-1)!]!.thickness[1]) < limb.length * SUPPORT;
+  /** how far the trunk is over the ground */
+  const trunkGap = (): number => Math.min(...segments.flatMap(({ parent, thickness }, i) =>
+    parent < 0 ? [gapUnder(world[i]!.start, thickness[0]), gapUnder(world[i]!.end, thickness[0])] : []));
 
   /** where the feet go: under the ends the movement has, on the ground */
   const aimFeet = (aim: readonly RagdollPose[]): void => {
@@ -155,6 +169,11 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
         const starts = steppers.map(({ limb, foot }) => mountOf(limb.segments).distanceTo(foot));
         segments.forEach((_, i) => before[i]!.copy(shown[i]!.turn));
         const places = shown.map(({ place }) => place.clone());
+        // normal gravity, always: without a planted foot the trunk neither rises nor travels nor turns, it falls
+        const isBorne = steppers.some(isPlanted);
+        const gap = Math.max(0, trunkGap());
+        falling = isBorne || gap <= AT ? 0 : falling + GRAVITY * dt;
+        const drop = Math.min(gap, falling * dt);
         /** the whole body `share` of a tick on */
         const advance = (share: number): void => {
           next.forEach(({ turn, place, length }, i) => {
@@ -166,7 +185,9 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
             if (caught[i]) return;
             const moved = previous[i]!.place.distanceTo(place);
             const turned = previous[i]!.turn.angleTo(turn);
-            if (isRoot) {
+            if (isRoot && !isBorne) {
+              part.place.y -= drop;
+            } else if (isRoot) {
               part.place.add(have.subVectors(place, part.place).clampLength(0, (speed * dt + moved) * share));
               part.turn.rotateTowards(turn, (TRUNK_TURN * dt + turned) * share);
             } else {
@@ -189,6 +210,12 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
         waited = isHeld ? waited + dt : 0;
         if (waited > PATIENCE) advance(1);
         walk(dt);
+        // a foot that is not stepping does not stay up in the air either
+        for (const each of steppers) {
+          if (each.swung < 1) continue;
+          const over = gapUnder(each.foot, segments[each.limb.segments.at(-1)!]!.thickness[1]);
+          if (over > 0 && Number.isFinite(over)) each.foot.y -= Math.min(over, GRAVITY * dt * STEP);
+        }
         if (!isTrunkThere) {
           for (const each of steppers) {
             const { limb: { segments: chain, length }, foot, isSupport } = each;

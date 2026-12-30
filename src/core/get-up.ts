@@ -59,14 +59,14 @@ export function createGetUp({ body: { segments, limbs, trunk, facing }, muscles,
   /** each tip from its hip as it stands, seen from the trunk */
   const stoodTips = limbs.map((limb) => standing[limb.segments.at(-1)!]!.end.clone().sub(standing[limb.segments[0]!]!.start).applyQuaternion(stoodTrunk));
 
-  const isTouching = (poses: readonly RagdollPose[]): boolean =>
-    poses.some(({ start, end }, i) => [start, end].some((point) => {
+  const isTouching = (poses: readonly RagdollPose[], parts?: readonly number[]): boolean =>
+    poses.some(({ start, end }, i) => (!parts || parts.includes(i)) && [start, end].some((point) => {
       const ground = groundBelow(point, height * 2);
       return ground !== null && point.y - segments[i]!.thickness[0] - ground < reach * CONTACT;
     }));
 
   const isBellyDown = (poses: readonly RagdollPose[]): boolean =>
-    new Vector3(0, 1, 0).applyQuaternion(trunkOf(poses)).y >= BELLY_DOWN && isTouching(poses);
+    new Vector3(0, 1, 0).applyQuaternion(trunkOf(poses)).y >= BELLY_DOWN && isTouching(poses, trunk);
 
   /** the joint aims that bring every limb's tip toward where its part in the turn puts it */
   const aimsOf = (poses: readonly RagdollPose[]): Map<number, number[]> => {
