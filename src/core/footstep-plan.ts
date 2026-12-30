@@ -1,6 +1,6 @@
 /**
  * Plans the next footholds of every foot: when each comes down, and where, from how the body moves and the rhythm of its
- * gait. A foothold lies where the whole foot has room. Stage 1 of `src/docs/FOOTSTEPS.md`: the feet do not follow it yet.
+ * gait. A foothold lies where the whole foot has room. See `src/docs/FOOTSTEPS.md`.
  */
 import { Vector3 } from 'three';
 import type { Surface } from './surface';
@@ -14,6 +14,8 @@ export interface PlanFoot {
   /** how far it reaches back and forward of its foothold */
   heel: number;
   toe: number;
+  /** most a foothold lies ahead of its place under the body */
+  most: number;
 }
 
 export interface Motion {
@@ -22,12 +24,16 @@ export interface Motion {
   /** the way the body faces and how fast that turns, radians and per second */
   heading: number;
   turning: number;
-  /** meters per second, the way it faces */
+  /** meters per second, the way it faces, the speed it makes for and how fast it gets there */
   speed: number;
+  goal: number;
+  acceleration: number;
   /** of the gait: cycles gone by and per second, and the share of one a foot swings */
   cycle: number;
   cadence: number;
   swingFraction: number;
+  /** seconds of travel a foothold is set ahead for: half of them */
+  stance: number;
 }
 
 export interface Footstep {
@@ -44,6 +50,8 @@ export interface Footstep {
 const COUNT = 3;
 /** how much the ground under heel, ball and toe may differ, meters */
 const LEVEL = 0.03;
+/** the steepest slope a foot is planned onto, rise over run */
+const STEEPEST = 0.6;
 /** how far a foothold is shifted to find room for the whole foot, and in what steps */
 const SHIFT = 0.21;
 const SHIFT_STEP = 0.03;
@@ -52,15 +60,20 @@ const UP = 0.6;
 const DOWN = 1;
 
 export function planFootsteps(surface: Surface, feet: readonly PlanFoot[], motion: Motion): Footstep[] {
-  const { position, heading, turning, speed, cycle, cadence, swingFraction } = motion;
+  const { position, heading, turning, speed, goal, acceleration, cycle, cadence, swingFraction, stance } = motion;
   const from = new Vector3();
   const spot = new Vector3();
   const steps: Footstep[] = [];
   if (cadence <= 0) return steps;
-  /** how long a foot stays down */
-  const stance = (1 - swingFraction) / cadence;
 
-  feet.forEach(({ phase, across, ahead, heel, toe }, foot) => {
+  /** how fast it will be going in `time`, and how far it will have come */
+  const speedAt = (time: number): number => speed + Math.sign(goal - speed) * Math.min(Math.abs(goal - speed), acceleration * time);
+  const gone = (time: number): number => {
+    const reached = acceleration > 0 ? Math.min(time, Math.abs(goal - speed) / acceleration) : 0;
+    return ((speed + speedAt(reached)) / 2) * reached + goal * (time - reached);
+  };
+
+  feet.forEach(({ phase, across, ahead, heel, toe, most }, foot) => {
     let height = position.y;
     const first = Math.ceil(cycle - phase - swingFraction);
     for (let k = 0; k < COUNT; k++) {
@@ -68,11 +81,11 @@ export function planFootsteps(surface: Surface, feet: readonly PlanFoot[], motio
       // on an arc while it turns: the way half-way there stands for the whole of it
       const middle = heading + (turning * time) / 2;
       const way = heading + turning * time;
-      const body = from.set(Math.sin(middle), 0, Math.cos(middle)).multiplyScalar(speed * time).add(position);
+      const body = from.set(Math.sin(middle), 0, Math.cos(middle)).multiplyScalar(gone(time)).add(position);
       const forward = new Vector3(Math.sin(way), 0, Math.cos(way));
       const aside = new Vector3(Math.cos(way), 0, -Math.sin(way));
       // half the stance ahead, so the body passes over it
-      const wanted = body.clone().addScaledVector(aside, across).addScaledVector(forward, ahead + (speed * stance) / 2);
+      const wanted = body.clone().addScaledVector(aside, across).addScaledVector(forward, ahead + Math.min(most, (speedAt(time) * stance) / 2));
 
       const groundAt = (along: number): number | null =>
         surface.groundBelow(spot.copy(wanted).addScaledVector(forward, along).setY(height), UP, DOWN);
@@ -80,11 +93,13 @@ export function planFootsteps(surface: Surface, feet: readonly PlanFoot[], motio
       const roomAt = (shift: number): number | null => {
         const ball = groundAt(shift);
         if (ball === null) return null;
-        const isLevel = [shift - heel, shift + toe].every((along) => {
-          const end = groundAt(along);
-          return end !== null && Math.abs(end - ball) <= LEVEL;
-        });
-        return isLevel ? ball : null;
+        const back = groundAt(shift - heel);
+        const front = groundAt(shift + toe);
+        if (back === null || front === null) return null;
+        // on a slope the ends lie on one line with the ball; over an edge they do not
+        const slope = (front - back) / (heel + toe);
+        const isEven = Math.abs(slope) <= STEEPEST && Math.abs(back - ball + slope * heel) <= LEVEL && Math.abs(front - ball - slope * toe) <= LEVEL;
+        return isEven ? ball : null;
       };
 
       let shift = 0;

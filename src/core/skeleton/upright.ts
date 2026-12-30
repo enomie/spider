@@ -5,8 +5,7 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { createSurface } from '../surface';
-import { planFootsteps, type Footstep } from '../footstep-plan';
-import { BIPED_PHASES } from '../gait';
+import type { Footstep } from '../footstep-plan';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
 import type { GaitStyle } from '../../shared/skeleton/gait-style';
 import type { SkeletonDefinition } from '../../shared/skeleton/skeleton-definition';
@@ -16,7 +15,7 @@ import { createCarried } from './carried';
 import { createArms } from './upright-arms';
 import { readBones } from './upright-bones';
 import { createClimb } from './upright-climb';
-import { createRockedFeet, HEEL } from './upright-feet';
+import { createRockedFeet } from './upright-feet';
 import { createIdle, glanceAt } from './idle';
 import { createLeap } from './upright-leap';
 import { createMantle } from './upright-mantle';
@@ -102,14 +101,9 @@ export function createUpright({ rapier, world, definition, segments, position: s
     position: position as Readonly<Vector3>,
     center: center as Readonly<Vector3>,
     feet: footwork.feet,
-    /** the footholds ahead, planned when asked for; none standing or off the ground */
-    get footsteps(): Footstep[] {
-      if (state.speed < 0.05 || leap.isAirborne || mantle.ledge || climb.isClimbing) return [];
-      const feet = bones.feet.map((foot, i) => ({ phase: BIPED_PHASES[i]!, across: foot.rest.x, ahead: foot.rest.z, heel: HEEL, toe: motion.footwork.toeReach! }));
-      return planFootsteps(surface, feet, {
-        position, heading: state.heading, turning: state.turning, speed: state.speed,
-        cycle: state.cycle, cadence: state.cadence, swingFraction: state.swingFraction,
-      });
+    /** the footholds ahead; none standing or off the ground */
+    get footsteps(): readonly Footstep[] {
+      return state.speed < 0.05 || leap.isAirborne || mantle.ledge || climb.isClimbing ? [] : state.plan;
     },
     get heading() {
       return state.heading;

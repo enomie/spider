@@ -20,6 +20,8 @@ export const SETTLE = 0.08;
 /** the most ground ahead may lie lower for a paw to reckon with it, and the least that counts, meters */
 const DROP_AHEAD = 0.3;
 const DROP_LEAST = 0.12;
+/** share of a swing up to which it follows a plan that changes */
+const PLAN_UNTIL = 0.75;
 /** share of its full length a leg reaches */
 const REACH = 0.96;
 /** and the least: closer in, the leg would fold up and whip around */
@@ -80,6 +82,8 @@ export interface Stride {
   stance: number;
   /** look all along the next part of a swing, not at one spot of it, for what a foot has to get over */
   isClearing?: boolean;
+  /** the foothold planned for a paw that swings, if there is one */
+  planned?: (i: number) => Vector3 | null;
   /** standing, a paw this far from its place steps there; `SETTLE` without it */
   settle?: number;
   /** it is meant to go on, whether or not it gets anywhere */
@@ -100,6 +104,8 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     normal: new Vector3(0, 1, 0),
     isSwinging: false,
     isGripping: false,
+    /** the planned foothold its swing heads for */
+    target: null as Vector3 | null,
     limb: createLimb({
       height, sole: definition.rest.height, length: definition.length, most: REACH, least: FOLDED, clearance: CLEARANCE, toe: mover.toeReach,
     }),
@@ -165,6 +171,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
   const lift = (leg: Leg, girdle: Girdle, duration: number): void => {
     leg.isSwinging = true;
     liftFoot(leg, duration);
+    leg.target = null;
     const { home, frame } = limbOf(leg, girdle, 0, 0);
     leg.liftoff.subVectors(leg.point, home).applyQuaternion(frame.invert());
   };
@@ -184,11 +191,14 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
 
   const swing = (leg: Leg, girdle: Girdle, stride: Stride, dt: number): void => {
     const speed = stride.isMoving ? stride.speed : 0;
+    // the plan moves with the body; late in the swing the paw stays with what it has
+    const next = leg.progress < PLAN_UNTIL ? stride.planned?.(feet.indexOf(leg)) : null;
+    if (next) leg.target = next;
     const isDown = swingFoot(
       surface, leg, leg.point, (later, shift) => limbOf(leg, girdle, stride.curving, speed * later, speed * shift, stride.travel), {
         dt, cadence: stride.cadence, stance: stride.stance, stepHeight: stride.gait.stepHeight,
         fastest: PAW_SPEED + 2 * stride.speed, settle: SETTLE, isAwaited: girdle.up.y < STEEP,
-        isClearing: !!stride.isClearing,
+        isClearing: !!stride.isClearing, target: leg.target,
       },
     );
     if (!isDown) return;

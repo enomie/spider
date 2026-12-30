@@ -68,6 +68,28 @@ describe('humanoid footstep plan', () => {
     expect(planned).toBeGreaterThan(30);
   });
 
+  it.for([['flat', false], ['flat', true], ['stairs', false], ['ramps', false]] as const)('sets its feet where planned, on the %s (running: %s)', ([id, isSprinting]) => {
+    const { humanoid } = walk(id);
+    /** the step planned for each foot, taken as late as a swing still follows the plan */
+    const planned: (Vector3 | null)[] = [null, null];
+    let was = [false, false];
+    const misses: number[] = [];
+    for (let i = 0; i < (isSprinting ? 4 : 8) / DT; i++) {
+      humanoid.update(DT, { x: 0, z: 1, isSprinting });
+      const steps = humanoid.footsteps;
+      humanoid.feet.forEach((foot, k) => {
+        const next = steps.find((step) => step.foot === k && step.isSound);
+        // a flight's last tick starts the next step
+        if (foot.isSwinging && next && next.time > 0.1) planned[k] = next.point.clone();
+        if (was[k] && !foot.isSwinging && planned[k] && i > 1 / DT) misses.push(Math.hypot(foot.point.x - planned[k]!.x, foot.point.z - planned[k]!.z));
+        was[k] = foot.isSwinging;
+      });
+    }
+    expect(misses.length).toBeGreaterThan(3);
+    const near = misses.filter((miss) => miss < 0.08).length;
+    expect(near / misses.length).toBeGreaterThan(0.85);
+  });
+
   it('plans nothing while it stands', () => {
     const { humanoid } = walk('flat');
     for (let i = 0; i < 1 / DT; i++) humanoid.update(DT, { x: 0, z: 0 });

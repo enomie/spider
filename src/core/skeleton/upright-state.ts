@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
 import { NEUTRAL_GAIT_STYLE, type GaitStyle } from '../../shared/skeleton/gait-style';
 import type { Girdle } from './body-path';
+import type { Footstep } from '../footstep-plan';
 import { SIDES } from './upright-shared';
 
 export type UprightState = ReturnType<typeof createState>;
@@ -34,6 +35,8 @@ export function createState(girdle: Girdle, height: number, facingWay: number) {
     cadence: 0,
     swingFraction: 0,
     turning: 0,
+    /** the footholds ahead */
+    plan: [] as Footstep[],
     /** of the pelvis, over the ground */
     rise: girdle.point.y,
     /** strides counted by the feet, and how far the gait channels show, 0..1 */

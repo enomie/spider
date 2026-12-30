@@ -1,6 +1,8 @@
 /** One tick on its feet: it turns, speeds up or stops, the footwork steps, and the pelvis follows. */
 import { MathUtils, Quaternion, Vector3 } from 'three';
 import { BIPED_PHASES, cadenceFor } from '../gait';
+import { planFootsteps } from '../footstep-plan';
+import { HEEL } from './upright-feet';
 import type { GaitDefinition } from '../../shared/creature-definition';
 import type { GaitChannelName } from '../../shared/skeleton/gait-style';
 import type { Surface } from '../surface';
@@ -26,6 +28,10 @@ const FASTEST_RISE = 1.2;
 /** how much lower than the ground under it a foot has to be for the hips to sink to it, meters, and the share of its length the leg then takes */
 const LOWER = 0.1;
 const SINK_REACH = 0.93;
+/** most the hips go under their height over the ground, meters */
+const MOST_SINK = 0.25;
+/** share of the leg's length a planned foothold lies ahead at most */
+const AHEAD_MOST = 0.45;
 export interface WalkOptions {
   surface: Surface;
   footwork: ReturnType<typeof createFootwork>;
@@ -58,6 +64,15 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
   /** the ground it walked on last tick */
   let under = 0;
   const change = new Vector3();
+
+  /** 0..1, how tight it curves */
+  let curving = 0;
+  /** what the plan needs of each foot; the rest place changes with the gait style */
+  const planned = bones.feet.map((foot, i) => ({
+    phase: BIPED_PHASES[i]!,
+    // wider apart in a curve, as the legs would cross
+    get across() { return foot.rest.x + foot.side * motion.footwork.turnSpread.rear * curving; }, ahead: foot.rest.z, heel: HEEL, toe: motion.footwork.toeReach!, most: foot.length * AHEAD_MOST,
+  }));
 
   return (dt: number, input: MoveInput): void => {
     const strength = Math.min(1, Math.hypot(input.x, input.z));
@@ -132,6 +147,8 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
         const most = at.y - radius + Math.sqrt(Math.max(0, (definition.length * SINK_REACH) ** 2 - flat ** 2));
         wanted = Math.min(wanted, MathUtils.lerp(wanted, most, share));
       }
+      // never far under what it stands on, however low a foot is to go
+      wanted = Math.max(wanted, below + height - MOST_SINK);
       // critically damped: the hips have mass, their speed does not jump
       const stiff = EASE;
       if (girdle.point.y !== left) heave = 0;
@@ -160,12 +177,21 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
       from.copy(girdle.point).addScaledVector(side, foot.rest.x).addScaledVector(forward, foot.rest.z).setY(point.y).distanceTo(point) > SETTLED);
     const advance = isMoving || isApart || footwork.feet.some((foot) => foot.isSwinging) ? cadence * dt : 0;
     state.cycle += advance;
-    state.cadence = advance > 0 ? cadence : 0;
-    state.swingFraction = gait.swingFraction;
-    state.turning = dt > 0 ? turned / dt : 0;
+    curving = tightness;
+    const stance = ((1 - gait.swingFraction) / cadence) * MathUtils.lerp(1, motion.run.reach, state.running);
+    // facing the view it goes where it does not face: not planned yet
+    state.plan = state.speed > 0.05 && advance > 0 && !isFacingView ? planFootsteps(surface, planned, {
+      position: from.copy(position).setY(under), heading: state.heading, turning: dt > 0 ? turned / dt : 0, speed: state.speed, goal, acceleration: goal > state.speed ? up / dt : down / dt,
+      cycle: state.cycle, cadence, swingFraction: gait.swingFraction, stance,
+    }) : [];
     footwork.update(dt, girdle, girdle, {
       cycle: state.cycle, phases: BIPED_PHASES, gait, cadence, speed: state.speed, travel: isFacingView ? state.way : undefined, isMoving, isSprinting: false, curving: tightness,
-      stance: ((1 - gait.swingFraction) / cadence) * MathUtils.lerp(1, motion.run.reach, state.running),
+      stance,
+      planned: (i) => {
+        const step = state.plan.find((each) => each.foot === i);
+        // a step the leg could not take from here is left to the search
+        return step?.isSound && Math.abs(step.point.y - under) <= motion.stepOver ? step.point : null;
+      },
       isClearing: true,
       settle: SETTLED,
     });

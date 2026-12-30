@@ -173,6 +173,8 @@ export interface Swinging {
   isAwaited: boolean;
   /** look all along the next part of a swing, not at one spot of it, for what a foot has to get over */
   isClearing: boolean;
+  /** a foothold planned ahead, on level ground: taken instead of looking for one */
+  target?: Vector3 | null;
 }
 
 const held = new Vector3();
@@ -194,7 +196,7 @@ const before = new Vector3();
 export function swingFoot(
   surface: Surface, stepper: Stepper, foot: Vector3, limbAt: (ahead: number, shift: number) => Limb, swinging: Swinging,
 ): boolean {
-  const { dt, cadence, stance, stepHeight, fastest, settle, isAwaited, isClearing } = swinging;
+  const { dt, cadence, stance, stepHeight, fastest, settle, isAwaited, isClearing, target } = swinging;
   const { foothold, footholdNormal, swingEnd, liftoff } = stepper;
   stepper.progress = Math.min(1, stepper.progress + dt / stepper.duration);
   stepper.swung += cadence * dt;
@@ -213,6 +215,11 @@ export function swingFoot(
     landHome.copy(limb.home);
     landFrame.copy(limb.frame);
     isFound = findFoothold(surface, limb, foothold, footholdNormal);
+  }
+  if (target) {
+    foothold.copy(target).addScaledVector(limb.up, limb.sole);
+    footholdNormal.copy(limb.up);
+    isFound = true;
   }
   stepper.hasGround = isFound;
   // late in a swing the foot stays with its surface: a foothold that switches to another one is ignored
