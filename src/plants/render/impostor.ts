@@ -45,7 +45,8 @@ function stagePlant(plant: FieldPlant) {
   const sun = new DirectionalLight(0xffffff, Math.PI * BAKE_SUN);
   sun.castShadow = true;
   sun.shadow.mapSize.set(SHADOW_SIZE, SHADOW_SIZE);
-  scene.add(field.object, sun, sun.target, new HemisphereLight(0xffffff, 0x404040, Math.PI * BAKE_SKY));
+  const sky = new HemisphereLight(0xffffff, 0x404040, Math.PI * BAKE_SKY);
+  scene.add(field.object, sun, sun.target, sky);
   const box = new Box3().setFromObject(field.object);
   const size = box.getSize(new Vector3());
   const centre = box.getCenter(new Vector3());
@@ -58,10 +59,11 @@ function stagePlant(plant: FieldPlant) {
   sun.shadow.camera.updateProjectionMatrix();
   return {
     scene, camera, half, height: size.y, bottom: box.min.y, top: box.max.y,
-    /** puts the lights out: what shines of itself is all that stays visible */
-    darken: () => scene.traverse((child) => {
-      if (child instanceof DirectionalLight || child instanceof HemisphereLight) child.intensity = 0;
-    }),
+    /**
+     * Takes the lights away: what shines of itself is all that stays visible. Dimming them would not do, as a light
+     * is read only once per frame.
+     */
+    darken: () => scene.remove(sun, sun.target, sky),
     dispose: () => {
       field.dispose();
       sun.shadow.dispose();
