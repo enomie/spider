@@ -80,8 +80,11 @@ See [FLIGHT.md](FLIGHT.md); what is still planned is named there.
 ## Controls (demo)
 Keyboard moves relative to the camera, holding a key charges a jump and releasing it jumps to the aimed point; a winged
 creature that keeps holding takes off, then climbs and sinks by key and lands where it is flown to; further keys sprint, let go of the surface and show
-the debug view, mouse orbits and zooms, dropdown selects the
-creature. For testing, one key lets the body go limp and get up, another lays any animal or the humanoid on its back. Browser shortcuts are blocked while playing, as far as a page may. Bindings: see the keyboard module.
+the debug view; looking on, the mouse orbits and zooms, dropdown selects the
+creature. One key makes every walker duck and stand up again; ducked it goes slower and gets under low things.
+One key changes the view mode: looking on as above, third person or first person. In the last two the mouse turns the
+view, the pointer is locked, moves are relative to the view and whoever is played faces it; aim and shots go to the
+middle of the screen. For testing, one key lets the body go limp and get up, another lays any animal or the humanoid on its back. Browser shortcuts are blocked while playing, as far as a page may. Bindings: see the keyboard module.
 
 ## Non-goals (first version)
 - No motor-driven walking; physical joints and motors only in a limp body and its getting up

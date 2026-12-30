@@ -51,6 +51,8 @@ steps than the game. What this relies on is pinned down in `ball-joint.test.ts`.
 
 The ragdoll knows no creature (`core/ragdoll.ts`); `core/skeleton/skeleton-ragdoll.ts` hands it a skeleton. It starts from
 the pose and speed of the motion, carries the smallest segments rigidly, and its parts do not collide with each other.
+All of them duck and can be played facing the view ([ARCHITECTURE.md](ARCHITECTURE.md#view-modes-facing-the-view-ducking)).
+
 Every animal here goes limp by key (`main.ts`) or after a hard fall (`limpSpeed` in its motion). A joint that only
 bends and twists, as the humanoid's forearm, keeps its twist. The creatures of the kit go limp through `core/creature-ragdoll.ts`, which writes the ragdoll back into their pose.
 Getting up: [GETTING_UP.md](GETTING_UP.md).

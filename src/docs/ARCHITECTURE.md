@@ -57,6 +57,20 @@ The demo drives both through one interface (`app/actor.ts`): input, jumping, goi
 Every skeleton animal moves as a walker (`core/skeleton/walker.ts`), built in `app/animal-walkers.ts`; what else sets an
 animal apart on the stage is in `app/animal-kinds.ts`.
 
+## View modes, facing the view, ducking
+The demo's cameras are in `app/game-camera.ts`; the view mode itself needs none of the movement but
+`MoveInput.isFacingView`. With it set:
+
+- The humanoid keeps facing the view and goes any way from there, running only ahead (`core/skeleton/upright-walk.ts`;
+  the footwork gets the travel direction and keeps the feet on their sides).
+- Creatures turn to the view and move any way, sideways walkers too (`core/creature/steering.ts`).
+- Animals on a skeleton turn toward where they are sent, back off what lies behind them and turn on the spot after the
+  view (`core/skeleton/walk.ts`, `core/skeleton/body-path.ts`). On walls they do not back.
+
+Ducking (`core/duck.ts`) is shared by all who walk: the body goes down on its own legs, ahead of it and over it rays
+look for what it only gets under ducked, and it stays down while something covers it. The humanoid's own look ahead is
+in `core/skeleton/upright-ahead.ts`. Values are in each one's motion data.
+
 ## Shared by all movement
 | What | Where |
 |---|---|
@@ -85,7 +99,7 @@ how they become one. IK and body description are shared already.
 While sprinting, stride and step height grow with the speed, and take-off is stronger.
 
 Holding the jump key charges power and crouches the body. A standing creature keeps its feet planted and turns toward
-the aim; a walking one walks on, faces where it walks and turns during the jump. Release takes off, and the run-up adds
+the aim; a walking one walks on, faces where it walks (unless it faces the view) and turns during the jump. Release takes off, and the run-up adds
 to the jump. Legs in the air are moved by the step planner (`core/step-planner.ts`).
 
 A jump solves the ballistic arc to the aimed point before take-off and checks it against the world (`core/jump.ts`); a
