@@ -39,6 +39,8 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
   let arrived: readonly number[] = [];
   let aimed: { point: Vector3; normal: Vector3 } | null = null;
   let isAirborne = false;
+  /** it left the ground by its own push; one that walked off or was dropped holds on to nothing */
+  let isPushed = false;
   let path: JumpPath | null = null;
   let time = 0;
   let spread = 0;
@@ -58,7 +60,7 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
 
   /** the feet in the air: a planted one stays until it is stretched, then the step planner swings it */
   const moveFeet = (dt: number, speed: number): void => {
-    for (const isFront of [true, false]) footwork.fly(dt, girdle, isFront, true, jump.followTime, speed);
+    for (const isFront of [true, false]) footwork.fly(dt, girdle, isFront, isPushed, jump.followTime, speed);
   };
 
   const takeOff = (route: JumpPath | null): void => {
@@ -133,6 +135,7 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
     fall(forward: Vector3, speed: number): void {
       velocity.copy(forward).multiplyScalar(speed);
       charge.cancel();
+      isPushed = false;
       takeOff(null);
     },
     /** one tick on the ground or toward it: gathering and pushing off */
@@ -151,6 +154,7 @@ export function createLeap({ surface, footwork, girdle, height }: LeapOptions) {
       }));
       const pushing = findPushLimbs(limbs, TRAIL * footwork.feet[0]!.definition.length);
       if (pushing.length === 0) return;
+      isPushed = true;
       // let go since: what was built up is kept until the feet leave the ground
       const full = most(charge.take()) * pushShare(pushing.length, limbs.length, LONE_PUSH);
       const route = aimed && plan(aimed.point, aimed.normal, full, speed);

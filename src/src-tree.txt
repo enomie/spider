@@ -1,5 +1,4 @@
 src/
-├── animals/
 ├── app/
 │   ├── locales/
 │   │   ├── de.json
@@ -91,6 +90,7 @@ src/
 │   │   ├── hand-net.test.ts
 │   │   ├── hand-net.ts
 │   │   ├── hips.test.ts
+│   │   ├── humanoid-drop.test.ts
 │   │   ├── humanoid-duck.test.ts
 │   │   ├── humanoid-gait-style.test.ts
 │   │   ├── humanoid-idle.test.ts
