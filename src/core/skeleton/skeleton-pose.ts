@@ -98,7 +98,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
   }));
   const solve = createLimbSolver(anatomy);
   const clearKnee = createKneeClearance(surface);
-  const posture = createStandPosture(segments, options.definition, animal.posture);
+  const posture = createStandPosture(segments, options.definition, animal.posture, animal.rearsTo);
   const isArm = new Set(chains.flatMap(({ blade, upper }, i) => (rig.feet[i]!.isFront ? [blade, upper] : [])));
   /** the arm and all that hangs on it */
   const inArm: boolean[] = [];

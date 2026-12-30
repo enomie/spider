@@ -6,6 +6,7 @@ import { Quaternion, Vector3 } from 'three';
 import type { SkeletonDefinition } from '../../shared/skeleton/skeleton-definition';
 import { buildSkeleton, computePose, type Segment, type SegmentPose } from './skeleton';
 
+const TRUNK = /^(pelvis|lowerBack|chest)$/;
 /** what a posture calls a finger's bone, from its root to its tip */
 const FINGER: readonly (readonly [RegExp, string])[] = [
   [/^(frontMiddle\d|thumbMiddle)/, 'fingersMiddle'],
@@ -13,12 +14,14 @@ const FINGER: readonly (readonly [RegExp, string])[] = [
   [/^(frontDigit\d|thumb)/, 'fingers'],
 ];
 
-export function createStandPosture(segments: readonly Segment[], definition: SkeletonDefinition, posture?: Readonly<Record<string, number>>) {
+export function createStandPosture(segments: readonly Segment[], definition: SkeletonDefinition, posture?: Readonly<Record<string, number>>,
+  /** how steep its trunk stands reared up: head and arms are measured against that where the posture names no trunk */
+  rearsTo = 0) {
   const directionOf = (name: string): number | undefined => posture?.[FINGER.find(([pattern]) => pattern.test(name))?.[1] ?? name];
   const shape = posture && buildSkeleton({
     ...definition,
     segments: definition.segments.map((segment) => {
-      const direction = directionOf(segment.name);
+      const direction = directionOf(segment.name) ?? (TRUNK.test(segment.name) ? rearsTo : undefined);
       return direction === undefined ? segment : { ...segment, direction };
     }),
   });
@@ -48,7 +51,8 @@ export function createStandPosture(segments: readonly Segment[], definition: Ske
         const inverse = above ? above.orientation.clone().invert() : heading.clone().invert();
         const joint = inverse.multiply(before[i]!.orientation);
         // where the root points is the body's own matter, unless the posture names it
-        if (isMeant(i) && (above || directionOf(definition.name) !== undefined)) {
+        // a bone what it is doing stays on top of takes only the change the posture names
+        if (isMeant(i) && (directionOf(definition.name) !== undefined || (!isKept && above))) {
           if (isKept && above) joint.multiply(none.clone().slerp(changes![i]!, share));
           else joint.slerp(joints[i]!, share);
           // the hand turns about the length of the arm, the fingers going along
