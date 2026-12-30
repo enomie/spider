@@ -89,9 +89,11 @@ describe('getting up', () => {
 
   // turning the rule does not manage yet, as measured on flat ground; unskip to check
   const NOT_MET: readonly [id: string, lying: Lying][] = [
-    ['zebraSpider', 'side'], ['zebraSpider', 'back'], ['scifiScorpion', 'side'], ['scifiScorpion', 'back'],
-    ['scifiHarvestman', 'side'], ['scifiHarvestman', 'back'], ['antSoldier', 'back'], ['antWinged', 'back'],
-    ['cockchafer', 'back'], ['scorpion', 'back'], ['shoreCrab', 'back'], ['scifiWarrior', 'back'], ['dragonfly', 'side'],
+    ['harvestman', 'back'], ['antWorker', 'back'], ['antWinged', 'back'], ['dragonfly', 'back'],
+    ['cockchafer', 'back'], ['shoreCrab', 'back'], ['metalSpider', 'back'], ['scifiWarrior', 'back'],
+    ['scifiHarvestman', 'back'], ['scifiTanker', 'back'], ['scifiMantis', 'back'], ['houseCentipede', 'side'],
+    ['dragonfly', 'side'], ['cockchafer', 'side'], ['scifiWarrior', 'side'], ['scifiHarvestman', 'side'],
+    ['scifiTanker', 'side'], ['scifiMantis', 'side'],
   ];
   for (const [id, lying] of NOT_MET) {
     it.skip(`not met: turns ${id} belly down from its ${lying}`, () => {

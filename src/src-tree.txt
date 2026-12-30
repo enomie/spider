@@ -202,8 +202,6 @@ src/
 │   ├── penetration.ts
 │   ├── perception.test.ts
 │   ├── perception.ts
-│   ├── planted-limb.test.ts
-│   ├── planted-limb.ts
 │   ├── posture.ts
 │   ├── push-off.ts
 │   ├── ragdoll.ts

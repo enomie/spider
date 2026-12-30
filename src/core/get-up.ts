@@ -2,7 +2,7 @@
  * Getting up, one rule for every body. Muscles work only to turn over: each tick the limbs are aimed by how the body
  * lies, until it is belly down and the movement takes over from the very pose it lies in. Design: `docs/GETTING_UP.md`.
  */
-import { Quaternion, Vector3 } from 'three';
+import { MathUtils, Quaternion, Vector3 } from 'three';
 import { GRAVITY } from '../shared/constants';
 import type { Limb, LimbBody } from './limb';
 import { reachLimb } from './limb-reach';
@@ -22,16 +22,20 @@ export interface GetUpOptions {
   groundBelow: (point: Vector3, depth: number) => number | null;
 }
 
-/** belly down: the back within this of the world's up (cosine) */
-/** the most torque of a joint, in body weights times the longest limb, one for every body */
+/** most torque of a joint in body weights times the longest limb, shared by the limbs of one side; one for every body */
 const MUSCLE = 3;
-const BELLY_DOWN = Math.cos(Math.PI / 4);
+/** fastest a muscle moves its aim, radians per second: no limb is flung */
+const RATE = 6;
+/** nearly round: the back within this of the world's up (cosine), the limbs get under the body */
+const NEARLY = Math.cos(Math.PI / 4);
+/** belly down: the movement takes over */
+const BELLY_DOWN = Math.cos(Math.PI / 6);
 /** how near the ground a part of it touches it, share of the longest limb */
 const CONTACT = 0.12;
 /** how far the left of the trunk has to point up or down to choose the higher side anew (sine) */
 const TILT = 0.3;
 /** one push and draw, seconds for limbs a meter long, growing with the root of the length, and the share pushing */
-const [PUMP, PUSHING] = [1.6, 0.65];
+const [PUMP, PUSHING] = [2.4, 0.65];
 /** where a tip aims from its hip, shares of the limb length: out to its own side, out of the back (below 0: belly) */
 const PUSH = [0.25, 1] as const;
 const DRAW = [0.3, -0.3] as const;
@@ -49,6 +53,11 @@ export function createGetUp({ body: { segments, limbs, trunk, facing }, muscles,
   /** +1 the left side pushes, -1 the right one; 0 not yet chosen */
   let pushing = 0;
   let time = 0;
+  /** what each muscle aims at now: it follows the wanted angle at a bounded rate, so no limb is flung */
+  const held = new Map<number, number[]>();
+  const stoodTrunk = trunkOf(standing).invert();
+  /** each tip from its hip as it stands, seen from the trunk */
+  const stoodTips = limbs.map((limb) => standing[limb.segments.at(-1)!]!.end.clone().sub(standing[limb.segments[0]!]!.start).applyQuaternion(stoodTrunk));
 
   const isTouching = (poses: readonly RagdollPose[]): boolean =>
     poses.some(({ start, end }, i) => [start, end].some((point) => {
@@ -82,6 +91,8 @@ export function createGetUp({ body: { segments, limbs, trunk, facing }, muscles,
 
     const targetOf = (limb: Limb): Vector3 => {
       const hip = poses[limb.segments[0]!]!.start;
+      // nearly round: every limb gets under its hip as it stands and pushes the trunk level
+      if (back.y >= NEARLY) return stoodTips[limbs.indexOf(limb)]!.clone().applyQuaternion(lies).add(hip);
       const at = ([side, up]: readonly [number, number]): Vector3 =>
         hip.clone().addScaledVector(left, limb.side * side * limb.length).addScaledVector(back, up * limb.length);
       // the two sides take turns: while one draws in, the other pushes instead of reaching over
@@ -115,7 +126,16 @@ export function createGetUp({ body: { segments, limbs, trunk, facing }, muscles,
       // in the air it falls
       if (isBellyDown(poses) || !isTouching(poses)) return;
       time += dt;
-      muscles.drive(aimsOf(poses), MUSCLE * weight * reach);
+      const aims = aimsOf(poses);
+      for (const [i, wanted] of aims) {
+        const { parent, frame } = segments[i]!;
+        const now = held.get(i) ?? measureTurn(frame.clone().invert().multiply(poses[parent]!.orientation.clone().invert().multiply(poses[i]!.orientation)));
+        const next = now.map((angle, k) => angle + MathUtils.clamp(wanted[k]! - angle, -RATE * dt, RATE * dt));
+        held.set(i, next);
+        aims.set(i, next);
+      }
+      // the limbs of one side share the weight
+      muscles.drive(aims, (MUSCLE * weight * reach) / Math.max(1, limbs.length / 2));
     },
   };
 }

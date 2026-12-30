@@ -1,14 +1,13 @@
 /**
  * The walking code takes over a body lying belly down, one rule for all of them: the first pose shown is the one it is
- * in. It puts its hands and feet down in mirrored pairs with the steps of the step planner, its trunk levelling, and
- * then raises the trunk on the planted limbs toward where the movement has it, only as far as they reach. A limb the
- * movement does not stand on holds the ground until it no longer reaches it. No joint turns faster than it can.
+ * in. From the first tick its trunk rises toward where the movement has it, only as far as planted feet reach, and its
+ * feet walk there in two alternating sets. A limb the movement does not stand on holds the ground until it no longer
+ * reaches it. No joint turns faster than it can.
  */
 import { Quaternion, Vector3 } from 'three';
 import type { LimbBody } from './limb';
 import { clampTurn, reachLimb } from './limb-reach';
 import { measureTurn, type RagdollPose } from './ragdoll';
-import { createLimb, createStepper, liftFoot, swingFoot } from './step-planner';
 import type { Surface } from './surface';
 import { WORLD_UP } from './math';
 
@@ -17,16 +16,14 @@ const [TRUNK_TURN, JOINT_TURN] = [3, 4];
 /** fastest the trunk rises and travels, in lengths of the longest limb per second */
 const TRAVEL = 1.5;
 /** seconds one step takes, and its height in limb lengths */
-const [STEP, LIFT] = [0.22, 0.2];
+const [STEP, LIFT] = [0.2, 0.2];
 /** this near the ground, in limb lengths, the movement stands on the end of a limb */
 const SUPPORT = 0.12;
 /** share of its length a planted limb stretches to */
 const STRETCH = 0.99;
-/** how steeply the trunk rises for it to stand upright */
-const UPRIGHT = 0.5;
-/** this near its foot, in limb lengths, a stepping limb is planted, and how straight the planted ones push the trunk up */
-const [NEAR, PUSH] = [0.15, 0.75];
-/** seconds the trunk waits for its limbs before it goes on anyway */
+/** this near its place under the movement, in limb lengths, a planted foot stays where it is */
+const NEAR = 0.15;
+/** seconds the trunk is held by its planted feet before it goes on anyway */
 const PATIENCE = 0.3;
 /** this near in meters and radians, a part is where the movement has it */
 const [AT, TURNED] = [2e-3, 2e-2];
@@ -100,25 +97,19 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
   const before = segments.map(() => new Quaternion());
   segments.forEach((_, i) => compose(i));
 
-  /** each limb, with the pair it steps with: every other pair from the front, left and right together */
+  const mountOf = (chain: readonly number[]): Vector3 => world[chain[0]!]!.start;
+
+  /** each limb with the one of the two alternating sets it walks in: every other from the front, sides against each other */
   const steppers = limbs.map((limb) => {
     const own = limbs.filter((other) => other.side === limb.side).sort((a, b) => Number(b.isFront) - Number(a.isFront));
     return {
-      limb, group: own.indexOf(limb) % 2, stepper: createStepper(),
+      limb, set: (own.indexOf(limb) + (limb.side < 0 ? 1 : 0)) % 2,
       foot: world[limb.segments.at(-1)!]!.end.clone(), target: new Vector3(), isSupport: true, isReleased: false,
-      /** which of the two alternating sets it walks in while steered, where it lifted, and the share of that step done */
-      set: (own.indexOf(limb) + (limb.side < 0 ? 1 : 0)) % 2, from: new Vector3(), swung: 1,
+      /** where it lifted, and the share of that step done */
+      from: new Vector3(), swung: 1,
     };
   });
-  const groups = Math.max(...steppers.map(({ group }) => group)) + 1;
-  /** the pair stepping now; past the last one the trunk rises */
-  let group = -1;
   let waited = 0;
-  /** seconds the stepping pair has been down */
-  let held = 0;
-  /** the movement has started to travel: no more waiting, the feet walk after it */
-  let isSteered = false;
-  const mountOf = (chain: readonly number[]): Vector3 => world[chain[0]!]!.start;
 
   /** where the feet go: under the ends the movement has, on the ground */
   const aimFeet = (aim: readonly RagdollPose[]): void => {
@@ -131,31 +122,7 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
     }
   };
 
-  const step = (dt: number): void => {
-    const stepping = steppers.filter((each) => each.group === group);
-    const down = stepping.map((each) => {
-      const { limb, stepper, foot, target } = each;
-      const at = createLimb({ height: limb.length, sole: segments[limb.segments.at(-1)!]!.thickness[1], length: limb.length, most: 1e3, least: 0, clearance: limb.length * LIFT });
-      at.joint.copy(mountOf(limb.segments));
-      at.body.copy(at.joint);
-      at.home.copy(target);
-      at.place.copy(target);
-      if (stepper.duration === 0) {
-        liftFoot(stepper, STEP);
-        stepper.liftoff.subVectors(foot, target);
-      }
-      const isDown = swingFoot(surface, stepper, foot, () => at, {
-        dt, cadence: 1 / STEP, stance: 0, stepHeight: limb.length * LIFT, fastest: speed * 4, settle: AT * 4, isAwaited: false, isClearing: false,
-      });
-      return isDown || stepper.progress >= 1;
-    });
-    // planted once the limb itself is there, or has had the time to get as near as its joints let it
-    const isThere = stepping.every(({ limb, foot }) => world[limb.segments.at(-1)!]!.end.distanceTo(foot) < limb.length * NEAR);
-    held = down.every(Boolean) ? held + dt : 0;
-    if (held > 0 && (isThere || held > PATIENCE)) [group, held] = [group + 1, 0];
-  };
-
-  /** the alternating gait while steered: one set steps to where the movement has it, the other stays planted */
+  /** the alternating gait: one set steps to where the movement has it, the other stays planted */
   const walk = (dt: number): void => {
     const gap = (each: (typeof steppers)[number]): number =>
       each.isSupport && !each.limb.segments.every((i) => caught[i]) ? each.foot.distanceTo(each.target) / each.limb.length : 0;
@@ -172,19 +139,6 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
     }
   };
 
-  /** the trunk turned level on its belly, facing as the movement does: standing upright, pitched forward */
-  const levelled = (aim: readonly RagdollPose[], root: number): Quaternion => {
-    const middle = (isFront: boolean, side?: number): Vector3 => {
-      const own = limbs.filter((limb) => limb.isFront === isFront && (side === undefined || limb.side === side));
-      return own.reduce((sum, limb) => sum.addScaledVector(aim[limb.segments[0]!]!.start, 1 / own.length), new Vector3());
-    };
-    const along = middle(true).sub(middle(false));
-    const turn = aim[root]!.orientation.clone();
-    if (along.y / (along.length() || 1) < UPRIGHT) return turn;
-    const left = limbs.reduce((sum, limb) => sum.addScaledVector(aim[limb.segments[0]!]!.start, limb.side), new Vector3()).setY(0).normalize();
-    return new Quaternion().setFromAxisAngle(left, Math.PI / 2).multiply(turn);
-  };
-
   return {
     /** all of it is where the movement has it */
     get isDone() {
@@ -196,19 +150,11 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
       if (dt > 0) {
         const previous = aimed ?? next;
         aimFeet(aim);
-        isSteered ||= next.some(({ place }, i) => segments[i]!.parent < 0 && Math.hypot(place.x - previous[i]!.place.x, place.z - previous[i]!.place.z) > AT / 4);
-        if (isSteered) group = groups;
-        if (group < 0) group = 0;
-        if (group < groups) step(dt);
-        const isRising = group >= groups;
         for (const give of beyond) give.forEach((angle, k) => (give[k] = Math.max(0, angle - JOINT_TURN * dt)));
         const isTrunkThere = segments.every(({ parent }, i) => parent >= 0 || caught[i]);
         const starts = steppers.map(({ limb, foot }) => mountOf(limb.segments).distanceTo(foot));
         segments.forEach((_, i) => before[i]!.copy(shown[i]!.turn));
         const places = shown.map(({ place }) => place.clone());
-        const push = Math.min(...steppers.filter((each) => each.group < group)
-          .map(({ limb, foot }) => foot.y + limb.length * PUSH - mountOf(limb.segments).y));
-        const waiting = new Set(steppers.filter((each) => each.group > group).flatMap((each) => each.limb.segments));
         /** the whole body `share` of a tick on */
         const advance = (share: number): void => {
           next.forEach(({ turn, place, length }, i) => {
@@ -221,15 +167,11 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
             const moved = previous[i]!.place.distanceTo(place);
             const turned = previous[i]!.turn.angleTo(turn);
             if (isRoot) {
-              // pushed up by what is planted already: hands first, so the legs have room to get under it
-              if (!isRising && group > 0) part.place.y += Math.min(Math.max(0, Math.min(push, place.y - part.place.y)), speed * dt * share);
-              if (isRising) part.place.add(have.subVectors(place, part.place).clampLength(0, (speed * dt + moved) * share));
-              part.turn.rotateTowards(isRising ? turn : levelled(aim, i), (TRUNK_TURN * dt + turned) * share);
+              part.place.add(have.subVectors(place, part.place).clampLength(0, (speed * dt + moved) * share));
+              part.turn.rotateTowards(turn, (TRUNK_TURN * dt + turned) * share);
             } else {
               part.place.add(have.subVectors(place, part.place).clampLength(0, speed * dt + moved));
               // a limb turns at half its speed toward the shape, the rest is left for reaching
-              // one that waits for its turn keeps its shape, or it would stick out as it stands while the trunk lies
-              if (waiting.has(i)) return;
               part.turn.rotateTowards(turn, (limbOf.has(i) ? JOINT_TURN / 2 : JOINT_TURN) * dt + turned);
             }
           });
@@ -242,25 +184,22 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
         for (const share of [1, 0.5, 0.25, 0]) {
           advance(share);
           isHeld = share === 0;
-          if ((!isRising && group === 0) || isCarried()) break;
+          if (isCarried()) break;
         }
-        waited = isRising && isHeld ? waited + dt : 0;
+        waited = isHeld ? waited + dt : 0;
         if (waited > PATIENCE) advance(1);
-        if (isSteered) walk(dt);
-        if (!isTrunkThere || !isRising) {
+        walk(dt);
+        if (!isTrunkThere) {
           for (const each of steppers) {
-            const { limb: { segments: chain, length }, foot, target, isSupport, group: own } = each;
+            const { limb: { segments: chain, length }, foot, isSupport } = each;
             if (chain.every((i) => caught[i])) continue;
             const ground = each.swung < 1 ? null : surface.groundBelow(foot, length, length * 2);
             if (ground !== null) {
               const rest = ground + segments[chain.at(-1)!]!.thickness[1];
-              // one that waits does not stay up in the air
-              foot.y = Math.max(rest, own > group ? foot.y - speed * dt : foot.y);
+              foot.y = Math.max(rest, foot.y);
             }
-            each.isReleased ||= own <= group && isRising && !isSupport && mountOf(chain).distanceTo(foot) > length;
+            each.isReleased ||= !isSupport && mountOf(chain).distanceTo(foot) > length;
             if (each.isReleased) foot.copy(aim[chain.at(-1)!]!.end);
-            // planted: it moves only when the movement moves its foot
-            else if (!isSteered && own <= group && isRising && isSupport) foot.add(have.subVectors(target, foot).clampLength(0, speed * dt));
             reachLimb(segments, chain, foot, world, (i) => shown[i]!.turn, compose, (i) => beyond[i]!);
           }
         }
@@ -284,7 +223,7 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
         next.forEach(({ turn, place }, i) => {
           const part = shown[i]!;
           const isRoot = segments[i]!.parent < 0;
-          caught[i] ||= isRising && (isRoot || isTrunkThere) && part.turn.angleTo(turn) < TURNED && part.place.distanceTo(place) < AT;
+          caught[i] ||= (isRoot || isTrunkThere) && part.turn.angleTo(turn) < TURNED && part.place.distanceTo(place) < AT;
           if (!caught[i]) return;
           part.turn.copy(turn);
           part.place.copy(place);
@@ -301,7 +240,7 @@ export function createTakeover({ segments, limbs }: Pick<LimbBody, 'segments' | 
         shown[i]!.place.sub(move);
         aimed?.[i]!.place.sub(move);
       });
-      for (const { foot, from, target, stepper } of steppers) for (const point of [foot, from, target, stepper.foothold, stepper.swingEnd]) point.sub(move);
+      for (const { foot, from, target } of steppers) for (const point of [foot, from, target]) point.sub(move);
     },
   };
 }

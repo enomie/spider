@@ -24,20 +24,22 @@ Turning over (`core/get-up.ts`), chosen by how it lies, no stored sequences:
 - The side that is higher pushes, tips aimed out of the back; the other reaches over. The two take turns on a fixed
   rhythm, so one draws in or reaches while the other pushes.
 - Spine, neck and tail twist toward the roll.
+- No limb is flung: each muscle aim moves at a bounded rate (`RATE`).
 - A limp body has its limp joint ranges; working muscles get the living ones and have a torque limit, one factor on body weight times the longest limb
   (`MUSCLE`), the same for every joint and body.
 
 Taking over is the movement's part (`core/takeover.ts`).
 
 ## State per body
-Flat ground, one run per case, from the side and from the back. Measured by hand, not by the test suite.
+Flat ground, one run per case, from the side and from the back, within a short measuring time. Measured by hand, not by
+the test suite; the wolf spider does turn from its back in its test, which gives it longer.
 
 | Turns from | Bodies |
 |---|---|
-| side and back | wolf spider, harvestman, house centipede, banded centipede, ant worker, metal spider, sci-fi tanker, sci-fi mantis, tiger, chimpanzee, gecko, humanoid |
-| side only | ant soldier, winged ant, cockchafer, scorpion, shore crab, sci-fi warrior |
-| back only | dragonfly |
-| neither | zebra spider, sci-fi scorpion, sci-fi harvestman |
+| side and back | zebra spider, scorpion, sci-fi scorpion, banded centipede, ant soldier, tiger, chimpanzee, gecko, humanoid |
+| side only | wolf spider, harvestman, ant worker, winged ant, metal spider, shore crab (lands belly down) |
+| back only | house centipede |
+| neither | dragonfly, cockchafer, sci-fi warrior, sci-fi harvestman, sci-fi tanker, sci-fi mantis |
 
 The failing cases are skipped tests marked "not met" in `core/get-up.test.ts`.
 
