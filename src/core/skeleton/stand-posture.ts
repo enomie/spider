@@ -35,9 +35,10 @@ export function createStandPosture(segments: readonly Segment[], definition: Ske
   /** what takes a joint from its rest shape into that one */
   const changes = joints && jointsOf(segments).map((rest, i) => rest.invert().multiply(joints[i]!));
   const none = new Quaternion();
-  // about which each finger bone closes into the palm, which faces back before the hand is rolled
+  // about which each finger bone closes into the palm, which faces back before the hand is rolled; a thumb stands across
+  // the fingers and would be wrung about that axis, so it stays as it lies
   const standing = shape ? computePose(shape, {}, new Vector3()) : null;
-  const curls = segments.map(({ definition }, i) => (standing && FINGER.some(([pattern]) => pattern.test(definition.name))
+  const curls = segments.map(({ definition }, i) => (standing && /^front/.test(definition.name) && FINGER.some(([pattern]) => pattern.test(definition.name))
     ? new Vector3(1, 0, 0).applyQuaternion(standing[i]!.orientation.clone().invert())
     : null));
 

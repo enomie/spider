@@ -83,9 +83,20 @@ describe('walking on the hind legs', () => {
     step(3, STILL);
     step(3, { ...AHEAD, isSprinting: true });
     let flying = 0;
+    /** how far each thumb is bent at its two joints, radians */
+    const thumbBend = () => {
+      const poses = walker.pose();
+      const along = (id: string) => poses[at(id)]!.end.clone().sub(poses[at(id)]!.start);
+      return ['Left', 'Right'].flatMap((side) => [
+        along(`thumb${side}`).angleTo(along(`thumbMiddle${side}`)),
+        along(`thumbMiddle${side}`).angleTo(along(`thumbTip${side}`)),
+      ]);
+    };
     step(3, { ...AHEAD, isSprinting: true }, () => {
       if (walker.paws![2]!.isSwinging && walker.paws![3]!.isSwinging) flying++;
     });
+    // closing the fist leaves the thumbs as they lie, not wrung over the fingers
+    expect(Math.max(...thumbBend())).toBeLessThan(0.6);
     const trunk = walker.pose()[at('chest')]!.end.clone().sub(walker.pose()[at('pelvis')]!.start);
     expect(flying).toBeGreaterThan(3 * 60 * 0.15);
     // no gallop on two legs, and the chest stays ahead of the hips instead of arching back
