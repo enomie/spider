@@ -1,9 +1,12 @@
-import { AdditiveBlending, BackSide, IcosahedronGeometry, Mesh, NodeMaterial, Vector3, type Node } from 'three/webgpu';
+import { AdditiveBlending, BackSide, Mesh, NodeMaterial, Quaternion, SphereGeometry, Vector3, type Node } from 'three/webgpu';
 import { float, modelViewProjection, smoothstep, uniform, vec4 } from 'three/tsl';
-import { sunRays } from './sun-rays';
+import { SUN_RADIUS, sunRays } from './sun-rays';
 
 /** just in front of the far plane, so everything solid hides the sun */
 const DEPTH = 0.9999999;
+/** how far from the sun anything of it can still be seen, in disc radii */
+const REACH = 24;
+const UP = new Vector3(0, 1, 0), SCALE = new Vector3(1, 1, 1);
 
 export interface SunDiscOptions {
   /** unit vector toward the sun; change it in place to move the sun */
@@ -45,14 +48,17 @@ export function createSunDisc(options: SunDiscOptions) {
   const clip = modelViewProjection as Node<'vec4'>;
   material.vertexNode = vec4(clip.xy, clip.w.mul(DEPTH), clip.w);
 
-  const object = new Mesh(new IcosahedronGeometry(10, 2), material);
+  // only the piece of sky round the sun is drawn: a cap of a ball round the camera, turned towards the sun
+  const reach = Math.min(Math.PI, SUN_RADIUS * sunSize * REACH);
+  const object = new Mesh(new SphereGeometry(10, 32, 8, 0, Math.PI * 2, 0, reach), material);
+  const turn = new Quaternion(), eye = new Vector3();
   object.frustumCulled = false;
   object.renderOrder = renderOrder;
   object.matrixAutoUpdate = false;
   object.matrixWorldAutoUpdate = false;
   object.onBeforeRender = (_renderer, _scene, camera) => {
-    const { elements } = camera.matrixWorld;
-    object.matrixWorld.setPosition(elements[12]!, elements[13]!, elements[14]!);
+    turn.setFromUnitVectors(UP, sunDirection);
+    object.matrixWorld.compose(eye.setFromMatrixPosition(camera.matrixWorld), turn, SCALE);
     object.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, object.matrixWorld);
     rays.update();
   };
