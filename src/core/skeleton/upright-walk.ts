@@ -23,6 +23,9 @@ const SETTLED = 0.025;
 /** fastest the pelvis moves up or down, meters per second */
 const FASTEST_RISE = 1.2;
 
+/** how much lower than the ground under it a foot has to be for the hips to sink to it, meters, and the share of its length the leg then takes */
+const LOWER = 0.1;
+const SINK_REACH = 0.93;
 export interface WalkOptions {
   surface: Surface;
   footwork: ReturnType<typeof createFootwork>;
@@ -110,7 +113,15 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     }
     {
       const under = footwork.feet.reduce((sum, foot) => sum + (foot.point.y - radius) / 2, 0);
-      girdle.point.y += ((below + under) / 2 + height - girdle.point.y) * Math.min(1, EASE / 2 * dt);
+      let wanted = (below + under) / 2 + height;
+      // going down the hips sink until the leg gets to where a paw stands or is about to
+      for (const { point, foothold, isSwinging, definition } of footwork.feet) {
+        const at = isSwinging ? foothold : point;
+        if (at.y - radius > below - LOWER) continue;
+        const flat = Math.hypot(at.x - girdle.point.x, at.z - girdle.point.z);
+        wanted = Math.min(wanted, at.y - radius + Math.sqrt(Math.max(0, (definition.length * SINK_REACH) ** 2 - flat ** 2)));
+      }
+      girdle.point.y += (wanted - girdle.point.y) * Math.min(1, EASE / 2 * dt);
     }
     read();
 

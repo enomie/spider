@@ -45,6 +45,30 @@ describe('humanoid on the test course', () => {
     expect(deepest).toBeLessThan(0.025);
   });
 
+  it('walks down the stairs with its feet set ahead of its hips and one always down', () => {
+    const station = STATIONS.find((s) => s.id === 'stairs')!;
+    const humanoid = createUpright({ rapier: RAPIER, world, definition: HUMANOID, segments, position: new Vector3(station.x, 0, 0) });
+    let was = [false, false];
+    let flying = 0;
+    const landings: number[] = [];
+    for (let i = 0; i < 10 / DT; i++) {
+      humanoid.update(DT, { x: 0, z: 1 });
+      humanoid.pose();
+      const z = humanoid.position.z;
+      // the flight that leads down
+      const isDescending = z > 7 && z < 9.4;
+      if (isDescending && (humanoid.isAirborne || humanoid.feet.every((foot) => foot.isSwinging))) flying++;
+      humanoid.feet.forEach((foot, k) => {
+        if (isDescending && was[k] && !foot.isSwinging) landings.push(foot.point.z - z);
+        was[k] = foot.isSwinging;
+      });
+    }
+    expect(flying).toBe(0);
+    expect(landings.length).toBeGreaterThan(2);
+    // the first step off the top is shorter
+    for (const ahead of landings.slice(1)) expect(ahead).toBeGreaterThan(0.3);
+  });
+
   it('never turns a thigh further than a hip can, over the walls', () => {
     const station = STATIONS.find((s) => s.id === 'wall')!;
     const humanoid = createUpright({ rapier: RAPIER, world, definition: HUMANOID, segments, position: new Vector3(station.x, 0, 0) });

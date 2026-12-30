@@ -17,6 +17,9 @@ const STEEP = 0.7;
 const FLOOR = 0.95;
 /** a standing paw this far from where it belongs steps there, meters */
 export const SETTLE = 0.08;
+/** the most ground ahead may lie lower for a paw to reckon with it, and the least that counts, meters */
+const DROP_AHEAD = 0.3;
+const DROP_LEAST = 0.12;
 /** share of its full length a leg reaches */
 const REACH = 0.96;
 /** and the least: closer in, the leg would fold up and whip around */
@@ -52,6 +55,8 @@ export interface Foot {
   readonly point: Vector3;
   /** of the surface it is on or going to */
   readonly normal: Vector3;
+  /** where it is to stand next */
+  readonly foothold: Vector3;
   isSwinging: boolean;
   isGripping: boolean;
 }
@@ -137,7 +142,17 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
       const clear = ahead.copy(limb.place).sub(other.point).dot(side) * hand;
       if (clear < APART) limb.place.addScaledVector(side, (APART - clear) * hand);
     }
+    if (moved + further > 0 && girdle.up.y >= FLOOR) lowerToLanding(limb);
     return limb;
+  };
+
+  /** going down, the hips are lower when the paw lands than they are now: it looks for its foothold from there */
+  const lowerToLanding = (limb: Limb): void => {
+    const below = surface.groundBelow(limb.place, height / 2, height + DROP_AHEAD);
+    if (below === null) return;
+    const fall = limb.body.y - height - below;
+    if (fall < DROP_LEAST) return;
+    for (const point of [limb.body, limb.joint, limb.home, limb.place]) point.y -= Math.min(fall, DROP_AHEAD);
   };
 
   /** the foothold of a paw with its girdle moved `moved` meters on; false with nothing in reach of the leg */
