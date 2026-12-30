@@ -38,7 +38,7 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
   const motion = HUMANOID_MOTION;
   const { legs, lengthOf, height, radius } = bones;
   const { position, forward, read } = state;
-  const { isBlocked, measureSlope } = createAhead(surface, state);
+  const { isBlocked, isCovered, measureSlope } = createAhead(surface, state);
   const from = new Vector3();
   const hit = new Vector3();
   const stridePhase = createStridePhase();
@@ -64,7 +64,10 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     const { steps } = state.style;
     // a brisk style still walks: it stays short of breaking into a run
     const walkSpeed = Math.min(motion.run.from[0], motion.walk.speed * (1 + steps.speed));
-    const fast = input.isSprinting ? state.runSpeed : walkSpeed;
+    const { duck } = motion;
+    const isDown = state.isDucking || (state.duck > 0 && isCovered());
+    state.duck += MathUtils.clamp(Number(isDown) - state.duck, -duck.rate * dt, duck.rate * dt);
+    const fast = isDown ? walkSpeed * duck.speed : input.isSprinting ? state.runSpeed : walkSpeed;
     const blocked = isBlocked();
     const goal = blocked ? 0 : strength * state.facing * fast * (1 - climbing / 2);
     const up = (state.running > 0 ? motion.run.acceleration : motion.walk.acceleration) * dt;
@@ -90,7 +93,7 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     const gait: GaitDefinition = {
       ...motion.walk.gait,
       swingFraction: mix((g) => g.swingFraction),
-      maxStride: mix((g) => g.maxStride) * MathUtils.lerp(1 + steps.length, 1, state.running),
+      maxStride: mix((g) => g.maxStride) * MathUtils.lerp(1 + steps.length, 1, state.running) * MathUtils.lerp(1, duck.stride, state.duck),
       minCadence: mix((g) => g.minCadence),
       stepHeight: mix((g) => g.stepHeight) * MathUtils.lerp(1, MathUtils.lerp(motion.run.jog, 1, state.sprinting), state.running)
         + steps.height * (1 - state.running),
@@ -134,11 +137,12 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     const channel = (name: GaitChannelName) => sampleChannel(state.style, name, state.stride, state.gaitShare * state.bodyMotion);
     const walking = 1 - state.running;
     orientPelvis(state.heading, channel('pelvisTurn'), channel('pelvisRoll') * walking, pelvis);
-    const hips = from.copy(girdle.point).addScaledVector(side, channel('weightShift') * walking);
+    const hips = from.copy(girdle.point).addScaledVector(side, channel('weightShift') * walking)
+      .addScaledVector(forward, -duck.back * state.duck);
     // down on bent knees, lowest over the standing foot and highest in flight
     const flight = gait.swingFraction / 2 - 0.25;
     const bounce = Math.cos(4 * Math.PI * (state.cycle - flight)) * motion.run.bounce;
-    const base = girdle.point.y - motion.run.squat * state.running - channel('hipDip') * walking;
+    const base = girdle.point.y - motion.run.squat * state.running - channel('hipDip') * walking - duck.depth * state.duck;
     state.bounceHeight = bounce * state.running;
     let highest = base;
     footwork.feet.forEach((foot, i) => {

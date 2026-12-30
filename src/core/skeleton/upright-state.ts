@@ -33,6 +33,9 @@ export function createState(girdle: Girdle, height: number, facingWay: number) {
     /** strides counted by the feet, and how far the gait channels show, 0..1 */
     stride: 0,
     gaitShare: 0,
+    /** told to duck, and how far down it is, 0..1 */
+    isDucking: false,
+    duck: 0,
     style: NEUTRAL_GAIT_STYLE as GaitStyle,
     /** per foot: the way it points, which it keeps while it stands, and how far it is rocked onto its ball */
     soles: SIDES.map(() => ({ heading: facingWay, roll: 0, normal: new Vector3(0, 1, 0) })),

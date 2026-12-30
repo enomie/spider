@@ -105,6 +105,23 @@ export const HUMANOID_MOTION = {
     lean: 4,
     splay: 0.7,
   },
+  /** ducked: how far the pelvis goes down and back, meters, and the trunk forward, degrees */
+  duck: {
+    depth: 0.36,
+    back: 0.08,
+    lean: 34,
+    /** arms forward and elbows bent further, degrees */
+    arms: 20,
+    elbow: 25,
+    /** share of the walking speed and of the longest stride */
+    speed: 0.6,
+    stride: 0.7,
+    /** how fast it goes down and up, per second */
+    rate: 2.5,
+    /** heights over the ground under which it walks ducked and upright, meters */
+    head: 1.25,
+    upright: 1.75,
+  },
   turnRate: 130,
   /** steps per second at least while it turns as fast as it can */
   turnCadence: 1.5,

@@ -112,7 +112,13 @@ export function createUpright({ rapier, world, definition, segments, position: s
       return mantle.ledge !== null || climb.isClimbing;
     },
     /** holds the jump key: gathers itself */
+    /** ducks, or stands up again */
+    toggleDuck(): void {
+      state.isDucking = !state.isDucking;
+    },
     charge(): void {
+      // to jump it stands up
+      state.isDucking = false;
       if (!mantle.ledge && !climb.isClimbing) leap.charge();
     },
     cancelCharge(): void {

@@ -46,6 +46,8 @@ export interface Actor {
   toggleLimp(): void;
   /** for trying out turning over: puts it on its back, limp */
   layOnBack?(): void;
+  /** ducks or stands up, if it can */
+  toggleDuck?(): void;
   letGo(): void;
   readonly hasDebug: boolean;
   setDebug(isOn: boolean): void;

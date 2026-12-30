@@ -178,6 +178,7 @@ async function boot(): Promise<void> {
       Space: () => (isSpaceHeld = actor!.isUp),
       KeyR: () => actor!.toggleLimp(),
       KeyB: () => actor!.layOnBack?.(),
+      KeyC: () => actor!.toggleDuck?.(),
       KeyV: toggleDebug,
       KeyF: () => shooting!.toggle(),
       KeyH: () => shooting!.heal(),

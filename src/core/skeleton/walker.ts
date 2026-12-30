@@ -19,6 +19,8 @@ export interface Walker {
   update(dt: number, input: MoveInput): void;
   /** something to look at while it stands; null for none, to look around */
   look(point: Vector3 | null): void;
+  /** ducks or stands up; only an upright one does */
+  toggleDuck?(): void;
   /** holds the jump key: builds up power */
   charge(): void;
   cancelCharge(): void;

@@ -1,5 +1,5 @@
 /** What lies ahead of one that walks: whether it can walk on, and how the ground slopes. */
-import { Vector3 } from 'three';
+import { MathUtils, Vector3 } from 'three';
 import type { Surface } from '../surface';
 import { HUMANOID_MOTION } from '../../shared/skeleton/humanoid-motion';
 import type { UprightState } from './upright-state';
@@ -26,7 +26,8 @@ export function createAhead(surface: Surface, state: UprightState) {
   const isBlocked = (): boolean => {
     // far enough to stop in
     const far = state.speed ** 2 / (2 * motion.run.brake) + AHEAD;
-    from.copy(position).addScaledVector(WORLD_UP, HEAD);
+    // ducked it looks lower, and gets under what is higher than that
+    from.copy(position).addScaledVector(WORLD_UP, MathUtils.lerp(HEAD, motion.duck.head, state.duck));
     if (surface.cast(from, to.copy(from).addScaledVector(forward, far), hit)) return true;
     let level = position.y;
     let steep = 0;
@@ -53,5 +54,11 @@ export function createAhead(surface: Surface, state: UprightState) {
     return near == null || far == null ? 0 : Math.atan2(far - near, 2 * SPAN);
   };
 
-  return { isBlocked, measureSlope };
+  /** whether something is over it that it would rise into, over the hips or the head bent ahead */
+  const isCovered = (): boolean => [0, 0.35].some((ahead) => {
+    from.copy(position).addScaledVector(forward, ahead).addScaledVector(WORLD_UP, motion.duck.head - 0.1);
+    return surface.cast(from, to.copy(from).setY(position.y + motion.duck.upright), hit);
+  });
+
+  return { isBlocked, isCovered, measureSlope };
 }
