@@ -42,7 +42,7 @@ const BIPED_SPEED = 0.6;
 const BIPED_SWING = 0.38;
 /** how far ahead a long striding leg sets its foot down, share of its length */
 const BIPED_LEAD = 0.4;
-/** how any animal goes on two legs, by the length of its hind legs (shares of it), where it says nothing of its own */
+/** how any animal goes on two legs, by the length of its hind legs (shares of it; the lift by the height of its hips), where it says nothing of its own */
 const BIPED_STRIDE = 0.7;
 const RUN_STRIDE = 0.76;
 const RUN_SWING = 0.64;
@@ -77,9 +77,11 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
   const { low, high } = rig.headroom;
   const { duck } = animal;
   const leg = rig.feet[2]!.length;
+  // a foot comes up behind no higher than the hips stand, however long a sprawled leg is
+  const hipHeight = Math.min(leg, rig.height + rig.feet[2]!.mount.y);
   const onTwo = animal.twoLegs ?? {
     speed: animal.walk.speed * BIPED_SPEED, run: RUN_PACE * Math.sqrt(leg),
-    stride: BIPED_STRIDE * leg, runStride: RUN_STRIDE * leg, runSwing: RUN_SWING, runLift: RUN_LIFT * leg,
+    stride: BIPED_STRIDE * leg, runStride: RUN_STRIDE * leg, runSwing: RUN_SWING, runLift: RUN_LIFT * hipHeight,
   };
   const spots = [new Vector3(), new Vector3(), new Vector3()];
   /** the ground `ahead` of a girdle */
