@@ -119,14 +119,36 @@ describe('humanoid walking', () => {
     expect(Math.max(...hips) - Math.min(...hips)).toBeLessThan(0.12);
   });
 
-  // not met: one foot stays ahead of the other
-  it.skip('comes to rest with its feet side by side', () => {
+  it.each([2, 2.2, 2.45, 2.7, 3.1])('comes to rest with its feet side by side, stopping after %f s', (seconds) => {
     const humanoid = stand();
-    for (let i = 0; i < 2 / DT; i++) humanoid.update(DT, { x: 0, z: 1 });
+    for (let i = 0; i < seconds / DT; i++) humanoid.update(DT, { x: 0, z: 1 });
     for (let i = 0; i < 3 / DT; i++) humanoid.update(DT, { x: 0, z: 0 });
     const [left, right] = humanoid.feet;
     expect(humanoid.feet.some((foot) => foot.isSwinging)).toBe(false);
-    expect(Math.abs(left!.point.z - right!.point.z)).toBeLessThan(0.12);
+    expect(Math.abs(left!.point.z - right!.point.z)).toBeLessThan(0.06);
+  });
+
+  it('lifts its swinging feet over the blades of a lawn', () => {
+    const humanoid = stand();
+    const swings: number[][] = [];
+    const open: (number[] | undefined)[] = [];
+    for (let i = 0; i < 6 / DT; i++) {
+      humanoid.update(DT, { x: 0, z: 1 });
+      const poses = humanoid.pose();
+      ['Left', 'Right'].forEach((side, k) => {
+        const toes = segments.findIndex((s) => s.id === `hindToes${side}`);
+        // the sole under the ball of the foot
+        const sole = poses[toes]!.start.y - segments[toes]!.definition.thickness[0];
+        if (humanoid.feet[k]!.isSwinging) (open[k] ??= []).push(sole);
+        else if (open[k]) {
+          if (i > 2 / DT) swings.push(open[k]);
+          open[k] = undefined;
+        }
+      });
+    }
+    // the middle half of each swing, where it passes the other foot
+    const passing = swings.flatMap((s) => s.slice(Math.floor(s.length / 4), Math.ceil((3 * s.length) / 4)));
+    expect(Math.min(...passing)).toBeGreaterThan(0.045);
   });
 
   it('turns toward where it is steered and stops before a wall', () => {

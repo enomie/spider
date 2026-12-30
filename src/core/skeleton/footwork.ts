@@ -69,6 +69,8 @@ export interface Stride {
   stance: number;
   /** look all along the next part of a swing, not at one spot of it, for what a foot has to get over */
   isClearing?: boolean;
+  /** standing, a paw this far from its place steps there; `SETTLE` without it */
+  settle?: number;
 }
 
 /** how far a girdle is from standing on level ground, 0..1 */
@@ -177,10 +179,11 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
       if (leg.isSwinging) return;
       const girdle = girdleOf(leg);
       const error = find(leg, girdle, 0, stride.curving) ? leg.foothold.distanceTo(leg.point) : 0;
-      astray ||= error > SETTLE;
+      const settle = stride.settle ?? SETTLE;
+      astray ||= error > settle;
       const cycles = planStep(leg, stride.gait, {
         cycle: stride.cycle, phase: stride.phases[i]!, passed: stride.cadence * dt,
-        isWanted: stride.isMoving || error > SETTLE,
+        isWanted: stride.isMoving || error > settle,
         isLost: !isOnSurface(leg),
         isStretched: jointOf(leg, girdle, anchor).distanceTo(leg.point) > leg.definition.length,
         // on the floor, one past what the leg reaches lifts at once

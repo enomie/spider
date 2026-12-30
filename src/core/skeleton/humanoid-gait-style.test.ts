@@ -128,5 +128,6 @@ describe('humanoid walking and stopping on rough ground', () => {
     }
     // standing, the hips are about 0.93 over the ground; a long step from one block to another takes them to 0.7
     expect(lowest).toBeGreaterThan(0.69);
-  });
+    // many walks: slower than the usual limit
+  }, 30_000);
 });

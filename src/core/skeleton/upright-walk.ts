@@ -18,8 +18,8 @@ import type { createLeap } from './upright-leap';
 import type { UprightState } from './upright-state';
 import { DROP, EASE } from './upright-shared';
 
-/** a standing foot this far from its place is brought there, meters */
-const SETTLED = 0.09;
+/** standing, a foot this far from its place is brought there, meters: two feet out of line by twice that show */
+const SETTLED = 0.025;
 /** fastest the pelvis moves up or down, meters per second */
 const FASTEST_RISE = 1.2;
 
@@ -104,6 +104,7 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
       cycle: state.cycle, phases: BIPED_PHASES, gait, cadence, speed: state.speed, isMoving, isSprinting: false, curving: tightness,
       stance: ((1 - gait.swingFraction) / cadence) * MathUtils.lerp(1, motion.run.reach, state.running),
       isClearing: true,
+      settle: SETTLED,
     });
 
     const ease = Math.min(1, EASE * dt);

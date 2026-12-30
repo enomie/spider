@@ -5,7 +5,7 @@ import type { FootworkSettings } from './animal-motion';
 /** at its fastest; speeds between walking and this blend the two */
 const RUN: GaitDefinition = { swingFraction: 0.68, maxStride: 0.8, stepHeight: 0.24, sprintStride: 0.8, sprintStepHeight: 0.24, minCadence: 1.35 };
 
-const WALK: GaitDefinition = { swingFraction: 0.4, maxStride: 0.75, stepHeight: 0.06, sprintStride: 0.75, sprintStepHeight: 0.06, minCadence: 0.9 };
+const WALK: GaitDefinition = { swingFraction: 0.4, maxStride: 0.75, stepHeight: 0.11, sprintStride: 0.75, sprintStepHeight: 0.11, minCadence: 0.9 };
 
 export const HUMANOID_MOTION = {
   walk: {
