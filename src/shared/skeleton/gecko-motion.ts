@@ -4,6 +4,7 @@
  */
 import type { AnimalMotion } from './animal-motion';
 import { QUADRUPED_BACK } from './quadruped-back';
+import { QUADRUPED_FOOTFALLS } from './quadruped-footfalls';
 import { QUADRUPED_JUMP } from './quadruped-jump';
 import { QUADRUPED_SPINE } from './quadruped-spine';
 import { QUADRUPED_IDLE } from './quadruped-idle';
@@ -20,16 +21,17 @@ export const GECKO_MOTION: AnimalMotion = {
     acceleration: 6,
     grip: { tips: 25, thumb: 25 },
   },
-  gaits: [TROT, TROT, TROT],
+  gaits: [TROT, TROT, { swingFraction: 0.55, maxStride: 0.22, stepHeight: 0.14, hind: { reach: 1.45, stepHeight: 0.2 } }],
   run: {
     speed: 3,
     acceleration: 10,
-    toTrot: [8, 9],
-    toGallop: [10, 11],
-    shift: 1,
+    toTrot: [1.7, 2.1],
+    toGallop: [2.5, 2.9],
+    shift: 3,
     bounce: { trot: 0, trotAt: 0, gallop: 0, gallopAt: 0 },
     flex: { lowerBack: 0, chest: 0, pelvis: 0 },
   },
+  footfalls: QUADRUPED_FOOTFALLS,
   back: {
     ...QUADRUPED_BACK,
     // the trunk winds from side to side with the steps
