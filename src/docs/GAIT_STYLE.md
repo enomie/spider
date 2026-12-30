@@ -1,13 +1,15 @@
 # Gait style: sway and swagger for the upright walker
 
-Status: **stage 1 built**, the rest is a plan. How the upright walk gets its sway and swagger, what research says, and how
+Status: **stages 1 and 2 built**, the rest is a plan. How the upright walk gets its sway and swagger, what research says, and how
 one walk can read as a man, a woman, someone motivated or someone drunk.
 
 ## Built
 
 - Stride phase, held to the touch-downs, and the channel sampling: `core/skeleton/gait-channels.ts`.
 - The neutral walk as numbers: `shared/skeleton/gait-style.ts`.
-- Sliders for the strength of the main channels in the humanoid's edit panel (`app/pose-panel.ts`).
+- Styles as differences to the neutral walk, mixed by weight: man with swagger and motivated (`GAIT_DIFFERENCES`). Each
+  also sets step width, toes out, stride, speed and step height.
+- Sliders in the humanoid's edit panel (`app/pose-panel.ts`): one strength per style, then the neutral walk itself.
 - Running keeps the turns and takes its arms from the run settings; roll, weight shift and dip fade out.
 
 ## What research says
@@ -89,7 +91,7 @@ planted feet. Mixing styles mixes their **numbers**, not poses.
 
 ## Still to change in the code
 
-- Step width and foot turn-out as footwork settings (stage 2).
+- Styles for woman and downcast, and the irregularity of steps.
 - The arms of the run as channels (stage 3).
 - Holding a weapon takes over the arms: [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md). The arm channels have to give way
   there.
@@ -99,7 +101,7 @@ planted feet. Mixing styles mixes their **numbers**, not poses.
 | Stage | Result | Done when |
 |---|---|---|
 | 1 (built, to be tuned by eye) | Stride phase and neutral channels, walking | pelvis and shoulders visibly turn and roll, planted feet do not slide |
-| 2 | Styles as data, mixed by sliders in the demo | man, woman, motivated, downcast are told apart from front and side |
+| 2 (built for two styles, to be judged by eye) | Styles as data, mixed by sliders in the demo | man, woman, motivated, downcast are told apart from front and side |
 | 3 | Speed dependence; running as channels too | no second set of swing rules left |
 | 4 | Drunk: balance and step placement | it staggers, catches itself, sometimes falls |
 

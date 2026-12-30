@@ -32,7 +32,7 @@ export function createStridePhase() {
 
 /** one channel at a stride phase, as strong as `amount` says, 0 none */
 export function sampleChannel(style: GaitStyle, name: GaitChannelName, phase: number, amount: number): number {
-  const { offset, amplitude, shift } = style[name];
+  const { offset, amplitude, shift } = style.channels[name];
   return amount * (offset + amplitude * Math.cos(2 * Math.PI * GAIT_HARMONICS[name] * (phase - shift)));
 }
 

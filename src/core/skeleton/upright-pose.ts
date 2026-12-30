@@ -72,7 +72,7 @@ export function createPose({ surface, segments, bones, girdle, state, arms, foot
       // the right arm half a stride after the left
       const half = i / 2;
       // as strong as walked, or as the run sets it
-      const wave = Math.cos(2 * Math.PI * (state.stride + half - state.style.armSwing.shift));
+      const wave = Math.cos(2 * Math.PI * (state.stride + half - state.style.channels.armSwing.shift));
       const back = MathUtils.lerp(channel('armSwing', half), wave * run.arms.swing * amount, state.running);
       const elbow = MathUtils.lerp(motion.arms.elbow + channel('elbow', half), run.arms.elbow + Math.max(0, -wave) * run.arms.lift * amount, state.running);
       bend(`upperArm${name}`, { bend: back + crouch.arms * coil - motion.jump.arms * spread, side: AWAY * channel('armAway', half) });

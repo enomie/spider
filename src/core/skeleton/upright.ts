@@ -40,6 +40,7 @@ export function createUpright({ rapier, world, definition, segments, position: s
   const motion = HUMANOID_MOTION;
   const bones = readBones(definition, segments);
   const { height } = bones;
+  const restWidths = bones.feet.map((foot) => foot.rest.x);
 
   const surface = createSurface(rapier, world);
   const footwork = createFootwork(surface, bones.feet, height, motion.footwork);
@@ -160,6 +161,8 @@ export function createUpright({ rapier, world, definition, segments, position: s
     /** how it walks: the waves of its trunk and arms */
     setGaitStyle(style: GaitStyle): void {
       state.style = style;
+      // where the feet belong: the footwork takes them there by their steps
+      bones.feet.forEach((foot, i) => (foot.rest.x = restWidths[i]! + foot.side * style.steps.width));
     },
     /** something to look at while it stands; null for none, to look around */
     look(point: Vector3 | null): void {

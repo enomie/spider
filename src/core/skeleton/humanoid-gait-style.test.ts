@@ -2,7 +2,7 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createTestFloor } from '../../world/test-floor';
-import { NEUTRAL_GAIT_STYLE, type GaitStyle } from '../../shared/skeleton/gait-style';
+import { GAIT_DIFFERENCES, mixGaitStyle, NEUTRAL_GAIT_STYLE, type GaitStyle } from '../../shared/skeleton/gait-style';
 import { HUMANOID } from '../../shared/skeleton/humanoid';
 import { buildSkeleton } from './skeleton';
 import { createUpright } from './upright';
@@ -31,6 +31,10 @@ function walk(style: GaitStyle) {
       hips: start('thighLeft').sub(start('thighRight')),
       shoulders: start('upperArmLeft').sub(start('upperArmRight')),
       toes: [start('hindToesLeft'), start('hindToesRight')],
+      z: humanoid.center.z,
+      /** how far the left toes point outward, degrees */
+      toeOut: turn(poses[at('hindToesLeft')]!.end.clone().sub(start('hindToesLeft')).setY(0)) * -1 + 90,
+      hand: start('metacarpusLeft').z - start('upperArmLeft').z,
       legs: ['Left', 'Right'].map((side) => start(`thigh${side}`).distanceTo(start(`metatarsus${side}`))),
     };
   }).slice(120);
@@ -42,9 +46,14 @@ const turn = (line: Vector3) => (Math.atan2(line.z, line.x) * 180) / Math.PI;
 const roll = (line: Vector3) => (Math.atan2(line.y, line.x) * 180) / Math.PI;
 
 /** every channel twice as strong, so what overstretches shows */
-const strong = Object.fromEntries(
-  Object.entries(NEUTRAL_GAIT_STYLE).map(([name, channel]) => [name, { ...channel, amplitude: 2 * channel.amplitude }]),
-) as GaitStyle;
+const strong: GaitStyle = {
+  ...NEUTRAL_GAIT_STYLE,
+  channels: Object.fromEntries(
+    Object.entries(NEUTRAL_GAIT_STYLE.channels).map(([name, channel]) => [name, { ...channel, amplitude: 2 * channel.amplitude }]),
+  ) as GaitStyle['channels'],
+};
+const styled = (swagger: number, motivated: number) =>
+  mixGaitStyle(NEUTRAL_GAIT_STYLE, [[GAIT_DIFFERENCES.swagger, swagger], [GAIT_DIFFERENCES.motivated, motivated]]);
 
 describe('humanoid gait style', () => {
   it('turns and rolls pelvis and shoulders against each other', () => {
@@ -58,7 +67,10 @@ describe('humanoid gait style', () => {
     }
   });
 
-  it.each([['neutral', NEUTRAL_GAIT_STYLE], ['doubled', strong]])('%s: planted feet do not slide and no leg overstretches', (_, style) => {
+  it.each([
+    ['neutral', NEUTRAL_GAIT_STYLE], ['doubled', strong],
+    ['swagger', styled(1, 0)], ['motivated', styled(0, 1)], ['both at their strongest', styled(1.5, 1.5)],
+  ])('%s: planted feet do not slide and no leg overstretches', (_, style) => {
     const run = walk(style);
     const longest = segments[at('thighLeft')]!.definition.length + segments[at('shankLeft')]!.definition.length;
     for (const [i, s] of run.entries()) {
@@ -69,6 +81,29 @@ describe('humanoid gait style', () => {
         expect(Math.hypot(s.toes[k]!.x - last.toes[k]!.x, s.toes[k]!.z - last.toes[k]!.z)).toBeLessThan(0.02);
       }
     }
+  });
+
+  it('is the neutral walk with no style weighted', () => {
+    expect(styled(0, 0)).toEqual(NEUTRAL_GAIT_STYLE);
+  });
+
+  it('walks wider, toes out and rolling the shoulders with a swagger', () => {
+    const [plain, swagger] = [walk(NEUTRAL_GAIT_STYLE), walk(styled(1, 0))];
+    const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
+    const width = (run: typeof plain) => mean(run.map((s) => s.toes[0]!.x - s.toes[1]!.x));
+    const outward = (run: typeof plain) => mean(run.map((s) => s.toeOut));
+    expect(width(swagger)).toBeGreaterThan(width(plain) + 0.06);
+    expect(outward(swagger)).toBeGreaterThan(outward(plain) + 6);
+    expect(range(swagger.map((s) => roll(s.shoulders)))).toBeGreaterThan(range(plain.map((s) => roll(s.shoulders))) + 5);
+  });
+
+  it('walks faster, with longer steps and more arm swing when motivated', () => {
+    const [plain, motivated] = [walk(NEUTRAL_GAIT_STYLE), walk(styled(0, 1))];
+    const covered = (run: typeof plain) => run.at(-1)!.z - run[0]!.z;
+    const step = (run: typeof plain) => Math.max(...run.map((s) => Math.abs(s.toes[0]!.z - s.toes[1]!.z)));
+    expect(covered(motivated)).toBeGreaterThan(covered(plain) * 1.15);
+    expect(step(motivated)).toBeGreaterThan(step(plain) + 0.03);
+    expect(range(motivated.map((s) => s.hand))).toBeGreaterThan(range(plain.map((s) => s.hand)) + 0.1);
   });
 
   it('swings the hands no further than a relaxed walk does', () => {

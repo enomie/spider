@@ -61,7 +61,10 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     girdle.forward.copy(forward);
     state.slope += (measureSlope() - state.slope) * Math.min(1, EASE / 2 * dt);
     const climbing = Math.min(1, Math.abs(state.slope) / (motion.steepest * RADIANS));
-    const fast = input.isSprinting ? state.runSpeed : motion.walk.speed;
+    const { steps } = state.style;
+    // a brisk style still walks: it stays short of breaking into a run
+    const walkSpeed = Math.min(motion.run.from[0], motion.walk.speed * (1 + steps.speed));
+    const fast = input.isSprinting ? state.runSpeed : walkSpeed;
     const blocked = isBlocked();
     const goal = blocked ? 0 : strength * state.facing * fast * (1 - climbing / 2);
     const up = (state.running > 0 ? motion.run.acceleration : motion.walk.acceleration) * dt;
@@ -87,9 +90,10 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     const gait: GaitDefinition = {
       ...motion.walk.gait,
       swingFraction: mix((g) => g.swingFraction),
-      maxStride: mix((g) => g.maxStride),
+      maxStride: mix((g) => g.maxStride) * MathUtils.lerp(1 + steps.length, 1, state.running),
       minCadence: mix((g) => g.minCadence),
-      stepHeight: mix((g) => g.stepHeight) * MathUtils.lerp(1, MathUtils.lerp(motion.run.jog, 1, state.sprinting), state.running),
+      stepHeight: mix((g) => g.stepHeight) * MathUtils.lerp(1, MathUtils.lerp(motion.run.jog, 1, state.sprinting), state.running)
+        + steps.height * (1 - state.running),
     };
     const tightness = dt > 0 ? Math.min(1, Math.abs(turned) / (motion.turnRate * RADIANS * dt)) : 0;
     // turning on the spot it takes quicker steps, so the feet keep up
@@ -113,7 +117,7 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     footwork.feet.forEach((foot, i) => {
       const sole = state.soles[i]!;
       if (foot.isSwinging) {
-        const difference = state.heading - sole.heading;
+        const difference = state.heading + foot.definition.side * steps.toeOut * RADIANS - sole.heading;
         sole.heading += wrapAngle(difference) * ease;
       }
       /** how far ahead of its place the foot is */

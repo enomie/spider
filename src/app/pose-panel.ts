@@ -1,6 +1,7 @@
 /** What the side panel holds for a skeleton animal: its proportions, its walk and every joint. */
 import type { JointAngles, Proportions } from '../core/skeleton/skeleton';
 import { groupOf } from '../shared/skeleton/skeleton-definition';
+import { GAIT_DIFFERENCES, mixGaitStyle, type GaitStyleName } from '../shared/skeleton/gait-style';
 import { NECK_SEGMENTS } from '../shared/skeleton/tiger';
 import { defaultPose, type PoseSettings } from './animal-actor';
 import { ANIMAL_DEFINITIONS, type AnimalName } from './animals';
@@ -21,6 +22,10 @@ const BACK_RANGE = [0, 2] as const;
 /** meters per second with Shift: from walking to the fastest gallop */
 const RUN_RANGE = [1.1, 6] as const;
 /** what of the gait style of an upright walker has a slider: how strong each wave is, and how far the arms hang out */
+/** 0 the neutral walk, 1 the style as meant */
+const STYLE_RANGE = [0, 1.5] as const;
+const STYLE_NAMES = Object.keys(GAIT_DIFFERENCES) as GaitStyleName[];
+const NO_STYLE = Object.fromEntries(STYLE_NAMES.map((name) => [name, 0])) as Record<GaitStyleName, number>;
 const GAIT_SLIDERS = [
   ['pelvisTurn', 'amplitude', [0, 20]],
   ['pelvisRoll', 'amplitude', [0, 15]],
@@ -30,6 +35,10 @@ const GAIT_SLIDERS = [
   ['hipDip', 'amplitude', [0, 0.04]],
   ['armSwing', 'amplitude', [0, 50]],
   ['armAway', 'offset', [0, 25]],
+] as const;
+const STEP_SLIDERS = [
+  ['width', [0, 0.12]],
+  ['toeOut', [0, 25]],
 ] as const;
 
 /** an animal's own name for a part, if it has one, before the common one */
@@ -42,7 +51,10 @@ export function createPosePanel(animal: AnimalName, onChange: (settings: PoseSet
   let angles: Record<string, Record<string, number> | undefined> = {};
   let proportions = { ...DEFAULT_PROPORTIONS };
   let { backMotion, runSpeed, gaitStyle } = defaultPose(animal);
-  const report = () => onChange({ angles: angles as JointAngles, proportions: { ...proportions }, backMotion, runSpeed, gaitStyle });
+  /** how much of each style is added to the walk the sliders below set */
+  let weights = { ...NO_STYLE };
+  const mixed = () => mixGaitStyle(gaitStyle, STYLE_NAMES.map((name) => [GAIT_DIFFERENCES[name], weights[name]]));
+  const report = () => onChange({ angles: angles as JointAngles, proportions: { ...proportions }, backMotion, runSpeed, gaitStyle: mixed() });
 
   const slider = (label: string, range: readonly [number, number], value: number, set: (next: number) => void, step?: number) =>
     createSlider({
@@ -77,8 +89,17 @@ export function createPosePanel(animal: AnimalName, onChange: (settings: PoseSet
         });
         return [{ key: `${animal}.${name}`, title: segmentName(animal, name), rows }];
       });
-      const gait = GAIT_SLIDERS.map(([name, field, range]) =>
-        slider(t(`pose.gait.${name}`), range, gaitStyle[name][field], (next) => (gaitStyle = { ...gaitStyle, [name]: { ...gaitStyle[name], [field]: next } })),
+      const styles = STYLE_NAMES.map((name) =>
+        slider(t(`pose.style.${name}`), STYLE_RANGE, weights[name], (next) => (weights = { ...weights, [name]: next })),
+      );
+      const waves = GAIT_SLIDERS.map(([name, field, range]) =>
+        slider(t(`pose.gait.${name}`), range, gaitStyle.channels[name][field], (next) => {
+          const channel = { ...gaitStyle.channels[name], [field]: next };
+          gaitStyle = { ...gaitStyle, channels: { ...gaitStyle.channels, [name]: channel } };
+        }),
+      );
+      const steps = STEP_SLIDERS.map(([name, range]) =>
+        slider(t(`pose.gait.${name}`), range, gaitStyle.steps[name], (next) => (gaitStyle = { ...gaitStyle, steps: { ...gaitStyle.steps, [name]: next } })),
       );
       return {
         groups: [
@@ -91,13 +112,14 @@ export function createPosePanel(animal: AnimalName, onChange: (settings: PoseSet
               slider(t('pose.runSpeed'), RUN_RANGE, runSpeed, (next) => (runSpeed = next)),
             ],
           },
-          ...(animal === 'humanoid' ? [{ key: 'gaitStyle', title: t('pose.gaitStyle'), rows: gait }] : []),
+          ...(animal === 'humanoid' ? [{ key: 'gaitStyle', title: t('pose.gaitStyle'), rows: [...styles, ...waves, ...steps] }] : []),
           ...joints,
         ],
         onReset: () => {
           angles = {};
           proportions = { ...DEFAULT_PROPORTIONS };
           ({ backMotion, runSpeed, gaitStyle } = defaultPose(animal));
+          weights = { ...NO_STYLE };
           report();
           onReset();
         },
