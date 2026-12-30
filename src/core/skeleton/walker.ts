@@ -2,6 +2,7 @@
 import type { GaitStyle } from '../../shared/skeleton/gait-style';
 import type { Vector3 } from 'three';
 import type { MoveInput } from '../move-input';
+import type { Footstep } from '../footstep-plan';
 import type { Paw } from './locomotion';
 import type { JointAngles, SegmentPose } from './skeleton';
 
@@ -15,6 +16,8 @@ export interface Walker {
   readonly isAirborne: boolean;
   /** of one on four paws */
   readonly paws?: readonly Paw[];
+  /** the footholds planned ahead, of one that plans them */
+  readonly footsteps?: readonly Footstep[];
   pose(posed?: JointAngles): SegmentPose[];
   update(dt: number, input: MoveInput): void;
   /** something to look at while it stands; null for none, to look around */

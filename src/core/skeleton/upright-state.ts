@@ -30,6 +30,10 @@ export function createState(girdle: Girdle, height: number, facingWay: number) {
     /** the way it goes; its own `forward` unless it faces the view */
     way: new Vector3(0, 0, 1),
     cycle: 0,
+    /** of the gait as it last walked: cycles per second, the share of one a foot swings, and how fast it turns */
+    cadence: 0,
+    swingFraction: 0,
+    turning: 0,
     /** of the pelvis, over the ground */
     rise: girdle.point.y,
     /** strides counted by the feet, and how far the gait channels show, 0..1 */

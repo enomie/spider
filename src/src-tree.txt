@@ -92,6 +92,7 @@ src/
 │   │   ├── hips.test.ts
 │   │   ├── humanoid-drop.test.ts
 │   │   ├── humanoid-duck.test.ts
+│   │   ├── humanoid-footsteps.test.ts
 │   │   ├── humanoid-gait-style.test.ts
 │   │   ├── humanoid-idle.test.ts
 │   │   ├── humanoid-jumping.test.ts
@@ -181,6 +182,7 @@ src/
 │   ├── flying.test.ts
 │   ├── flying.ts
 │   ├── footfall.test.ts
+│   ├── footstep-plan.ts
 │   ├── footwork-bench.ts
 │   ├── footwork.test.ts
 │   ├── gait.test.ts
@@ -377,6 +379,7 @@ src/
 │   │   ├── physics-view.ts
 │   │   └── skeleton-visual.ts
 │   ├── aim-marker.ts
+│   ├── footstep-view.ts
 │   ├── ground-color.ts
 │   ├── lawn-patch.test.ts
 │   ├── lawn-patch.ts

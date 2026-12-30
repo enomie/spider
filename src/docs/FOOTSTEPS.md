@@ -48,5 +48,9 @@ Each ends in something to see on the [test course](LOCOMOTION_TEST.md) and keeps
 The feel of walking changes and must be judged by eye. Planning costs time per tick and has to be measured with many
 bodies. Quick steering changes make a plan stale; near steps must stay, far ones give way.
 
+## State
+Stage 1 built: `src/core/footstep-plan.ts`, drawn in the debug view of the humanoid (`src/render/footstep-view.ts`).
+Predicts from speed and turning; the feet do not follow it yet.
+
 ## Open
 - How far ahead is planned, and what counts as a valid foothold: tried out in stage 1, values in the motion data.

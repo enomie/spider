@@ -160,6 +160,9 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
       from.copy(girdle.point).addScaledVector(side, foot.rest.x).addScaledVector(forward, foot.rest.z).setY(point.y).distanceTo(point) > SETTLED);
     const advance = isMoving || isApart || footwork.feet.some((foot) => foot.isSwinging) ? cadence * dt : 0;
     state.cycle += advance;
+    state.cadence = advance > 0 ? cadence : 0;
+    state.swingFraction = gait.swingFraction;
+    state.turning = dt > 0 ? turned / dt : 0;
     footwork.update(dt, girdle, girdle, {
       cycle: state.cycle, phases: BIPED_PHASES, gait, cadence, speed: state.speed, travel: isFacingView ? state.way : undefined, isMoving, isSprinting: false, curving: tightness,
       stance: ((1 - gait.swingFraction) / cadence) * MathUtils.lerp(1, motion.run.reach, state.running),

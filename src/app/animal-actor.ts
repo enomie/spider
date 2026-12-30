@@ -10,6 +10,7 @@ import { layOnBack } from '../core/skeleton/on-back';
 import { computePose, type JointAngles, type Proportions, type SegmentPose } from '../core/skeleton/skeleton';
 import { createSkeletonRagdoll } from '../core/skeleton/skeleton-ragdoll';
 import { createSkeletonVolume } from '../core/skeleton/skeleton-volume';
+import { createFootstepView } from '../render/footstep-view';
 import { createVolumeView } from '../render/volume-view';
 import { createBodyVisual } from '../render/skeleton/body-visual';
 import { createPhysicsView } from '../render/skeleton/physics-view';
@@ -57,6 +58,9 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
   const physics = createPhysicsView(rapier, world);
   scene.add(physics.root);
   const volumeView = createVolumeView();
+  const footstepView = createFootstepView();
+  footstepView.root.visible = false;
+  scene.add(footstepView.root);
   scene.add(volumeView.root);
   let isDebug = false;
   let isFurry = true;
@@ -234,6 +238,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       if (isDebug) {
         body.volume.update(poses);
         volumeView.update(body.volume.parts);
+        footstepView.update((limp.isUp && walker.footsteps) || []);
       }
     },
     release(pointer) {
@@ -260,6 +265,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     setDebug(isOn) {
       isDebug = isOn;
       volumeView.root.visible = isOn;
+      footstepView.root.visible = isOn;
       physics.root.visible = isOn && body.debug !== undefined;
       body.debug?.setDebug(isOn);
     },
@@ -281,6 +287,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       body.visual.dispose();
       physics.root.removeFromParent();
       volumeView.root.removeFromParent();
+      footstepView.root.removeFromParent();
     },
   };
 }
