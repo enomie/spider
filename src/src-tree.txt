@@ -1,5 +1,4 @@
 src/
-├── animals/
 ├── app/
 │   ├── locales/
 │   │   ├── de.json
@@ -230,6 +229,7 @@ src/
 │   ├── BEHAVIOR.md
 │   ├── CREATURE_DEFINITION.md
 │   ├── FLIGHT.md
+│   ├── GET_UP_DISCUSSION.md
 │   ├── GETTING_UP.md
 │   ├── IMPROVEMENTS.md
 │   ├── PERFORMANCE.md
