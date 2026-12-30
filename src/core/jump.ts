@@ -3,7 +3,7 @@ import { GRAVITY } from '../shared/constants';
 import type { Surface } from './surface';
 
 /** jump speed with no charge, as a share of the full one */
-export const MIN_POWER = 0.35;
+export const MIN_POWER = 0.75;
 
 /** share of the full take-off speed a leap with no target in reach goes up and ahead with */
 export const LEAP_SHARE = 0.75;

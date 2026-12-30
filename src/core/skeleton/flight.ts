@@ -1,5 +1,5 @@
 /** Off the surfaces: pushing off, leaping and falling, and taking hold again. */
-import { Matrix4, Quaternion, Vector3 } from 'three';
+import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { GRAVITY } from '../../shared/constants';
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import type { createAbsorber } from '../absorber';
@@ -23,6 +23,10 @@ import { WORLD_UP } from '../math';
 const RIGHTING = 8;
 /** speed away from the surface when letting go, meters per second */
 const LET_GO_SPEED = 0.8;
+/** radians the nose follows the way it flies up or down, at most */
+const MOST_PITCH = 0.55;
+/** and down, less, so the hind paws do not dip as it lands */
+const MOST_DIVE = 0.3;
 /** a landing turn this close is done, radians */
 const SETTLED = 0.05;
 
@@ -50,6 +54,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
   let pending: { share: number; target: { point: Vector3; normal: Vector3 } | null; waited: number; isRearing: boolean; spots: Vector3[] | null } | null = null;
   const tucked = new Vector3();
   const turned = new Quaternion();
+  const aimed = new Quaternion();
   const spin = new Vector3();
   const basis = new Matrix4();
   const side = new Vector3();
@@ -171,7 +176,15 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
       if (strike(dt)) return;
       air.center.addScaledVector(velocity, dt);
     }
-    turnAirBody(turned, spin, flight.frame, jump ? jump.duration - flight.time : 1 / RIGHTING, dt, limits);
+    // nose up as it rises, down as it comes to land
+    const rising = jump ? jump.velocity.y - GRAVITY * flight.time : velocity.y;
+    const level = jump ? Math.hypot(jump.velocity.x, jump.velocity.z) : Math.hypot(velocity.x, velocity.z);
+    const pitch = MathUtils.clamp(Math.atan2(rising, Math.max(level, -rising, rising)), -MOST_DIVE, MOST_PITCH);
+    // about to land, it levels for the surface it lands on
+    // not before the hind paws are off, or their toes would dip
+    const share = MathUtils.smoothstep(flight.time, 0.03, 0.12) * (jump ? 1 - MathUtils.smoothstep(flight.time / jump.duration, 0.5, 0.8) : 1);
+    aimed.setFromAxisAngle(side.set(1, 0, 0).applyQuaternion(flight.frame), -pitch * share).multiply(flight.frame);
+    turnAirBody(turned, spin, aimed, jump ? jump.duration - flight.time : 1 / RIGHTING, dt, limits);
     air.up.set(0, 1, 0).applyQuaternion(turned);
     air.forward.set(0, 0, 1).applyQuaternion(turned);
     setFlying();

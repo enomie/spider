@@ -17,7 +17,7 @@ import type { GaitState } from './gait-state';
 import { addAngles, createGrasp } from './grasp';
 import { createLimbSolver } from './living-limbs';
 import { createBoneSwing, lay } from './limbs';
-import { FORWARD, LATERAL } from './locomotion-axes';
+import { FLOOR, FORWARD, LATERAL } from './locomotion-axes';
 import { NAMES, type Paw, type Rig } from './rig';
 import { computePose, type JointAngles, type Segment, type SegmentPose } from './skeleton';
 import { createSpineChain } from './spine-chain';
@@ -37,6 +37,9 @@ const PUSHED = 0.35;
 const STRETCH = 0.4;
 /** degrees the hock folds in mid swing of a gallop */
 const HOCK_FOLD = 30;
+/** degrees a thigh turns ahead of and behind straight down */
+const HIP_AHEAD = 75;
+const HIP_BACK = 50;
 /** that share below which a forepaw starts to lie down while climbing, and at which it lies flat */
 const FOLDING = [0.7, 0.35] as const;
 
@@ -112,6 +115,19 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     // about the axis across the body: the hock goes back and up
     hockAxis.copy(LATERAL).applyQuaternion(frame);
     stands.applyAxisAngle(hockAxis, HOCK_FOLD * RADIANS * fast * Math.sin(Math.PI * MathUtils.clamp(paw.progress, 0, 1)) ** 2);
+  };
+
+  /** turns the thigh, from `hip` to `knee`, back into the swing of the hip, the shank going with it */
+  const turnWithinHip = (knee: Vector3, hock: Vector3, hip: Vector3): void => {
+    const across = new Vector3().crossVectors(up, forward).normalize();
+    const along = new Vector3().crossVectors(across, up);
+    const way = knee.clone().sub(hip);
+    const turned = Math.atan2(way.dot(along), -way.dot(up));
+    const allowed = MathUtils.clamp(turned, -HIP_BACK * RADIANS, HIP_AHEAD * RADIANS);
+    if (allowed === turned) return;
+    // a turn about the axis across the body carries a thigh that hangs down back
+    const turn = new Quaternion().setFromAxisAngle(across, turned - allowed);
+    for (const point of [knee, hock]) point.sub(hip).applyQuaternion(turn).add(hip);
   };
 
   const pose = (posed: JointAngles = {}): SegmentPose[] => {
@@ -222,6 +238,8 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
         : lateral.cross(ankle.clone().sub(hip)).multiplyScalar(paw.isFront ? 1 : -1).normalize()
           .lerp(outward.normalize(), animal.mover.climbSprawl * steepness(up));
       const [bent, reached] = solve(posedSkeleton, upper, lower, hip, ankle, pole);
+      // on floors and in the air a hind leg turns at the hip as far as a hip goes
+      if (!paw.isFront && !animal.mover.isSprawled && up.y >= FLOOR) turnWithinHip(bent, reached, hip);
       const own = swung[NAMES.indexOf(paw.name)]!;
       const knee = damp(own.upper, bent.clone().sub(hip), frame, elapsed).multiplyScalar(first).add(hip);
       const hock = damp(own.lower, reached.sub(bent), frame, elapsed).multiplyScalar(second).add(knee);

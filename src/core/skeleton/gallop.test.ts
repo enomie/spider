@@ -84,3 +84,25 @@ describe.each([['chimpanzee', CHIMPANZEE, CHIMPANZEE_MOTION], ['tiger', TIGER, T
       expect(isDown).toEqual([false, false, true, true]);
     });
 });
+
+describe.each([['chimpanzee', CHIMPANZEE, CHIMPANZEE_MOTION], ['tiger', TIGER, TIGER_MOTION]] as const)('%s leap', (_name, definition, animal) => {
+  it('really leaves the ground after a short tap, nose first up and then down', () => {
+    const creature = createLocomotion({ rapier: RAPIER, world, definition, animal, segments: buildSkeleton(definition), position: new Vector3(0, 0, -30) });
+    creature.charge();
+    creature.update(DT, { x: 0, z: 0 });
+    creature.release();
+    const start = creature.center.y;
+    const nose: number[] = [];
+    let top = 0;
+    for (let i = 0; i < 2 / DT; i++) {
+      creature.update(DT, { x: 0, z: 0 });
+      if (!creature.isAirborne) continue;
+      top = Math.max(top, creature.center.y - start);
+      // the body's up leans back as the nose lifts
+      nose.push(-creature.up.z);
+    }
+    expect(top).toBeGreaterThan(0.12);
+    expect(Math.max(...nose)).toBeGreaterThan(0.12);
+    expect(Math.min(...nose)).toBeLessThan(-0.05);
+  });
+});

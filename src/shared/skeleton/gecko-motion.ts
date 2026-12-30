@@ -21,7 +21,7 @@ export const GECKO_MOTION: AnimalMotion = {
     acceleration: 6,
     grip: { tips: 25, thumb: 25 },
   },
-  gaits: [TROT, TROT, { swingFraction: 0.55, maxStride: 0.22, stepHeight: 0.14, hind: { reach: 1.45, stepHeight: 0.2 } }],
+  gaits: [TROT, TROT, { swingFraction: 0.55, maxStride: 0.22, stepHeight: 0.14, hind: { reach: 1.45, stepHeight: 0.14 } }],
   run: {
     speed: 3,
     acceleration: 10,

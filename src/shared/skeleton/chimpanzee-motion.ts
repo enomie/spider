@@ -18,7 +18,7 @@ export const CHIMPANZEE_MOTION: AnimalMotion = {
   gaits: [
     { swingFraction: 0.3, stepHeight: 0.09 },
     { swingFraction: 0.45, stepHeight: 0.11 },
-    { swingFraction: 0.65, stepHeight: 0.12, maxStride: 0.5, hind: { reach: 1.45, stepHeight: 0.24 } },
+    { swingFraction: 0.65, stepHeight: 0.12, maxStride: 0.5, hind: { reach: 1.45, stepHeight: 0.13 } },
   ],
   run: {
     speed: 3,

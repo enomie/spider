@@ -63,6 +63,7 @@ Full guidelines: https://github.com/enomie/General-Project-Guidelines (README.md
   What the older one can, the next one gets and adapts.
 - **All four can always do everything** (ideal): duck, walk, trot, gallop, jump off the hind legs and land, climb walls and
   ceilings, pull themselves up with the legs helping. See [src/docs/VERTEBRATES.md](src/docs/VERTEBRATES.md).
+- **No human-only exceptions:** all four can also walk upright on the hind legs alone; the human only prefers it.
 - Gaits: the chimpanzee walks, trots and gallops. The human does the same on all fours, and ducked or crouched moves much
-  like the chimpanzee; only the upright gait is its own.
+  like the chimpanzee; only its preference for the upright gait is its own.
 - Climbing trees and rock faces (not built walls) is on all four limbs, the same for every backboned animal.

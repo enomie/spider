@@ -17,8 +17,9 @@ A missing ability is a gap, not a design choice. Build it for the oldest body fi
 ## How they share it
 
 - Gaits on all fours are walk, trot and gallop. Tiger and chimpanzee share their footfalls
-  (`src/shared/skeleton/quadruped-footfalls.ts`) on floors; climbing keeps its own order. The gecko has no gallop yet.
-- The human trots and gallops on all fours too. Ducked or crouched it moves much like the chimpanzee. Only the upright
+  (`src/shared/skeleton/quadruped-footfalls.ts`) on floors; climbing keeps its own order.
+- Walking upright on the hind legs alone is shared by all four too, not an exception for the human, who only prefers it.
+- The human trots and gallops on all fours too. Ducked or crouched it moves much like the chimpanzee. Only the preference for the upright
   gait is the human's own.
 - Climbing trees and rock faces is on all four limbs, alike for all of them. Built walls are a different matter.
 - Galloping, the hind legs come down far under the belly and lift high; their hocks fold in the swing and stretch in
