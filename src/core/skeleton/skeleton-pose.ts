@@ -107,9 +107,12 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
   const ARM_SWING = 1.2;
   /** how much further the forearm comes forward than its upper arm on the way ahead: the elbow bends */
   const ELBOW_SWING = 0.8;
-  /** running: how far the trunk leans ahead and the elbows bend, radians */
+  /** running: how far the trunk leans ahead, and how far bent the elbows are then held, radians */
   const RUN_LEAN = 0.21;
   const RUN_ELBOW = 1.45;
+  // what an elbow lacks to that, one carried bent already needs less
+  const { upperArm = 0, forearm = 0 } = animal.posture ?? {};
+  const runBend = Math.max(0, RUN_ELBOW - (forearm - upperArm) * RADIANS);
   /** how far each finger bone closes on the one before it, running */
   const FIST = 0.8;
   /** how much further the arms swing running than walking */
@@ -337,7 +340,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       // an arm answers to how far the legs are apart, which changes more calmly than where one foot is
       const swing = (-ARM_SWING / 2) * (1 + RUN_SWING * state.running) * across.clone().sub(same).dot(forward);
       // running, the elbows are held bent
-      return chains[chain]!.upper === i ? swing : ELBOW_SWING * Math.min(0, swing) - RUN_ELBOW * state.running;
+      return chains[chain]!.upper === i ? swing : ELBOW_SWING * Math.min(0, swing) - runBend * state.running;
     };
     posture.apply(shaped, risen, facing, (i) => inArm[i]!, swingOf, false, FIST * state.running);
     const result = chain.update(shaped, elapsed, up);
