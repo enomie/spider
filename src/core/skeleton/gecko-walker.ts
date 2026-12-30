@@ -14,9 +14,10 @@ export function createGecko(
   proportions: Proportions = { size: 1, legs: 1, trunk: 1 },
   heading = 0,
 ) {
-  const definition = resize(GECKO, { ...proportions, size: proportions.size * GECKO_MAGNIFIED });
+  // moved at one size whatever it is drawn at, so that a larger one keeps its pace for its length
+  const definition = resize(GECKO, { ...proportions, size: GECKO_MAGNIFIED });
   const segments = buildSkeleton(definition);
   // drawn with the same segments, as large as the gecko really is
   const drawn = buildSkeleton(resize(GECKO, proportions));
-  return createMagnified({ rapier, world, definition, animal: GECKO_MOTION, segments, position, heading }, 1 / GECKO_MAGNIFIED, drawn);
+  return createMagnified({ rapier, world, definition, animal: GECKO_MOTION, segments, position, heading }, proportions.size / GECKO_MAGNIFIED, drawn);
 }
