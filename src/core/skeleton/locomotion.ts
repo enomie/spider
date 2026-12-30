@@ -132,7 +132,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     },
   });
   const skeleton = createSkeletonPose({
-    world, animal, segments, anatomy, rig, surface, body, state, movement, paws, grasps, pitched, absorber, idle, coil: () => coil,
+    world, animal, definition, segments, anatomy, rig, surface, body, state, movement, paws, grasps, pitched, absorber, idle, coil: () => coil,
   });
 
   const ramp = (value: number, [from, to]: readonly [number, number]) => MathUtils.smoothstep(value, from, to);

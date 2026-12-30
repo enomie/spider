@@ -15,6 +15,7 @@ const TROT = { swingFraction: 0.4, stepHeight: 0.12 };
 
 export const GECKO_MOTION: AnimalMotion = {
   rearsTo: 50,
+  posture: { neck1: 45, neck2: 40, skull: 5, upperArm: -80, forearm: -50, metacarpus: -70, frontToes: -80, fingers: -95, fingersMiddle: -110, fingerTips: -125, handRoll: -90 },
   duck: { depth: 0.35, neck: 15, speed: 0.5, stride: 0.7, rate: 2.5 },
   walk: {
     gait: { swingFraction: 0.4, maxStride: 0.45, stepHeight: 0.12, sprintStride: 0.5, sprintStepHeight: 0.12, minCadence: 2 },

@@ -9,6 +9,7 @@ import { QUADRUPED_IDLE } from './quadruped-idle';
 
 export const CHIMPANZEE_MOTION: AnimalMotion = {
   rearsTo: 70,
+  posture: { neck1: 55, neck2: 50, skull: -8, upperArm: -94, forearm: -84, metacarpus: -88, frontToes: -90, fingers: -105, fingersMiddle: -130, fingerTips: -150, metatarsus: -24, handRoll: -90 },
   duck: { depth: 0.3, neck: 30, speed: 0.5, stride: 0.7, rate: 2.5 },
   walk: {
     gait: { swingFraction: 0.3, maxStride: 0.45, stepHeight: 0.09, sprintStride: 0.5, sprintStepHeight: 0.12, minCadence: 1.2 },

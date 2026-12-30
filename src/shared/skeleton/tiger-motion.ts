@@ -11,6 +11,7 @@ import { QUADRUPED_IDLE } from './quadruped-idle';
 
 export const TIGER_MOTION: AnimalMotion = {
   rearsTo: 62,
+  posture: { neck1: 65, neck2: 58, skull: 0, upperArm: -80, forearm: -45, metacarpus: -70, frontToes: -80, fingers: -100, fingersMiddle: -120, fingerTips: -140, handRoll: -90 },
   duck: { depth: 0.3, neck: 40, speed: 0.5, stride: 0.7, rate: 2.5 },
   walk: TIGER_WALK,
   gaits: TIGER_GAITS,

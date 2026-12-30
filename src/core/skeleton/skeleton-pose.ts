@@ -5,6 +5,7 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
+import type { SkeletonDefinition } from '../../shared/skeleton/skeleton-definition';
 import { groupOf } from '../../shared/skeleton/skeleton-definition';
 import type { createAbsorber } from '../absorber';
 import type { createSurface } from '../surface';
@@ -16,6 +17,7 @@ import { mountHeight, steepness } from './footwork';
 import type { GaitState } from './gait-state';
 import { addAngles, createGrasp } from './grasp';
 import { createKneeClearance } from './knee-clearance';
+import { createStandPosture } from './stand-posture';
 import { createLimbSolver } from './living-limbs';
 import { createBoneSwing, lay } from './limbs';
 import { FLOOR, FORWARD, LATERAL } from './locomotion-axes';
@@ -54,6 +56,8 @@ export interface SkeletonPoseOptions {
   segments: readonly Segment[];
   /** whose joint ranges the legs are solved in */
   anatomy: readonly Segment[];
+  /** what `segments` were built from */
+  definition: SkeletonDefinition;
   rig: Rig;
   surface: ReturnType<typeof createSurface>;
   body: BodyFrame;
@@ -94,6 +98,13 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
   }));
   const solve = createLimbSolver(anatomy);
   const clearKnee = createKneeClearance(surface);
+  const posture = createStandPosture(segments, options.definition, animal.posture);
+  const isArm = new Set(chains.flatMap(({ blade, upper }, i) => (rig.feet[i]!.isFront ? [blade, upper] : [])));
+  /** the arm and all that hangs on it */
+  const inArm: boolean[] = [];
+  segments.forEach(({ parent }, i) => (inArm[i] = isArm.has(i) || !!inArm[parent]));
+  /** how far an upper arm swings for each meter the hind paw across from it is ahead, radians */
+  const ARM_SWING = 0.9;
   const grasp = createGrasp(segments, hands, surface);
   const isLeg = new Set(segments.filter((s) => s.definition.part === 'leg').map((s) => s.definition.name));
 
@@ -212,7 +223,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     const shoulderGoal = jointAt(front, shoulders).addScaledVector(up, height * REAR_RISE * state.rear);
     rearUp(hipGoal, shoulderGoal, rear.up, forward, state.upright, animal.rearsTo, rig.rearLift, rig.hipsAhead);
     // the head rights itself: it is not carried back with a trunk that rears up
-    const righting = MathUtils.lerp(HEAD_RIGHTING, 0.9, state.upright) * (rise(hipGoal, shoulderGoal) - restRise);
+    const righting = MathUtils.lerp(HEAD_RIGHTING, animal.posture ? 0 : 0.9, state.upright) * (rise(hipGoal, shoulderGoal) - restRise);
     for (const { name } of neck) moved[name] = addAngles(moved[name], { bend: righting / 2 / neck.length });
     moved.skull = addAngles(moved.skull, { bend: righting / 2 });
     const trial = computePose(segments, moved, new Vector3(), swayed);
@@ -225,6 +236,11 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     absorber.offset(absorbed);
     const root = hipGoal.clone().sub(hipNow.applyQuaternion(align)).addScaledVector(up, (motion.rise + run.rise * movement.stir) - dip).add(absorbed);
     const posedSkeleton = computePose(segments, moved, root, swayed);
+    // risen, it carries trunk and head as its standing shape has them
+    const risen = MathUtils.smoothstep(state.upright, LIFTS, 1);
+    const facing = new Quaternion().setFromAxisAngle(WORLD_UP, Math.atan2(forward.x, forward.z));
+    // trunk and head turn as it rises; the arms only once the hands are off the ground
+    posture.apply(posedSkeleton, state.upright, facing, (i) => !inArm[i] && !isLeg.has(segments[i]!.definition.name), undefined, true);
     // the line of the trunk, from the hips to the shoulders, which a hip's swing is measured against
     const trunkLine = middleOf(posedSkeleton, 0).sub(middleOf(posedSkeleton, 2)).normalize();
     // reared up, the hips open with the trunk: the swing is measured as with the body level
@@ -248,6 +264,12 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       const behind = forward.clone().addScaledVector(surfaceUp, -forward.dot(surfaceUp)).normalize().multiplyScalar(-last);
       const stands = restOf(meta, restPose[meta]!.end).negate();
       if (!paw.isFront && !animal.mover.isSprawled) workHock(stands, paw, hip, first + second + last);
+      // reared up, the foot stands as the posture has it
+      const sole = animal.posture?.metatarsus;
+      if (!paw.isFront && sole !== undefined && risen > 0) {
+        const flat = forward.clone().multiplyScalar(-Math.cos(sole * RADIANS)).addScaledVector(up, -Math.sin(sole * RADIANS));
+        stands.setLength(1).lerp(flat, risen);
+      }
       // the hand of a hanging arm is in line with it, fingers below the wrist
       if (paw.isFront && state.upright > 0) {
         const hung = MathUtils.smoothstep(state.upright, LIFTS, HUNG);
@@ -255,7 +277,8 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       }
       const folded = 1 - MathUtils.smoothstep(stands.clone().add(paw.point).distanceTo(hip) / (first + second), FOLDING[1], FOLDING[0]);
       const ankle = stands.lerp(behind, paw.isFront ? steepness(up) * folded : 0).setLength(last).add(paw.point);
-      const reach = (first + second) * 0.99;
+      // standing on two legs the knee is straight, short of the point where it would snap
+      const reach = (first + second) * (paw.isFront ? 0.99 : MathUtils.lerp(0.99, 0.994, risen));
       const near = (first + second) * FOLDED;
       const far = ankle.distanceTo(hip);
       if (far > reach || far < near) {
@@ -295,6 +318,14 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     });
     const shaped = computePose(segments, grasp.gripAngles(posed, grasps, animal.walk.grip), root, swayed, posedSkeleton, grasp.digits);
     grasp.layOn(shaped, grasps, elapsed);
+    // and its arms hang, swinging against its legs
+    const swingOf = (i: number): number => {
+      const chain = chains.findIndex(({ upper }) => upper === i);
+      if (chain < 0 || !rig.feet[chain]!.isFront) return 0;
+      const across = paws[chain === 0 ? 3 : 2]!.point;
+      return -ARM_SWING * across.clone().sub(rear.point).dot(forward);
+    };
+    posture.apply(shaped, risen, facing, (i) => inArm[i]!, swingOf);
     const result = chain.update(shaped, elapsed, up);
     elapsed = 0;
     return result;

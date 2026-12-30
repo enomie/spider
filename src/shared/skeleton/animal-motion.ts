@@ -133,6 +133,13 @@ export interface AnimalMotion {
   /** how steeply the trunk stands reared up on the hind legs, degrees */
   rearsTo: number;
   /**
+   * How it carries itself reared up: where trunk, neck, head, arms and hands point, degrees from straight ahead, up
+   * positive; `fingers`, `fingersMiddle` and `fingerTips` for the finger bones from the root out, curled a little so a
+   * hanging hand is loose; `metatarsus` for how the foot stands under the ankle, `handRoll` for the degrees a hand turns about the arm's length
+   * (the left one by this, the right one mirrored), so that the thumbs point ahead. What is not named stays as on all fours.
+   */
+  posture?: Readonly<Record<string, number>>;
+  /**
    * How it goes on two legs, where that differs from a bent kneed shuffle: how far its legs stretch standing, share of
    * the straight leg, its pace and running pace, meters per second, and the longest way over a planted foot, meters.
    */
