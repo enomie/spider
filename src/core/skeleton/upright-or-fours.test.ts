@@ -65,3 +65,23 @@ describe('stooping as the ground gets steeper', () => {
     expect(Math.max(...jumps)).toBeLessThan(4);
   });
 });
+
+describe('from walking into climbing', () => {
+  it.each(['tiger', 'chimpanzee', 'humanoidAllFours', 'humanoid'] as const)('keeps its hips where they are going: %s', (animal) => {
+    const station = STATIONS.find((each) => each.id === 'curve')!;
+    const { walker, segments } = createWalker(animal, {
+      rapier: RAPIER, world, proportions: { size: 1, legs: 1, trunk: 1 }, position: new Vector3(station.x, 0, 0), heading: 0,
+    });
+    const pelvis = segments.findIndex((s) => s.id === 'pelvis');
+    const hips: Vector3[] = [];
+    let worst = 0;
+    for (let i = 0; i < 9 * 60; i++) {
+      walker.update(1 / 60, { x: 0, z: 1 });
+      hips.push(walker.pose()[pelvis]!.start.clone());
+      const [a, b, c] = hips.slice(-3);
+      // out and back again within a tick
+      if (c && walker.center.y < 4) worst = Math.max(worst, b!.distanceTo(a!.clone().add(c).multiplyScalar(0.5)));
+    }
+    expect(worst).toBeLessThan(0.08);
+  });
+});

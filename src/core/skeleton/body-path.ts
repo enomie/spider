@@ -23,6 +23,8 @@ const HALF_WIDTH = 0.2;
 const GENTLE = 0.8;
 /** radius of the turn around an outer edge */
 const EDGE_ROUNDING = 0.25;
+/** the way of the hips is read over this share of the body: one short piece of the trail may point anywhere */
+const WAY_SPAN = 0.3;
 /** samples of the trail kept */
 const TRAIL = 200;
 /** how fast the hips come into line behind one that backs, per meter and body length */
@@ -176,6 +178,8 @@ export function createBodyPath({ surface, height: standing, length, rounding, st
   /** lays the hips on the trail, `length` behind the shoulders */
   const follow = (): void => {
     let previous: { point: Vector3; up: Vector3 } = front;
+    /** on the trail a span ahead of the hips */
+    let ahead: { point: Vector3; up: Vector3 } = front;
     for (const sample of trail) {
       const far = front.point.distanceTo(sample.point);
       if (far >= length) {
@@ -183,9 +187,10 @@ export function createBodyPath({ surface, height: standing, length, rounding, st
         const share = MathUtils.clamp((length - near) / Math.max(1e-6, far - near), 0, 1);
         rear.point.lerpVectors(previous.point, sample.point, share);
         rear.up.lerpVectors(previous.up, sample.up, share).normalize();
-        tangent.subVectors(previous.point, sample.point);
+        tangent.subVectors(ahead.point, rear.point);
         break;
       }
+      if (far < length * (1 - WAY_SPAN)) ahead = sample;
       previous = sample;
     }
     // the trail is a curve: the hips keep their distance along the straight line
