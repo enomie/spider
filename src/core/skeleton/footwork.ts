@@ -151,8 +151,9 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     const below = surface.groundBelow(limb.place, height / 2, height + DROP_AHEAD);
     if (below === null) return;
     const fall = limb.body.y - height - below;
-    if (fall < DROP_LEAST) return;
-    for (const point of [limb.body, limb.joint, limb.home, limb.place]) point.y -= Math.min(fall, DROP_AHEAD);
+    const counted = Math.min(fall, DROP_AHEAD) * MathUtils.smoothstep(fall, DROP_LEAST / 2, DROP_LEAST * 1.5);
+    if (counted <= 0) return;
+    for (const point of [limb.body, limb.joint, limb.home, limb.place]) point.y -= counted;
   };
 
   /** the foothold of a paw with its girdle moved `moved` meters on; false with nothing in reach of the leg */

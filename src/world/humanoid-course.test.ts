@@ -69,6 +69,32 @@ describe('humanoid on the test course', () => {
     for (const ahead of landings.slice(1)) expect(ahead).toBeGreaterThan(0.3);
   });
 
+  it.for(['ramps', 'heights', 'stairs'])('does not shake its shins walking over the %s', (id) => {
+    const station = STATIONS.find((s) => s.id === id)!;
+    const humanoid = createUpright({ rapier: RAPIER, world, definition: HUMANOID, segments, position: new Vector3(station.x, 0, 0) });
+    let before: Vector3[][] = [];
+    let shakes = 0;
+    const last = [-99, -99];
+    for (let i = 0; i < 9 / DT; i++) {
+      humanoid.update(DT, { x: 0, z: 1 });
+      const poses = humanoid.pose();
+      const hip = poses[at('pelvis')]!.start;
+      const knees = ['Left', 'Right'].map((side) => poses[at(`shank${side}`)]!.start.clone().sub(hip));
+      if (before.length === 2) {
+        knees.forEach((knee, k) => {
+          const was = before[1]![k]!.clone().sub(before[0]![k]!);
+          const next = knee.clone().sub(before[1]![k]!);
+          // there and back from one tick to the next, again within a few ticks: once is a foot setting down
+          if (was.length() <= 0.008 || next.length() <= 0.008 || was.dot(next) >= -0.5 * was.length() * next.length()) return;
+          if (i - last[k]! < 8) shakes++;
+          last[k] = i;
+        });
+      }
+      before = [...before.slice(-1), knees];
+    }
+    expect(shakes).toBeLessThan(6);
+  });
+
   it('never turns a thigh further than a hip can, over the walls', () => {
     const station = STATIONS.find((s) => s.id === 'wall')!;
     const humanoid = createUpright({ rapier: RAPIER, world, definition: HUMANOID, segments, position: new Vector3(station.x, 0, 0) });

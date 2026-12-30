@@ -51,6 +51,10 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
   const pelvis = new Quaternion();
   const joint = new Vector3();
   const wanted = new Vector3();
+  /** how fast the hips rise or sink, meters per second */
+  let heave = 0;
+  /** where walking left the hips: if something else has moved them since, they start from rest */
+  let left = 0;
   const change = new Vector3();
 
   return (dt: number, input: MoveInput): void => {
@@ -117,11 +121,18 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
       // going down the hips sink until the leg gets to where a paw stands or is about to
       for (const { point, foothold, isSwinging, definition } of footwork.feet) {
         const at = isSwinging ? foothold : point;
-        if (at.y - radius > below - LOWER) continue;
+        const share = MathUtils.smoothstep(below - (at.y - radius), 0, 2 * LOWER);
+        if (share <= 0) continue;
         const flat = Math.hypot(at.x - girdle.point.x, at.z - girdle.point.z);
-        wanted = Math.min(wanted, at.y - radius + Math.sqrt(Math.max(0, (definition.length * SINK_REACH) ** 2 - flat ** 2)));
+        const most = at.y - radius + Math.sqrt(Math.max(0, (definition.length * SINK_REACH) ** 2 - flat ** 2));
+        wanted = Math.min(wanted, MathUtils.lerp(wanted, most, share));
       }
-      girdle.point.y += (wanted - girdle.point.y) * Math.min(1, EASE / 2 * dt);
+      // critically damped: the hips have mass, their speed does not jump
+      const stiff = EASE;
+      if (girdle.point.y !== left) heave = 0;
+      heave += (stiff * stiff * (wanted - girdle.point.y) / 4 - stiff * heave) * Math.min(dt, 1 / stiff);
+      girdle.point.y += heave * dt;
+      left = girdle.point.y;
     }
     read();
 
