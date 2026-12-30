@@ -2,7 +2,7 @@
 import { MathUtils, Vector3 } from 'three';
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import type { createCharge } from '../charge';
-import { cadenceFor, legPhase } from '../gait';
+import { cadenceFor, legPhase, mixPhase } from '../gait';
 import { wrapAngle } from '../math';
 import { planFootsteps } from '../footstep-plan';
 import { onSurface, returnToWorld, turnToward } from '../control-frame';
@@ -82,7 +82,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
   const faceHit = new Vector3();
   const faceFrom = new Vector3();
   /** the planned foothold of each paw, by where it belongs under its girdle and how the body moves */
-  const planFor = (
+  const planFor = (phases: readonly number[], 
     gait: { swingFraction: number }, cadence: number, turning: number, aim: Vector3, strength: number, goal: number, acceleration: number,
   ): ((i: number) => Vector3 | null) => {
     const { front, rear } = path;
@@ -90,7 +90,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     const feet = footwork.feet.map(({ definition }, i) => {
       const girdle = definition.isFront ? front : rear;
       const behind = (girdle.point.x - front.point.x) * front.forward.x + (girdle.point.z - front.point.z) * front.forward.z;
-      return { phase: PAW_PHASES[i]!, across: definition.rest.x, ahead: behind + definition.rest.z, heel: PAD, toe: PAD, most: definition.length * LEAD };
+      return { phase: phases[i]!, across: definition.rest.x, ahead: behind + definition.rest.z, heel: PAD, toe: PAD, most: definition.length * LEAD };
     });
     const ground = surface.groundBelow(front.point, rig.height) ?? front.point.y - rig.height;
     const steps = planFootsteps(surface, feet, {
@@ -157,11 +157,19 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     state.carried.copy(path.tilt);
     returnToWorld(state.control, path.front.up, dt);
 
+    // the order the paws lift in goes over from one gait into the next
+    // climbing, its paws keep the order and the reach of the climb
+    const onFloor = !isSteep && path.rear.up.y >= FLOOR;
+    const footfalls = onFloor ? animal.footfalls : undefined;
+    const [trot, gallop] = footfalls ?? [PAW_PHASES, PAW_PHASES];
+    const phases = PAW_PHASES.map((walk, i) => mixPhase(mixPhase(walk, trot[i]!, Math.min(1, state.blend)), gallop[i]!, Math.max(0, state.blend - 1)));
     const gait = {
       ...animal.walk.gait,
+      // galloping, the two paws of a pair are in the air together
+      isOverlapping: !!footfalls && state.blend > 0.5,
       swingFraction: mixGaits(state.blend, (i) => animal.gaits[i]!.swingFraction),
       stepHeight: mixGaits(state.blend, (i) => animal.gaits[i]!.stepHeight),
-      maxStride: animal.mover.maxStride * MathUtils.lerp(1, duck.stride, state.duck),
+      maxStride: mixGaits(state.blend, (i) => (onFloor ? animal.gaits[i]!.maxStride : undefined) ?? animal.mover.maxStride) * MathUtils.lerp(1, duck.stride, state.duck),
     };
     const isMoving = state.movingSpeed > 0.02 || Math.abs(turned) > 1e-3;
     const cadence = cadenceFor(gait, state.movingSpeed);
@@ -172,10 +180,10 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     // before a face or a trunk the paws look for their holds themselves: it is about to climb
     const isBefore = surface.cast(faceFrom, under.copy(faceFrom).addScaledVector(path.front.forward, rig.height * FACE_AHEAD), faceHit);
     const isPlanning = animal.mover.planFrom !== undefined && !isSteep && !(animal.mover.isClimbingByHolds && isBefore) && path.rear.up.y >= FLOOR && !footwork.isHooked(path.front) && !state.isBacking && state.movingSpeed > animal.mover.planFrom;
-    const planned = isPlanning ? planFor(gait, cadence, turned / dt, wanted, strength, goal, most / dt) : undefined;
+    const planned = isPlanning ? planFor(phases, gait, cadence, turned / dt, wanted, strength, goal, most / dt) : undefined;
     footwork.update(dt, path.front, path.rear, {
       travel: state.isBacking ? backward.copy(path.front.forward).negate() : undefined,
-      cycle: state.cycle, phases: PAW_PHASES, gait, cadence, speed: state.movingSpeed, isMoving, isSprinting: state.isSprinting, isDriven: strength > 0,
+      cycle: state.cycle, phases, gait, cadence, speed: state.movingSpeed, isMoving, isSprinting: state.isSprinting, isDriven: strength > 0,
       // a paw touches down half the way it will stand ahead, or it trails behind
       // but no further than its shortest leg comfortably reaches
       stance: Math.min((1 - gait.swingFraction) / cadence, (2 * LEAD * Math.min(...footwork.feet.map((foot) => foot.definition.length))) / Math.max(state.movingSpeed, 1e-3)),

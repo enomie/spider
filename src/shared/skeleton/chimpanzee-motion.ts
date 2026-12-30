@@ -1,6 +1,7 @@
 /** How the chimpanzee moves. Meters, seconds and degrees. All estimates, to be tuned by eye. */
 import type { AnimalMotion } from './animal-motion';
 import { QUADRUPED_BACK } from './quadruped-back';
+import { QUADRUPED_FOOTFALLS } from './quadruped-footfalls';
 import { QUADRUPED_JUMP } from './quadruped-jump';
 import { QUADRUPED_SPINE } from './quadruped-spine';
 import { QUADRUPED_IDLE } from './quadruped-idle';
@@ -17,17 +18,18 @@ export const CHIMPANZEE_MOTION: AnimalMotion = {
   gaits: [
     { swingFraction: 0.3, stepHeight: 0.09 },
     { swingFraction: 0.45, stepHeight: 0.11 },
-    { swingFraction: 0.5, stepHeight: 0.12 },
+    { swingFraction: 0.65, stepHeight: 0.12, maxStride: 0.5 },
   ],
   run: {
     speed: 3,
     acceleration: 5,
     toTrot: [1.2, 1.8],
-    toGallop: [6, 7],
+    toGallop: [2.2, 2.8],
     shift: 3,
     bounce: { trot: 0.02, trotAt: 0.25, gallop: 0, gallopAt: 0 },
     flex: { lowerBack: 0, chest: 0, pelvis: 0 },
   },
+  footfalls: QUADRUPED_FOOTFALLS,
   back: {
     ...QUADRUPED_BACK,
     // a rolling, swaying walk

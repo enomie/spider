@@ -1,6 +1,7 @@
 /** How the tiger moves, gathered from its settings. */
 import type { AnimalMotion } from './animal-motion';
 import { QUADRUPED_BACK } from './quadruped-back';
+import { QUADRUPED_FOOTFALLS } from './quadruped-footfalls';
 import { TIGER_GAITS, TIGER_RUN } from './tiger-gaits';
 import { QUADRUPED_JUMP } from './quadruped-jump';
 import { TIGER_MOVER } from './tiger-mover';
@@ -13,6 +14,7 @@ export const TIGER_MOTION: AnimalMotion = {
   walk: TIGER_WALK,
   gaits: TIGER_GAITS,
   run: TIGER_RUN,
+  footfalls: QUADRUPED_FOOTFALLS,
   back: QUADRUPED_BACK,
   mover: TIGER_MOVER,
   idle: QUADRUPED_IDLE,

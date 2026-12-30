@@ -314,6 +314,7 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | posture | motion layer that shapes back, height, head and tail | Körperhaltung | pose (node positions), style |
 | walk | gait with at least two paws down | Schritt | |
 | trot | gait moving diagonal pairs | Trab | |
+| footfalls | when each paw lifts in trot and gallop, as shares of the cycle | Fußfolge | phases (all gaits' timing) |
 | gallop | fastest gait | Galopp | run |
 | aerial phase | part of a gait with no paw down | Flugphase | flight, suspension |
 | lower jaw | segment on the skull that opens the mouth; its joint turns about one axis | Unterkiefer | mandible (that is the ant), jaw alone |

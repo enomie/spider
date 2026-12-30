@@ -10,6 +10,12 @@ export function legPhase(pair: number, isRight: boolean, pairCount: number): num
   return ((pairCount - 1 - pair) * step + (isRight ? 0 : 0.5)) % 1;
 }
 
+/** between two phases, the short way round the cycle */
+export function mixPhase(from: number, to: number, share: number): number {
+  const way = ((((to - from) % 1) + 1.5) % 1) - 0.5;
+  return (((from + way * share) % 1) + 1) % 1;
+}
+
 /** of one leg pair, left foot first */
 export const BIPED_PHASES: readonly number[] = [legPhase(0, true, 1), legPhase(0, false, 1)];
 

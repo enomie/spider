@@ -19,6 +19,8 @@ export interface WalkSettings {
 export interface GaitSettings {
   swingFraction: number;
   stepHeight: number;
+  /** longest way over a planted paw in this gait, where it is not the mover's */
+  maxStride?: number;
 }
 
 export interface RunSettings {
@@ -130,6 +132,8 @@ export interface AnimalMotion {
   /** walk, trot and gallop */
   gaits: readonly [GaitSettings, GaitSettings, GaitSettings];
   run: RunSettings;
+  /** when each paw lifts trotting and galloping; without them it keeps the order of its walk */
+  footfalls?: readonly [readonly number[], readonly number[]];
   back: BackSettings;
   mover: MoverSettings;
   jump: JumpSettings;

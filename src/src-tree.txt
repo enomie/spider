@@ -84,6 +84,7 @@ src/
 │   │   ├── footwork.ts
 │   │   ├── gait-channels.ts
 │   │   ├── gait-state.ts
+│   │   ├── gallop.test.ts
 │   │   ├── gecko-walk.test.ts
 │   │   ├── gecko-walker.ts
 │   │   ├── grasp.test.ts
@@ -422,6 +423,7 @@ src/
 │   │   ├── humanoid-motion.ts
 │   │   ├── humanoid.ts
 │   │   ├── quadruped-back.ts
+│   │   ├── quadruped-footfalls.ts
 │   │   ├── quadruped-idle.ts
 │   │   ├── quadruped-jump.ts
 │   │   ├── quadruped-spine.ts
