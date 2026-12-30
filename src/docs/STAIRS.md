@@ -21,12 +21,12 @@ How the humanoid should take stairs walking, running and ducked. Numbers live in
 ## What we do with it
 | Rule | State |
 |---|---|
-| Slower on level treads | built, walking |
+| Slower on level treads | built, walking and running |
 | Shorter step up and down | built, walking |
 | Knee clearance settled at lift-off | built |
-| Pelvis follows a line through the footholds | open |
+| Pelvis follows a line through the footholds | built, going up |
 | Stride fits the tread depth | open |
-| Longer flight when running | open |
+| Longer flight when running | partly: slower on stairs, two treads a step |
 | Toes first going down | open |
 
 Feet and knees stay computed from planned footholds (`FOOTSTEPS.md`); no motion is blended.

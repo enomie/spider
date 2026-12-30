@@ -36,6 +36,7 @@ const ROOM_SINK = 0.08;
 /** by how much of its lead a walked step up or down is shortened at most */
 /** of its speed one loses at most on steps; a step this much higher or lower than a slope asks for all of it, meters */
 const STAIR_SLOW = 0.3;
+const STAIR_SLOW_RUN = 0.45;
 const SLOPE_RISE = 0.1;
 const STEP_RISE = 0.1;
 const SHORTEN = 0.3;
@@ -87,6 +88,26 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     get across() { return foot.rest.x + foot.side * motion.footwork.turnSpread.rear * curving; }, ahead: foot.rest.z, heel: HEEL, toe: motion.footwork.toeReach!, most: foot.length * AHEAD_MOST,
   }));
 
+  /** how much the hips ride the line of the footholds, 0..1: on stairs */
+  let ramp = 0;
+  /** the height at the hips of the line from the hindmost standing foot to the foremost one standing or coming */
+  const lineHeight = (): number => {
+    const along = (point: Vector3): number => (point.x - girdle.point.x) * state.way.x + (point.z - girdle.point.z) * state.way.z;
+    let behind: Vector3 | null = null;
+    let before: Vector3 | null = null;
+    for (const foot of footwork.feet) {
+      const at = foot.isSwinging ? foot.foothold : foot.point;
+      if (!foot.isSwinging && (!behind || along(at) < along(behind))) behind = at;
+      if (!before || along(at) > along(before)) before = at;
+    }
+    if (!before) return position.y;
+    behind ??= before;
+    const run = along(before) - along(behind);
+    const share = run > 0.05 ? MathUtils.clamp(-along(behind) / run, 0, 1) : 0.5;
+    // going down the standing knee lowers the body: the hips stay with the lower foot, as they do without the line
+    return before.y > behind.y ? MathUtils.lerp(behind.y, before.y, share) - radius : NaN;
+  };
+
   return (dt: number, input: MoveInput): void => {
     const strength = Math.min(1, Math.hypot(input.x, input.z));
     let turned = 0;
@@ -124,10 +145,11 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     const blocked = isBlocked(wanted);
     // and on steps, which the plan sees coming, one walks slower still: the knee needs the time
     const step = Math.max(0, ...state.plan.slice(0, 2).map((each) => Math.abs(each.point.y - under)));
-    const onSteps = MathUtils.clamp((step - SLOPE_RISE) / STEP_RISE, 0, 1) * (1 - state.running)
+    const onSteps = MathUtils.clamp((step - SLOPE_RISE) / STEP_RISE, 0, 1)
       // steps have level treads; a slope as steep is no stair
       * (state.plan.slice(0, 2).every((each) => each.isLevel) ? 1 : 0);
-    const goal = blocked ? 0 : strength * state.facing * top * (1 - climbing / 2) * (1 - STAIR_SLOW * onSteps);
+    ramp += (onSteps - ramp) * Math.min(1, EASE * dt);
+    const goal = blocked ? 0 : strength * state.facing * top * (1 - climbing / 2) * (1 - (input.isSprinting ? STAIR_SLOW_RUN : STAIR_SLOW) * ramp);
     const up = (state.running > 0 ? motion.run.acceleration : motion.walk.acceleration) * dt;
     const down = (blocked || state.running > 0 ? motion.run.brake : motion.walk.acceleration) * dt;
     if (!isFacingView) {
@@ -167,6 +189,9 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
       }
       // never far under what it stands on, however low a foot is to go
       wanted = Math.max(wanted, below + height - MOST_SINK);
+      // on stairs the hips do not follow each tread: they ride one line from the foot they stand on to the next foothold
+      const line = ramp > 0 ? lineHeight() : NaN;
+      if (!Number.isNaN(line)) wanted = MathUtils.lerp(wanted, line + height, ramp);
       // critically damped: the hips have mass, their speed does not jump
       const stiff = EASE;
       if (girdle.point.y !== left) heave = 0;
