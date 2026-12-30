@@ -13,8 +13,10 @@ is.
 
 ## Head
 
-- **One surface** from the neck over the face to the helmet, plus the two eyeballs. No added pieces such as lids, straps
-  or a shell on top.
+- **One surface** from the neck over the face to the helmet, plus the two eyeballs. No added pieces such as lids, loose
+  straps or a shell on top.
+- **Chin strap:** one dark gray band with few faces, shaped out of the surface and raised a little, from under the chin
+  along the jaw up to the helmet; the part under the chin is light gray and thicker.
 - **Collar:** a ring at the foot of the neck in the color of the chest plate.
 - **Helmet:** dark, closed down to the brow at the front and over the ears at the sides, with a bead around its lower
   edge.

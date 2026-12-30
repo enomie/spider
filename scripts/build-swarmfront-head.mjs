@@ -339,6 +339,116 @@ const lidEdge = new Set(margin);
 // where the nape starts on the neck itself, the zipper left empty triangles
 for (let i = triangles.length - 1; i >= 0; i--) if (new Set(triangles[i].slice(0, 3)).size < 3) triangles.splice(i, 1);
 
+const strapFaces = new Set();
+// the chin strap: the faces along its way give place to one band with few points, raised a little out of the surface
+{
+  const HEART = [0, 1.65, 0.02];
+  const LIFT = 0.0035;
+  // upper and lower edge of each station, by the angle around the head and the height; it ends on the helmet's rim
+  const STATIONS = [
+    [[0, 1.581], [0, 1.564]],
+    [[24, 1.584], [24, 1.566]],
+    [[46, 1.594], [50, 1.574]],
+    [[61, 1.609], [72, 1.592]],
+    [[68, 1.632], [84, 1.618]],
+  ];
+  const END = [rim[8], rim[9]];
+  /** where a point is seen from the middle of the head: around and up */
+  const seen = ([x, y, z]) => {
+    const d = [x - HEART[0], y - HEART[1], z - HEART[2]];
+    return [Math.atan2(d[0], d[2]) / DEG, Math.atan2(d[1], Math.hypot(d[0], d[2])) / DEG];
+  };
+  const isFace = (t) => t[3] === 'skin' || t[3] === 'hair';
+  const sidesOf = (t) => [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]];
+  /** the point of the surface seen in the direction of the target */
+  const onSurface = (target) => {
+    const ray = unit(minus(target, HEART));
+    let far = 0;
+    for (const t of triangles.filter(isFace)) {
+      const [a, b, c] = t.slice(0, 3).map((id) => points[id].p);
+      const [u, v, from] = [minus(b, a), minus(c, a), minus(HEART, a)];
+      const h = cross(ray, v);
+      const det = dot(u, h);
+      if (Math.abs(det) < 1e-12) continue;
+      const q = cross(from, u);
+      const [s, r, length] = [dot(from, h) / det, dot(ray, q) / det, dot(v, q) / det];
+      if (s > -1e-6 && r > -1e-6 && s + r < 1 + 1e-6) far = Math.max(far, length);
+    }
+    if (!far) throw new Error(`the chin strap misses the head at ${target}`);
+    return HEART.map((value, k) => value + ray[k] * (far + LIFT));
+  };
+  const targets = STATIONS.map((station) => station.map(([angle, y]) => surface(angle, y)));
+  const flat = [...targets.map((s) => seen(s[0])), ...END.map((id) => seen(points[id].p)), ...targets.map((s) => seen(s[1])).reverse()];
+  const turnOf = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+  const isWithin = ([x, y], polygon) => polygon.reduce((inside, [ax, ay], i) => {
+    const [bx, by] = polygon[(i + 1) % polygon.length];
+    return (ay > y) !== (by > y) && x < ax + ((y - ay) / (by - ay)) * (bx - ax) ? !inside : inside;
+  }, false);
+  const isCrossing = (a, b, c, d) => turnOf(a, b, c) * turnOf(a, b, d) < 0 && turnOf(c, d, a) * turnOf(c, d, b) < 0;
+  const isUnder = (t) => {
+    if (!isFace(t)) return false;
+    if (END.every((id) => t.slice(0, 3).includes(id))) return true;
+    const corners = t.slice(0, 3).map((id) => seen(points[id].p));
+    return corners.some((c) => isWithin(c, flat)) || flat.some((c) => isWithin(c, corners))
+      || corners.some((c, i) => flat.some((d, j) => isCrossing(c, corners[(i + 1) % 3], d, flat[(j + 1) % flat.length])));
+  };
+  const under = triangles.filter(isUnder);
+  const edges = new Set(under.flatMap(sidesOf).map(([a, b]) => `${a},${b}`));
+  const next = new Map(under.flatMap(sidesOf).filter(([a, b]) => !edges.has(`${b},${a}`)));
+  const loop = [next.keys().next().value];
+  while (next.get(loop.at(-1)) !== loop[0]) loop.push(next.get(loop.at(-1)));
+  if (loop.length !== next.size || !END.every((id) => loop.includes(id))) throw new Error('the chin strap region is not one hole');
+  const isMiddle = (id) => points[id].p[0] === 0;
+  // the loop starts at the middle line and runs to one end of the strap and from the other back to it
+  const start = loop.findIndex((id, i) => isMiddle(id) && !isMiddle(loop[(i + 1) % loop.length]));
+  const round = [...loop.slice(start), ...loop.slice(0, start)];
+  const [first, second] = [round.indexOf(END[0]), round.indexOf(END[1])].sort((a, b) => a - b);
+  const last = round.findIndex((id, i) => i > second && isMiddle(id));
+  const chains = [round.slice(0, first + 1), round.slice(second, last < 0 ? undefined : last + 1).reverse()];
+  const weights = targets.map((s) => s.map(nearestWeights));
+  const places = targets.map((s) => s.map(onSurface));
+  const stations = places.map((s, i) => s.map((p, k) => add(i === 0 ? [0, p[1], p[2]] : p, weights[i][k])));
+  for (let i = triangles.length - 1; i >= 0; i--) if (under.includes(triangles[i])) triangles.splice(i, 1);
+  // wound like the faces that were there: the first chain runs as the loop did, the second one against it
+  const face = (ids, color, isReversed) => {
+    if (new Set(ids).size === 3) triangles.push(isReversed ? [ids[0], ids[2], ids[1], color] : [...ids, color]);
+  };
+  const edge = (k) => {
+    const end = chains[0].at(-1) === END[k] ? END[k] : chains[1].at(-1) === END[k] ? END[k] : undefined;
+    return [...stations.map((s) => s[k]), end];
+  };
+  const isUpper = points[chains[0][0]].p[1] > points[chains[1][0]].p[1];
+  const [upper, lower] = isUpper ? chains : [chains[1], chains[0]];
+  const bands = [[upper, [...edge(0).slice(0, -1), upper.at(-1)]], [lower, [...edge(1).slice(0, -1), lower.at(-1)]]];
+  const far = (a, b) => Math.hypot(...minus(points[a].p, points[b].p));
+  for (const [chain, band] of bands) {
+    for (let a = 0, b = 0; a < chain.length - 1 || b < band.length - 1;) {
+      const isChain = b === band.length - 1 || (a < chain.length - 1 && far(chain[a + 1], band[b]) < far(chain[a], band[b + 1]));
+      if (isChain) face([chain[a], chain[++a], band[b]], 'skin', chain !== chains[0]);
+      else face([chain[a], band[b + 1], band[b]], 'skin', chain !== chains[0]), b++;
+    }
+  }
+  const [top, bottom] = bands.map(([, band]) => band);
+  const band = (corners, color) => {
+    const from = triangles.length;
+    face([corners[0], corners[1], corners[2]], color, !isUpper);
+    face([corners[0], corners[2], corners[3]], color, !isUpper);
+    for (const t of triangles.slice(from)) strapFaces.add(t);
+  };
+  for (let i = 1; i < top.length - 1; i++) band([top[i], top[i + 1], bottom[i + 1], bottom[i]], 'charcoal');
+  // the part under the chin is a block of its own thickness, its sides running down into the band
+  const CHIN = 0.006;
+  const base = [top[0], top[1], bottom[1], bottom[0]];
+  const raised = base.map((id) => {
+    const { p, w } = points[id];
+    const away = unit(minus(p, HEART));
+    return add(p.map((v, k) => (k === 0 && p[0] === 0 ? 0 : v + away[k] * CHIN)), w);
+  });
+  band(raised, 'lightGray');
+  for (let k = 0; k < 3; k++) band([base[k], base[k + 1], raised[k + 1], raised[k]], 'lightGray');
+  console.log('chin strap replaced faces', under.length);
+}
+
 // a little hair shows below the helmet: a sideburn and a strip at the nape, with skin between them
 {
   const between = (a, b, share) => add(points[a].p.map((v, k) => v + (points[b].p[k] - v) * share), points[a].w);
@@ -351,7 +461,9 @@ for (let i = triangles.length - 1; i >= 0; i--) if (new Set(triangles[i].slice(0
     if (k === undefined) continue;
     const [a, b, c] = [t[k], t[(k + 1) % 3], t[(k + 2) % 3]];
     const chain = a === front ? [a, ...gap, b] : [a, ...[...gap].reverse(), b];
-    triangles.splice(i, 1, ...chain.slice(1).map((to, n) => [chain[n], to, c, t[3]]));
+    const pieces = chain.slice(1).map((to, n) => [chain[n], to, c, t[3]]);
+    if (strapFaces.has(t)) for (const piece of pieces) strapFaces.add(piece);
+    triangles.splice(i, 1, ...pieces);
   }
   const hairy = new Set(rim.slice(8));
   const onRim = new Set([...rim, ...gap]);
@@ -367,7 +479,7 @@ for (let i = triangles.length - 1; i >= 0; i--) if (new Set(triangles[i].slice(0
   };
   for (let i = triangles.length - 1; i >= 0; i--) {
     const t = triangles[i];
-    if (t[3] !== 'skin' || !t.slice(0, 3).some((id) => hairy.has(id))) continue;
+    if ((t[3] !== 'skin' && !strapFaces.has(t)) || !t.slice(0, 3).some((id) => hairy.has(id))) continue;
     // turned so that a hairy point comes first, and a second one right after it
     const k = [0, 1, 2].find((n) => hairy.has(t[n]) && !hairy.has(t[(n + 2) % 3])) ?? 0;
     const [a, b, c] = [t[k], t[(k + 1) % 3], t[(k + 2) % 3]];
@@ -385,7 +497,8 @@ for (let i = triangles.length - 1; i >= 0; i--) if (new Set(triangles[i].slice(0
       const [ab, ac] = [hairline(a, b), hairline(a, c)];
       parts = [[a, ab, ac, 'hair'], [ab, b, c, 'skin'], [ab, c, ac, 'skin']];
     }
-    triangles.splice(i, 1, ...parts);
+    // the strap is split with the face around it, and stays strap
+    triangles.splice(i, 1, ...(strapFaces.has(t) ? parts.map((part) => [...part.slice(0, 3), t[3]]) : parts));
   }
 }
 
