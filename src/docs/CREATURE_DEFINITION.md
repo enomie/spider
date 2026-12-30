@@ -70,3 +70,13 @@ creature
 ## Size
 
 Presets are written at model size and resized as a whole by `scaleCreature` (`src/shared/creature-scale.ts`); the factors stand there and in `metal-spider.ts`. Lengths grow with the factor, speeds with its root. The definition keeps the factor in `scale`, which sizes probes, tolerances and surface detail.
+
+## Moving parts by body plan
+What can move besides the trunk and head, so none is forgotten:
+
+| Body plan | Parts |
+|---|---|
+| Backboned animals (gecko, tiger, chimpanzee, human) | arms or forelegs, legs, lower jaw, tail (gecko and tiger; only a remnant in chimpanzee and human) |
+| Spider | eight walking legs, two pedipalps (the grasping "arms" at the mouth), two chelicerae with the fangs; no antennae, the pedipalps feel |
+| Centipede | many legs, two antennae, two forcipules |
+

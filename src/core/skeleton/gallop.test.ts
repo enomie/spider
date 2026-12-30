@@ -23,7 +23,9 @@ beforeAll(async () => {
 
 /** seconds between the lift-offs of two paws, on average, as a share of the time between two of the same paw */
 function footfalls(definition: typeof TIGER, animal: typeof TIGER_MOTION, speed: number) {
-  const creature = createLocomotion({ rapier: RAPIER, world, definition, animal, segments: buildSkeleton(definition), position: new Vector3(0, 0, -30) });
+  const position = new Vector3(0, 0, -30);
+  // the gecko moves magnified, so it is built the way it is walked
+  const creature = definition === GECKO ? createGecko(RAPIER, world, position) : createLocomotion({ rapier: RAPIER, world, definition, animal, segments: buildSkeleton(definition), position });
   creature.setRunSpeed(speed);
   const lifts: number[][] = [[], [], [], []];
   let was = creature.paws.map(() => false);
@@ -55,8 +57,7 @@ describe.each([
     expect(apart(0, 2)).toBeGreaterThan(0.3);
   });
 
-  // the gecko's short legs do not keep the diagonal pairs together yet
-  it.skipIf(definition === GECKO)('trots in between: diagonal paws together', () => {
+  it('trots in between: diagonal paws together', () => {
     const apart = footfalls(definition, animal, definition === TIGER ? 2.8 : 2);
     expect(apart(0, 3)).toBeLessThan(0.12);
     expect(apart(1, 2)).toBeLessThan(0.12);
