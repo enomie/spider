@@ -252,7 +252,8 @@ const session = createMeshEditSession<BodyNetPoint, BodyTriangle, BodyNet, BodyC
     subject.net = next;
     draw();
   },
-  geometry: () => body.mesh.geometry,
+  // the whole figure is only looked at: no wireframe on the part edited before
+  geometry: () => (isWhole ? null : body.mesh.geometry),
   anchor,
   scene,
   camera,
