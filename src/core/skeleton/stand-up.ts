@@ -16,7 +16,7 @@ export const LIFTS = 0.2;
 /** this near the ground it is down again, and this near the top up */
 const DOWN = 0.005;
 /** how far below and ahead of its shoulder a forepaw hangs, in lengths of the arm: nearly stretched, never folded up */
-const HANG = [0.85, 0.2] as const;
+const HANG = [0.85, 0.06] as const;
 /** of the way up, where the arms hang */
 export const HUNG = 0.85;
 

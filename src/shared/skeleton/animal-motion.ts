@@ -134,9 +134,9 @@ export interface AnimalMotion {
   rearsTo: number;
   /**
    * How it goes on two legs, where that differs from a bent kneed shuffle: how far its legs stretch standing, share of
-   * the straight leg, and its pace and running pace, meters per second.
+   * the straight leg, its pace and running pace, meters per second, and the longest way over a planted foot, meters.
    */
-  twoLegs?: { stands: number; speed: number; run: number };
+  twoLegs?: { stands: number; speed: number; run: number; stride: number };
   duck: DuckSettings;
   idle: IdleSettings;
   walk: WalkSettings;
