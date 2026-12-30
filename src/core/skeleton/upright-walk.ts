@@ -13,7 +13,6 @@ import type { Girdle } from './body-path';
 import type { createFootwork } from './footwork';
 import { createStridePhase, orientPelvis, sampleChannel } from './gait-channels';
 import { createAhead } from './upright-ahead';
-import { STRAIGHTEST } from '../ik';
 import type { UprightBones } from './upright-bones';
 import type { createRockedFeet } from './upright-feet';
 import type { createLeap } from './upright-leap';
@@ -30,6 +29,10 @@ const LOWER = 0.1;
 const SINK_REACH = 0.93;
 /** meters per second from which its steps follow the plan; slower it steps as it needs to */
 const PLAN_FROM = 0.3;
+/** share of its length a leg is stretched at most: it keeps a little bend */
+const KNEE_SOFT = 0.97;
+/** most the hips go down ahead of a landing, meters */
+const ROOM_SINK = 0.15;
 /** how fast the turning the plan reckons with follows, per second */
 const TURN_EASE = 8;
 /** most the hips go under their height over the ground, meters */
@@ -238,10 +241,23 @@ export function createWalk({ surface, footwork, girdle, bones, state, leap, foot
     let highest = base;
     footwork.feet.forEach((foot, i) => {
       const { ankle } = footOf(i);
+      // a planned step makes room for itself as it comes: the hips are low enough before it lands
+      if (foot.isSwinging && foot.isScheduled && state.running < 0.5) {
+        ankle.add(foot.foothold).sub(foot.point);
+        const coming = MathUtils.smoothstep(foot.progress, 0.3, 0.9);
+        const left = (1 - foot.progress) * foot.duration;
+        const { thigh, shank } = legs[i]!;
+        const reach = (lengthOf(thigh) + lengthOf(shank)) * KNEE_SOFT;
+        joint.set(foot.definition.mount.x, 0, 0).applyQuaternion(pelvis).add(hips).addScaledVector(state.way, state.speed * left);
+        const flat = Math.hypot(joint.x - ankle.x, joint.z - ankle.z);
+        const room = ankle.y - (joint.y - hips.y) + Math.sqrt(Math.max(0, reach ** 2 - flat ** 2));
+        highest = Math.min(highest, MathUtils.lerp(highest, Math.max(room, base - ROOM_SINK), coming));
+        return;
+      }
       // a foot lifted from behind, or in the air while running, does not hold the pelvis down
       if (foot.isSwinging && (state.running > 0.5 || joint.subVectors(foot.point, hips).dot(forward) < 0)) return;
       const { thigh, shank } = legs[i]!;
-      const reach = (lengthOf(thigh) + lengthOf(shank)) * STRAIGHTEST;
+      const reach = (lengthOf(thigh) + lengthOf(shank)) * KNEE_SOFT;
       joint.set(foot.definition.mount.x, 0, 0).applyQuaternion(pelvis).add(hips);
       const flat = Math.hypot(joint.x - ankle.x, joint.z - ankle.z);
       highest = Math.min(highest, ankle.y - (joint.y - hips.y) + Math.sqrt(Math.max(0, reach ** 2 - flat ** 2)));

@@ -66,7 +66,7 @@ export function createUpright({ rapier, world, definition, segments, position: s
   const footOf = createRockedFeet(footwork, state, bones.arch);
   const walk = createWalk({ surface, footwork, girdle, bones, state, leap, footOf });
   const { fly, scale, pullUp } = createOffFeet({ footwork, girdle, state, idle, leap, mantle, climb });
-  const pose = createPose({ surface, segments, bones, girdle, state, arms, footOf, idle, leap, mantle, climb });
+  const pose = createPose({ surface, segments, bones, girdle, state, arms, footOf, idle, leap, mantle, climb, feet: footwork.feet });
 
   const step = (dt: number, input: MoveInput): void => {
     const strength = Math.min(1, Math.hypot(input.x, input.z));

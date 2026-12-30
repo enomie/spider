@@ -61,6 +61,10 @@ export interface Foot {
   readonly foothold: Vector3;
   isSwinging: boolean;
   isGripping: boolean;
+  /** of a swing: whether it keeps time with the gait, 0..1 through it, and its seconds */
+  readonly isScheduled: boolean;
+  readonly progress: number;
+  readonly duration: number;
 }
 
 export interface Stride {

@@ -145,6 +145,7 @@ src/
 │   │   ├── upright-pose.ts
 │   │   ├── upright-shared.ts
 │   │   ├── upright-state.ts
+│   │   ├── upright-swing.ts
 │   │   ├── upright-walk.ts
 │   │   ├── upright.ts
 │   │   ├── walk.ts

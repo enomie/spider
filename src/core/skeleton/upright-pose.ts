@@ -8,6 +8,8 @@ import { orientPelvis, sampleChannel } from './gait-channels';
 import { addAngles, createGrasp } from './grasp';
 import { createLimbSolver } from './living-limbs';
 import { createBoneSwing, lay } from './limbs';
+import { createLegSwing } from './upright-swing';
+import type { Foot } from './footwork';
 import { computePose, type JointAngles, type Segment, type SegmentPose } from './skeleton';
 import type { createArms } from './upright-arms';
 import type { UprightBones } from './upright-bones';
@@ -25,6 +27,8 @@ const LEFT_UP = 1;
 const AWAY = -1;
 /** how far over and under the toe tips the ground is looked for, meters */
 const TOE_LIFT = 0.15;
+/** how softly the swinging ankle comes up onto the path over what is in the way, meters */
+const CLEAR_SOFT = 0.02;
 
 export interface PoseOptions {
   surface: Surface;
@@ -39,9 +43,10 @@ export interface PoseOptions {
   leap: ReturnType<typeof createLeap>;
   mantle: ReturnType<typeof createMantle>;
   climb: ReturnType<typeof createClimb>;
+  feet: readonly Foot[];
 }
 
-export function createPose({ surface, segments, bones, girdle, state, arms, footOf, idle, leap, mantle, climb }: PoseOptions) {
+export function createPose({ surface, segments, bones, girdle, state, arms, footOf, idle, leap, mantle, climb, feet }: PoseOptions) {
   const motion = HUMANOID_MOTION;
   const { legs, lengthOf } = bones;
   const solve = createLimbSolver(segments);
@@ -49,6 +54,7 @@ export function createPose({ surface, segments, bones, girdle, state, arms, foot
   const damp = createBoneSwing();
   const swung = SIDES.map(() => ({ upper: new Vector3(), lower: new Vector3() }));
   const absorbed = new Vector3();
+  const joints = legs.map(({ thigh, shank }) => createLegSwing({ upper: lengthOf(thigh), lower: lengthOf(shank) }));
 
   const inPelvis = new Quaternion();
   /** turns the direction of a thigh back into the range of its hip; `outward` is the side its leg is on */
@@ -109,6 +115,23 @@ export function createPose({ surface, segments, bones, girdle, state, arms, foot
       const pole = ahead.clone();
       const splay = mantle.ledge ? mantle.state.splay : climb.isClimbing ? climb.state.splay : 0;
       pole.addScaledVector(new Vector3().crossVectors(WORLD_UP, ahead), (i === 0 ? 1 : -1) * 2 * splay);
+      const step = feet[i]!;
+      const toHeading = frame.clone().invert();
+      if (step.isSwinging && step.isScheduled && !leap.isAirborne) {
+        // where its ankle belongs as it comes down, from where the hip will be then
+        const left = (1 - step.progress) * step.duration;
+        const landing = step.foothold.clone().add(foot.ankle).sub(step.point).sub(hip).addScaledVector(ahead, -state.speed * left);
+        const rise = step.foothold.y - (state.position.y + bones.radius);
+        const way = joints[i]!.swing(
+          { progress: step.progress, duration: step.duration, speed: state.speed }, landing.applyQuaternion(toHeading), rise, new Vector3(),
+        ).applyQuaternion(frame);
+        const ankle = way.add(hip);
+        // and never lower than the path that goes over what lies on the way
+        const above = foot.ankle.y - ankle.y;
+        ankle.y += (above + Math.hypot(above, CLEAR_SOFT)) / 2;
+        foot.ball.add(ankle).sub(foot.ankle);
+        foot.ankle.copy(ankle);
+      }
       const [bent, reached] = solve(posedSkeleton, thigh, shank, hip, foot.ankle, pole);
       const own = swung[i]!;
       // whatever the foot asks for, the thigh stays within what a hip can turn
@@ -119,6 +142,7 @@ export function createPose({ surface, segments, bones, girdle, state, arms, foot
       posedSkeleton[thigh] = lay(posedSkeleton[thigh]!, hip, knee);
       posedSkeleton[shank] = lay(posedSkeleton[shank]!, knee, ankle);
       posedSkeleton[meta] = lay(posedSkeleton[meta]!, ankle, ball);
+      if (!step.isSwinging) joints[i]!.stand(ankle.clone().sub(hip).applyQuaternion(toHeading));
       // the toes lie on what is under them, not in it
       const toward = foot.toward.clone();
       const tip = ball.clone().addScaledVector(toward, motion.footwork.toeReach!);
