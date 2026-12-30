@@ -115,9 +115,14 @@ planted feet. Mixing styles mixes their **numbers**, not poses.
 | 3 | Speed dependence; running as channels too | no second set of swing rules left |
 | 4 | Drunk: balance and step placement | it staggers, catches itself, sometimes falls |
 
+## Decided
+
+- A style changes the walk only. Body shape is changed separately.
+- Styles are clearly readable, with a strength setting that turns them down toward realistic.
+- First the neutral walk until it looks right, then man with swagger and motivated.
+
 ## Open points
 
-- Body shape carries much of "man or woman" (shoulder and hip width). Should a style also change the body, or only the walk?
 - Other animals could use the same channels on their spine and head. Not part of this plan.
 - Names to add to [vocabulary.md](vocabulary.md) when built: stride phase, channel, gait style. `sway` is already taken for
   appendages, so the pelvis movement should be called weight shift.
