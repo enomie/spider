@@ -145,7 +145,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       const isUpper = chains[chain]!.upper === i;
       // the right arm half a stride on from the left
       const own = isUpper ? styleWave(state, 'armSwing', chain * 0.5) : -styleWave(state, 'elbow', chain * 0.5);
-      return twoLegs.armSwing(isUpper, rig.feet[chain]!.side, state) + own;
+      return twoLegs.armSwing(isUpper, rig.feet[chain]!.side, state, coil(), elapsed) + own;
     };
     posture.apply(shaped, risen, facing, (i) => inArm[i]!, swingOf, false, twoLegs.fist(state.running), (i) => {
       const chain = chains.findIndex(({ upper }) => upper === i);

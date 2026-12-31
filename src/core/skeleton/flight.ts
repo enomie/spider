@@ -103,6 +103,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     state.curving = 0;
     body.isAirborne = true;
     body.isTurning = false;
+    state.leap = { lead: lead === null ? 0 : footwork.feet[lead]!.definition.side, isRising: (jump ? jump.velocity.y : velocity.y) > 0 };
     setFlying();
   };
 
@@ -118,6 +119,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     state.control.copy(path.tilt);
     state.carried.copy(path.tilt);
     body.isAirborne = false;
+    state.leap = null;
     state.unsupported = 0;
     // what the air did not finish of the turn goes on at the same rate
     frameOf(normal, along, flight.frame);
@@ -193,6 +195,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     const rising = jump ? jump.velocity.y - GRAVITY * flight.time : velocity.y;
     const level = jump ? Math.hypot(jump.velocity.x, jump.velocity.z) : Math.hypot(velocity.x, velocity.z);
     const pitch = MathUtils.clamp(Math.atan2(rising, Math.max(level, -rising, rising)), -MOST_DIVE, MOST_PITCH);
+    if (state.leap) state.leap.isRising = rising > 0;
     // about to land, it levels for the surface it lands on
     // not before the hind paws are off, or their toes would dip
     const share = MathUtils.smoothstep(flight.time, 0.03, 0.12) * (jump ? 1 - MathUtils.smoothstep(flight.time / jump.duration, 0.5, 0.8) : 1);
