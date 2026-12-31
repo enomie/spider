@@ -70,4 +70,46 @@ describe('strides on the hind legs', () => {
     const frames = foot(true);
     expect(Math.max(...frames.map((f) => f.ankle - f.knee))).toBeLessThan(0);
   });
+
+  /** a human over some seconds of walking or sprinting: pace, stride, beat, flight and where its hips are lowest */
+  const measure = (isSprinting: boolean) => {
+    let lifts = 0;
+    let was = [false, false];
+    let flying = 0;
+    let frames = 0;
+    const hips: { y: number; isFlying: boolean }[] = [];
+    let from: Vector3 | undefined;
+    let to = new Vector3();
+    go('humanoid', isSprinting, ({ walker, segments }) => {
+      const up = [walker.paws![2]!.isSwinging, walker.paws![3]!.isSwinging];
+      lifts += up.filter((now, k) => now && !was[k]).length;
+      was = up;
+      const isFlying = up.every(Boolean);
+      flying += Number(isFlying);
+      frames++;
+      const y = walker.pose()[segments.findIndex((s) => s.id === 'pelvis')]!.start.y;
+      hips.push({ y, isFlying });
+      from ??= walker.center.clone();
+      to = walker.center.clone();
+    });
+    const seconds = frames * DT;
+    const distance = to.distanceTo(from!);
+    console.log('M', isSprinting, lifts, distance.toFixed(2), (frames * DT).toFixed(1), (flying / frames).toFixed(2), Math.min(...hips.map((h) => h.y)).toFixed(3), Math.max(...hips.map((h) => h.y)).toFixed(3));
+    return { speed: distance / seconds, step: distance / lifts, cadence: (lifts / seconds) * 60, flight: flying / frames, hips };
+  };
+
+  it('a human walks in unhurried steps of a grown one', () => {
+    const { speed, step, cadence } = measure(false);
+    expect(speed).toBeCloseTo(1.35, 1);
+    expect(step).toBeGreaterThan(0.62);
+    expect(cadence).toBeLessThan(128);
+  });
+
+  it('a human sprints: far longer strides, mostly in the air', () => {
+    const { speed, step, cadence, flight } = measure(true);
+    expect(speed).toBeGreaterThan(6.5);
+    expect(step).toBeGreaterThan(1.7);
+    expect(cadence).toBeLessThan(250);
+    expect(flight).toBeGreaterThan(0.45);
+  });
 });

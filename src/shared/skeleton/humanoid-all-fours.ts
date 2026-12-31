@@ -39,6 +39,6 @@ export const HUMANOID_ALL_FOURS_MOTION: AnimalMotion = {
   rearsTo: 82,
   // as an adult stands: back straight, head level, arms hanging, elbows barely bent
   posture: { pelvis: 90, lowerBack: 92, chest: 90, neck1: 85, neck2: 85, skull: 90, upperArm: -90, forearm: -84, metacarpus: -88, frontToes: -90, fingers: -100, fingersMiddle: -118, fingerTips: -132, metatarsus: -26, handRoll: -90 },
-  twoLegs: { stands: 0.997, speed: 1.35, run: 3, stride: 0.7, runSwing: 0.64, runStride: 0.62, runLift: 0.22 },
+  twoLegs: { stands: 0.997, speed: 1.35, run: 7, stride: 0.93, runSwing: 0.76, runStride: 0.9, runLift: 0.3 },
   mover: { ...CHIMPANZEE_MOTION.mover, stance: 0.94, climbStance: 0.7, turnRate: 100 },
 };

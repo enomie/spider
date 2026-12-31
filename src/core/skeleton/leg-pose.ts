@@ -66,15 +66,17 @@ export function createLegPose({ animal, segments, anatomy, rig, surface, body, s
   const rollFoot = (paw: Paw, hip: Vector3, risen: number): { toes: number; heel: number } => {
     const own = rolled[NAMES.indexOf(paw.name)]!;
     const much = risen * state.striding;
+    // running it comes down on the ball of the foot, no heel first
+    const strike = STRIKE * much * (1 - state.running);
     if (!paw.isSwinging) {
       const ahead = new Vector3().subVectors(paw.point, hip).dot(forward) / Math.max(1e-3, state.reachOver / 2);
-      own.toes = STRIKE * much * MathUtils.smoothstep(ahead, 0.3, 1);
+      own.toes = strike * MathUtils.smoothstep(ahead, 0.3, 1);
       own.heel = PUSH * much * MathUtils.smoothstep(-ahead, 0, 0.9);
       return own;
     }
     const t = MathUtils.clamp(paw.progress, 0, 1);
     return {
-      toes: MathUtils.lerp(own.toes, STRIKE * much, MathUtils.smoothstep(t, 0.4, 0.95)),
+      toes: MathUtils.lerp(own.toes, strike, MathUtils.smoothstep(t, 0.4, 0.95)),
       heel: own.heel * (1 - MathUtils.smoothstep(t, 0, 0.5)),
     };
   };

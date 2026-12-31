@@ -253,7 +253,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     const isPlanning = !isBiped && animal.mover.planFrom !== undefined && !isSteep && !(animal.mover.isClimbingByHolds && isBefore) && path.rear.up.y >= FLOOR && !footwork.isHooked(path.front) && !state.isSliding && state.movingSpeed > animal.mover.planFrom;
     const planned = isPlanning ? planFor(phases, hindReach, gait, cadence, turned / dt, wanted, strength, goal, most / dt) : undefined;
     state.stride = MathUtils.euclideanModulo(state.cycle - phases[2]! - gait.swingFraction, 1);
-    state.sink = isBiped ? twoLegs.sink(gait.maxStride, state.stride, state.striding) : 0;
+    state.sink = isBiped ? twoLegs.sink(gait.maxStride, state.stride, state.striding, state.running, 1 - gait.swingFraction) : 0;
     state.reachOver = gait.maxStride;
     footwork.setHipShift(rearedHips(forward));
     footwork.update(dt, path.front, path.rear, {

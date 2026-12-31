@@ -69,12 +69,17 @@ export function createTwoLegs(animal: AnimalMotion, rig: Rig) {
       swingFraction: MathUtils.lerp(WALK_SWING, stride.runSwing, running),
       isOverlapping: running > 0.5,
     }),
-    /** how far down its hips are, stepping `stride` meters over a planted foot, at `phase` of its cycle */
-    sink(stride: number, phase: number, striding: number): number {
+    /**
+     * How far down its hips are, stepping `stride` meters over a planted foot, at `phase` of its cycle: walking they are
+     * lowest with both feet down and go over the standing leg; running that leg gives, lowest in the middle of its
+     * `stance`, a share of the cycle.
+     */
+    sink(stride: number, phase: number, striding: number, running: number, stance: number): number {
       const reach = rig.feet[2]!.length;
       const half = Math.min(stride / 2, reach);
       const drop = reach - Math.sqrt(reach * reach - half * half);
-      return drop * striding * (PASSING + (1 - PASSING) * (1 + Math.cos(4 * Math.PI * phase)) / 2);
+      const lowest = (at: number): number => (1 + Math.cos(4 * Math.PI * (phase - at))) / 2;
+      return drop * striding * (PASSING + (1 - PASSING) * MathUtils.lerp(lowest(0), lowest(stance / 2), running));
     },
     /** in flight its body goes up and comes down as anything thrown does */
     fly(state: GaitState, isFlying: boolean, flight: number, dt: number): void {
