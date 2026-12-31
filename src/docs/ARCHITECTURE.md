@@ -1,8 +1,5 @@
 # Architecture
 
-> The human's own walking code (`upright-*.ts`) is gone; where this names it, read git history. Today's movement:
-> [VERTEBRATES.md](VERTEBRATES.md).
-
 Purpose: how the built code works: layers, a tick, folders. Read before changing the structure. Status: **describes what
 is built**; what changes is planned in [UNIFICATION.md](UNIFICATION.md).
 
@@ -71,8 +68,7 @@ The demo's cameras are in `app/game-camera.ts`; the view mode itself needs none 
   view (`core/skeleton/walk.ts`, `core/skeleton/body-path.ts`). On walls they do not back.
 
 Ducking (`core/duck.ts`) is shared by all who walk: the body goes down on its own legs, ahead of it and over it rays
-look for what it only gets under ducked, and it stays down while something covers it. The humanoid's own look ahead is
-in `core/skeleton/upright-ahead.ts`. Values are in each one's motion data.
+look for what it only gets under ducked, and it stays down while something covers it. Values are in each one's motion data.
 
 ## Shared by all movement
 | What | Where |
