@@ -5,8 +5,6 @@
 import type { GaitDefinition } from '../creature-definition';
 import type { SegmentDefinition } from './skeleton-definition';
 
-export type PawName = 'frontLeft' | 'frontRight' | 'hindLeft' | 'hindRight';
-
 export interface WalkSettings {
   gait: GaitDefinition;
   /** meters per second, and per second squared */

@@ -2,9 +2,8 @@
 // Builds the torso of the SwarmFront uniform from the base torso: jacket, chest plate, jetpack, forearm screens and
 // gloves as one surface. It overwrites the variant, shapes made in the body editor included. Run from any folder.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { BODIES_DIR as dir } from './body-files.mjs';
 
-const dir = fileURLToPath(new URL('../src/shared/skeleton/bodies', import.meta.url));
 const old = JSON.parse(readFileSync(`${dir}/humanoid-torso.json`, 'utf8'));
 const points = old.points.map((q) => ({ ...q, p: [...q.p] }));
 const triangles = old.triangles.map(([a, b, c, color]) => {

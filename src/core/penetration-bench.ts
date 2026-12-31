@@ -14,7 +14,7 @@ import { createPenetration } from './penetration';
 import { layOnBack } from './skeleton/on-back';
 import { createSkeletonRagdoll } from './skeleton/skeleton-ragdoll';
 import { createSkeletonVolume } from './skeleton/skeleton-volume';
-import { createTestWalker, TEST_ANIMALS, type TestAnimal } from '../app/test-animals';
+import { createTestWalker, type TestAnimal } from '../app/test-animals';
 
 const DT = 1 / 60;
 /** seconds left out at the start: a body put down among obstacles is pushed out over some ticks */
@@ -23,8 +23,6 @@ const SEGMENT_LEGS: Record<TestAnimal, number> = { tiger: 0.7, chimpanzee: 0.6, 
 
 export const STATES = ['stand', 'walk', 'turn', 'climb', 'jump', 'limp', 'onBack'] as const;
 export type State = (typeof STATES)[number];
-
-export const PENETRATION_BODIES: readonly string[] = [...PRESETS.map(({ id }) => id), ...TEST_ANIMALS];
 
 export interface Depth {
   /** meters */

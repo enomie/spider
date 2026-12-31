@@ -10,11 +10,7 @@ import { createCreature } from './creature';
 import { createCreatureRagdoll, describeCreature, snapshotPose } from './creature-ragdoll';
 import { createWorld, FRAME, slowness } from './creature-ragdoll-bench';
 import { createGetUp } from './get-up';
-import { toLimbBody } from './skeleton/limb-body';
-import type { Segment, SegmentPose } from './skeleton/skeleton';
-import { createSkeletonRagdoll } from './skeleton/skeleton-ragdoll';
-import { findStand } from './skeleton/stand';
-import type { Walker } from './skeleton/walker';
+import type { SegmentPose } from './skeleton/skeleton';
 import { createSurface } from './surface';
 
 export const LYING = { belly: 0, side: Math.PI / 2, back: Math.PI } as const;
@@ -26,8 +22,6 @@ const [SETTLE, GET_UP, READY] = [3, 30, 8];
 export const BELLY_DOWN = Math.cos(Math.PI / 4);
 /** ready: the shown trunk travels at this share of its usual walking speed, over a window of seconds */
 const [PACE, WINDOW] = [0.5, 0.25];
-/** pass mark for ready, seconds after the takeover with forward held */
-export const READY_WITHIN = 0.3;
 /** meters above the floor it is let go from */
 const DROP = 0.05;
 const FORWARD = { x: 0, z: 1 };
@@ -111,52 +105,5 @@ export function measureCreature(definition: CreatureDefinition, lying: Lying): M
   creature.takeOver(creature.pose);
   const ready = awaitWalk(READY * slow, usual, () => (creature.update(FRAME, FORWARD), creature.pose.bodyNodes[0]!));
   world.free();
-  return { takeover: time, belly, ready };
-}
-
-export interface SkeletonBody {
-  build: (world: RAPIER.World, position: Vector3) => { walker: Walker; segments: readonly Segment[] };
-  scale: number;
-  /** its spine stands upright, so belly down is tipped forward */
-  isUpright?: boolean;
-}
-
-export function measureSkeleton({ build, scale, isUpright }: SkeletonBody, lying: Lying): Measurement {
-  const slow = slowness(scale);
-  const world = createWorld();
-  const built = build(world, new Vector3());
-  const stance = built.walker.pose();
-  const { segments } = built;
-  const root = segments.findIndex((segment) => segment.parent < 0);
-  const freshWorld = createWorld();
-  const fresh = build(freshWorld, new Vector3()).walker;
-  const usual = usualPace(() => (fresh.update(FRAME, FORWARD), fresh.pose()[root]!.start));
-  const posed: SegmentPose[] = stance.map((p) => ({ start: p.start.clone(), end: p.end.clone(), orientation: p.orientation.clone() }));
-  const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), LYING[lying]);
-  if (isUpright) turn.multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2));
-  lay(posed.flatMap((p) => [p.start, p.end]), posed.map((p) => p.orientation), turn);
-  const ragdoll = createSkeletonRagdoll({ rapier: RAPIER, world, segments, poses: posed, scale });
-  for (let t = 0; t < SETTLE * slow; t += FRAME) ragdoll.update(FRAME);
-  const limbBody = toLimbBody(segments, stance, 0);
-  const surface = createSurface(RAPIER, world, scale);
-  const gettingUp = createGetUp({ body: limbBody, muscles: ragdoll, standing: stance, groundBelow: (p, d) => surface.groundBelow(p, d) });
-  let time = 0;
-  while (!gettingUp.isStanding && time < GET_UP * slow) {
-    gettingUp.update(FRAME);
-    ragdoll.update(FRAME);
-    time += FRAME;
-  }
-  const stood = ragdoll.pose();
-  const isTaken = gettingUp.isStanding;
-  const belly = backUp(stood, limbBody);
-  ragdoll.dispose();
-  if (!isTaken) return { takeover: null, belly, ready: null };
-  const stand = findStand(segments, stance, 0, stood);
-  const position = stand.position.clone().setY(surface.groundBelow(stand.position, 0.5, 3) ?? 0);
-  // as the demo does: the movement is built anew under it
-  const next = createSurface(RAPIER, world).groundBelow(position, 0.5, 3);
-  const walker = build(world, position.setY(next ?? position.y)).walker;
-  walker.takeOver(stood);
-  const ready = awaitWalk(READY * slow, usual, () => (walker.update(FRAME, FORWARD), walker.pose()[root]!.start));
   return { takeover: time, belly, ready };
 }
