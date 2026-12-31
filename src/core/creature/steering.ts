@@ -2,7 +2,7 @@ import { canHold } from '../balance';
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { TICK } from '../../shared/constants';
 import { REACTION } from '../gaze';
-import { dampShare, signedAngle, WORLD_UP } from '../math';
+import { dampShare, signedAngle, WORLD_UP, RADIANS } from '../math';
 import type { MoveInput } from '../move-input';
 import { createHeadroom } from '../duck';
 import { CLEARANCE, DUCK, FLOOR_UP, identity, still, type CreatureContext } from './context';
@@ -161,7 +161,7 @@ export function createSteering(ctx: CreatureContext) {
     if (lookWait >= REACTION) ctx.isTurningToLook = true;
     if (Math.abs(angle) < LOOK_STOP) ctx.isTurningToLook = false;
     if (!ctx.isTurningToLook) return;
-    const limit = MathUtils.degToRad(movement.turnRate) * TICK;
+    const limit = movement.turnRate * RADIANS * TICK;
     const step = MathUtils.clamp(angle, -limit, limit);
     forward.applyAxisAngle(up, step);
     ctx.turnSpeed = step / TICK;

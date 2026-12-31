@@ -2,14 +2,9 @@
  * Looks of body nodes other than an ellipsoid: the unit sphere, bent out of shape. Only what is drawn changes,
  * the creature walks and collides with its sizes.
  */
-import { SphereGeometry, Vector3 } from 'three';
+import { MathUtils, SphereGeometry, Vector3 } from 'three';
 import type { BodyShape } from '../../shared/creature-definition';
 
-/** 0 below `from`, 1 above `to` */
-const ramp = (value: number, from: number, to: number): number => {
-  const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
-  return t * t * (3 - 2 * t);
-};
 const bump = (value: number, centre: number, width: number): number => Math.exp(-(((value - centre) / width) ** 2));
 
 /**
@@ -24,9 +19,9 @@ const DETAIL = 144;
 export function tergiteRise(y: number, z: number): number {
   const along = (z + Math.abs(y) * TERGITES.lean) / TERGITES.period;
   const f = along - Math.floor(along);
-  const rise = f < TERGITES.share ? ramp(f, 0, TERGITES.share) : (1 - (f - TERGITES.share) / (1 - TERGITES.share)) ** 2;
+  const rise = f < TERGITES.share ? MathUtils.smoothstep(f, 0, TERGITES.share) : (1 - (f - TERGITES.share) / (1 - TERGITES.share)) ** 2;
   // the front, at the waist, stays smooth
-  return rise * (1 - ramp(z, 0.4, 0.55));
+  return rise * (1 - MathUtils.smoothstep(z, 0.4, 0.55));
 }
 
 /** the eye mound of a turret: its direction from the middle, its width and how far it stands out */
@@ -44,13 +39,13 @@ export function shapePoint(shape: BodyShape, point: Vector3): Vector3 {
   const { x, y, z } = point;
   if (shape === 'head') {
     // wide at the back, narrowing to the mouth
-    const front = ramp(z, -0.4, 1);
+    const front = MathUtils.smoothstep(z, -0.4, 1);
     return point.set(x * (1.12 - 0.55 * front), y * (1.05 - 0.3 * front), z);
   }
   if (shape === 'thorax') {
     const humps = 0.45 + 0.72 * bump(z, 0.44, 0.3) + 0.55 * bump(z, -0.52, 0.26);
     const waist = 1 - 0.22 * bump(z, -0.08, 0.22);
-    return point.set(x * (0.78 + 0.3 * ramp(z, -0.8, 0.6)) * waist, y > 0 ? y * humps : y * 0.85, z * 1.05);
+    return point.set(x * (0.78 + 0.3 * MathUtils.smoothstep(z, -0.8, 0.6)) * waist, y > 0 ? y * humps : y * 0.85, z * 1.05);
   }
   if (shape === 'scale') {
     const top = Math.max(0, y);
@@ -63,43 +58,43 @@ export function shapePoint(shape: BodyShape, point: Vector3): Vector3 {
   if (shape === 'pod') {
     // a rounded box that narrows upward and leans back
     const boxy = (value: number): number => Math.sign(value) * Math.abs(value) ** 0.7;
-    const narrow = 1 - 0.22 * ramp(y, -0.2, 1);
-    return point.set(boxy(x) * 0.92 * narrow, boxy(y) * 0.95 + 0.18, boxy(z) * 0.88 * narrow - 0.1 * ramp(y, -0.5, 1));
+    const narrow = 1 - 0.22 * MathUtils.smoothstep(y, -0.2, 1);
+    return point.set(boxy(x) * 0.92 * narrow, boxy(y) * 0.95 + 0.18, boxy(z) * 0.88 * narrow - 0.1 * MathUtils.smoothstep(y, -0.5, 1));
   }
   if (shape === 'plate') {
     // squared off, flat-bellied, the rear edge standing up over the plate behind
     const boxy = (value: number): number => Math.sign(value) * Math.abs(value) ** 0.75;
-    const back = ramp(-z, -0.6, 0.8);
+    const back = MathUtils.smoothstep(-z, -0.6, 0.8);
     return point.set(boxy(x) * (0.94 + 0.08 * back), y > 0 ? y * (0.78 + 0.34 * back) : y * 0.6, boxy(z));
   }
   if (shape === 'shield') {
     // a trapezoid seen from above, with a flat back
     const boxy = (value: number, power: number): number => Math.sign(value) * Math.abs(value) ** power;
-    const taper = 1.08 - 0.36 * ramp(z, -0.7, 0.9);
+    const taper = 1.08 - 0.36 * MathUtils.smoothstep(z, -0.7, 0.9);
     return point.set(boxy(x, 0.75) * taper, y > 0 ? y ** 1.3 * 0.9 : y * 0.7, boxy(z, 0.7));
   }
   if (shape === 'carapace') {
     // broad in front, drawn in toward the rear, a low back with soft mounds and a flat belly
-    const wide = 0.72 + 0.36 * ramp(z, -0.75, 0.45);
+    const wide = 0.72 + 0.36 * MathUtils.smoothstep(z, -0.75, 0.45);
     const along = (z - TEETH.from) / (TEETH.to - TEETH.from);
     // each tooth rises toward the front and drops back sharply
     const f = along * TEETH.count - Math.floor(along * TEETH.count);
-    const tooth = along > 0 && along < 1 ? (f < 0.75 ? ramp(f, 0, 0.75) : 1 - ramp(f, 0.75, 1)) * TEETH.height : 0;
+    const tooth = along > 0 && along < 1 ? (f < 0.75 ? MathUtils.smoothstep(f, 0, 0.75) : 1 - MathUtils.smoothstep(f, 0.75, 1)) * TEETH.height : 0;
     const margin = bump(y, 0, 0.22);
     const lobes = FRONT_LOBES.at.reduce((sum, at) => sum + bump(x, at, FRONT_LOBES.width), 0) * FRONT_LOBES.reach;
     const mounds = bump(x, 0, 0.22) * bump(z, -0.1, 0.3) * 0.14 + (bump(x, 0.5, 0.2) + bump(x, -0.5, 0.2)) * bump(z, 0.1, 0.35) * 0.1;
-    const front = ramp(z, 0.6, 0.95) * margin;
+    const front = MathUtils.smoothstep(z, 0.6, 0.95) * margin;
     return point.set(x * wide * (1 + tooth * margin), y > 0 ? y * (0.8 + mounds) : y * 0.6, z + lobes * front);
   }
   if (shape === 'crest') {
     // a head shield narrowing to the mouth, its midline swept back and up into a point
     const ridge = bump(x, 0, 0.34);
-    const sweep = ramp(-z, -0.2, 0.9) * ridge * ramp(y, -0.2, 0.6);
-    const wide = 1.1 - 0.55 * ramp(z, -0.1, 1);
+    const sweep = MathUtils.smoothstep(-z, -0.2, 0.9) * ridge * MathUtils.smoothstep(y, -0.2, 0.6);
+    const wide = 1.1 - 0.55 * MathUtils.smoothstep(z, -0.1, 1);
     return point.set(x * wide, (y > 0 ? y * (0.85 + 0.25 * ridge) : y * 0.75) + 0.9 * sweep, z - 0.7 * sweep);
   }
   if (shape === 'turret') {
-    const onBack = ramp(y, 0, 0.5);
+    const onBack = MathUtils.smoothstep(y, 0, 0.5);
     const folds = FOLDS.at.reduce((sum, at) => sum + bump(z, at, FOLDS.width), 0) * FOLDS.height;
     const parting = bump(z, FOLDS.at[0]! + 2 * FOLDS.width, FOLDS.width) * FOLDS.groove;
     const mound = Math.exp(-(point.distanceToSquared(MOUND.at) / MOUND.width ** 2)) * MOUND.height;

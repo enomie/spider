@@ -1,8 +1,8 @@
 import { turnAirBody, type AirLimits } from './air-body';
-import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { BodyNodeDefinition } from '../shared/creature-definition';
 import type { Surface } from './surface';
-import { dampShare } from './math';
+import { dampShare, RADIANS } from './math';
 
 /** distance the head moves before the trail gets a new sample */
 const SAMPLE_SPACING = 0.04;
@@ -109,7 +109,7 @@ export function createBodyChain(
       wanted.normalize();
       const direction = directions[i]!.lerp(wanted, blend).normalize();
       // never bend further than the joint allows
-      const limit = MathUtils.degToRad(bend ?? 0);
+      const limit = (bend ?? 0) * RADIANS;
       if (direction.angleTo(ahead) > limit) {
         axis.crossVectors(ahead, direction);
         if (axis.lengthSq() < 1e-8) axis.copy(before.up);

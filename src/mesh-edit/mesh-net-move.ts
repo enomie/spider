@@ -1,3 +1,4 @@
+import { MathUtils } from 'three';
 // src/mesh-edit/mesh-net-move.ts
 // Moving points of a net. Locked points stay fixed; in a mirrored net points on x = 0 stay on it and the others do
 // not cross it. The soft move drags neighbors along, measured over the edges, so nearby but unconnected surfaces
@@ -53,7 +54,7 @@ function moveShares<P>(
   return new Map(
     [...distances].map(([index, distance]) => {
       const near = distance === 0 ? 1 : 1 - distance / radiusM;
-      return [index, near * near * (3 - 2 * near)];
+      return [index, MathUtils.smoothstep(near, 0, 1)];
     })
   );
 }

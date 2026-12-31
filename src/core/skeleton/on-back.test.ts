@@ -6,8 +6,8 @@ import { createTestFloor } from '../../world/test-floor';
 import { layOnBack } from './on-back';
 import { createSkeletonRagdoll } from './skeleton-ragdoll';
 import { createTestWalker, HUMAN_ON_ALL_FOURS, TEST_ANIMALS } from '../../app/test-animals';
+import { WORLD_UP } from '../math';
 
-const UP = new Vector3(0, 1, 0);
 
 beforeAll(async () => {
   await RAPIER.init();
@@ -26,7 +26,7 @@ describe.each(TEST_ANIMALS)('%s laid on its back', (name) => {
     const chest = segments.findIndex((s) => s.id === 'chest');
     // where its back points: up while it stands level, or behind it while it stands upright
     const spine = standing[chest]!.end.clone().sub(standing[segments.findIndex((s) => s.id === 'pelvis')]!.start).normalize();
-    const back = spine.y > 0.5 ? new Vector3(-Math.sin(1), 0, -Math.cos(1)) : UP.clone();
+    const back = spine.y > 0.5 ? new Vector3(-Math.sin(1), 0, -Math.cos(1)) : WORLD_UP.clone();
     back.applyQuaternion(standing[chest]!.orientation.clone().invert());
     const ragdoll = createSkeletonRagdoll({ rapier: RAPIER, world, segments, scale: ANIMAL_KINDS[name === HUMAN_ON_ALL_FOURS ? 'humanoid' : name].scale, poses, before: poses, dt: 1 / 60 });
     for (let i = 0; i < 300; i++) ragdoll.update(1 / 60);

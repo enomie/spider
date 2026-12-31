@@ -1,4 +1,4 @@
-import { MathUtils, Quaternion, Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import { validateDefinition } from '../../shared/creature-definition';
 import { createAbsorber } from '../absorber';
 import { expandAppendages } from '../appendage';
@@ -14,6 +14,7 @@ import { createSurface } from '../surface';
 import { createWings } from '../wings';
 import { createLegs } from './legs';
 import type { CreatureMode, CreatureOptions, CreaturePerception } from './types';
+import { RADIANS } from '../math';
 
 /** share of the stance height the body node keeps from any surface */
 export const CLEARANCE = 0.65;
@@ -110,7 +111,7 @@ export function createContext(options: CreatureOptions) {
     absorber: createAbsorber(),
     /** a fall ended harder than it can take */
     impact: createImpact(LIMP_IMPACT),
-    travelAngle: MathUtils.degToRad(movement.travelAngle ?? 0),
+    travelAngle: (movement.travelAngle ?? 0) * RADIANS,
     turnSpeed: 0,
     cycle: 0,
     /** seconds simulated, drives the sway */

@@ -1,3 +1,4 @@
+import { MathUtils } from 'three';
 import { placementsOf, TILE_SIZE } from './forest-layout';
 import { TREES } from './tree';
 import type { PresetName } from '../plants/core';
@@ -46,7 +47,7 @@ export function paintSoil(map: Uint8Array, centerX: number, centerZ: number, spo
   const texel = SOIL_MAP_SIZE / SOIL_MAP_TEXELS;
   const left = centerX - SOIL_MAP_SIZE / 2;
   const top = centerZ - SOIL_MAP_SIZE / 2;
-  const clamp = (value: number) => Math.min(SOIL_MAP_TEXELS - 1, Math.max(0, value));
+  const clamp = (value: number) => MathUtils.clamp(value, 0, SOIL_MAP_TEXELS - 1);
   for (const { x, z, radius } of spots) {
     const reach = radius + SOIL_SPREAD;
     if (x + reach < left || z + reach < top || x - reach > left + SOIL_MAP_SIZE || z - reach > top + SOIL_MAP_SIZE) {

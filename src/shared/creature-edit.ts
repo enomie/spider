@@ -1,3 +1,4 @@
+import { MathUtils } from 'three';
 /** Changes to a definition as the editor makes them. Every function returns a new, buildable definition. */
 import type {
   BodyNodeDefinition,
@@ -23,7 +24,7 @@ export const LIMITS = {
 export type PairSelection = number | 'all';
 
 const clamp = (value: number, { min, max }: { min: number; max: number }): number =>
-  Math.min(max, Math.max(min, value));
+  MathUtils.clamp(value, min, max);
 const count = (value: number, limits: { min: number; max: number }): number => clamp(Math.round(value), limits);
 /** keeps lengths, speeds and the like away from zero */
 const positive = (value: number): number => Math.max(0.01, value);

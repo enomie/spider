@@ -1,5 +1,5 @@
 /** Turns a skeleton definition and joint angles into the place of every segment. No scene, no physics. */
-import { Euler, Quaternion, Vector3 } from 'three';
+import { MathUtils, Euler, Quaternion, Vector3 } from 'three';
 import type { Range, SegmentDefinition, SkeletonDefinition } from '../../shared/skeleton/skeleton-definition';
 import { RADIANS } from '../math';
 
@@ -69,7 +69,7 @@ export function resize(definition: SkeletonDefinition, { size, legs, trunk, neck
 }
 
 const clamp = (value: number, range: Range | undefined): number =>
-  range ? Math.min(range[1], Math.max(range[0], value)) : 0;
+  range ? MathUtils.clamp(value, range[0], range[1]) : 0;
 
 /** rotation that lays the segment axis (y) along its elevation, swung out to the side `sign` by its splay */
 const rest = ({ direction, splay = 0 }: SegmentDefinition, sign: number) => {

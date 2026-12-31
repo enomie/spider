@@ -12,7 +12,7 @@ import type { CreaturePose } from './creature';
 import { computeLegPoints, type LegChain } from './leg-solver';
 import { createLimb, isFrontPair, type LimbBody } from './limb';
 import { createRagdoll, type RagdollPose, type RagdollSegment } from './ragdoll';
-import { WORLD_UP } from './math';
+import { WORLD_UP, RADIANS } from './math';
 
 /** kilograms per cubic meter */
 const DENSITY = 1000;
@@ -39,7 +39,7 @@ function orientAtRest(chain: LegChain, points: readonly Vector3[]): Quaternion[]
   let heading = chain.heading;
   return chain.segments.map(({ joint }, i) => {
     if (joint.axis === 'yaw') heading += joint.rest;
-    const theta = chain.side * MathUtils.degToRad(heading);
+    const theta = chain.side * (heading * RADIANS);
     const y = points[i + 1]!.clone().sub(points[i]!).normalize();
     // a positive turn is a positive angle of the definition, also on a segment pitched past upright
     const x = joint.axis === 'yaw' ? WORLD_UP.clone().multiplyScalar(chain.side) : new Vector3(-Math.cos(theta), 0, Math.sin(theta));
@@ -121,8 +121,8 @@ export function describeCreature(definition: CreatureDefinition, pose: CreatureP
   const volumes = definition.body.map(({ size: [w, h, l] }) => (Math.PI / 6) * w * h * l);
   const whole = volumes.reduce((sum, v) => sum + v, 0) * DENSITY;
   definition.body.forEach(({ size: [w, h, l], bend = 0 }, i) => {
-    const angle = MathUtils.degToRad(bend);
-    const twist = MathUtils.degToRad(Math.min(bend, TWIST));
+    const angle = bend * RADIANS;
+    const twist = Math.min(bend, TWIST) * RADIANS;
     add(
       {
         parent: i - 1,
@@ -156,7 +156,7 @@ export function describeCreature(definition: CreatureDefinition, pose: CreatureP
       const { min, max, rest: at, axis } = segment.joint;
       // a limp one gives further up and down than it walks with: on its back its legs have to reach the ground beyond it
       const give = axis === 'pitch' ? LIMP_GIVE : 0;
-      const turn = [MathUtils.degToRad(min - at - give), MathUtils.degToRad(max - at + give)] as const;
+      const turn = [(min - at - give) * RADIANS, (max - at + give) * RADIANS] as const;
       const frame = parentRest.clone().invert().multiply(own[i]!);
       const above = parent;
       /** the parent of the first is a body segment, which lies as its node does */

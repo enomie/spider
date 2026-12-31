@@ -1,11 +1,12 @@
 /** What the locomotion takes from a skeleton's rest pose: its legs, their feet, and how high the body is carried. */
-import { MathUtils, Quaternion, Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import type { SkeletonDefinition } from '../../shared/skeleton/skeleton-definition';
 import type { FootDefinition } from './footwork';
 import { isFrontPair } from '../limb';
 import { LATERAL } from './locomotion-axes';
 import { computePose, levelPitch, measureGroundOffset, type Segment } from './skeleton';
+import { RADIANS } from '../math';
 
 /** order of the legs: pair by pair, left before right */
 export const NAMES = ['frontLeft', 'frontRight', 'hindLeft', 'hindRight'] as const;
@@ -85,11 +86,11 @@ export function createRig(definition: SkeletonDefinition, animal: AnimalMotion, 
   const sole = animal.posture?.metatarsus;
   const ankle = sole === undefined
     ? restAt(chains[2]!.meta).y
-    : restAt(chains[2]!.toes).y - segments[chains[2]!.meta]!.definition.length * Math.sin(MathUtils.degToRad(sole));
+    : restAt(chains[2]!.toes).y - segments[chains[2]!.meta]!.definition.length * Math.sin(sole * RADIANS);
   const rearLift = animal.twoLegs ? Math.max(0, straight * animal.twoLegs.stands + ankle - (height + feet[2]!.mount.y)) : 0;
   // how far the hips stand ahead of the hind paws on all fours: reared up they go back over them
   // standing on a flat foot, the hips are over its heel half, not over its toes
-  const overHeel = sole === undefined ? 0 : OVER_HEEL * segments[chains[2]!.meta]!.definition.length * Math.cos(MathUtils.degToRad(sole));
+  const overHeel = sole === undefined ? 0 : OVER_HEEL * segments[chains[2]!.meta]!.definition.length * Math.cos(sole * RADIANS);
   const hipsAhead = feet[2]!.mount.z - feet[2]!.rest.z + overHeel;
   return { hipsAhead, rearLift, headroom, snout, pitch, restPose, height, chains, restAt, frontZ, hindZ, feet, shoulders, hips };
 }

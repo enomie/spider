@@ -6,8 +6,8 @@ import { createTestFloor } from '../../world/test-floor';
 import type { MoveInput } from '../move-input';
 import type { Segment, SegmentPose } from './skeleton';
 import { createTestWalker, type TestAnimal } from '../../app/test-animals';
+import { TICK } from './test-bench';
 
-const TICK = 1 / 60;
 
 interface Run {
   seconds: number;

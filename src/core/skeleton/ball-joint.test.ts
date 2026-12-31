@@ -5,11 +5,11 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { RADIANS } from '../math';
 
-const DEGREES = Math.PI / 180;
 const AXES = () => [RAPIER.JointAxis.AngX, RAPIER.JointAxis.AngY, RAPIER.JointAxis.AngZ];
 /** range per axis; segments lie along y, so y is the twist */
-const RANGES = [[-40, 70], [-20, 20], [-30, 30]].map(([min, max]) => [min! * DEGREES, max! * DEGREES] as const);
+const RANGES = [[-40, 70], [-20, 20], [-30, 30]].map(([min, max]) => [min! * RADIANS, max! * RADIANS] as const);
 const MOTOR_STIFFNESS = 2000;
 const MOTOR_DAMPING = 100;
 const SPINS = [[8, 0, 0], [-8, 0, 0], [0, 0, 8], [0, 8, 0], [6, 6, 6], [-6, 3, -6]] as const;
@@ -38,7 +38,7 @@ function measureAngles(parent: RAPIER.RigidBody, child: RAPIER.RigidBody): numbe
 /** how far the joint is outside its ranges, in degrees */
 const measureExcess = (parent: RAPIER.RigidBody, child: RAPIER.RigidBody) =>
   Math.max(0, ...measureAngles(parent, child).map((angle, i) => Math.max(RANGES[i]![0] - angle, angle - RANGES[i]![1]))) /
-  DEGREES;
+  RADIANS;
 
 /** lets a motor act on every axis that has left its range */
 function drive(joint: RAPIER.ImpulseJoint, parent: RAPIER.RigidBody, child: RAPIER.RigidBody): void {
@@ -105,7 +105,7 @@ describe('ball joints in Rapier', () => {
   });
 
   it('keeps the range of a lower jaw through the public API', () => {
-    const open = 50 * DEGREES;
+    const open = 50 * RADIANS;
     const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     const skull = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     const jaw = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0, -0.09, 0.02));
@@ -127,6 +127,6 @@ describe('ball joints in Rapier', () => {
       worst = Math.max(worst, -angle, angle - open);
     }
     world.free();
-    expect(worst / DEGREES).toBeLessThan(8);
+    expect(worst / RADIANS).toBeLessThan(8);
   });
 });
