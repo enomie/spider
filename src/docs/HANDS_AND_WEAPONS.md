@@ -1,8 +1,5 @@
 # Hands: holding weapons, aiming, carrying a crate
 
-> The human's own walking code (`upright-*.ts`) is gone; where this names it, read git history. Today's movement:
-> [VERTEBRATES.md](VERTEBRATES.md).
-
 Status: **plan**, not built. Covers M22, under M17, M23 and M24 ([REQUIREMENTS.md](REQUIREMENTS.md)).
 The humanoid walks, runs and aims with pistol, rifle/MG or rocket launcher, or carries a crate with both hands.
 
@@ -10,9 +7,8 @@ The humanoid walks, runs and aims with pistol, rifle/MG or rocket launcher, or c
 
 **Usable**
 - IK: `core/ik.ts` (`solveLimb`: two bones with a pole, then CCD within joint ranges), used by legs and by climbing arms.
-- Planted-foot walking and running (`core/skeleton/upright-walk.ts`, `upright-pose.ts`).
+- Planted-foot walking and running (`core/skeleton/walk.ts`), upright on the hind legs too (`two-legs.ts`).
 - A skeleton with shoulder blades, forearm twist and jointed fingers; digit curl in `core/skeleton/grasp.ts`.
-- A hand on a planned path: `core/skeleton/upright-hold.ts`.
 - Ragdoll with joint motors: `core/skeleton/skeleton-ragdoll.ts`.
 - In the game `Starship-troopers`: weapon models with positions of grips, sight and muzzle, a sway spring
   (`src/player/sway.ts`), recoil and reload motion.
@@ -26,8 +22,6 @@ The humanoid walks, runs and aims with pistol, rifle/MG or rocket launcher, or c
 - No crate anywhere.
 - Living figures have no physics bodies; physics starts when they go limp.
 - The penetration resolver does not cover the humanoid yet ([UNIFICATION.md](UNIFICATION.md)).
-
-**Not to be copied:** the climbing arms lerp between swing pose and grip (`core/skeleton/upright-arms.ts`), against M17.
 
 ## Method
 

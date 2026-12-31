@@ -1,8 +1,5 @@
 # One movement system for all
 
-> The human's own walking code (`upright-*.ts`) is gone; where this names it, read git history. Today's movement:
-> [VERTEBRATES.md](VERTEBRATES.md).
-
 Purpose: the plan for making movement one system for every animal and the humanoid: state today, work per stage, open
 points. Read before any change to walking, IK, contact, jumping, climbing or getting up. Status: **binding plan**; how far
 each stage is: [Progress](#progress), what comes next: [Next steps](#next-steps). The requirements themselves are in [REQUIREMENTS.md](REQUIREMENTS.md) (M17 to M27).
@@ -27,10 +24,10 @@ humanoid are skeletons (`core/skeleton/`). Paths are under `src/core/`.
 | Planting feet | `step-planner` | `step-planner` | like four paws | 2 |
 | Gait, ground sensing | `gait`, `surface` | same | same | shared |
 | Contact with the world | some states | some states | some states | 3 |
-| Looking ahead | `perception` (reported only) | `skeleton/body-path` | `skeleton/upright-ahead` | 4 |
-| Trunk and steering | `creature/steering`, trunk follows feet | `skeleton/walk`, trunk leads | `skeleton/upright-walk` | 4 |
-| Jumping, falling, landing | `creature/jumping`, `falling`, `airborne` | `skeleton/flight` | `skeleton/upright-leap` | 5 (`jump`, `absorber` shared partly) |
-| Climbing | like walking | the walk, with own speed and paw order | `skeleton/upright-climb`, `upright-mantle` | 6 |
+| Looking ahead | `perception` (reported only) | `skeleton/body-path` | like four paws | 4 |
+| Trunk and steering | `creature/steering`, trunk follows feet | `skeleton/walk`, trunk leads | like four paws, upright `skeleton/two-legs` | 4 |
+| Jumping, falling, landing | `creature/jumping`, `falling`, `airborne` | `skeleton/flight` | like four paws | 5 (`jump`, `absorber` shared partly) |
+| Climbing | like walking | the walk, with own speed and paw order | like four paws | 6 |
 | Getting up | `get-up`, `takeover` | `get-up`, `takeover` | `get-up`, `takeover` | 7 |
 | Breathing, looking around | `creature/breathing`, `gaze` | `skeleton/idle` | `skeleton/idle` | 4 |
 | Hands, carrying, weapons | – | – | `skeleton/grasp` | stays, humans only |
@@ -47,7 +44,7 @@ Judged from the code and the tests in it; the tests were not run and nothing was
 | 3 No penetration | trial only, stopped | every state but walking and standing, skeletons, self and others |
 | 4 Look ahead, trunk, steering | not started | only small helpers are shared |
 | 5 Jump and landing | shared modules built | foot jumps at push off and touch down, landing limit, righting unproven |
-| 6 Climbing | not started | the humanoid has its own climb; grip is not data |
+| 6 Climbing | not started | grip is not data |
 | 7 Getting up | one rule, old systems deleted | proof per body and lie: tests cover only a wolf spider and a tiger on its belly |
 | 8 Delete old systems | partly (stages 2 and 7) | follows 4 to 6 |
 
@@ -155,12 +152,10 @@ Requirements: M7, M8, M11, M12, M25, M26, M27.
   the trunk (`air-body.ts`). What is left at touch down is turned at the same rate, the bending nodes of long bodies
   too. The humanoid turns only about the vertical.
 - Legs: moved by the step planner; a planted one stays until it is stretched; landing uses `touch-down.ts`.
-- On ledges and walls hands and feet are moved by the planner (`skeleton/upright-hold.ts`) and the hips follow them,
-  without timed places (`skeleton/upright-mantle.ts`).
 - Feet are still set directly when a body is put somewhere (spawn) and at the hand over after getting up.
 
 **Work:** one course for every body: push off by the planted limbs, flight, righting, reaching, touch down, absorbing or
-tumble. Timing, strength and limbs are data; the humanoid's mantle stays an addition.
+tumble. Timing, strength and limbs are data.
 
 **Push off, one for all (M27):** the limbs planted at release, or planting next, are the push limbs; no timer before it,
 the gait runs on. From a stand all legs push; running, one leg or one group does while the others swing on. Holding the
@@ -212,8 +207,8 @@ getting up after a tumble stays until stage 7.
 **Trial:** humanoid for the push off, tiger for righting and landing (proposed).
 
 ### 6. Climbing as walking on steep ground, plus grip
-**State:** arthropods climb by walking; four paws use the walk with their own climbing speed and paw order; the humanoid
-has its own climb and mantle, with feet and climbing hands moved by the step planner. Climbing speeds were raised and accepted by the user (values:
+**State:** arthropods climb by walking; four paws and the humanoid use the walk with their own climbing speed and paw
+order. Climbing speeds were raised and accepted by the user (values:
 `shared/skeleton/*-motion.ts`, `tiger-mover.ts`); keep them.
 **Work:** one walk on any surface; grip (closing hands, paws, claws) as an ability in the data.
 **Done when:** floor, wall, ceiling and edges are one walk for every animal that can climb, and no climbing speed is
@@ -224,8 +219,7 @@ lost.
 ### 7. Getting up by muscles for all
 Design and get-up order: [GETTING_UP.md](GETTING_UP.md).
 **State:** one rule by muscles for every body (`get-up.ts`) turns it over, `takeover.ts` raises it; the blended systems
-are deleted. Not shown for every body and lie; open list in GETTING_UP.md. An unmerged branch (`feat/get-up-simple`)
-decides by position alone instead of searched sequences, and reports bodies that then do not get up.
+are deleted. Not shown for every body and lie; open list in GETTING_UP.md.
 **Done when:** every animal gets up from a fixed set of lies (flat, slope, bumps) by its own limbs only, and nothing
 moves at the hand over.
 **Depends on:** 1, 3. **Trial:** wolf spider and tiger.
@@ -265,7 +259,6 @@ is written (see Tests). "User" rows block what follows them in the same block.
 | E2 | 5 | Decide the open points of flight and landing below | user |
 | E3 | 5 | Landing limit, righting by tail and spine: prove per animal | code |
 | F1 | 6 | Grip as data of the body | code |
-| F2 | 6 | Humanoid climbs by the shared walk; climbing speeds stay | code, judged by user |
 | G1 | 8 | Delete what stages 4 to 6 replaced | code |
 
 Block A can start at once. C does not wait for B. D needs B and C, then E, F, G.

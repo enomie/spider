@@ -1,8 +1,5 @@
 # Planned footsteps
 
-> The human's own walking code (`upright-*.ts`) is gone; where this names it, read git history. Today's movement:
-> [VERTEBRATES.md](VERTEBRATES.md).
-
 Plan, agreed to be written down; each stage waits for the user's OK. It details stages 2 and 4 of
 [UNIFICATION.md](UNIFICATION.md), whose rules apply: one system for all, no fake animation, a change is tried on one body
 and judged by the user before the others get it.
@@ -30,13 +27,11 @@ play and blend recorded motion instead; the project rules exclude that.
 Arthropods use the same plan; their body follows from more contacts.
 
 ## What goes
-Once a body runs on the plan: the height averaging and sinking of the hips and the slope feed-forward in
-`upright-walk.ts`, the lowering of footholds in `footwork.ts`, the hip limit and toe lift in `upright-pose.ts`, the
-keep-toes-clear step in `step-planner.ts`.
+Once a body runs on the plan: the lowering of footholds in `footwork.ts`, the keep-toes-clear step in `step-planner.ts`.
 
 ## Stages
 Each ends in something to see on the [test course](LOCOMOTION_TEST.md) and keeps the tests of
-`src/world/humanoid-course.test.ts` as the measure.
+`src/world/test-course.test.ts` as the measure.
 
 | # | Stage | Done when | Trial |
 |---|---|---|---|
