@@ -162,7 +162,7 @@ export function createPresentation(ctx: CreatureContext, current: CreaturePose) 
   const solve = (): void => {
     updateThreat();
     // ease in, so the body sinks quickly and then tenses the last bit
-    const crouch = ctx.isCharging ? 1 - (1 - ctx.power) ** 2 : 0;
+    const crouch = ctx.charge.isHeld ? 1 - (1 - ctx.charge.power) ** 2 : 0;
     const share = dampShare(SAG_RATE, TICK);
     updateSag(share);
     poseBody(crouch);
@@ -170,7 +170,7 @@ export function createPresentation(ctx: CreatureContext, current: CreaturePose) 
     keepClear();
     breathe(share);
     poseLegs();
-    wings?.update(TICK, ctx.mode === 'flying' || (ctx.mode === 'attached' && ctx.isCharging && ctx.power >= 1), ctx.mode === 'flying' && !ctx.landing && ctx.isGliding);
+    wings?.update(TICK, ctx.mode === 'flying' || (ctx.mode === 'attached' && ctx.charge.isHeld && ctx.charge.power >= 1), ctx.mode === 'flying' && !ctx.landing && ctx.isGliding);
     pumpRear();
     poseWings();
     poseAppendages(crouch);

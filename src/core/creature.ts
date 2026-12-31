@@ -33,7 +33,7 @@ const SETTLED = 0.05;
 
 export function createCreature(options: CreatureOptions): Creature {
   const ctx = createContext(options);
-  const { definition, movement, surface, senses, position, up, velocity, chain, legs, appendages, wings, flyStep, perception, absorber } = ctx;
+  const { definition, surface, senses, position, up, velocity, chain, legs, appendages, wings, flyStep, perception, absorber } = ctx;
   const { landingSpot, chargeToward } = ctx;
 
   const states = legs.map((leg) => leg.state);
@@ -82,7 +82,7 @@ export function createCreature(options: CreatureOptions): Creature {
     if (!resolver) return;
     // so far only walking and standing on the floor with whole legs, see `UNIFICATION.md`
     const isOnFoot =
-      ctx.mode === 'attached' && ctx.up.y > FLOOR_UP && !ctx.isCharging && !ctx.balance.isDowned &&
+      ctx.mode === 'attached' && ctx.up.y > FLOOR_UP && !ctx.charge.isHeld && !ctx.balance.isDowned &&
       legs.every(({ state, chain }) => state.segmentCount === chain.segments.length);
     isResolving = isOnFoot && (isResolving || ctx.isSteered);
     if (!isResolving) return resolver.reset();
@@ -132,14 +132,14 @@ export function createCreature(options: CreatureOptions): Creature {
       } else if (ctx.mode === 'flying') {
         ctx.duck = 0;
         flight.hover(input);
-      } else if (ctx.isCharging && flyStep && wings?.preparation === 1) {
-        air.takeFlight(ctx.power);
+      } else if (ctx.charge.isHeld && flyStep && wings?.preparation === 1) {
+        air.takeFlight(ctx.charge.power);
       } else {
         perception.impact = null;
         stepDuck(ctx, DUCK.rate, TICK, isCovered);
-        if (ctx.isCharging) ctx.power = Math.min(1, ctx.power + TICK / movement.chargeTime);
-        steering.drive(ctx.balance.isDowned ? still : ctx.isCharging && !ctx.isSteered ? steering.aimInput() : input);
-        if (!ctx.balance.isDowned && !ctx.isCharging && !ctx.isSteered) steering.turnToLook();
+        ctx.charge.step(TICK);
+        steering.drive(ctx.balance.isDowned ? still : ctx.charge.isHeld && !ctx.isSteered ? steering.aimInput() : input);
+        if (!ctx.balance.isDowned && !ctx.charge.isHeld && !ctx.isSteered) steering.turnToLook();
         else ctx.isTurningToLook = false;
         chain.follow(TICK);
         // what the air did not finish of the turn
@@ -214,7 +214,7 @@ export function createCreature(options: CreatureOptions): Creature {
     velocity.set(0, 0, 0);
     ctx.control.identity();
     ctx.mode = 'attached';
-    ctx.isCharging = false;
+    ctx.charge.cancel();
     ctx.pending = null;
     ctx.jumpPath = null;
     ctx.landing = null;
@@ -262,7 +262,7 @@ export function createCreature(options: CreatureOptions): Creature {
       return ctx.balance.isDowned;
     },
     get power() {
-      return ctx.power;
+      return ctx.charge.power;
     },
     get preparation() {
       return wings?.preparation ?? 0;
@@ -277,7 +277,7 @@ export function createCreature(options: CreatureOptions): Creature {
       if (ctx.mode !== 'attached' || ctx.balance.isDowned) return;
       // to jump it stands up
       ctx.isDucking = false;
-      ctx.isCharging = true;
+      ctx.charge.start();
       if (toward) ctx.chargeToward.copy(toward);
       else ctx.chargeToward.set(0, 0, 0);
     },
@@ -287,7 +287,7 @@ export function createCreature(options: CreatureOptions): Creature {
       ctx.lookAt = toward ? lookTarget.copy(toward) : null;
     },
     canJump: (point, normal) =>
-      ctx.mode === 'flying' ? flight.planLanding(point, normal) !== null : jumping.planJump(point, normal, ctx.isCharging ? ctx.power : 1) !== null,
+      ctx.mode === 'flying' ? flight.planLanding(point, normal) !== null : jumping.planJump(point, normal, ctx.charge.isHeld ? ctx.charge.power : 1) !== null,
     jump: jumping.jump,
     letGo: air.letGo,
   };

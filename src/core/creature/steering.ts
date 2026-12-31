@@ -96,7 +96,7 @@ export function createSteering(ctx: CreatureContext) {
   const drive = (input: MoveInput): void => {
     const strength = Math.min(1, Math.hypot(input.x, input.z));
     onSurface(wanted, input, control, up).setLength(strength);
-    if (!ctx.isCharging) ctx.turnSpeed = 0;
+    if (!ctx.charge.isHeld) ctx.turnSpeed = 0;
     if (input.isFacingView && input.facing) {
       // it looks where the view does and goes any way from there, sideways walkers too
       onSurface(toward, input.facing, control, up);
