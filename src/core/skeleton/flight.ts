@@ -33,6 +33,10 @@ const MOST_DIVE = 0.3;
 const REACHING_FROM = 3;
 /** a landing turn this close is done, radians */
 const SETTLED = 0.05;
+/** how far the reared trunk leans back and forward through a leap, radians */
+const LEAN = 0.14;
+/** how far down a fall looks for where it ends, in body heights */
+const DROP_SEEN = 20;
 
 export interface FlightOptions {
   animal: AnimalMotion;
@@ -103,7 +107,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     state.curving = 0;
     body.isAirborne = true;
     body.isTurning = false;
-    state.leap = { lead: lead === null ? 0 : footwork.feet[lead]!.definition.side, isRising: (jump ? jump.velocity.y : velocity.y) > 0 };
+    state.leap = { lead: lead === null ? 0 : footwork.feet[lead]!.definition.side, phase: 0 };
     setFlying();
   };
 
@@ -195,11 +199,21 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     const rising = jump ? jump.velocity.y - GRAVITY * flight.time : velocity.y;
     const level = jump ? Math.hypot(jump.velocity.x, jump.velocity.z) : Math.hypot(velocity.x, velocity.z);
     const pitch = MathUtils.clamp(Math.atan2(rising, Math.max(level, -rising, rising)), -MOST_DIVE, MOST_PITCH);
-    if (state.leap) state.leap.isRising = rising > 0;
+    if (state.leap) {
+      let left = jump ? jump.duration - flight.time : 0;
+      if (!jump) {
+        const ground = surface.groundBelow(air.center, height, height * DROP_SEEN);
+        const drop = ground === null ? height * DROP_SEEN : Math.max(0, air.center.y - ground - height);
+        left = (velocity.y + Math.sqrt(velocity.y * velocity.y + 2 * GRAVITY * drop)) / GRAVITY;
+      }
+      state.leap.phase = MathUtils.clamp(flight.time / Math.max(flight.time + left, 1e-3), state.leap.phase, 1);
+    }
     // about to land, it levels for the surface it lands on
     // not before the hind paws are off, or their toes would dip
     const share = MathUtils.smoothstep(flight.time, 0.03, 0.12) * (jump ? 1 - MathUtils.smoothstep(flight.time / jump.duration, 0.5, 0.8) : 1);
-    aimed.setFromAxisAngle(side.set(1, 0, 0).applyQuaternion(flight.frame), -pitch * share * (1 - armsFreed(state.upright))).multiply(flight.frame);
+    aimed.setFromAxisAngle(side.set(1, 0, 0).applyQuaternion(flight.frame), -pitch * share * (1 - armsFreed(state.upright))
+      // reared up the trunk leans back off the ground and forward to land
+      - LEAN * Math.sin(2 * Math.PI * (state.leap?.phase ?? 0)) * armsFreed(state.upright)).multiply(flight.frame);
     turnAirBody(turned, spin, aimed, jump ? jump.duration - flight.time : 1 / RIGHTING, dt, limits);
     air.up.set(0, 1, 0).applyQuaternion(turned);
     air.forward.set(0, 0, 1).applyQuaternion(turned);
@@ -216,6 +230,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
       left: isComingDown ? (jump ? jump.duration - flight.time : animal.jump.reachTime) : animal.jump.reachTime - flight.time,
       isPushed: true,
       lead: isOnTwoLegs(state.upright) ? lead : undefined,
+      phase: state.leap?.phase ?? 0,
     });
     if (jump) {
       if (flight.time >= jump.duration) {

@@ -23,8 +23,8 @@ export function createGaitState(runSpeed: number) {
     sink: 0,
     /** on two legs: the way over a planted foot, meters */
     reachOver: 0,
-    /** off the ground: the side of the leg that goes ahead (1 left, -1 right, 0 both alike), and whether still rising */
-    leap: null as { lead: number; isRising: boolean } | null,
+    /** off the ground: the side of the leg that goes ahead (1 left, -1 right, 0 both alike), and how far through its flight: 0 off the ground, 1 landing */
+    leap: null as { lead: number; phase: number } | null,
     /** what its walk has of its own, where its stride is (0 the left hind foot down), and how much it walks, 0..1 */
     style: NEUTRAL_GAIT_STYLE as GaitStyle,
     stride: 0,
