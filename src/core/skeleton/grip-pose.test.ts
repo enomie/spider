@@ -1,6 +1,6 @@
 import { Vector3, type Quaternion } from 'three';
 import { describe, expect, it } from 'vitest';
-import { PISTOL } from '../../app/holdables';
+import { LAUNCHER, PISTOL, RIFLE } from '../../app/holdables';
 import { HUMANOID } from '../../shared/skeleton/humanoid';
 import { playRun } from '../../bench/motion-bench';
 import { TICK } from '../../bench/test-bench';
@@ -21,7 +21,9 @@ const ELBOWS_OUT = 0.3;
 
 const AIMS = [-1, 0, 1].flatMap((yaw) => [-1, 0, 1].map((pitch) => [yaw * AIM_RANGE.yaw, pitch * AIM_RANGE.pitch] as const));
 
-describe('the pistol held standing', () => {
+const HELD = [['pistol', PISTOL], ['rifle', RIFLE], ['launcher', LAUNCHER]] as const;
+
+describe.each(HELD)('the %s held standing', (_name, holdable) => {
   it.each([true, false])('keeps both hands on their grips over the aim range, aiming: %s', { timeout: 120_000 }, async (isAiming) => {
     let tick = 0;
     const seen: string[] = [];
@@ -35,11 +37,11 @@ describe('the pistol held standing', () => {
       const way = new Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
         .applyAxisAngle(new Vector3(0, 1, 0), walker.heading);
       target = walker.position.clone().setY(walker.position.y + 1.6).addScaledVector(way, 20);
-      walker.hold!({ holdable: PISTOL, target, isAiming });
+      walker.hold!({ holdable, target, isAiming });
       if (i % SETTLE === SETTLE - 1 && walker.held) {
         const { position, turn } = walker.held;
         const poses = walker.pose();
-        for (const [grip, hand] of [[PISTOL.grips.main, 'metacarpusRight'], [PISTOL.grips.support!, 'metacarpusLeft']] as const) {
+        for (const [grip, hand] of [[holdable.grips.main, 'metacarpusRight'], [holdable.grips.support!, 'metacarpusLeft']] as const) {
           const wanted = gripFrame(grip, position, turn);
           const at = poses[ids.indexOf(hand)]!;
           worst.grip = Math.max(worst.grip, at.start.distanceTo(wanted.wrist));
@@ -59,7 +61,7 @@ describe('the pistol held standing', () => {
     expect(worst.turn).toBeLessThan(TURN_ERROR);
     // aimed, the gun is on the line of sight; ready, the arms are loose
     if (isAiming) expect(worst.sight).toBeLessThan(0.02);
-    else {
+    else if (holdable === PISTOL) {
       expect(worst.reach).toBeLessThan(LOOSE);
       expect(narrowest).toBeGreaterThan(ELBOWS_OUT);
     }
@@ -69,13 +71,13 @@ describe('the pistol held standing', () => {
 /** radians an arm or head bone may turn in one tick while the aim rests */
 const STILL = 0.05;
 
-describe('a resting aim', () => {
+describe.each(HELD)('a resting aim of the %s', (_name, holdable) => {
   it.each([[0, 1.5], [0, 0], [6, 1.5], [0, 8]])('leaves arms and head calm, aimed and ready at %d, %d', { timeout: 120_000 }, async (x, y) => {
    for (const isAiming of [true, false]) {
     let before: Quaternion[] = [];
     let worst = 0;
     await playRun('humanoid', { seconds: 8, from: [0, 0], input: () => ({ x: 0, z: 0 }) }, (poses, segments, i, walker) => {
-      walker.hold!({ holdable: PISTOL, target: new Vector3(x, y, 8), isAiming });
+      walker.hold!({ holdable, target: new Vector3(x, y, 8), isAiming });
       const now = segments.flatMap((s, k) => (/^(upperArm|forearm|metacarpus|skull)/.test(s.id) ? [poses[k]!.orientation.clone()] : []));
       if (i > SETTLE * 2) now.forEach((turn, k) => (worst = Math.max(worst, turn.angleTo(before[k]!))));
       before = now;

@@ -225,6 +225,8 @@
   "weapon.title": "Weapon",
   "weapon.none": "None",
   "weapon.pistol": "Pistol",
+  "weapon.rifle": "Machine gun",
+  "weapon.launcher": "Rocket launcher",
   "editor.part.head": "Head",
   "editor.part.torso": "Torso",
   "editor.part.legs": "Legs",

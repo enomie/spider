@@ -1,4 +1,5 @@
 /** What the demo can put on the stage: a creature of the kit or a skeleton animal, both driven the same way. */
+import type { HoldableName } from './holdables';
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import type { Camera, Scene, Vector3 } from 'three';
 import type { Creature, MoveInput } from '../core';
@@ -48,8 +49,8 @@ export interface Actor {
   layOnBack?(): void;
   /** where its eyes are, looking along `way`: what the first person camera sees from */
   eye(out: Vector3, way: Vector3): Vector3;
-  /** takes its pistol toward `target`, up to the eye if aiming, or puts it away with null; only one with hands for it */
-  hold?(target: Vector3 | null, isAiming: boolean): void;
+  /** holds a weapon toward `target`, its sights up to the eye if aiming, or puts it away with null; only one with hands for it */
+  hold?(aim: { weapon: HoldableName; target: Vector3 } | null, isAiming: boolean): void;
   /** the eye that looks along the sights of what it aims with, and the share of the view left; null unless aiming */
   readonly sights?: { eye: Vector3; zoom: number } | null;
   /** ducks or stands up, if it can */

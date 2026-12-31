@@ -1,6 +1,6 @@
 /** A skeleton animal on the stage: its movement, drawing, ragdoll and getting up. */
 import { createHoldableView } from '../render/holdable-view';
-import { PISTOL } from './holdables';
+import { HOLDABLES, type HoldableName } from './holdables';
 import { Vector3 } from 'three';
 import { NEUTRAL_GAIT_STYLE, type GaitStyle } from '../shared/skeleton/gait-style';
 import { createSurface } from '../core/surface';
@@ -169,8 +169,9 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
   };
 
   const focus = new Vector3();
-  const pistol = name === 'humanoid' ? createHoldableView(PISTOL) : null;
-  if (pistol) scene.add(pistol.root);
+  const weapons = name === 'humanoid' ? Object.entries(HOLDABLES).map(([id, holdable]) => ({ id, holdable, view: createHoldableView(holdable) })) : [];
+  for (const { view } of weapons) scene.add(view.root);
+  let inHand: HoldableName | null = null;
   const aimingEye = new Vector3();
   let isSighting = false;
 
@@ -236,16 +237,17 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
         body.visual.setFur(isOn);
       },
     }),
-    ...(pistol && {
-      hold(target: Vector3 | null, isAiming: boolean) {
-        isSighting = isAiming && target !== null;
-        body.walker.hold?.(target && { holdable: PISTOL, target, isAiming });
+    ...(weapons.length > 0 && {
+      hold(aim: { weapon: HoldableName; target: Vector3 } | null, isAiming: boolean) {
+        isSighting = isAiming && aim !== null;
+        inHand = aim?.weapon ?? null;
+        body.walker.hold?.(aim && { holdable: HOLDABLES[aim.weapon], target: aim.target, isAiming });
       },
     }),
     get sights() {
       if (!isSighting || !limp.isUp || !body.walker.held) return null;
       const eye = body.segments.findIndex((segment) => segment.id === 'eyeRight');
-      return { eye: aimingEye.copy(poses[eye]!.start), zoom: PISTOL.sight.zoom };
+      return { eye: aimingEye.copy(poses[eye]!.start), zoom: HOLDABLES[inHand!].sight.zoom };
     },
     draw(camera) {
       viewpoint = camera.position;
@@ -255,7 +257,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
           ? walker.paws.filter((paw) => paw.claws > 0).map((paw) => ({ toes: paw.chain.toes, into: paw.normal.clone().negate(), amount: paw.claws }))
           : [];
       body.visual.update(poses, claws);
-      pistol?.update((limp.isUp && body.walker.held) || null);
+      for (const { id, view } of weapons) view.update((id === inHand && limp.isUp && body.walker.held) || null);
       if (debug && limp.isUp) physics.update(debug);
       if (isDebug) {
         body.volume.update(poses);
@@ -314,7 +316,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     dispose() {
       dropRagdoll();
       body.visual.dispose();
-      pistol?.dispose();
+      for (const { view } of weapons) view.dispose();
       physics.root.removeFromParent();
       volumeView.root.removeFromParent();
       footstepView.root.removeFromParent();
