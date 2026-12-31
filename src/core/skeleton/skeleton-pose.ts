@@ -25,7 +25,7 @@ import { NAMES, type Paw, type Rig } from './rig';
 import { computePose } from './skeleton';
 import { createSpineChain } from './spine-chain';
 import { rearUp } from './rear-up';
-import { armsFreed, trunkTurned } from './reared';
+import { isOnTwoLegs, trunkTurned } from './reared';
 import { type createIdle } from './idle';
 import { RADIANS, WORLD_UP } from '../math';
 import type { JointAngles, Segment, SegmentPose } from '../../shared/skeleton/segment-types';
@@ -85,6 +85,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
   /** the arm and all that hangs on it */
   const inArm: boolean[] = [];
   segments.forEach(({ parent }, i) => (inArm[i] = isArm.has(i) || (parent >= 0 && inArm[parent]!)));
+  const isUpperArm = new Set(chains.flatMap(({ upper }, i) => (rig.feet[i]!.isFront ? [upper] : [])));
   const twoLegs = createTwoLegs(animal, rig);
   const swingArms = createArmSwing(twoLegs, rig);
   const grasp = createGrasp(segments, hands, surface);
@@ -99,8 +100,6 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
   /** simulated since the last pose, and since it was put down, seconds */
   let elapsed = 0;
   let age = 0;
-  /** the last pose whose arms were not laid free */
-  let drawn: SegmentPose[] | null = null;
 
   const pose = (posed: JointAngles = {}): SegmentPose[] => {
     const { moved, swayed, motion, run } = trunkAngles(posed, backMotion, age);
@@ -131,9 +130,8 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     root.addScaledVector(side.crossVectors(up, forward).normalize(), styleSway(state, 'weightShift') + twoLegs.sway(state)).addScaledVector(up, -styleSway(state, 'hipDip'));
     const posedSkeleton = computePose(segments, moved, root, swayed);
     // risen, it carries trunk and head as its standing shape has them
-    const risen = armsFreed(state.upright);
     const facing = new Quaternion().setFromAxisAngle(WORLD_UP, Math.atan2(forward.x, forward.z));
-    // trunk and head turn as it rises; the arms only once the hands are off the ground
+    // trunk and head turn as it rises; the arms are laid apart
     posture.apply(posedSkeleton,
       // the trunk carries the shoulders: it turns no sooner than they rise; neck and head turn all the way along
       (i) => (segments[i]!.definition.part === 'trunk' ? trunkTurned(state.upright) : state.upright), facing, (i) => !inArm[i] && !isLeg.has(segments[i]!.definition.name),
@@ -144,20 +142,20 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     // reared up, the hips open with the trunk: the swing is measured as with the body level
     trunkLine.lerp(forward, MathUtils.smoothstep(state.upright, 0, 0.3)).normalize();
     const turns = swingArms(state, coil(), elapsed);
-    // reared up all the way the arms are free, standing, striding, gathering and in the air alike
-    const isFree = risen === 1;
+    // with the forepaws off the ground the arms are free, standing, striding, gathering and in the air alike
+    const isFree = isOnTwoLegs(state.upright);
     if (!isFree) arms.onGround(posedSkeleton, paws, elapsed);
     layLegs(posedSkeleton, trunkLine, elapsed);
     const shaped = computePose(segments, grasp.gripAngles(posed, grasps, animal.walk.grip), root, swayed, posedSkeleton, grasp.digits);
     grasp.layOn(shaped, grasps, elapsed);
-    // off the ground the standing shape with what the arms do on top
-    posture.apply(shaped, isFree ? 1 : risen, facing, (i) => inArm[i]!, turns.swung, false, turns.fist, turns.spread);
     if (isFree) {
-      // coming from another source, the arm goes on from where it was drawn
-      if (drawn) arms.remember(drawn, paws);
-      drawn = null;
+      // off the ground the standing shape with what the arms do on top
+      // arms hang down, not along the trunk: what that still has to rear up, the upper arms take off
+      const lacking = animal.rearsTo * RADIANS * (1 - trunkTurned(state.upright));
+      posture.apply(shaped, 1, facing, (i) => inArm[i]!, (i) => turns.swung(i) - (isUpperArm.has(i) ? lacking : 0), false, turns.fist, turns.spread);
       arms.free(shaped, paws, elapsed);
-    } else drawn = shaped;
+    }
+    arms.settle(shaped, paws, isFree, elapsed);
     const result = chain.update(shaped, elapsed, up);
     elapsed = 0;
     return result;
