@@ -16,17 +16,30 @@ export const LANES = { logs: 0, ceiling: -8, gap: 8, pillar: -16, tunnel: 16, ov
 /** a wall leaning toward the start */
 const LEAN = 0.5;
 
-const log = (z: number, radius: number): Block => ({
-  size: [radius, 5],
-  position: [LANES.logs, radius * 0.8, z],
+/** a log lying across the way */
+export const createLog = (x: number, z: number, radius: number, length: number): Block => ({
+  size: [radius, length],
+  position: [x, radius * 0.8, z],
   rotation: [0, 0, Math.PI / 2],
 });
 
-const rock = (x: number, z: number, size: number, turn: number): Block => ({
-  size: [size, size * 0.7, size * 1.2],
-  position: [x, size * 0.15, z],
-  rotation: [0.3, turn, 0.2],
+/** how a rock sits: its height and the height of its middle as shares of its size, and how it is tipped */
+export interface RockShape {
+  height: number;
+  middle: number;
+  tipX: number;
+  tipZ: number;
+}
+
+export const createRock = (x: number, z: number, size: number, turn: number, { height, middle, tipX, tipZ }: RockShape): Block => ({
+  size: [size, size * height, size * 1.2],
+  position: [x, size * middle, z],
+  rotation: [tipX, turn, tipZ],
 });
+
+const log = (z: number, radius: number): Block => createLog(LANES.logs, z, radius, 5);
+const rock = (x: number, z: number, size: number, turn: number): Block =>
+  createRock(x, z, size, turn, { height: 0.7, middle: 0.15, tipX: 0.3, tipZ: 0.2 });
 
 export const BLOCKS: readonly Block[] = [
   log(4, 0.2),

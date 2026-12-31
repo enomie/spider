@@ -1,5 +1,5 @@
 /** The stations of the test course: what stands on each, and where its run starts and ends. */
-import type { Block } from './obstacle-course';
+import { createLog, createRock, type Block } from './obstacle-course';
 
 export interface Station {
   id: string;
@@ -78,12 +78,9 @@ const heights = (x: number): Block[] => HEIGHTS.map((height, i) => box(x, 3 + i 
 /** a wall with a ceiling reaching back toward the start */
 const ceiling = (x: number): Block[] => [box(x, 7, 0.6, 3, 4), { size: [4, 0.3, 4], position: [x, 2.85, 5], isRoof: true }];
 
-const log = (x: number, z: number, radius: number): Block => ({ size: [radius, WIDTH], position: [x, radius * 0.8, z], rotation: [0, 0, Math.PI / 2] });
-const rock = (x: number, z: number, size: number, turn: number): Block => ({
-  size: [size, size * 0.5, size * 1.2],
-  position: [x, size * 0.08, z],
-  rotation: [0.25, turn, 0.18],
-});
+const log = (x: number, z: number, radius: number): Block => createLog(x, z, radius, WIDTH);
+const rock = (x: number, z: number, size: number, turn: number): Block =>
+  createRock(x, z, size, turn, { height: 0.5, middle: 0.08, tipX: 0.25, tipZ: 0.18 });
 
 const rough = (x: number): Block[] => [
   log(x, 2.5, 0.08),
