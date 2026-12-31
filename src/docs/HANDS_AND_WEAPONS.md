@@ -112,6 +112,7 @@ A style change only changes the **targets**; the springs carry the weapon there.
 - Built: facing and travel are separate (`app/armed-input.ts`). Standing, the body keeps after the aim with real steps,
   sooner and faster than unarmed (`core/skeleton/walk.ts`). Walking any way and ducked, the grips and sights hold.
   Sprinting turns where it goes and lowers the weapon; aiming walks.
+- Held ready as much as aimed, the barrel points at the target: a shot goes where one looks.
 - What is held swings on springs (`core/skeleton/weapon-spring.ts`): steps, turns and recoil move it, the view does not.
   Trigger and magazine: `app/fire-control.ts`; a shot leaves the muzzle for what the sights show (`app/shooting.ts`);
   the hand changes the magazine (`core/skeleton/reload.ts`).

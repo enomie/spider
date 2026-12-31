@@ -113,7 +113,7 @@ export function createGripPose(segments: readonly Segment[]) {
   const turned = { yaw: 0, pitch: 0 };
   let look: Vector3 | null = null;
   /** where the rear sight is carried now, seen from the eye, and the side of each elbow */
-  let carried: { at: Vector3; main: Vector3; support: Vector3; tilt: Vector3 } | null = null;
+  let carried: { at: Vector3; main: Vector3; support: Vector3 } | null = null;
   /** how far what rests on the body has given way there, to bring the sights the rest of the way to the eye */
   const give = new Vector3();
   /** how the neck has brought the eye to the sights */
@@ -264,14 +264,12 @@ export function createGripPose(segments: readonly Segment[]) {
         return null;
       }
 
-      // place, tilt and elbows of the way it is carried travel; the arms follow them
+      // place and elbows of the way it is carried travel; the arms follow them
       const { sight, carry, anchor } = holding.holdable;
       const style = holding.isAiming ? carry.aimed : carry.ready;
-      const tilt = [...(style.tilt ?? [0, 0]), 0] as [number, number, number];
-      carried ??= { at: new Vector3(...style.at), main: new Vector3(...style.elbows.main), support: new Vector3(...style.elbows.support), tilt: new Vector3(...tilt) };
+      carried ??= { at: new Vector3(...style.at), main: new Vector3(...style.elbows.main), support: new Vector3(...style.elbows.support) };
       const step = CARRY_SPEED * seconds;
       travel(carried.at, style.at, step);
-      travel(carried.tilt, tilt, step * ELBOW_PACE);
       for (const hand of ['main', 'support'] as const) travel(carried[hand], style.elbows[hand], step * ELBOW_PACE);
 
       const isThere = look.angleTo(wanted) < 1e-6;
@@ -285,17 +283,17 @@ export function createGripPose(segments: readonly Segment[]) {
         return result;
       };
       if (!anchor) {
-        const turn = lookingAlong(line);
-        // in the space of the aim: x left, y up, z along it
-        return moving({ turn, position: carried.at.clone().sub(new Vector3(...sight.rear)).applyQuaternion(turn).add(posed[eye]!.start) }, posed[eye]!.start);
+        // carried by the eye, in the space of the aim: x left, y up, z along it
+        const rear = carried.at.clone().applyQuaternion(lookingAlong(line)).add(posed[eye]!.start);
+        // the barrel points at the target from where it is, held ready as much as aimed
+        const turn = lookingAlong(isThere ? toWay(aimNow(rear)).applyQuaternion(facing) : line);
+        return moving({ turn, position: rear.sub(new Vector3(...sight.rear).applyQuaternion(turn)) }, posed[eye]!.start);
       }
 
       const bodyAnchor = () => new Vector3(...BODY_ANCHORS[anchor.on]).applyAxisAngle(WORLD_UP, turned.yaw).applyQuaternion(facing).add(posed[shoulder]!.start);
       const place = (): HeldPlace => {
-        const along = lookingAlong(line);
-        const turn = along.clone().multiply(new Quaternion().setFromAxisAngle(WORLD_UP, carried!.tilt.x))
-          .multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -carried!.tilt.y));
-        return { turn, position: bodyAnchor().add(carried!.at.clone().applyQuaternion(along)).sub(new Vector3(...anchor.at).applyQuaternion(turn)) };
+        const turn = lookingAlong(line);
+        return { turn, position: bodyAnchor().add(carried!.at.clone().applyQuaternion(turn)).sub(new Vector3(...anchor.at).applyQuaternion(turn)) };
       };
       const rearOf = ({ position, turn }: HeldPlace) => new Vector3(...sight.rear).applyQuaternion(turn).add(position);
       // it rests on the body: the line runs from its rear sight to the target

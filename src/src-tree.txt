@@ -39,6 +39,8 @@ src/
 │   ├── limp-state.ts
 │   ├── locomotion-test.ts
 │   ├── menu.css
+│   ├── mouse-buttons.test.ts
+│   ├── mouse-buttons.ts
 │   ├── page-menu.ts
 │   ├── page-navigation.test.ts
 │   ├── page-navigation.ts
@@ -105,6 +107,7 @@ src/
 │   │   ├── climbing-faces.test.ts
 │   │   ├── climbing.test.ts
 │   │   ├── digits.test.ts
+│   │   ├── elbow-out.test.ts
 │   │   ├── fall.test.ts
 │   │   ├── flight.ts
 │   │   ├── foot-length.test.ts

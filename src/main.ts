@@ -16,12 +16,13 @@ import { language, t } from './app/i18n';
 import { createKeyboard } from './app/keyboard';
 import { createPartPicker } from './app/part-picker';
 import { armInput } from './app/armed-input';
+import { createMouseButtons } from './app/mouse-buttons';
 import { createFireControl } from './app/fire-control';
 import { HOLDABLES } from './app/holdables';
 import { createWeaponPicker, type Weapon } from './app/weapon-picker';
 import { createPauseMenu } from './app/pause-menu';
 import { createPosePanel } from './app/pose-panel';
-import { CLICK_SLOP, createShooting } from './app/shooting';
+import { createShooting } from './app/shooting';
 import { createSidePanel, type PanelContent } from './app/side-panel';
 import { createToolbar } from './app/toolbar';
 import { PRESETS, type CreatureDefinition } from './core';
@@ -145,8 +146,6 @@ async function boot(): Promise<void> {
   let weapon: Weapon = 'none';
   /** trigger and magazine of each weapon, kept while another is in hand */
   const guns = new Map(Object.entries(HOLDABLES).map(([name, holdable]) => [name, createFireControl(holdable)]));
-  /** the left button is held, and was pressed since the last tick */
-  const trigger = { isHeld: false, isPressed: false };
   const weapons = createWeaponPicker(parts.bar, (next) => {
     weapon = next;
     // armed, the right button aims and does not pan the view
@@ -160,25 +159,12 @@ async function boot(): Promise<void> {
   stage.scene.add(marker.mesh);
   let isSpaceHeld = false;
   const aimAt = new Vector3();
-  /** the right button is held: the weapon comes up to the eye */
-  let isAiming = false;
-  stage.renderer.domElement.addEventListener('pointerdown', (event) => event.button === 2 && (isAiming = true));
-  // seen from outside a press may be a drag of the view: there only a click shoots
-  const pressedAt = { x: 0, y: 0 };
-  stage.renderer.domElement.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return;
-    Object.assign(pressedAt, { x: event.clientX, y: event.clientY });
-    if (isPlaying()) trigger.isHeld = trigger.isPressed = true;
-  });
-  window.addEventListener('pointerup', (event) => {
-    if (event.button !== 0) return;
-    const isClick = Math.hypot(event.clientX - pressedAt.x, event.clientY - pressedAt.y) <= CLICK_SLOP;
-    if (!isPlaying() && isClick && event.target === stage.renderer.domElement) trigger.isPressed = true;
-    trigger.isHeld = false;
-  });
-  window.addEventListener('blur', () => (trigger.isHeld = false));
-  window.addEventListener('pointerup', (event) => event.button === 2 && (isAiming = false));
-  window.addEventListener('blur', () => (isAiming = false));
+  /** right held, the weapon comes up to the eye; left is the trigger */
+  const mouse = createMouseButtons();
+  // a press begins on the picture; after that the buttons are followed wherever the pointer goes
+  stage.renderer.domElement.addEventListener('pointerdown', (event) => mouse.read(event));
+  for (const type of ['pointermove', 'pointerup'] as const) window.addEventListener(type, (event) => (mouse.isLeft || mouse.isRight) && mouse.read(event));
+  window.addEventListener('blur', () => mouse.release());
   terrain.onShift((dx, dz) => {
     actor!.shift(dx, dz);
     stage.move(dx, dz);
@@ -286,6 +272,8 @@ async function boot(): Promise<void> {
       const tick = meter.start();
       // playing, the head follows the view, not the spot in its middle; a jump is still aimed there
       const pointer = isPlaying() && !isSpaceHeld ? null : aim.read(stage.camera, isPlaying());
+      const { isPressed, isClicked } = mouse.take();
+      const isAiming = mouse.isRight;
       let input = bench.input() ?? { ...keyboard.read(stage.camera), isFacingView: isPlaying() };
       let held: Parameters<NonNullable<typeof current.hold>>[0] = null;
       if (weapon !== 'none' && current.hold) {
@@ -302,9 +290,10 @@ async function boot(): Promise<void> {
       if (barrel) {
         const gun = guns.get(weapon)!;
         // running, the weapon is lowered and not fired
-        if (gun.update(dt, { ...trigger, isHeld: trigger.isHeld && !input.isSprinting, reloads: barrel.reloads })) shooting!.fireSighted(barrel.muzzle, barrel.sight, barrel.way);
+        // seen from outside a press may be a drag of the view: there only a click shoots
+        const pull = isPlaying() ? { isHeld: mouse.isLeft && !input.isSprinting, isPressed } : { isHeld: false, isPressed: isClicked };
+        if (gun.update(dt, { ...pull, reloads: barrel.reloads })) shooting!.fireSighted(barrel.muzzle, barrel.sight, barrel.way);
       }
-      trigger.isPressed = false;
       weapons.showAmmo(weapon === 'none' ? null : guns.get(weapon)!.rounds);
       meter.stop('tick.actor', tick);
       at = meter.start();

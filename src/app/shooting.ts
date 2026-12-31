@@ -6,9 +6,8 @@ import type { CreatureVisual } from '../render/creature/creature-visual';
 import type { createBreakableTrees } from '../world/breakable-trees';
 import type { createForest } from '../world/forest';
 import type { Actor } from './actor';
+import { CLICK_SLOP } from './mouse-buttons';
 
-/** pointer travel in pixels up to which a press is a shot and not an orbit drag */
-export const CLICK_SLOP = 6;
 const MAX_DISTANCE = 100;
 /** how much wider than drawn a leg can be hit, in stance heights */
 const MARGIN = 0.03;

@@ -20,8 +20,6 @@ export interface CarryStyle {
    * anchor, how far that is from its place on the body.
    */
   at: Triple;
-  /** of what has a body anchor: how far it is turned from the aim, to the left and up, radians */
-  tilt?: readonly [yaw: number, pitch: number];
   /** the side of each elbow, in the space of the body */
   elbows: { main: Triple; support: Triple };
 }
