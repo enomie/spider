@@ -8,6 +8,9 @@ const WIDTH = 0.03;
 const SLIDE = 0.035;
 const GRIP = { height: 0.1, length: 0.045, rake: 0.25 };
 const POST = 0.008;
+/** the notch of the rear sight and the front post seen in it */
+const NOTCH = 0.007;
+const BEAD = 0.0035;
 
 export function createHoldableView({ sight, muzzle }: Holdable) {
   const root = new Group();
@@ -25,8 +28,11 @@ export function createHoldableView({ sight, muzzle }: Holdable) {
   const length = muzzle[2] - sight.rear[2];
   box(WIDTH, SLIDE, length, muzzle[1], sight.rear[2] + length / 2);
   box(WIDTH, GRIP.height, GRIP.length, muzzle[1] - GRIP.height / 2, sight.rear[2] + GRIP.length / 2).rotation.x = GRIP.rake;
-  // the tops of the sights lie on the sight line
-  for (const z of [sight.rear[2], muzzle[2] - POST]) box(POST, sight.rear[1] - muzzle[1], POST, (sight.rear[1] + muzzle[1]) / 2, z);
+  // the tops of the sights lie on the sight line, above the slide
+  const top = muzzle[1] + SLIDE / 2;
+  const tall = sight.rear[1] - top;
+  for (const side of [-1, 1]) box(POST, tall, POST, top + tall / 2, sight.rear[2]).position.x = (side * (NOTCH + POST)) / 2;
+  box(BEAD, tall, POST, top + tall / 2, muzzle[2] - POST);
   root.visible = false;
   return {
     root,

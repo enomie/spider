@@ -27,8 +27,11 @@ export interface Holdable {
     main: GripFrame;
     support?: GripFrame;
   };
-  /** the rear sight; the sight line runs along z */
-  sight: { rear: Triple };
+  /**
+   * The top of the rear sight, the front sight ahead of it at the same height: the sight line runs along z. `zoom` is
+   * the share of the view left when looking through them.
+   */
+  sight: { rear: Triple; zoom: number };
   /** aimed, it lies on the line of sight; ready, it is held closer and a little lower, the arms loose */
   carry: { ready: CarryStyle; aimed: CarryStyle };
   muzzle: Triple;

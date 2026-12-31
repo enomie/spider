@@ -112,15 +112,15 @@ export function createGripPose(segments: readonly Segment[]) {
       const unheld = faceWay();
       const most = TURN_SPEED * seconds;
 
-      let aim = { yaw: 0, pitch: 0 };
-      if (holding) {
-        const way = holding.target.clone().sub(posed[eye]!.start).applyQuaternion(back);
-        const { yaw, pitch } = toAngles(way);
-        aim = {
+      /** the way from the eye, where it is now, to the target, held to what a standing body turns */
+      const aimNow = () => {
+        const { yaw, pitch } = toAngles(holding!.target.clone().sub(posed[eye]!.start).applyQuaternion(back));
+        return {
           yaw: MathUtils.clamp(wrapAngle(yaw), -AIM_RANGE.yaw, AIM_RANGE.yaw),
           pitch: MathUtils.clamp(pitch, -AIM_RANGE.pitch, AIM_RANGE.pitch),
         };
-      }
+      };
+      const aim = holding ? aimNow() : { yaw: 0, pitch: 0 };
       turned.yaw = towards(turned.yaw, aim.yaw * TRUNK_SHARE, most);
       turned.pitch = towards(turned.pitch, aim.pitch * TRUNK_SHARE, most);
       // half at the lower back, half at the chest; pitching up is a turn against x
@@ -157,7 +157,9 @@ export function createGripPose(segments: readonly Segment[]) {
         return null;
       }
 
-      const line = look.clone().applyQuaternion(facing);
+      // trunk and head have moved the eye: arrived, the line runs from where the eye is now
+      const isThere = look.angleTo(wanted) < 1e-6;
+      const line = (isThere ? toWay(aimNow()) : look.clone()).applyQuaternion(facing);
       const level = new Vector3().crossVectors(WORLD_UP, line).normalize();
       const turn = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(level, new Vector3().crossVectors(line, level), line));
       const { sight, carry } = holding.holdable;

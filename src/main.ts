@@ -281,7 +281,7 @@ async function boot(): Promise<void> {
     marker.mesh.scale.setScalar(current.markerScale);
     const { point, floor } = current.focus(stage.camera);
     stage.follow(point, floor);
-    gameCamera.update({ center: current.center, eye: (out, way) => current.eye(out, way), reach: current.view.length() });
+    gameCamera.update({ center: current.center, eye: (out, way) => current.eye(out, way), reach: current.view.length(), sights: current.sights }, dt);
     meter.stop('view.actor', at);
     at = meter.start();
     meter.pass('terrain', () => terrain.render(stage.renderer, stage.camera));
