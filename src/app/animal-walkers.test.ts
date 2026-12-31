@@ -32,8 +32,7 @@ describe.each(TEST_ANIMALS)('%s as a walker', (name) => {
     expect(before.sub(walker.center).distanceTo(new Vector3(2, 0, 1))).toBeLessThan(0.01);
   });
 
-  // the human starts reared up, and jumping off two legs is not built in the shared movement yet
-  it.skipIf(name === 'humanoid')('jumps once charged, unhurt', () => {
+  it('jumps once charged, unhurt', () => {
     const { walker } = create();
     walker.charge();
     for (let i = 0; i < 40; i++) walker.update(DT, STILL);

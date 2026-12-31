@@ -15,8 +15,7 @@ const TOGETHER = 0.03;
 const WAVES = ['bandedCentipede'];
 
 /** not met yet: the four paws still lift by their own gaits, where neighbors overlap */
-// reared up, the human's forepaws hang in the air all the time, which counts as lifted here
-const OVERLAPS = ['tiger', 'chimpanzee', 'gecko', 'humanoid:all-fours', 'humanoid'];
+const OVERLAPS = ['tiger', 'chimpanzee', 'gecko', 'humanoid:all-fours'];
 /** not met yet: turning, their planted feet get out of reach or their neighbors lift with them */
 const DRAGS_TURNING = ['gecko'];
 const LIFTS_TOGETHER_TURNING = ['wolfSpider', 'harvestman'];
@@ -38,11 +37,14 @@ describe.each(BODY_IDS)('feet of the %s', (id) => {
     expect((await slipOf(id, 'turn')).slip).toBeLessThan(SLIP);
   });
 
-  it.skipIf(WAVES.includes(id) || OVERLAPS.includes(id)).for(['walk', 'strafe'] as const)('lift one of two neighbors at a time: %s', async (run) => {
-    expect((await slipOf(id, run)).together).toBeLessThan(TOGETHER);
-  });
+  // not asked of a body that lifts neighbors together by design: a wave, or forepaws that hang in the air reared up
+  if (!WAVES.includes(id) && id !== 'humanoid') {
+    it.skipIf(OVERLAPS.includes(id)).for(['walk', 'strafe'] as const)('lift one of two neighbors at a time: %s', async (run) => {
+      expect((await slipOf(id, run)).together).toBeLessThan(TOGETHER);
+    });
 
-  it.skipIf(WAVES.includes(id) || OVERLAPS.includes(id) || LIFTS_TOGETHER_TURNING.includes(id))('lift one of two neighbors at a time: turn', async () => {
-    expect((await slipOf(id, 'turn')).together).toBeLessThan(TOGETHER);
-  });
+    it.skipIf(OVERLAPS.includes(id) || LIFTS_TOGETHER_TURNING.includes(id))('lift one of two neighbors at a time: turn', async () => {
+      expect((await slipOf(id, 'turn')).together).toBeLessThan(TOGETHER);
+    });
+  }
 });
