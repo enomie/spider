@@ -44,17 +44,20 @@ export function createStandPosture(segments: readonly Segment[], definition: Ske
 
   return {
     /**
-     * Turns the joints of the bones `isMeant` picks `share` of the way into the standing shape, the rest going along;
+     * Turns the joints of the bones `isMeant` picks `share` of the way into the standing shape (each its own where that
+     * is a function), the rest going along;
      * `heading` is the way the body faces, level, and `turned` adds to a joint about the body's side axis, radians. With
      * `isKept` what the joint is doing, breathing or looking, stays on top; without, it takes the shape as it is. `curl`
      * closes each finger bone on the one before it, radians;
      * `spread` swings a bone out to the left, radians.
      */
-    apply(poses: SegmentPose[], share: number, heading: Quaternion, isMeant: (i: number) => boolean, turned: (i: number) => number = () => 0, isKept = false, curl = 0, spread: (i: number) => number = () => 0): void {
-      if (!joints || share <= 0) return;
+    apply(poses: SegmentPose[], share: number | ((i: number) => number), heading: Quaternion, isMeant: (i: number) => boolean, turned: (i: number) => number = () => 0, isKept = false, curl = 0, spread: (i: number) => number = () => 0): void {
+      if (!joints || (typeof share === 'number' && share <= 0)) return;
+      const shareOf = typeof share === 'number' ? () => share : share;
       const before = poses.map(({ start, orientation }) => ({ start: start.clone(), orientation: orientation.clone() }));
       const side = new Vector3(1, 0, 0).applyQuaternion(heading);
       segments.forEach(({ parent, definition, sign }, i) => {
+        const share = shareOf(i);
         const above = parent < 0 ? null : before[parent]!;
         const inverse = above ? above.orientation.clone().invert() : heading.clone().invert();
         const joint = inverse.multiply(before[i]!.orientation);

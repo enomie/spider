@@ -23,7 +23,7 @@ import { NAMES, type Paw, type Rig } from './rig';
 import { computePose, type JointAngles, type Segment, type SegmentPose } from './skeleton';
 import { createSpineChain } from './spine-chain';
 import { rearUp } from './rear-up';
-import { armsFreed } from './reared';
+import { armsFreed, trunkTurned } from './reared';
 import { type createIdle } from './idle';
 import { RADIANS, WORLD_UP } from '../math';
 
@@ -126,7 +126,9 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     const risen = armsFreed(state.upright);
     const facing = new Quaternion().setFromAxisAngle(WORLD_UP, Math.atan2(forward.x, forward.z));
     // trunk and head turn as it rises; the arms only once the hands are off the ground
-    posture.apply(posedSkeleton, state.upright, facing, (i) => !inArm[i] && !isLeg.has(segments[i]!.definition.name),
+    posture.apply(posedSkeleton,
+      // the trunk carries the shoulders: it turns no sooner than they rise; neck and head turn all the way along
+      (i) => (segments[i]!.definition.part === 'trunk' ? trunkTurned(state.upright) : state.upright), facing, (i) => !inArm[i] && !isLeg.has(segments[i]!.definition.name),
       // running it leans into its way
       (i) => twoLegs.lean(segments[i]!.parent < 0, segments[i]!.definition.name === 'skull', state.running) + (segments[i]!.parent < 0 ? styleWave(state, 'lean') : 0), true);
     // the line of the trunk, from the hips to the shoulders, which a hip's swing is measured against
