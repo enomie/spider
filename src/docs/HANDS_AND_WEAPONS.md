@@ -110,6 +110,8 @@ A style change only changes the **targets**; the springs carry the weapon there.
 
 ## Moving while aiming
 
+- **Open, to fix (stage 7):** turning while standing with something held. The view turns at once, the body only after it,
+  so the weapon and hands drag behind for long. Turning on the spot, with real steps, has to keep up with the aim.
 - Facing and travel are separate; footwork plans sideways and backward steps, legs never cross (M20).
 - Trunk over its yaw range while standing: real steps turn the feet.
 - The weapon anchor filters the pelvis bob, so the sight stays calm while the body moves.
