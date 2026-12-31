@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { createTestWalker, HUMAN_ON_ALL_FOURS } from '../../app/test-animals';
+import { createTestWalker, HUMAN_ON_ALL_FOURS } from '../../bench/test-animals';
 import { GAIT_DIFFERENCES, mixGaitStyle, NEUTRAL_GAIT_STYLE, type GaitStyle } from '../../shared/skeleton/gait-style';
 import { createTestWorld } from '../../world/test-world';
 

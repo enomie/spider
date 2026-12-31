@@ -156,7 +156,6 @@ export function createTakeOff({ footwork, surface, height, state }: {
         pending.isRearing = true;
         state.hold = 'all';
         state.rear = Math.min(1, state.rear + dt / reachTime);
-        let isUp = true;
         const gaps = footwork.gaps();
         footwork.feet.forEach((foot, i) => {
           const { isFront, rest, length: leg, mount } = foot.definition;
@@ -166,8 +165,8 @@ export function createTakeOff({ footwork, surface, height, state }: {
             .addScaledVector(front.forward, mount.z);
           goal.y = (surface.groundBelow(goal, height / 2, height * 2) ?? goal.y - height) + rest.height + leg * TUCK;
           footwork.float(dt, i, goal, carried.copy(front.forward).multiplyScalar(speed), reachTime * (1 - state.rear), null);
-          isUp &&= gaps[i]! > leg * CLEAR_OF_GROUND;
         });
+        const isUp = footwork.feet.every(({ definition }, i) => !definition.isFront || gaps[i]! > definition.length * CLEAR_OF_GROUND);
         // it pushes as it is up, or before the hind legs are left behind; on two legs there is nothing to come up off
         const isSpent = hind.some((i) => limbs[i]!.ahead < -TRAIL * length);
         if (!(isUp && (!hasForelimbs || state.rear >= 1 || isSpent))) return null;

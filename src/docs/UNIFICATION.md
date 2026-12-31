@@ -85,7 +85,7 @@ Posture must never glitch into geometry only because one state forgot to check. 
 present in every state from the start, not a feature added per state.
 
 **State:** work steps 1 to 3 built and merged; step 4 was stopped half way and is merged unfinished and unjudged.
-- Measure: `penetration.ts`, run over every body and state by `penetration-bench.ts`.
+- Measure: `penetration.ts`, run over every body and state by `bench/penetration-bench.ts`.
 - Body volume: `body-volume.ts` (skeletons: `skeleton/skeleton-volume.ts`), drawn in the debug view of every body.
   Thickness is that of the segments, not of the drawn skin. The last segment of a leg may sink to its axis, as the foot
   point lies on the surface.

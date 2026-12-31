@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TEST_OBSTACLES } from '../../world/test-obstacles';
-import { createBench } from './test-bench';
+import { createBench } from '../../bench/test-bench';
 
 let run: Awaited<ReturnType<typeof createBench>>;
 beforeAll(async () => {

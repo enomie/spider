@@ -8,7 +8,7 @@ import { HUMANOID } from './humanoid';
 import type { SkeletonDefinition } from './skeleton-definition';
 
 /** where each bone points standing on all fours, degrees from straight ahead, up positive */
-const STANCE: Readonly<Record<string, number>> = {
+const STANCE: Readonly<Partial<Record<string, number>>> = {
   pelvis: 4,
   lowerBack: 2,
   chest: 0,

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { limbAngles } from '../ik';
 import { toBones } from './living-limbs';
-import { playRun, RUNS, type RunName } from './motion-bench';
-import { TEST_ANIMALS } from '../../app/test-animals';
+import { playRun, RUNS, type RunName } from '../../bench/motion-bench';
+import { TEST_ANIMALS } from '../../bench/test-animals';
 
 /** radians a drawn limb may be out of its range: its bones are swung on calmly after solving */
 const OUT_OF_RANGE = 0.05;

@@ -5,7 +5,7 @@ import { ANIMAL_KINDS } from '../../app/animal-kinds';
 import { createTestFloor } from '../../world/test-floor';
 import { layOnBack } from './on-back';
 import { createSkeletonRagdoll } from './skeleton-ragdoll';
-import { createTestWalker, HUMAN_ON_ALL_FOURS, TEST_ANIMALS } from '../../app/test-animals';
+import { createTestWalker, HUMAN_ON_ALL_FOURS, TEST_ANIMALS } from '../../bench/test-animals';
 import { WORLD_UP } from '../math';
 
 

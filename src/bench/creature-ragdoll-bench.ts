@@ -1,7 +1,7 @@
 /** What the ragdoll tests of the creatures share. Test support. */
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { createTestFloor } from '../world/test-floor';
-import { snapshotPose } from './creature-ragdoll';
+import { snapshotPose } from '../core/creature-ragdoll';
 
 export const FRAME = 1 / 60;
 

@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createTestWalker, TEST_ANIMALS } from './test-animals';
+import { createTestWalker, TEST_ANIMALS } from '../bench/test-animals';
 import { createTestWorld } from '../world/test-world';
 
 const DT = 1 / 60;

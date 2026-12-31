@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TEST_OBSTACLES } from '../../world/test-obstacles';
 import { TIGER } from '../../shared/skeleton/tiger';
-import { createBench, type Sample, type Stage } from './test-bench';
+import { createBench, type Sample, type Stage } from '../../bench/test-bench';
 import { buildSkeleton } from './skeleton';
 
 const segments = buildSkeleton(TIGER);

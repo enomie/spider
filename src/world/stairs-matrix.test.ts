@@ -5,7 +5,7 @@ import { COMPARED_SIZES } from '../app/compared-sizes';
 import { createObstacleCourse } from './obstacle-course';
 import { refreshColliders } from './refresh-colliders';
 import { COURSE_FLOOR, STATIONS } from './test-course';
-import { createTestWalker } from '../app/test-animals';
+import { createTestWalker } from '../bench/test-animals';
 
 const DT = 1 / 60;
 /** past the last stair */

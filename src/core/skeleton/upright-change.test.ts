@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createObstacleCourse } from '../../world/obstacle-course';
 import { COURSE_FLOOR, STATIONS } from '../../world/test-course';
-import { createTestWalker, type TestAnimal } from '../../app/test-animals';
+import { createTestWalker, type TestAnimal } from '../../bench/test-animals';
 
 const AHEAD = { x: 0, z: 1 };
 

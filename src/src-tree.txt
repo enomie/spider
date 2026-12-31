@@ -47,8 +47,15 @@ src/
 │   ├── posture-legend.ts
 │   ├── shooting.ts
 │   ├── side-panel.ts
-│   ├── test-animals.ts
 │   └── toolbar.ts
+├── bench/
+│   ├── creature-ragdoll-bench.ts
+│   ├── footwork-bench.ts
+│   ├── get-up-bench.ts
+│   ├── motion-bench.ts
+│   ├── penetration-bench.ts
+│   ├── test-animals.ts
+│   └── test-bench.ts
 ├── core/
 │   ├── creature/
 │   │   ├── airborne.ts
@@ -116,7 +123,6 @@ src/
 │   │   ├── locomotion.test.ts
 │   │   ├── locomotion.ts
 │   │   ├── magnified.ts
-│   │   ├── motion-bench.ts
 │   │   ├── on-back.test.ts
 │   │   ├── on-back.ts
 │   │   ├── paw-contact.test.ts
@@ -148,7 +154,6 @@ src/
 │   │   ├── tail-root.test.ts
 │   │   ├── tail.test.ts
 │   │   ├── take-off.ts
-│   │   ├── test-bench.ts
 │   │   ├── trunk-angles.ts
 │   │   ├── turn-spread.test.ts
 │   │   ├── two-legs.ts
@@ -184,7 +189,6 @@ src/
 │   ├── control-frame.ts
 │   ├── crab.test.ts
 │   ├── creature-posture.ts
-│   ├── creature-ragdoll-bench.ts
 │   ├── creature-ragdoll-tips.test.ts
 │   ├── creature-ragdoll.test.ts
 │   ├── creature-ragdoll.ts
@@ -199,13 +203,11 @@ src/
 │   ├── flying.ts
 │   ├── footfall.test.ts
 │   ├── footstep-plan.ts
-│   ├── footwork-bench.ts
 │   ├── footwork.test.ts
 │   ├── gait.test.ts
 │   ├── gait.ts
 │   ├── gaze.test.ts
 │   ├── gaze.ts
-│   ├── get-up-bench.ts
 │   ├── get-up.test.ts
 │   ├── get-up.ts
 │   ├── grip.test.ts
@@ -228,7 +230,6 @@ src/
 │   ├── math.ts
 │   ├── metal-spider.test.ts
 │   ├── move-input.ts
-│   ├── penetration-bench.ts
 │   ├── penetration.test.ts
 │   ├── penetration.ts
 │   ├── perception.test.ts

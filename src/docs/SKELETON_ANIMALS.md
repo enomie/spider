@@ -137,7 +137,7 @@ After milestone 4 we decide whether the approach holds before going on.
   braked, the counterweight covers that. Moods of the tail are not there yet.
 
 ## Testing
-`core/skeleton/test-bench.ts` measures where paws, trunk and head really are. Obstacles to jump onto and climb are a lane of
+`bench/test-bench.ts` measures where paws, trunk and head really are. Obstacles to jump onto and climb are a lane of
 the course, to the side of the others (`world/test-obstacles.ts`, placed by `world/course.ts`). The tail works as a counterweight (`counter` in `shared/skeleton/quadruped-back.ts`).
 
 ## Assumptions

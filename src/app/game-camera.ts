@@ -34,7 +34,7 @@ export interface Subject {
   /** the middle of its trunk */
   center: Vector3;
   /** where its eyes are, looking along `way` */
-  eye(out: Vector3, way: Vector3): Vector3;
+  eye: (out: Vector3, way: Vector3) => Vector3;
   /** how far off it is looked at, meters */
   reach: number;
 }

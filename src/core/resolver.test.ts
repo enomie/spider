@@ -1,6 +1,6 @@
 /** M23 on the trial animal, walking and standing: no part of its volume gets into the world. */
 import { describe, expect, it } from 'vitest';
-import { measurePenetration } from './penetration-bench';
+import { measurePenetration } from '../bench/penetration-bench';
 
 /** meters; proposed, not agreed yet */
 const TOLERANCE = 0.01;

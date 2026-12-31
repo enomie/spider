@@ -1,11 +1,11 @@
 /** Scripted runs of every skeleton animal and the humanoid, for checking where their limbs are. Test support. */
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
-import { GRAVITY } from '../../shared/constants';
-import { createTestFloor } from '../../world/test-floor';
-import type { MoveInput } from '../move-input';
-import type { Segment, SegmentPose } from './skeleton';
-import { createTestWalker, type TestAnimal } from '../../app/test-animals';
+import { GRAVITY } from '../shared/constants';
+import { createTestFloor } from '../world/test-floor';
+import type { MoveInput } from '../core/move-input';
+import type { Segment, SegmentPose } from '../core/skeleton/skeleton';
+import { createTestWalker, type TestAnimal } from './test-animals';
 import { TICK } from './test-bench';
 
 

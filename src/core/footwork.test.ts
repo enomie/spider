@@ -1,8 +1,8 @@
 /** M20, planted feet: measured on the drawn feet of every body. */
 import { describe, expect, it } from 'vitest';
-import { judgeFeet, playFootRun, type FootRunName } from './footwork-bench';
+import { judgeFeet, playFootRun, type FootRunName } from '../bench/footwork-bench';
 import { SAMPLE_IDS } from './sample-presets';
-import { TEST_ANIMALS } from '../app/test-animals';
+import { TEST_ANIMALS } from '../bench/test-animals';
 
 /** the sampled presets, the long-legged harvestman and every skeleton animal */
 const BODY_IDS: readonly string[] = [...SAMPLE_IDS, 'harvestman', ...TEST_ANIMALS];

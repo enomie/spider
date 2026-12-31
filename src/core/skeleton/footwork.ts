@@ -152,7 +152,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     const isHind = !leg.definition.isFront;
     const isDown = swingFoot(
       surface, leg, leg.point, (later, shift) => limbOf(leg, girdle, stride.curving, speed * later, speed * shift, stride.travel), {
-        dt, cadence: stride.cadence, stance: (stride.stance ?? 0) * (isHind ? stride.hindReach ?? 1 : 1),
+        dt, cadence: stride.cadence, stance: stride.stance * (isHind ? stride.hindReach ?? 1 : 1),
         stepHeight: (isHind ? stride.hindStepHeight : undefined) ?? stride.gait.stepHeight,
         fastest: PAW_SPEED + 2 * stride.speed, settle: SETTLE, isAwaited: girdle.up.y < STEEP,
         isClearing: !!stride.isClearing, target: leg.target, kick: isHind ? stride.kick : 0,

@@ -81,7 +81,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
   const isArm = new Set(chains.flatMap(({ blade, upper }, i) => (rig.feet[i]!.isFront ? [blade, upper] : [])));
   /** the arm and all that hangs on it */
   const inArm: boolean[] = [];
-  segments.forEach(({ parent }, i) => (inArm[i] = isArm.has(i) || !!inArm[parent]));
+  segments.forEach(({ parent }, i) => (inArm[i] = isArm.has(i) || (parent >= 0 && inArm[parent]!)));
   const twoLegs = createTwoLegs(animal, rig);
   const grasp = createGrasp(segments, hands, surface);
   const isLeg = new Set(segments.filter((s) => s.definition.part === 'leg').map((s) => s.definition.name));

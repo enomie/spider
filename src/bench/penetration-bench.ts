@@ -6,23 +6,22 @@ import type { CreatureDefinition } from '../shared/creature-definition';
 import { PRESETS } from '../shared/presets';
 import { createObstacleCourse, type Block } from '../world/obstacle-course';
 import { createTestFloor } from '../world/test-floor';
-import { createCreatureVolume } from './body-volume';
-import { createCreature } from './creature';
-import { createCreatureRagdoll, snapshotPose } from './creature-ragdoll';
-import type { MoveInput } from './move-input';
-import { createPenetration } from './penetration';
-import { layOnBack } from './skeleton/on-back';
-import { createSkeletonRagdoll } from './skeleton/skeleton-ragdoll';
-import { createSkeletonVolume } from './skeleton/skeleton-volume';
-import { createTestWalker, type TestAnimal } from '../app/test-animals';
+import { createCreatureVolume } from '../core/body-volume';
+import { createCreature } from '../core/creature';
+import { createCreatureRagdoll, snapshotPose } from '../core/creature-ragdoll';
+import type { MoveInput } from '../core/move-input';
+import { createPenetration } from '../core/penetration';
+import { layOnBack } from '../core/skeleton/on-back';
+import { createSkeletonRagdoll } from '../core/skeleton/skeleton-ragdoll';
+import { createSkeletonVolume } from '../core/skeleton/skeleton-volume';
+import { createTestWalker, type TestAnimal } from './test-animals';
 
 const DT = 1 / 60;
 /** seconds left out at the start: a body put down among obstacles is pushed out over some ticks */
 const SETTLE = 0.3;
 const SEGMENT_LEGS: Record<TestAnimal, number> = { tiger: 0.7, chimpanzee: 0.6, gecko: 0.07, humanoid: 0.9, 'humanoid:all-fours': 0.9 };
 
-const STATES = ['stand', 'walk', 'turn', 'climb', 'jump', 'limp', 'onBack'] as const;
-type State = (typeof STATES)[number];
+type State = 'stand' | 'walk' | 'turn' | 'climb' | 'jump' | 'limp' | 'onBack';
 
 interface Depth {
   /** meters */

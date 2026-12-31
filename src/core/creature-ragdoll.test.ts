@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { PRESETS } from '../shared/presets';
 import { createCreature } from './creature';
 import { createCreatureRagdoll, snapshotPose } from './creature-ragdoll';
-import { createWorld, FRAME, points, slowness } from './creature-ragdoll-bench';
+import { createWorld, FRAME, points, slowness } from '../bench/creature-ragdoll-bench';
 import { SAMPLE_PRESETS } from './sample-presets';
 import { RADIANS } from './math';
 

@@ -23,7 +23,7 @@ interface StandUpOptions {
   height: number;
   state: GaitState;
   /** where the hip and shoulder joints are, midway, with the trunk `upright` far up */
-  trunk(front: Girdle, rear: Girdle, upright: number): { hips: Vector3; shoulders: Vector3 };
+  trunk: (front: Girdle, rear: Girdle, upright: number) => { hips: Vector3; shoulders: Vector3 };
 }
 
 export function createStandUp({ footwork, surface, height, state, trunk }: StandUpOptions) {

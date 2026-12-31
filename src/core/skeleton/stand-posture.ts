@@ -67,7 +67,7 @@ export function createStandPosture(segments: readonly Segment[], definition: Ske
           if (isKept && above) joint.multiply(none.clone().slerp(changes![i]!, share));
           else joint.slerp(joints[i]!, share);
           // the hand turns about the length of the arm, the fingers going along
-          const roll = definition.name === 'forearm' ? (posture!.handRoll ?? 0) * sign * share * (Math.PI / 180) : 0;
+          const roll = definition.name === 'forearm' ? posture!.handRoll * sign * share * (Math.PI / 180) : 0;
           if (roll) joint.multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), roll));
         }
         if (curl && curls[i] && isMeant(i)) joint.multiply(new Quaternion().setFromAxisAngle(curls[i], curl * share));
