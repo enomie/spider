@@ -23,7 +23,7 @@ const CELL = { width: 512, height: 256 };
 const PADDING = 0.04;
 
 /** a flat stand-in of one plant for far away: two crossed pictures of it */
-export interface Impostor {
+interface Impostor {
   geometry: BufferGeometry;
   material: MeshStandardNodeMaterial;
   dispose: () => void;
@@ -130,7 +130,7 @@ export function pictureCell(index: number, count: number): { column: number; row
 }
 
 /** flat stand-ins of several plants that share one picture, so all of them are drawn in one call */
-export interface ImpostorAtlas extends Impostor {
+interface ImpostorAtlas extends Impostor {
   /** of each plant: half its width, and its lowest and highest point */
   sizes: { half: number; bottom: number; top: number }[];
 }

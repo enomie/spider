@@ -14,9 +14,9 @@ import { GRAVITY } from '../../shared/constants';
 
 export const TICK = 1 / 60;
 /** a standing paw further than this from any surface is in the air, meters */
-export const IN_AIR = 0.08;
+const IN_AIR = 0.08;
 /** a joint further than this inside a collider or under the floor is stuck in it, meters */
-export const SUNK = 0.05;
+const SUNK = 0.05;
 
 const segments = buildSkeleton(TIGER);
 const indexOf = (id: string) => segments.findIndex((s) => s.id === id);

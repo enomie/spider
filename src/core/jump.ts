@@ -9,13 +9,13 @@ export const CLEARANCE = 0.65;
 export const MIN_POWER = 0.75;
 
 /** share of the full take-off speed a leap with no target in reach goes up and ahead with */
-export const LEAP_SHARE = 0.75;
+const LEAP_SHARE = 0.75;
 
 /** of `full` speed, what a jump charged to `share` of its power takes off with */
 export const chargedSpeed = (full: number, share: number): number => full * (MIN_POWER + (1 - MIN_POWER) * share);
 
 /** how a body shares out its push in a leap with no target in reach: of its full speed, what goes up and what goes ahead */
-export interface LeapShape {
+interface LeapShape {
   rise: number;
   reach: number;
   /** its legs add the less ahead, the faster it already goes */

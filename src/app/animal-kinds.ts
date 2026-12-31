@@ -11,7 +11,7 @@ import type { AnimalName } from './animals';
 import { loadChimpanzeeBody, loadGeckoBody, loadHumanoidBody, loadTigerBody } from './body-library';
 import { loadPartChoice } from './part-variants';
 
-export interface AnimalKind {
+interface AnimalKind {
   /** its size against a big animal */
   scale: number;
   /** where the camera stands */

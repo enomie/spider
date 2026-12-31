@@ -21,10 +21,10 @@ const DT = 1 / 60;
 const SETTLE = 0.3;
 const SEGMENT_LEGS: Record<TestAnimal, number> = { tiger: 0.7, chimpanzee: 0.6, gecko: 0.07, humanoid: 0.9, 'humanoid:all-fours': 0.9 };
 
-export const STATES = ['stand', 'walk', 'turn', 'climb', 'jump', 'limp', 'onBack'] as const;
-export type State = (typeof STATES)[number];
+const STATES = ['stand', 'walk', 'turn', 'climb', 'jump', 'limp', 'onBack'] as const;
+type State = (typeof STATES)[number];
 
-export interface Depth {
+interface Depth {
   /** meters */
   depth: number;
   part: string;

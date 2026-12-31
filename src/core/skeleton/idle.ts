@@ -8,7 +8,7 @@ import type { JointAngles } from './skeleton';
 import { computeIdleWave } from '../idle-wave';
 import { dampShare, signedAngle, RADIANS, WORLD_UP } from '../math';
 
-export interface Glance {
+interface Glance {
   turn: number;
   nod: number;
 }

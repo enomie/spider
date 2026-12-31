@@ -31,7 +31,7 @@ function readNet<P>(net: MeshNet<P, MeshTriangle>, rules: MeshNetRules<P>) {
 }
 
 /** `onEdge`: the point split an edge, not just one triangle. */
-export type AddedMeshPoint<N> = { net: N; index: number; onEdge: boolean };
+type AddedMeshPoint<N> = { net: N; index: number; onEdge: boolean };
 
 /** Splits every triangle on the edge `a`-`b` at share `t` from `a`. Edges between locked points stay. */
 function splitEdge<P, T extends MeshTriangle, N extends MeshNet<P, T>>(

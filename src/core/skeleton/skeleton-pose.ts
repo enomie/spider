@@ -32,7 +32,7 @@ const REAR_RISE = 0.3;
 /** of the trunk rearing up out of its rest line or dropping, the share the neck and head take out again */
 const HEAD_RIGHTING = 0.5;
 
-export interface SkeletonPoseOptions {
+interface SkeletonPoseOptions {
   world: RAPIER.World;
   animal: AnimalMotion;
   segments: readonly Segment[];

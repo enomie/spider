@@ -20,7 +20,7 @@ import { styleSway, styleWave } from './style-pose';
 /** share of the back's rounding the hips take up, so the shoulders do not sink with it */
 const HIP_SHARE = 0.9;
 
-export interface TrunkAnglesOptions {
+interface TrunkAnglesOptions {
   animal: AnimalMotion;
   segments: readonly Segment[];
   body: BodyFrame;

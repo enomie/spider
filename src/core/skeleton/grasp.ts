@@ -26,7 +26,7 @@ export interface Hand {
 }
 
 /** how it holds on: how far closed, 0..1, and the surface it lies on */
-export interface Hold {
+interface Hold {
   hold: number;
   normal: Vector3;
   /** the digits reach for the surface even where it is flat, as on the top of a ledge */

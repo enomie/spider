@@ -31,7 +31,7 @@ const MAX_RIDGES = 9;
 /** without balls, the end of a shoot narrows to this share of its radius */
 const TIP_SHARE = 0.15;
 
-export interface Foliage {
+interface Foliage {
   leaves: readonly PlantLeaf[];
   shape: LeafShape;
   droop: number;
@@ -133,7 +133,7 @@ export function createPlantField(plants: readonly FieldPlant[], options: FieldOp
   return step.value;
 }
 
-export interface FieldOptions {
+interface FieldOptions {
   hasBalls?: boolean;
   sides?: number;
 }

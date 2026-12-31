@@ -92,7 +92,7 @@ export function measureTurn(turn: Quaternion): [number, number, number] {
   return [swing.x * scale, 2 * Math.atan2(twist.y, twist.w), swing.z * scale];
 }
 
-export interface RagdollOptions {
+interface RagdollOptions {
   rapier: typeof RAPIER;
   world: RAPIER.World;
   segments: readonly RagdollSegment[];

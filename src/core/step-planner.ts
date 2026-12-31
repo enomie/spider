@@ -158,7 +158,7 @@ export function liftFoot(stepper: Stepper, duration: number): void {
   stepper.isAimed = false;
 }
 
-export interface Swinging {
+interface Swinging {
   dt: number;
   /** gait cycles per second */
   cadence: number;
@@ -269,7 +269,7 @@ export function swingFoot(
   return true;
 }
 
-export interface StepState {
+interface StepState {
   cycle: number;
   phase: number;
   /** cycles gone by since the last look */

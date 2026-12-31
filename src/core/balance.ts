@@ -9,7 +9,7 @@ const FLOOR = 0.7;
 /** share of whole legs needed to hold a wall and a ceiling */
 const HOLD = { wall: 0.65, ceiling: 0.8 };
 
-export interface Balance {
+interface Balance {
   /** radians about the forward axis; positive lifts the left side */
   roll: number;
   /** radians about the left axis; positive lowers the front */

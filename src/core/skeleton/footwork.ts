@@ -57,7 +57,7 @@ export interface Foot {
   readonly from: Vector3;
 }
 
-export interface Stride {
+interface Stride {
   /** gait cycles walked */
   cycle: number;
   /** phase of each foot */

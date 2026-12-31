@@ -23,7 +23,7 @@ interface Run {
   input: (time: number) => MoveInput;
 }
 
-export const FOOT_RUNS = {
+const FOOT_RUNS = {
   walk: { seconds: 5, input: () => ({ x: 0, z: 1 }) },
   sprint: { seconds: 5, input: () => ({ x: 0, z: 1, isSprinting: true }) },
   turn: { seconds: 6, input: (time) => (time % 2 < 1 ? { x: 1, z: 0 } : { x: -1, z: -0.2 }) },
@@ -34,7 +34,7 @@ export const FOOT_RUNS = {
 
 export type FootRunName = keyof typeof FOOT_RUNS;
 
-export interface FootSample {
+interface FootSample {
   /** where the drawn foot tip is */
   tip: Vector3;
   /** the other end of a sole, which the foot may stand on instead */
@@ -44,7 +44,7 @@ export interface FootSample {
   isSwinging: boolean;
 }
 
-export interface Tick {
+interface Tick {
   /** pair by pair from the head back, left before right */
   feet: FootSample[];
   isAirborne: boolean;

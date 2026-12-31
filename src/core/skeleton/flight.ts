@@ -38,7 +38,7 @@ const LEAN = 0.14;
 /** how far down a fall looks for where it ends, in body heights */
 const DROP_SEEN = 20;
 
-export interface FlightOptions {
+interface FlightOptions {
   animal: AnimalMotion;
   rig: Rig;
   surface: ReturnType<typeof createSurface>;

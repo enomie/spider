@@ -22,7 +22,7 @@ interface Chip {
   left: number;
 }
 
-export interface SplinterOptions {
+interface SplinterOptions {
   gravity: number;
   color?: ColorRepresentation;
 }

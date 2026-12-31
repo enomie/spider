@@ -13,7 +13,7 @@ import { createGetUp } from './get-up';
 import type { SegmentPose } from './skeleton/skeleton';
 import { createSurface } from './surface';
 
-export const LYING = { belly: 0, side: Math.PI / 2, back: Math.PI } as const;
+const LYING = { belly: 0, side: Math.PI / 2, back: Math.PI } as const;
 export type Lying = keyof typeof LYING;
 
 /** simulated seconds: to come to lie, to reach the takeover, to walk off after it */
@@ -26,7 +26,7 @@ const [PACE, WINDOW] = [0.5, 0.25];
 const DROP = 0.05;
 const FORWARD = { x: 0, z: 1 };
 
-export interface Measurement {
+interface Measurement {
   /** seconds until the movement takes over; null when it never does */
   takeover: number | null;
   /** the back's direction dotted with the world's up at the takeover (or at giving up), 1 = belly flat down */

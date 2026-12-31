@@ -1,7 +1,7 @@
 /** The panel at the left, the same for every creature and animal: folding groups of sliders, a debug view, a reset. */
 import { t } from './i18n';
 
-export interface SliderOptions {
+interface SliderOptions {
   label: string;
   range: readonly [min: number, max: number];
   value: number;

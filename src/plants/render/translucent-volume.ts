@@ -41,7 +41,7 @@ function innardsAt(place: Vec3, axes: Vec3, isBody: boolean): { lobes: Float; gu
   return { lobes: lobes.mul(LOBES.density), gut: gut.mul(GUT.density) };
 }
 
-export interface SeeThrough {
+interface SeeThrough {
   /** where the ray enters the part */
   surface: Vec3;
   /** the view ray, in the same space */

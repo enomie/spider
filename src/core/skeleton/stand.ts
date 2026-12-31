@@ -2,7 +2,7 @@
 import { Vector3 } from 'three';
 import type { Segment, SegmentPose } from './skeleton';
 
-export interface Stand {
+interface Stand {
   position: Vector3;
   heading: number;
 }

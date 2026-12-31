@@ -26,7 +26,7 @@ interface Standing {
   dispose(): void;
 }
 
-export interface FallenPiece {
+interface FallenPiece {
   readonly isResting: boolean;
   /** heights of its wood above the start level */
   highest(): number;

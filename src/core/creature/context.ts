@@ -41,7 +41,7 @@ export const identity = new Quaternion();
 export const still: MoveInput = { x: 0, z: 0 };
 
 /** an approach under way, its time, and whether a move key may break it off */
-export interface Landing {
+interface Landing {
   path: Approach;
   course: Vector3;
   time: number;

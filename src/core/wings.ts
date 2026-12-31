@@ -24,7 +24,7 @@ const GLIDE_TIME = 0.08;
 /** stroke positions that make up the blur fan */
 export const STROKE_SAMPLES = 7;
 
-export interface Wing {
+interface Wing {
   readonly definition: WingDefinition;
   /** 1 left, -1 right */
   readonly side: 1 | -1;
@@ -37,7 +37,7 @@ export interface Wing {
   blur: number;
 }
 
-export interface WingCase {
+interface WingCase {
   readonly definition: WingCaseDefinition;
   readonly side: 1 | -1;
   /** front inner corner, in the space of the mounting part */

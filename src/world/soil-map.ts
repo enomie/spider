@@ -11,7 +11,7 @@ export const SOIL_MAP_OFFSET = 16;
 /** soil shrinks away between these distances to the creature, meters; all of it before the edge of the map */
 export const SOIL_FADE = { from: 22, to: 30 };
 /** a texel holds how far inside its patch it is, this many meters to either side of the edge */
-export const SOIL_SPREAD = 1;
+const SOIL_SPREAD = 1;
 
 /** radius of bare soil around each kind, meters */
 const SOIL_RADIUS: Record<PresetName, number> = {
@@ -20,7 +20,7 @@ const SOIL_RADIUS: Record<PresetName, number> = {
 };
 const TREE_RADIUS = 2.6;
 
-export interface SoilSpot {
+interface SoilSpot {
   /** absolute position */
   x: number;
   z: number;

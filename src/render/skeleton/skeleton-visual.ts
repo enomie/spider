@@ -15,7 +15,7 @@ const CLAWS = { length: 1.1, width: 0.2 } as const;
 const CLAW_LOOK = { skin: 'chitin', color: 0xeae2d0, roughness: 0.4 } as const;
 
 /** the claws of one paw: where its toes end, and the direction into the surface */
-export interface Claw {
+interface Claw {
   toes: number;
   into: Vector3;
   /** how far out they are, 0..1 */
@@ -23,7 +23,7 @@ export interface Claw {
 }
 
 /** of sticks and joints */
-export interface SkeletonColors {
+interface SkeletonColors {
   bone: number;
   joint: number;
   /** false for one that grips with fingers and has no claws to show */

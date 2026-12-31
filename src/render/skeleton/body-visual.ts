@@ -12,7 +12,7 @@ import { createBodyGlow, setGlowAttribute } from './body-glow';
 
 const ONE = new Vector3(1, 1, 1);
 
-export interface Fur {
+interface Fur {
   coat: AnimalCoat;
   segments: readonly Segment[];
 }

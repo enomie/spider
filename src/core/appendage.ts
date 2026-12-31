@@ -12,7 +12,7 @@ const SWAY_LAG = 0.12;
 const TWITCH_RATE = 0.6;
 const SHAKE_RATE = 9;
 
-export interface AppendageChain extends LegChain {
+interface AppendageChain extends LegChain {
   definition: AppendageDefinition;
 }
 

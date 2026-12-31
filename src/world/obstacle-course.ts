@@ -24,7 +24,7 @@ export const createLog = (x: number, z: number, radius: number, length: number):
 });
 
 /** how a rock sits: its height and the height of its middle as shares of its size, and how it is tipped */
-export interface RockShape {
+interface RockShape {
   height: number;
   middle: number;
   tipX: number;

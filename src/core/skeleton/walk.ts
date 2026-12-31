@@ -53,7 +53,7 @@ const LOOK_MARGIN = 0.4;
 const LOOK_STEP = 0.1;
 /** in the order of the paws */
 export const PAW_PHASES = NAMES.map((name) => legPhase(name.startsWith('front') ? 0 : 1, name.endsWith('Right'), 2));
-export interface WalkOptions {
+interface WalkOptions {
   animal: AnimalMotion;
   path: ReturnType<typeof createBodyPath>;
   footwork: ReturnType<typeof createFootwork>;

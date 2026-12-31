@@ -5,7 +5,7 @@ import { loadText, parseRecord, saveText } from './browser-store';
 const STORAGE_KEY = 'spider.figureColors';
 
 /** anything but a known shade falls back to the default */
-export function readFigureColors(text: string | null | undefined): FigureColors {
+function readFigureColors(text: string | null | undefined): FigureColors {
   const stored = parseRecord(text);
   const colors = { ...DEFAULT_FIGURE_COLORS };
   for (const name of FIGURE_COLOR_NAMES) {

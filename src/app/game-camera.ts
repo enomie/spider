@@ -3,8 +3,8 @@ import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { MathUtils, Vector3, type PerspectiveCamera } from 'three';
 import { isWorld } from '../core/surface';
 
-export const VIEW_MODES = ['view', 'third', 'first'] as const;
-export type ViewMode = (typeof VIEW_MODES)[number];
+const VIEW_MODES = ['view', 'third', 'first'] as const;
+type ViewMode = (typeof VIEW_MODES)[number];
 
 /** radians per pixel of mouse travel, and how far up and down it looks */
 const SENSITIVITY = 0.0025;

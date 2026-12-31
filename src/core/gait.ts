@@ -84,7 +84,7 @@ export function adaptGait(
 }
 
 /** Progress 0..1 through the swing of a leg, or null while it should stand. */
-export function swingProgress(gait: GaitDefinition, cycle: number, phase: number): number | null {
+function swingProgress(gait: GaitDefinition, cycle: number, phase: number): number | null {
   const local = (((cycle - phase) % 1) + 1) % 1;
   return local < gait.swingFraction ? local / gait.swingFraction : null;
 }
@@ -100,7 +100,7 @@ export interface StepTurn {
 export const createStepTurn = (): StepTurn => ({ taken: -Infinity, isWaiting: false });
 
 /** whether a neighbor of leg `i` is in the air, which keeps it on the ground */
-export const isNeighborSwinging = (neighbors: readonly (readonly [number, number])[], isSwinging: (leg: number) => boolean, i: number): boolean =>
+const isNeighborSwinging = (neighbors: readonly (readonly [number, number])[], isSwinging: (leg: number) => boolean, i: number): boolean =>
   neighbors.some(([a, b]) => (a === i && isSwinging(b)) || (b === i && isSwinging(a)));
 
 /** share of a swing window after which a turn that has not been taken yet still counts */
@@ -111,7 +111,7 @@ const LATE = 0.5;
  * Returns how long its swing is to take, in cycles, or null while it stays where it is. A leg that had to wait swings
  * the faster for it, by half a swing at most.
  */
-export function takeStep(
+function takeStep(
   turn: StepTurn, gait: Pick<GaitDefinition, 'swingFraction'>, cycle: number, phase: number, isWanted: boolean, isHeld: boolean,
 ): number | null {
   const progress = swingProgress(gait as GaitDefinition, cycle, phase);

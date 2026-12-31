@@ -7,7 +7,7 @@ const TURN = Math.PI * 2;
 const HIND_RIGHT = legPhase(1, true, 2);
 const FRONT_RIGHT = legPhase(0, true, 2);
 
-export interface BackMotion {
+interface BackMotion {
   /** of the root, which has no joint: meters up, degrees about its own axis and sideways */
   rise: number;
   roll: number;

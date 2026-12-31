@@ -6,7 +6,7 @@
 export const TRAIL = 0.17;
 export const LONE_PUSH = 0.85;
 
-export interface PushLimb {
+interface PushLimb {
   isFront: boolean;
   isSwinging: boolean;
   /** how far ahead of its place under the body it is, meters; negative trails */

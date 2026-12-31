@@ -12,7 +12,7 @@ export interface SceneOptions extends BenchmarkOptions {
   load?: 'walk' | 'sprint';
 }
 
-export interface SceneHost {
+interface SceneHost {
   camera: PerspectiveCamera;
   controls: { target: Vector3; update: () => void };
   /** which one is on the stage, and where the camera looks at it from */
@@ -21,7 +21,7 @@ export interface SceneHost {
 }
 
 /** the movement keys of a circle, at this direction */
-export function walkInput(angle: number, isSprinting: boolean): MoveInput {
+function walkInput(angle: number, isSprinting: boolean): MoveInput {
   const x = Math.sin(angle);
   const z = Math.cos(angle);
   return { x, y: 0, z, facing: { x, z }, isSprinting };

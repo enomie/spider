@@ -8,12 +8,12 @@ import type { Limb, LimbBody } from './limb';
 import { reachLimb } from './limb-reach';
 import { measureTurn, type RagdollPose } from './ragdoll';
 
-export interface Muscles {
+interface Muscles {
   drive(angles: ReadonlyMap<number, readonly number[]>, torque: number): void;
   pose(): RagdollPose[];
 }
 
-export interface GetUpOptions {
+interface GetUpOptions {
   body: LimbBody;
   muscles: Muscles;
   /** the segments as the movement stands, anywhere: how the trunk lies to the up, its height and the joint angles are read */
