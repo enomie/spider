@@ -6,12 +6,12 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Quaternion, Vector3 } from 'three';
 import type { CreatureDefinition } from '../shared/creature-definition';
-import { createCreature } from './creature';
-import { createCreatureRagdoll, describeCreature, snapshotPose } from './creature-ragdoll';
+import { createCreature } from '../core/creature';
+import { createCreatureRagdoll, describeCreature, snapshotPose } from '../core/creature-ragdoll';
 import { createWorld, FRAME, slowness } from './creature-ragdoll-bench';
-import { createGetUp } from './get-up';
-import type { SegmentPose } from './skeleton/skeleton';
-import { createSurface } from './surface';
+import { createGetUp } from '../core/get-up';
+import type { SegmentPose } from '../core/skeleton/skeleton';
+import { createSurface } from '../core/surface';
 
 const LYING = { belly: 0, side: Math.PI / 2, back: Math.PI } as const;
 export type Lying = keyof typeof LYING;

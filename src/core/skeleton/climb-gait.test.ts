@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TEST_OBSTACLES } from '../../world/test-obstacles';
-import { createBench, type Sample, type Stage } from './test-bench';
+import { createBench, type Sample, type Stage } from '../../bench/test-bench';
 
 /** walking and sprinting into the trunk and the tall block */
 const TRUNK: Stage = { from: [0, 6], toward: [0, 1], walk: 6, rest: 1 };

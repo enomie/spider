@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { TEST_OBSTACLES } from '../../world/test-obstacles';
 import { TIGER } from '../../shared/skeleton/tiger';
 import { buildSkeleton } from './skeleton';
-import { createBench, type Sample } from './test-bench';
+import { createBench, type Sample } from '../../bench/test-bench';
 
 let run: Awaited<ReturnType<typeof createBench>>;
 beforeAll(async () => {

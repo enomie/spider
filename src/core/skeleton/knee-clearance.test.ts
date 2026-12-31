@@ -5,7 +5,7 @@ import { createObstacleCourse } from '../../world/obstacle-course';
 import { COURSE_FLOOR, STATIONS } from '../../world/test-course';
 import { createPenetration } from '../penetration';
 import { createSkeletonVolume } from './skeleton-volume';
-import { createTestWalker } from '../../app/test-animals';
+import { createTestWalker } from '../../bench/test-animals';
 
 describe('legs on a ramp turning upright', () => {
   const station = STATIONS.find((each) => each.id === 'curve')!;

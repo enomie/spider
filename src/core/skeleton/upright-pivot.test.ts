@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createTestWalker } from '../../app/test-animals';
+import { createTestWalker } from '../../bench/test-animals';
 import { createTestWorld } from '../../world/test-world';
 
 describe('turning after the view on the hind legs, standing', () => {

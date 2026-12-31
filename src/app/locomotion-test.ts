@@ -121,9 +121,8 @@ async function boot(): Promise<void> {
     uprightButton.setAttribute('aria-pressed', String(isUpright && !uprightButton.disabled));
   };
   const goTo = (index: number): void => {
-    const next = STATIONS[index];
-    if (!next) return;
-    station = next;
+    if (!(index in STATIONS)) return;
+    station = STATIONS[index]!;
     autopilot = createAutopilot(station.end);
     restart(true);
     showState();

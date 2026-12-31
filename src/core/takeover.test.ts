@@ -6,7 +6,7 @@ import { TIGER } from '../shared/skeleton/tiger';
 import { TIGER_MOTION } from '../shared/skeleton/tiger-motion';
 import { createCreature } from './creature';
 import { createCreatureRagdoll } from './creature-ragdoll';
-import { createWorld, FRAME } from './creature-ragdoll-bench';
+import { createWorld, FRAME } from '../bench/creature-ragdoll-bench';
 import { createLocomotion } from './skeleton/locomotion';
 import { buildSkeleton } from './skeleton/skeleton';
 import { createSkeletonRagdoll } from './skeleton/skeleton-ragdoll';

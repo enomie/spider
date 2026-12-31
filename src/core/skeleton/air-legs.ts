@@ -21,7 +21,7 @@ interface AirLegs {
 }
 
 interface AirTick {
-  girdleOf(isFront: boolean): Girdle;
+  girdleOf: (isFront: boolean) => Girdle;
   /** how fast the body travels */
   carry: Vector3;
   isComingDown: boolean;
@@ -65,7 +65,7 @@ export function createAirLegs({ footwork, surface, height }: AirLegs) {
         joint.copy(girdle.point).addScaledVector(side, mount.x).addScaledVector(girdle.up, mount.y).addScaledVector(girdle.forward, mount.z);
         if (joint.distanceTo(foot.point) <= length) return;
       }
-      let reaches = isComingDown && (isFront || !hasForelimbs);
+      const reaches = isComingDown && (isFront || !hasForelimbs);
       let ahead = !isComingDown ? rest.z : reaches ? mount.z + length * REACH_AHEAD : rest.z + length * DRAWN_AHEAD;
       let down = !isComingDown ? height - rest.height : height * (reaches ? 1 : DRAWN_DOWN);
       if (isUpright) {
@@ -75,7 +75,6 @@ export function createAirLegs({ footwork, surface, height }: AirLegs) {
         const share = MathUtils.smoothstep(phase, from[0], to[0]);
         ahead = rest.z + length * MathUtils.lerp(from[1], to[1], share);
         down = height * MathUtils.lerp(from[2], to[2], share);
-        reaches = to[2] === 1 && to[0] === 1;
       }
       goal.copy(girdle.point).addScaledVector(side, rest.x).addScaledVector(girdle.forward, ahead).addScaledVector(girdle.up, -down);
       const ground = isComingDown ? surface.groundBelow(goal, height, height * 2) : null;

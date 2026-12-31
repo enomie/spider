@@ -189,7 +189,10 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       const { start, end } = poses[head]!;
       const flat = Math.hypot(way.x, way.z) || 1;
       const ahead = body.segments[head]!.definition.length / flat;
-      return out.addVectors(start, end).multiplyScalar(0.5).add({ x: way.x * ahead, y: 0, z: way.z * ahead } as Vector3);
+      out.addVectors(start, end).multiplyScalar(0.5);
+      out.x += way.x * ahead;
+      out.z += way.z * ahead;
+      return out;
     },
     focus() {
       // the middle of the trunk, so the view does not jump as it goes limp

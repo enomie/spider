@@ -4,13 +4,13 @@
  */
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
-import { createObstacleCourse, type Block } from '../../world/obstacle-course';
-import { createTestFloor } from '../../world/test-floor';
-import { TIGER } from '../../shared/skeleton/tiger';
-import { createLocomotion } from './locomotion';
-import { buildSkeleton, type SegmentPose } from './skeleton';
-import { TIGER_MOTION } from '../../shared/skeleton/tiger-motion';
-import { GRAVITY } from '../../shared/constants';
+import { createObstacleCourse, type Block } from '../world/obstacle-course';
+import { createTestFloor } from '../world/test-floor';
+import { TIGER } from '../shared/skeleton/tiger';
+import { createLocomotion } from '../core/skeleton/locomotion';
+import { buildSkeleton, type SegmentPose } from '../core/skeleton/skeleton';
+import { TIGER_MOTION } from '../shared/skeleton/tiger-motion';
+import { GRAVITY } from '../shared/constants';
 
 export const TICK = 1 / 60;
 /** a standing paw further than this from any surface is in the air, meters */

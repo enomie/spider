@@ -15,15 +15,21 @@ export function createFootstepView() {
   const shape = new PlaneGeometry(WIDTH, LENGTH).rotateX(-Math.PI / 2);
   const materials = [...COLORS, UNSOUND].map((color) => new MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false }));
 
+  const prints: Mesh<PlaneGeometry, MeshBasicMaterial>[] = [];
+
   return {
     root,
     update(steps: readonly Footstep[]): void {
-      while (root.children.length < steps.length) root.add(new Mesh(shape, materials[0]));
-      root.children.forEach((child, i) => {
-        const step = steps[i];
-        child.visible = step !== undefined;
-        if (!step) return;
-        (child as Mesh).material = materials[step.isSound ? step.foot % COLORS.length : COLORS.length]!;
+      while (prints.length < steps.length) {
+        const print = new Mesh(shape, materials[0]);
+        prints.push(print);
+        root.add(print);
+      }
+      prints.forEach((child, i) => {
+        child.visible = i < steps.length;
+        if (!child.visible) return;
+        const step = steps[i]!;
+        child.material = materials[step.isSound ? step.foot % COLORS.length : COLORS.length]!;
         child.rotation.y = step.heading;
         child.position.copy(step.point);
         child.position.x += Math.sin(step.heading) * AHEAD;

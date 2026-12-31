@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TEST_OBSTACLES } from '../../world/test-obstacles';
-import { createBench, summarize, type Stage } from './test-bench';
+import { createBench, summarize, type Stage } from '../../bench/test-bench';
 
 /** the browser scene: each stage walks into one obstacle and then stands */
 const STAGES: Record<string, Stage> = {

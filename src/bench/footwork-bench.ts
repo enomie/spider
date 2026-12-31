@@ -5,9 +5,9 @@ import { GRAVITY } from '../shared/constants';
 import { PRESETS } from '../shared/presets';
 import { createObstacleCourse, type Block } from '../world/obstacle-course';
 import { createTestFloor } from '../world/test-floor';
-import { createCreature } from './creature';
-import type { MoveInput } from './move-input';
-import { createTestWalker, type TestAnimal } from '../app/test-animals';
+import { createCreature } from '../core/creature';
+import type { MoveInput } from '../core/move-input';
+import { createTestWalker, type TestAnimal } from './test-animals';
 
 const DT = 1 / 60;
 /** the face of the wall they climb */

@@ -78,7 +78,7 @@ export function createBodyVisual(net: BodyNet, bind: readonly SegmentPose[], fig
       if (shells && !isFurry) shells.visible = false;
     },
     /** what the status light shows */
-    setStatus(state: StatusState): void {
+    setStatus: (state: StatusState): void => {
       glow.set(state);
     },
     setFur(isOn: boolean): void {

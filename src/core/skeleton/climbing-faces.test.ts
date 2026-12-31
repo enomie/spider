@@ -6,7 +6,7 @@ import { RADIANS } from '../math';
 import { computePose } from './skeleton';
 import { createObstacleCourse, type Block } from '../../world/obstacle-course';
 import { createTestFloor } from '../../world/test-floor';
-import { createTestWalker } from '../../app/test-animals';
+import { createTestWalker } from '../../bench/test-animals';
 
 const FACES = {
   trunk: { size: [0.45, 8], position: [20, 4, 3] },

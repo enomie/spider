@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createTestWalker } from '../../app/test-animals';
+import { createTestWalker } from '../../bench/test-animals';
 import { createTestWorld } from '../../world/test-world';
 
 const DT = 1 / 60;
@@ -25,10 +25,12 @@ describe('jumping on the hind legs', () => {
     let jolt = 0;
     let lowest = Infinity;
     walker.setUpright!(true);
+    /** asked anew each time: an update in between changes the answer */
+    const isFlying = (): boolean => walker.isAirborne;
     for (let i = 0; i < 600; i++) {
       if (i === 270) walker.charge();
       if (i === 300) walker.release();
-      const was = walker.isAirborne;
+      const was = isFlying();
       walker.update(DT, i < 180 ? { x: 0, z: 0 } : input);
       const poses = walker.pose();
       // bone ends against the body itself, in trunk lengths
@@ -39,9 +41,9 @@ describe('jumping on the hind legs', () => {
       previous = now;
       lowest = Math.min(lowest, ...poses.map((p) => p.end.y / trunk));
       if (i === 179) ground = feet.map((foot) => poses[foot]!.start.y);
-      if (!was && walker.isAirborne) [takeOffs, downBefore] = [takeOffs + 1, down];
-      if (was && !walker.isAirborne) landedAt = i;
-      down = feet.filter((foot, k) => poses[foot]!.start.y < (ground[k] ?? Infinity) + segments[foot]!.definition.length).length;
+      if (!was && isFlying()) [takeOffs, downBefore] = [takeOffs + 1, down];
+      if (was && !isFlying()) landedAt = i;
+      down = feet.filter((foot, k) => poses[foot]!.start.y < (k < ground.length ? ground[k]! : Infinity) + segments[foot]!.definition.length).length;
     }
     console.log(animal, isRunning, 'jolt', jolt.toFixed(2), 'lowest', lowest.toFixed(2), 'z', walker.position.z.toFixed(1));
     return { takeOffs, downBefore, landedAt, upright: walker.upright!, z: walker.position.z };

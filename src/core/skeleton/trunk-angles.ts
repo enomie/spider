@@ -102,7 +102,7 @@ export function createTrunkAngles({ animal, segments, body, state, movement, pit
     moved.skull = addAngles(moved.skull, { side: -look.twist!, bend: look.bend! });
     // reared up the neck stands steep: what turned about its side axis now turns about its length
     for (const name of [...neck.map((each) => each.name), 'skull']) {
-      const turned = moved[name]?.side ?? 0;
+      const turned = moved[name]!.side ?? 0;
       moved[name] = addAngles(moved[name], { side: -turned * state.upright, twist: -turned * state.upright });
     }
     // the chest turns and rolls of its own: about its length is turning reared up and rolling on all fours

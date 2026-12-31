@@ -390,8 +390,9 @@ export function createBodyNet(segments: readonly Segment[], poses: readonly Segm
   /** a thumb set beside its bone starts on that bone's axis, so it does not float */
   const rootInHand = (segment: Segment, i: number): SegmentPose => {
     const pose = poses[i]!;
-    const hand = segments[segment.parent];
-    if (!hand || isDigit(hand)) return pose;
+    if (segment.parent < 0) return pose;
+    const hand = segments[segment.parent]!;
+    if (isDigit(hand)) return pose;
     const { start, end } = poses[segment.parent]!;
     const onAxis = new Line3(start, end).closestPointToPoint(pose.start, true, new Vector3());
     return onAxis.distanceTo(pose.start) > hand.definition.thickness[1] / 2 ? { ...pose, start: onAxis } : pose;

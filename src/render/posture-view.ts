@@ -31,9 +31,9 @@ export function createPostureView(size: number) {
         root.add(mark);
       }
       marks.forEach((mark, i) => {
-        const limb = limbs[i];
-        mark.visible = !!limb;
-        if (!limb) return;
+        mark.visible = i < limbs.length;
+        if (!mark.visible) return;
+        const limb = limbs[i]!;
         mark.position.copy(limb.end);
         mark.material.color.setHex(ROLE_COLORS[roles[i]!]);
         mark.material.wireframe = !limb.isTouching;
