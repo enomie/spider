@@ -1,9 +1,10 @@
 /** Hands an animal's skeleton to the ragdoll: rest frames and joint ranges per segment, the smallest ones carried. */
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
-import { MathUtils, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { createRagdoll, type RagdollSegment } from '../ragdoll';
 import type { Range } from '../../shared/skeleton/skeleton-definition';
 import { computePose, type Segment, type SegmentPose } from './skeleton';
+import { RADIANS } from '../math';
 
 /** ears, eyes, pads, digits and thumbs */
 const CARRIED = /^(ear|eye|(front|hind)(Toes|Tips|Digit|Middle|Inner|InnerTips|Outer|OuterTips|Outmost|OutmostTips)\d*|\w*[Tt]humb\w*)$/;
@@ -16,7 +17,7 @@ export function toRagdollSegments(segments: readonly Segment[], use: 'ragdoll' |
     const { joint, length, thickness, mass, name } = definition;
     const radians = ([min, max]: Range, side = 1): Range => {
       const [low, high] = side > 0 ? [min, max] : [-max, -min];
-      return [low * MathUtils.DEG2RAD, high * MathUtils.DEG2RAD];
+      return [low * RADIANS, high * RADIANS];
     };
     const frame = rest[i]!.orientation.clone();
     if (parent >= 0) frame.premultiply(rest[parent]!.orientation.clone().invert());

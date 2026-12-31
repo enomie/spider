@@ -9,9 +9,9 @@ import { createGecko } from './gecko-walker';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton, type Segment, type SegmentPose } from './skeleton';
 import { createSkeletonRagdoll } from './skeleton-ragdoll';
+import { RADIANS } from '../math';
 
 const FRAME = 1 / 60;
-const DEGREES = Math.PI / 180;
 
 interface Walker {
   segments: readonly Segment[];
@@ -65,7 +65,7 @@ describe.each(Object.entries(ANIMALS))('%s ragdoll', (_, { create, size, fall })
     for (let i = 0; i < 360; i++) ragdoll.update(FRAME);
     const last = ragdoll.pose();
     expect(ragdoll.speed).toBeLessThan(0.3);
-    expect(ragdoll.excess / DEGREES).toBeLessThan(10);
+    expect(ragdoll.excess / RADIANS).toBeLessThan(10);
     expect(Math.min(...last.map((pose) => pose.start.y))).toBeGreaterThan(-0.02 * size);
     expect(Math.max(...last.map((pose) => pose.start.y))).toBeLessThan(0.8 * size);
   });

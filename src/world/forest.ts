@@ -9,6 +9,7 @@ import { createFarForest } from './forest-far';
 import { createPlantColliders } from './plant-colliders';
 import { ORIGIN } from './suspension/shared/origin';
 import { MIN_WOOD_RADIUS } from './tree';
+import { WORLD_UP } from '../core/math';
 
 /**
  * Levels by the distance in tiles from the creature's tile: all of a plant, then thinned out, then only pictures.
@@ -162,7 +163,6 @@ export function createForest(
     }
     return sphere;
   };
-  const UP = new Vector3(0, 1, 0);
 
   /** hands the plant over, if its tile still draws it */
   const release = (placement: Placement): void => {
@@ -199,15 +199,15 @@ export function createForest(
           const at = new Vector3(placement.x - ORIGIN.x, groundAt(placement.x - ORIGIN.x, placement.z - ORIGIN.z), placement.z - ORIGIN.z);
           // the shot as the variant at the origin sees it
           const ray = new Ray(
-            origin.clone().sub(at).applyAxisAngle(UP, -placement.turn),
-            way.clone().applyAxisAngle(UP, -placement.turn),
+            origin.clone().sub(at).applyAxisAngle(WORLD_UP, -placement.turn),
+            way.clone().applyAxisAngle(WORLD_UP, -placement.turn),
           );
           if (!ray.intersectsSphere(boundsOf(plant))) continue;
           const hit = hitPlant(plant.nodes, ray.origin, ray.direction, MARGIN);
           if (!hit || hit.distance > SHOT_RANGE || (nearest && hit.distance >= nearest.distance)) continue;
           nearest = {
             distance: hit.distance,
-            point: hit.point.clone().applyAxisAngle(UP, placement.turn).add(at),
+            point: hit.point.clone().applyAxisAngle(WORLD_UP, placement.turn).add(at),
             radius: plant.nodes[hit.node]!.baseRadius,
             placement,
           };

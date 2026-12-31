@@ -7,10 +7,10 @@ import { TIGER_MOTION } from '../../shared/skeleton/tiger-motion';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton, type SegmentPose } from './skeleton';
 import { createSkeletonRagdoll } from './skeleton-ragdoll';
+import { RADIANS } from '../math';
 
 const segments = buildSkeleton(TIGER);
 const FRAME = 1 / 60;
-const DEGREES = Math.PI / 180;
 
 /** runs for a while, goes limp out of the motion, and lies for `seconds` */
 function fall(seconds: number, drop = 0) {
@@ -54,7 +54,7 @@ describe('tiger ragdoll', () => {
     for (const drop of [0, 3]) {
       const { ragdoll, last } = fall(5, drop);
       expect(ragdoll.speed).toBeLessThan(0.3);
-      expect(ragdoll.excess / DEGREES).toBeLessThan(10);
+      expect(ragdoll.excess / RADIANS).toBeLessThan(10);
       expect(Math.min(...last.map((pose) => pose.start.y))).toBeGreaterThan(-0.02);
       expect(Math.max(...last.map((pose) => pose.start.y))).toBeLessThan(1);
       ragdoll.dispose();

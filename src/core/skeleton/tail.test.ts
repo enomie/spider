@@ -8,10 +8,10 @@ import { buildSkeleton, computePose, type SegmentPose } from './skeleton';
 import { createSpineChain } from './spine-chain';
 import { TIGER_MOTION } from '../../shared/skeleton/tiger-motion';
 import { createTestWorld } from '../../world/test-world';
+import { WORLD_UP } from '../math';
 
 const segments = buildSkeleton(TIGER);
 const at = (id: string) => segments.findIndex((s) => s.id === id);
-const UP = new Vector3(0, 1, 0);
 const DT = 1 / 60;
 let world: RAPIER.World;
 
@@ -25,15 +25,15 @@ const yaw = (poses: SegmentPose[], to: string) => {
   return Math.atan2(way.x, -way.z);
 };
 const chainOf = () => createSpineChain(segments, new Set(['tail']), world, QUADRUPED_SPINE);
-const posedAt = (turn = 0) => computePose(segments, {}, new Vector3(0, 3, 0), new Quaternion().setFromAxisAngle(UP, turn));
+const posedAt = (turn = 0) => computePose(segments, {}, new Vector3(0, 3, 0), new Quaternion().setFromAxisAngle(WORLD_UP, turn));
 
 describe('tiger tail', () => {
   it('follows a turn late, root first, and swings past', () => {
     const chain = chainOf();
-    chain.update(posedAt(), DT, UP);
-    const start = chain.update(posedAt(), DT, UP);
+    chain.update(posedAt(), DT, WORLD_UP);
+    const start = chain.update(posedAt(), DT, WORLD_UP);
     const turn = 0.6;
-    const run = Array.from({ length: 90 }, () => chain.update(posedAt(turn), DT, UP));
+    const run = Array.from({ length: 90 }, () => chain.update(posedAt(turn), DT, WORLD_UP));
     const share = (tick: number, to: string) => Math.abs((yaw(run[tick]!, to) - yaw(start, to)) / turn);
     expect(share(3, 'tail8')).toBeLessThan(0.5);
     expect(share(3, 'tail1')).toBeGreaterThan(share(3, 'tail8'));
@@ -44,7 +44,7 @@ describe('tiger tail', () => {
   it('hangs a little under its own weight', () => {
     const chain = chainOf();
     let poses = posedAt();
-    for (let i = 0; i < 180; i++) poses = chain.update(posedAt(), DT, UP);
+    for (let i = 0; i < 180; i++) poses = chain.update(posedAt(), DT, WORLD_UP);
     expect(poses[at('tail8')]!.end.y).toBeLessThan(posedAt()[at('tail8')]!.end.y - 0.03);
   });
 

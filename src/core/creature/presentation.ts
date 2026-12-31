@@ -1,11 +1,11 @@
-import { MathUtils, Quaternion, Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import { nodeThicknesses } from '../../shared/creature-definition';
 import { TICK } from '../../shared/constants';
 import { computeAppendagePoints } from '../appendage';
 import { createBodyClearance } from '../body-clearance';
 import { createGaze } from '../gaze';
 import { solveLeg } from '../leg-solver';
-import { dampShare } from '../math';
+import { dampShare, RADIANS } from '../math';
 import { createBreathing } from './breathing';
 import { CROUCH_DEPTH, DUCK, forwardAxis, leftAxis, type CreatureContext } from './context';
 import { twitchStump } from './stump-twitch';
@@ -79,7 +79,7 @@ export function createPresentation(ctx: CreatureContext, current: CreaturePose) 
         const { rise = 0, slope = 0 } = definition.body[i]!;
         current.bodyNodes[i]!.set(0, rise, -chain.offsets[i]!).applyQuaternion(shown).add(position);
         // a negative turn about the left axis lifts the front
-        if (slope) shown.multiply(rolled.setFromAxisAngle(leftAxis, -MathUtils.degToRad(slope)));
+        if (slope) shown.multiply(rolled.setFromAxisAngle(leftAxis, -slope * RADIANS));
       } else {
         current.bodyNodes[i]!.copy(node.position);
       }

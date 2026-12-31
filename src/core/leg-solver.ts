@@ -1,7 +1,7 @@
 import { MathUtils, Vector3 } from 'three';
 import type { SegmentDefinition } from '../shared/creature-definition';
 import { solveChain } from './ik';
-import { WORLD_UP } from './math';
+import { WORLD_UP, RADIANS } from './math';
 
 const ITERATIONS = 24;
 const TOLERANCE = 1e-4;
@@ -22,8 +22,8 @@ export function computeLegPoints(leg: LegChain, angles: readonly number[], point
   leg.segments.forEach(({ length, joint }, i) => {
     if (joint.axis === 'yaw') heading += angles[i]!;
     else pitch += angles[i]!;
-    const theta = leg.side * MathUtils.degToRad(heading);
-    const phi = MathUtils.degToRad(pitch);
+    const theta = leg.side * (heading * RADIANS);
+    const phi = pitch * RADIANS;
     points[i + 1]!
       .set(Math.sin(theta) * Math.cos(phi), Math.sin(phi), Math.cos(theta) * Math.cos(phi))
       .multiplyScalar(length)

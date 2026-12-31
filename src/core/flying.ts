@@ -5,7 +5,7 @@
 import { MathUtils, Vector3 } from 'three';
 import type { FlyingDefinition } from '../shared/creature-definition';
 import type { Surface } from './surface';
-import { signedAngle, WORLD_UP } from './math';
+import { signedAngle, WORLD_UP, RADIANS } from './math';
 
 const LEVEL_UP = new Vector3(0, 1, 0);
 
@@ -47,7 +47,7 @@ export function createFlying(surface: Surface, limits: FlyingDefinition, clearan
     else heading.set(wanted.x, 0, wanted.z);
     if (heading.lengthSq() > 1e-4) {
       const difference = signedAngle(forward, heading, LEVEL_UP);
-      const limit = MathUtils.degToRad(limits.turnRate) * dt;
+      const limit = limits.turnRate * RADIANS * dt;
       const step = MathUtils.clamp(difference, -limit, limit);
       forward.applyAxisAngle(WORLD_UP, step).normalize();
       turn = step / limit;

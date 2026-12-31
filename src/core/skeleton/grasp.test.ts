@@ -7,8 +7,8 @@ import { TIGER } from '../../shared/skeleton/tiger';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton } from './skeleton';
 import { TIGER_MOTION } from '../../shared/skeleton/tiger-motion';
+import { TICK } from './test-bench';
 
-const TICK = 1 / 60;
 const segments = buildSkeleton(TIGER);
 const BEAM: Block = { size: [0.19, 8], position: [20, 0.6, 3], rotation: [Math.PI / 2, 0, 0] };
 const LEDGE: Block = { size: [3, 0.8, 3], position: [30, 0.4, 3] };

@@ -1,3 +1,4 @@
+import { MathUtils } from 'three';
 /** How the body has moved over a frame: speed, turning, whether it stands, and the tail that counters them. */
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import { dampShare, signedAngle, RADIANS } from '../math';
@@ -30,11 +31,10 @@ export function createBodyMotion(animal: AnimalMotion, { center, forward, up }: 
     motion.stir += ((motion.isStanding ? 0 : 1) - motion.stir) * share;
     const { most, ease, swing, brake } = animal.back.counter;
     const eased = dampShare(ease, dt);
-    const clamp = (value: number) => Math.min(most, Math.max(-most, value));
     const pull = motion.turning * RADIANS * Math.max(0, motion.speed - animal.walk.speed);
     motion.tail = {
-      swing: motion.tail.swing + (clamp(pull * swing) - motion.tail.swing) * eased,
-      lift: motion.tail.lift + (clamp(((before - motion.speed) / dt) * brake) - motion.tail.lift) * eased,
+      swing: motion.tail.swing + (MathUtils.clamp(pull * swing, -most, most) - motion.tail.swing) * eased,
+      lift: motion.tail.lift + (MathUtils.clamp(((before - motion.speed) / dt) * brake, -most, most) - motion.tail.lift) * eased,
     };
   };
 

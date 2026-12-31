@@ -1,3 +1,4 @@
+import { MathUtils } from 'three';
 import { createRandom } from '../plants/core';
 import type { TuftKind } from '../plants/render/tufts';
 
@@ -21,8 +22,7 @@ const hash = (x: number, z: number): number => Math.imul(x, 374761393) ^ Math.im
 function density(x: number, z: number): number {
   const [gx, gz] = [x / GROUP_SIZE, z / GROUP_SIZE];
   const [x0, z0] = [Math.floor(gx), Math.floor(gz)];
-  const ease = (t: number) => t * t * (3 - 2 * t);
-  const [tx, tz] = [ease(gx - x0), ease(gz - z0)];
+  const [tx, tz] = [MathUtils.smoothstep(gx - x0, 0, 1), MathUtils.smoothstep(gz - z0, 0, 1)];
   const at = (i: number, j: number) => createRandom(hash(i, j))();
   const near = at(x0, z0) * (1 - tx) + at(x0 + 1, z0) * tx;
   const far = at(x0, z0 + 1) * (1 - tx) + at(x0 + 1, z0 + 1) * tx;

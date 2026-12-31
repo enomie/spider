@@ -1,6 +1,6 @@
 /** Steering on any surface: the held direction turns with the surface taken and is the world's again on the floor. */
 import { MathUtils, Quaternion, Vector3 } from 'three';
-import { dampShare, signedAngle } from './math';
+import { dampShare, signedAngle, RADIANS } from './math';
 import type { MoveInput } from './move-input';
 
 /** above this share of upright a body counts as on the floor */
@@ -21,6 +21,6 @@ export function returnToWorld(control: Quaternion, up: Vector3, dt: number): voi
 
 /** how far to turn `from` toward `to` about `axis` in `dt` seconds, at `turnRate` degrees per second; radians */
 export function turnToward(from: Vector3, to: Vector3, axis: Vector3, turnRate: number, dt: number): number {
-  const most = MathUtils.degToRad(turnRate) * dt;
+  const most = turnRate * RADIANS * dt;
   return MathUtils.clamp(signedAngle(from, to, axis), -most, most);
 }

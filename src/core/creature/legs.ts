@@ -1,4 +1,4 @@
-import { MathUtils, Quaternion, Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import type { CreatureDefinition } from '../../shared/creature-definition';
 import type { BodyChain } from '../body-chain';
 import type { LegChain } from '../leg-solver';
@@ -6,6 +6,7 @@ import type { LegPose } from './types';
 import { isFrontPair } from '../limb';
 import { legPhase } from '../gait';
 import { createLimb, createStepper, type Limb, type Stepper } from '../step-planner';
+import { RADIANS } from '../math';
 
 /** steps a standing leg may take to get comfortable; then it rests, or footholds and body chase each other */
 const SETTLE_STEPS = 2;
@@ -43,7 +44,7 @@ export function createLegs(definition: CreatureDefinition, chain: BodyChain): Le
   return definition.legs.flatMap((pair, pairIndex) =>
     ([1, -1] as const).map((side, i) => {
       const [x, y, z] = pair.mount;
-      const theta = side * MathUtils.degToRad(pair.heading);
+      const theta = side * (pair.heading * RADIANS);
       const isRigid = chain.isRigid[pair.bodyNode]!;
       const behind = isRigid ? chain.offsets[pair.bodyNode]! : 0;
       return {

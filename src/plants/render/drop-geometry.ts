@@ -30,7 +30,7 @@ export interface DropDetail {
 const NARROWING = 1 / 3;
 
 /** radius along the shaft: it leaves the bulb smoothly and runs in slightly hollow to a sharp point */
-const radiusAt = (t: number): number => 0.7 * (1 - t * t * (3 - 2 * t)) + 0.3 * (1 - t * t);
+const radiusAt = (t: number): number => 0.7 * (1 - MathUtils.smoothstep(t, 0, 1)) + 0.3 * (1 - t * t);
 
 /**
  * A closed drop along +y: a round bulb of radius one around the origin, which is the attach point, and a point at

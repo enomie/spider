@@ -10,6 +10,7 @@ import { createTestFloor } from '../world/test-floor';
 import { atModelSize } from '../shared/creature-scale';
 import { createCreature, TICK, type Creature, type MoveInput } from './creature';
 import { createTestWorld } from '../world/test-world';
+import { WORLD_UP } from './math';
 
 const BANDED_CENTIPEDE = atModelSize(SHIPPED_BANDED_CENTIPEDE);
 const HOUSE_CENTIPEDE = atModelSize(SHIPPED_HOUSE_CENTIPEDE);
@@ -17,7 +18,6 @@ const WOLF_SPIDER = atModelSize(SHIPPED_WOLF_SPIDER);
 
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 const { stanceHeight } = WOLF_SPIDER;
-const UP = v(0, 1, 0);
 
 const DT = 1 / 60;
 const { chargeTime } = ANT_WINGED.movement;
@@ -99,11 +99,11 @@ describe('landing', () => {
   };
 
   it.each([
-    ['across the floor', [3, -10], v(3, 0, 0), UP],
-    ['onto a platform', [LANES.gap, 0], v(LANES.gap, 1, 6), UP],
+    ['across the floor', [3, -10], v(3, 0, 0), WORLD_UP],
+    ['onto a platform', [LANES.gap, 0], v(LANES.gap, 1, 6), WORLD_UP],
     ['onto a wall', [LANES.ceiling, 0], v(LANES.ceiling, 2, 9), v(0, 0, -1)],
     ['onto a ceiling', [LANES.ceiling, 0], v(LANES.ceiling, 4, 6), v(0, -1, 0)],
-    ['onto the edge of a platform', [LANES.gap, 0], v(LANES.gap, 1, 4.1), UP],
+    ['onto the edge of a platform', [LANES.gap, 0], v(LANES.gap, 1, 4.1), WORLD_UP],
   ] as const)('jumps %s without a snap', (_name, [x, z], point, normal) => {
     const creature = create(x, z);
     expect(creature.jump(point, normal)).toBe(true);
@@ -115,7 +115,7 @@ describe('landing', () => {
 
   it('carries its speed into the ground and takes it up over the legs', () => {
     const creature = create(3, -10);
-    creature.jump(v(3, 0, -4), UP);
+    creature.jump(v(3, 0, -4), WORLD_UP);
     const at = creature.pose.bodyNodes[0]!.clone();
     const moves: Vector3[] = [];
     let touch = 0;
@@ -132,7 +132,7 @@ describe('landing', () => {
 
   it('reaches for the ground before touching it', () => {
     const creature = create(3, -10);
-    creature.jump(v(3, 0, -4), UP);
+    creature.jump(v(3, 0, -4), WORLD_UP);
     let feetDown = 0;
     while (creature.mode === 'airborne') {
       creature.update(TICK);
@@ -154,7 +154,7 @@ describe('landing', () => {
 
   it('keeps running through a landing while the move input is held', () => {
     const creature = create(3, -30);
-    creature.jump(v(3, 0, -24), UP);
+    creature.jump(v(3, 0, -24), WORLD_UP);
     while (creature.mode === 'airborne') creature.update(TICK, { x: 0, z: 1 });
     const z = creature.pose.bodyNodes[0]!.z;
     creature.update(0.05, { x: 0, z: 1 });
@@ -163,13 +163,13 @@ describe('landing', () => {
 
   it('refuses a target that gives the feet no support', () => {
     const where = build((w) => box(w, v(40, 2, 4), v(0.1, 0.1, 0.1)));
-    expect(create(40, 0, 0, where).jump(v(40, 2, 4), UP)).toBe(false);
+    expect(create(40, 0, 0, where).jump(v(40, 2, 4), WORLD_UP)).toBe(false);
   });
 
   it('does not fly through something that appears in its path', () => {
     const where = build();
     const creature = create(40, -10, 0, where);
-    expect(creature.jump(v(40, 0, 0), UP)).toBe(true);
+    expect(creature.jump(v(40, 0, 0), WORLD_UP)).toBe(true);
     creature.update(0.05);
     box(where, v(40, 3, -5), v(6, 6, 0.4));
     where.step();
@@ -254,7 +254,7 @@ describe.each([HOUSE_CENTIPEDE, BANDED_CENTIPEDE])('landing of $id', (definition
 
   it('lowers its body segments one after another', () => {
     const creature = createCreature({ rapier: RAPIER, world, definition, position: v(0, 0, 0) });
-    expect(creature.jump(v(0, 0, 2), UP)).toBe(true);
+    expect(creature.jump(v(0, 0, 2), WORLD_UP)).toBe(true);
     const nodes = creature.pose.bodyNodes;
     const last = nodes.map((node) => node.clone());
     const touched: number[] = nodes.map(() => Infinity);

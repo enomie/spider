@@ -4,6 +4,7 @@
  */
 import { Euler, MathUtils, Quaternion, Vector3 } from 'three';
 import type { WingbeatDefinition, WingCaseDefinition, WingDefinition, WingPose } from '../shared/creature-definition';
+import { RADIANS } from './math';
 
 /** fastest beat drawn as single strokes, per second; faster ones would seem to stand still */
 const VISIBLE_RATE = 12;
@@ -90,19 +91,19 @@ const before = new Vector3();
 /** Writes the points of one wing in a pose. The left wing is built, the right one mirrors it. */
 function place({ definition, side, mount }: Wing, pose: Angles, points: Vector3[]): void {
   const { segments, outline } = definition;
-  const sweep = MathUtils.degToRad(pose.sweep);
-  const raise = MathUtils.degToRad(pose.raise);
+  const sweep = pose.sweep * RADIANS;
+  const raise = pose.raise * RADIANS;
   along.set(Math.cos(sweep) * Math.cos(raise), Math.sin(raise), -Math.sin(sweep) * Math.cos(raise));
   // backward from the leading edge, level before the twist
   chord.set(-Math.sin(sweep), 0, -Math.cos(sweep));
   normal.crossVectors(along, chord);
-  const twist = MathUtils.degToRad(pose.twist);
+  const twist = pose.twist * RADIANS;
   chord.multiplyScalar(Math.cos(twist)).addScaledVector(normal, Math.sin(twist));
 
   const directions: { along: Vector3; chord: Vector3 }[] = [];
   points[0]!.copy(mount);
   segments.forEach(({ length }, i) => {
-    const bend = i === 0 ? 0 : MathUtils.degToRad(pose.bends[i - 1] ?? 0);
+    const bend = i === 0 ? 0 : (pose.bends[i - 1] ?? 0) * RADIANS;
     before.copy(along);
     along.multiplyScalar(Math.cos(bend)).addScaledVector(chord, Math.sin(bend));
     chord.multiplyScalar(Math.cos(bend)).addScaledVector(before, -Math.sin(bend));
@@ -171,7 +172,7 @@ export function createWings(
     const uncovered = MathUtils.smoothstep(stage(pumpTime, caseTime), 0, 1) * (elapsed > pumpTime ? 1 : 0);
     for (const { definition, side, orientation } of cases) {
       const { yaw, pitch, roll } = definition.open;
-      turn.set(MathUtils.degToRad(pitch) * uncovered, -MathUtils.degToRad(yaw) * uncovered * side, MathUtils.degToRad(roll) * uncovered * side);
+      turn.set(pitch * RADIANS * uncovered, -yaw * RADIANS * uncovered * side, roll * RADIANS * uncovered * side);
       orientation.setFromEuler(turn);
     }
     cycle = (cycle + Math.min(beat.rate * spin, VISIBLE_RATE) * dt) % 1;

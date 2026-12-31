@@ -5,10 +5,10 @@ import { WOLF_SPIDER } from '../shared/presets';
 import { createCreature, TICK } from './creature';
 import { createPerception } from './perception';
 import { createSurface } from './surface';
+import { WORLD_UP } from './math';
 
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 const HEIGHT = 0.3;
-const UP = v(0, 1, 0);
 const FORWARD = v(0, 0, 1);
 
 describe('perception', () => {
@@ -31,7 +31,7 @@ describe('perception', () => {
   ];
 
   const look = (...boxes: [Vector3, Vector3][]) =>
-    createPerception(createSurface(RAPIER, build(...boxes).world)).lookAhead(v(0, HEIGHT, 0), UP, FORWARD, 4, HEIGHT);
+    createPerception(createSurface(RAPIER, build(...boxes).world)).lookAhead(v(0, HEIGHT, 0), WORLD_UP, FORWARD, 4, HEIGHT);
 
   it('sees a clear way', () => {
     expect(look(ground(-5, 5))).toBeNull();
@@ -66,7 +66,7 @@ describe('perception', () => {
   it('foretells where and when a jump and a fall end', () => {
     const { world } = build(ground(-5, 15));
     const creature = spawn(world);
-    expect(creature.jump(v(0, 0, 4), UP)).toBe(true);
+    expect(creature.jump(v(0, 0, 4), WORLD_UP)).toBe(true);
     for (const isFall of [false, true]) {
       if (isFall) creature.letGo();
       creature.update(TICK);

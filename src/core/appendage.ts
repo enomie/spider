@@ -2,7 +2,7 @@ import { MathUtils, Vector3 } from 'three';
 import type { AppendageDefinition, CreatureDefinition } from '../shared/creature-definition';
 import { computeIdleWave } from './idle-wave';
 import { computeLegPoints, type LegChain } from './leg-solver';
-import { WORLD_UP } from './math';
+import { WORLD_UP, RADIANS } from './math';
 
 /** sway cycles per second of a standing creature */
 const SWAY_RATE = 0.35;
@@ -61,7 +61,7 @@ function computeJointAngles({ definition, segments, side }: AppendageChain, time
 function tipUp(points: Vector3[], degrees: number): void {
   const root = points[0]!;
   const axis = new Vector3().subVectors(points.at(-1)!, root).cross(WORLD_UP).normalize();
-  for (const point of points.slice(1)) point.sub(root).applyAxisAngle(axis, MathUtils.degToRad(degrees)).add(root);
+  for (const point of points.slice(1)) point.sub(root).applyAxisAngle(axis, degrees * RADIANS).add(root);
 }
 
 /**
