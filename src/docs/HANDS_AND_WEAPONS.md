@@ -52,7 +52,8 @@ One module owns shoulder blade, upper arm, forearm, hand and digits of every bac
 | grip | a grip frame of what is held |
 
 One solve takes the arm there within its joint ranges. A change of source moves the **target** at a limited speed; no
-pose or joint angle is mixed. The other writers of the arm are removed, not kept beside it. Trunk and head stay as they
+pose or joint angle is mixed. Rearing up or coming down, an arm is free once its hanging hand is clear of the floor;
+reared up, a hand that would reach into the floor stays on it (`arm-travel.ts`, `arm-pose.ts`). The other writers of the arm are removed, not kept beside it. Trunk and head stay as they
 are until the weapon needs them (stage 4).
 
 ## Order of one tick

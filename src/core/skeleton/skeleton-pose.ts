@@ -142,20 +142,19 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     // reared up, the hips open with the trunk: the swing is measured as with the body level
     trunkLine.lerp(forward, MathUtils.smoothstep(state.upright, 0, 0.3)).normalize();
     const turns = swingArms(state, coil(), elapsed);
-    // with the forepaws off the ground the arms are free, standing, striding, gathering and in the air alike
-    const isFree = isOnTwoLegs(state.upright);
-    if (!isFree) arms.onGround(posedSkeleton, paws, elapsed);
+    arms.onGround(posedSkeleton, paws, elapsed);
     layLegs(posedSkeleton, trunkLine, elapsed);
     const shaped = computePose(segments, grasp.gripAngles(posed, grasps, animal.walk.grip), root, swayed, posedSkeleton, grasp.digits);
     grasp.layOn(shaped, grasps, elapsed);
-    if (isFree) {
-      // off the ground the standing shape with what the arms do on top
+    // with the forepaws off the ground the arms are free, standing, striding, gathering and in the air alike
+    const shape = [...shaped];
+    if (isOnTwoLegs(state.upright)) {
       // arms hang down, not along the trunk: what that still has to rear up, the upper arms take off
       const lacking = animal.rearsTo * RADIANS * (1 - trunkTurned(state.upright));
-      posture.apply(shaped, 1, facing, (i) => inArm[i]!, (i) => turns.swung(i) - (isUpperArm.has(i) ? lacking : 0), false, turns.fist, turns.spread);
-      arms.free(shaped, paws, elapsed);
+      posture.apply(shape, 1, facing, (i) => inArm[i]!, (i) => turns.swung(i) - (isUpperArm.has(i) ? lacking : 0), false, turns.fist, turns.spread);
     }
-    arms.settle(shaped, paws, isFree, elapsed);
+    arms.free(shaped, isOnTwoLegs(state.upright) ? shape : [], paws, state.upright === 1, elapsed);
+    arms.settle(shaped, paws, elapsed);
     const result = chain.update(shaped, elapsed, up);
     elapsed = 0;
     return result;
