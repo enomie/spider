@@ -78,6 +78,7 @@ src/
 │   │   └── types.ts
 │   ├── skeleton/
 │   │   ├── air-legs.ts
+│   │   ├── arm-pose.ts
 │   │   ├── back.ts
 │   │   ├── ball-joint.test.ts
 │   │   ├── body-file.test.ts
@@ -118,6 +119,7 @@ src/
 │   │   ├── leap-wall.test.ts
 │   │   ├── leg-pose.ts
 │   │   ├── limb-body.ts
+│   │   ├── limb-pose.ts
 │   │   ├── limb-range.test.ts
 │   │   ├── limbs.ts
 │   │   ├── living-limbs.ts
