@@ -14,7 +14,9 @@ The humanoid walks, runs and aims with pistol, rifle/MG or rocket launcher, or c
   (`src/player/sway.ts`), recoil and reload motion.
 
 **Missing**
-- IK reaches a position only: no hand orientation, no shoulder blade or spine in the solve.
+- `solveArm` in `core/ik.ts` lays a hand in a hand frame with shoulder blade and elbow swivel; nothing uses it yet.
+  The spine is not in the solve. Only the human can turn a hand freely: the others have neither forearm twist nor
+  sideways wrist in their joint ranges.
 - The free source gets its hand targets from a shape in joint angles (`core/skeleton/arm-free.ts`).
 - Facing the view, moving any way and the third and first person cameras exist (V); aiming does not yet.
 - No center of mass, no load.
@@ -61,8 +63,8 @@ are until the weapon needs them (stage 4).
 3. **Held thing:** its place from the body's anchor (shoulder, eyes, chest) and the aim line, moved by its springs.
 4. **Trunk:** yaw and pitch shared between pelvis, lower back, chest, shoulder blades and neck, within joint ranges.
 5. **Arms:** each takes the hand target of its source; the forearm carries the twist.
-6. **Correction:** hand cannot reach or wrist over its range: first shoulder blade, then elbow, trunk, last the held
-   thing. Few fixed passes.
+6. **Correction:** hand cannot reach: the shoulder blade swings toward it. A joint over its range: elbow swivel. What
+   is then still missing: trunk, last the held thing. Few fixed passes.
 7. **Fingers** close onto the grip; the index finger to the trigger.
 8. **Head:** brings the aiming eye onto the sight line.
 
