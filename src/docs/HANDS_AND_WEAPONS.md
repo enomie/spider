@@ -20,6 +20,8 @@ The humanoid walks, runs and aims with pistol, rifle/MG or rocket launcher, or c
 - No center of mass, no load.
 - Weapons have no mass and no named anchor points; the first-person hands are baked into the models.
 - No crate anywhere.
+- The arms have no single owner: the leg pose lays them as front legs, the standing posture, arm swing and gait style
+  then overwrite them by turning joints part of the way between two shapes, and the grasp moves the digits.
 - Living figures have no physics bodies; physics starts when they go limp.
 - The penetration resolver does not cover the humanoid yet ([UNIFICATION.md](UNIFICATION.md)).
 
@@ -36,19 +38,42 @@ The humanoid walks, runs and aims with pistol, rifle/MG or rocket launcher, or c
 the load moves the center of mass and with it lean and steps, and death or a hard hit hands over to the ragdoll with
 the current velocities. The body is **not** fully simulated while it stands.
 
+## One owner per arm (first, before anything is held)
+
+One module owns shoulder blade, upper arm, forearm, hand and digits of every backboned animal. Each tick exactly one
+**source** gives a **hand target**: place, orientation, side of the elbow, shape of the digits.
+
+| Source | Hand target |
+|---|---|
+| ground | the planted or swinging paw, on floor, wall or ceiling |
+| free | hanging, swinging with the stride, leaping, gait style |
+| grip | a grip frame of what is held |
+
+One solve takes the arm there within its joint ranges. A change of source moves the **target** at a limited speed; no
+pose or joint angle is mixed. The other writers of the arm are removed, not kept beside it. Trunk and head stay as they
+are until the weapon needs them (stage 4).
+
 ## Order of one tick
 
 1. **Intent:** aim target, travel direction and speed, held thing.
 2. **Feet and pelvis:** the existing walker; facing comes from the aim, travel from the input.
 3. **Held thing:** its place from the body's anchor (shoulder, eyes, chest) and the aim line, moved by its springs.
 4. **Trunk:** yaw and pitch shared between pelvis, lower back, chest, shoulder blades and neck, within joint ranges.
-5. **Arms:** each hand goes to a grip frame (position and orientation); elbow by pole; forearm carries the twist.
+5. **Arms:** each takes the hand target of its source; the forearm carries the twist.
 6. **Correction:** hand cannot reach or wrist over its range: first shoulder blade, then elbow, trunk, last the held
    thing. Few fixed passes.
-7. **Fingers** curl onto the grip; the index finger to the trigger.
+7. **Fingers** close onto the grip; the index finger to the trigger.
 8. **Head:** brings the aiming eye onto the sight line.
 
 The hand never leads the weapon. The shot leaves the drawn muzzle towards the point the sight is on.
+
+## Seeing through the sights
+
+- **First person:** the camera is the aiming eye of the drawn figure; its own arms and weapon are what is seen, no
+  second set of hands. Aiming brings the weapon up until the sight line runs through the eye, and narrows the view.
+- **Third person:** the camera moves in over the shoulder; the crosshair is the point the sight line hits.
+- Iron sights and an optic are data of the holdable (sight line, eye distance, narrowing of the view).
+- Recoil and sway move the weapon; the view follows the head, never the weapon directly.
 
 ## Holdable: one description for everything held
 
@@ -91,7 +116,7 @@ A style change only changes the **targets**; the springs carry the weapon there.
 The rifle has the size of a real heavy machine gun, in the game's one model (`src/player/view-model.ts`), so the
 third-person figure takes it as it is. Butt to the first-person support hand is still long for the humanoid's arm
 (`shared/skeleton/humanoid.ts`): the third-person support grip lies further back, at the rear of the shroud.
-Reach is measured in stage 2; if it fails, the rifle is carried at the hip.
+Reach is measured in stage 6; if it fails, the rifle is carried at the hip.
 
 ## To decide before building
 
@@ -101,21 +126,41 @@ Reach is measured in stage 2; if it fails, the rifle is carried at the hip.
 4. Reload: the game's motion is a fixed timeline. As a path of hand targets to real magazine points, interruptible?
    (Assumed yes.)
 5. Crate in the kit and demo only, or also in the game? (Assumed kit and demo first.)
+6. Iron sights first, optics as data later? (Assumed yes.)
 
 ## Stages
 
-Each stage is shown in the demo with debug lines (sight line, grip frames, center of mass) before the next starts.
+Each stage is shown in the demo with debug lines (hand targets, sight line, grip frames, center of mass) and judged
+before the next starts.
 
 | Stage | Content | Done when |
 |---|---|---|
-| 0 | Vocabulary, holdable data, demo stand-ins for three weapons and crate | terms agreed, shapes visible |
-| 1 | Hand orientation in `core/ik.ts`; pistol standing: place, both hands, fingers | hands stay on their grips over the whole aim range |
-| 2 | Trunk, shoulder blades, head and eye; rifle and launcher standing | sight on the target, joints in range |
-| 3 | Facing apart from travel; walk and run with a weapon; turning on the spot | feet stay planted, sight stays on the target |
-| 4 | Springs, recoil, sway (reusing the game's), muzzle and shot agree | a shot hits what the sight shows |
-| 5 | Center of mass, load, crate: pick up, carry, put down | crate never floats or enters the body |
-| 6 | No penetration for held things; drop on limp; sling and reload | M23 measure holds with things in hand |
-| 7 | Take the kit into the game (`scripts/sync-spider.mjs` there copies no skeleton yet) | a soldier holds its weapon in the game |
+| 1 | Untangle: hand target and source; ground source taken out of the leg pose | all animals walk, gallop and climb as before |
+| 2 | Untangle: free source replaces standing posture, arm swing and style for the arms; old writers deleted | one place writes the arms; rearing up moves hands, mixes nothing |
+| 3 | Hand orientation and shoulder blade in the solve; hand and blade range checked | a hand reaches a frame within its ranges |
+| 4 | Holdable data, demo stand-ins, grip source; pistol standing; trunk, head and eye | hands stay on their grips over the whole aim range |
+| 5 | Seeing through the sights, first and third person | sight line, eye and crosshair agree |
+| 6 | Rifle/MG and rocket launcher, their carry styles | each anchor rests, sight reachable |
+| 7 | Facing apart from travel; walk, run, duck, turn on the spot with a weapon | feet stay planted, sight stays on the target |
+| 8 | Shooting, springs, recoil, sway, reload | a shot hits what the sight shows |
+| 9 | Center of mass, load, crate: pick up, carry, put down | crate never floats or enters the body |
+| 10 | No penetration for arms and held things; drop on limp; sling | M23 measure holds with things in hand |
+| 11 | Take the kit into the game (`scripts/sync-spider.mjs` there copies no skeleton yet) | a soldier holds its weapon in the game |
+
+### Untangling, in slices of at most ten minutes
+
+| # | Slice | Check |
+|---|---|---|
+| 1 | Vocabulary; record where every hand is over walk, gallop, climb, upright, leap, style | recording of all animals |
+| 2 | Arm module with the ground source, used by the leg pose's front legs | hands as recorded |
+| 3 | Free source: hanging and standing still | hands as recorded |
+| 4 | Free source: swing of walking and running, gait style | hands as recorded |
+| 5 | Free source: gathering and leaping | hands as recorded |
+| 6 | Rearing up and coming down: the target travels | no hand moves faster than its limit |
+| 7 | Delete the old arm writers | existing tests pass |
+
+"As recorded" means within a tolerance to agree. From joint angles to hand targets the motion cannot stay identical: the
+user judges it in the demo.
 
 **Tests** (to be agreed first): per weapon over a few aim angles and gaits, numbers for grip error, sight error and
 joint ranges. No long runs.
@@ -123,15 +168,16 @@ joint ranges. No long runs.
 ## Risks
 
 - Shoulder and wrist looking natural is the main effort.
-- Grips out of reach for some aim angles; measure it from stage 1 on.
+- Grips out of reach for some aim angles; measure it from stage 4 on.
 - Jittering aim from the steps; filter at the weapon anchor.
 - [GAIT_STYLE.md](GAIT_STYLE.md) changes the same arm and trunk code: build one after the other, not side by side.
-- Cost per soldier is unmeasured; measure in stage 3 ([PERFORMANCE.md](PERFORMANCE.md)), drop fingers far away.
+- Cost per soldier is unmeasured; measure in stage 7 ([PERFORMANCE.md](PERFORMANCE.md)), drop fingers far away.
 
-## Vocabulary to add in stage 0
+## Vocabulary to add
 
-`holdable`, `grip frame`, `body anchor`, `sight line`, `aim target`, `carry style`, `load`. Taken already, do not
-reuse: `aim` (pointer point), `grip` (adhesion), `hold` (spot on a climbing face).
+`hand target`, `arm source` with stage 1; `holdable`, `grip frame`, `body anchor`, `sight line`, `aim target`,
+`carry style`, `load` with stage 4. Taken already, do not reuse: `aim` (pointer point), `grip` (adhesion), `hold` (spot
+on a climbing face).
 
 ## Sources
 
