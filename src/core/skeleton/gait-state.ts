@@ -1,13 +1,14 @@
 /** How the animal is going: what walking and flying both read and change. */
-import { Quaternion } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import { NEUTRAL_GAIT_STYLE, type GaitStyle } from '../../shared/skeleton/gait-style';
 
 export function createGaitState(runSpeed: number) {
   return {
     /** told to duck, and how far down it is, 0..1 */
     isDucking: false,
-    /** walking backward, and turning on the spot to the view */
-    isBacking: false,
+    /** facing the view and going another way than ahead, that way (world, level); and turning on the spot to the view */
+    isSliding: false,
+    travel: new Vector3(0, 0, 1),
     isPivoting: false,
     /** share of its standing height it is carried at, less before and on a face */
     carry: 1,

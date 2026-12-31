@@ -22,7 +22,7 @@ const view = (x: number, z: number, facing = { x: 0, z: 1 }) => ({ x, z, facing,
 
 describe('a tiger facing the view', () => {
   const tiger = () => createLocomotion({ rapier: RAPIER, world, definition: TIGER, animal: TIGER_MOTION, segments: buildSkeleton(TIGER) });
-  const go = (animal: ReturnType<typeof tiger>, seconds: number, input: ReturnType<typeof view>) => {
+  const go = (animal: ReturnType<typeof tiger>, seconds: number, input: ReturnType<typeof view> & { isSprinting?: boolean }) => {
     for (let i = 0; i < seconds / DT; i++) animal.update(DT, input);
   };
 
@@ -43,9 +43,9 @@ describe('a tiger facing the view', () => {
     expect(slide).toBeLessThan(0.05);
   });
 
-  it('turns to the side it is sent to', () => {
+  it('running, turns to the side it is sent to', () => {
     const animal = tiger();
-    go(animal, 3, view(1, 0));
+    go(animal, 3, { ...view(1, 0), isSprinting: true });
     expect(animal.heading).toBeCloseTo(Math.PI / 2, 1);
   });
 
