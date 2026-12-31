@@ -140,7 +140,11 @@ async function boot(): Promise<void> {
   // after the creature picker, as they stand on the page
   const parts = createPartPicker(hud, () => dress?.());
   let weapon: Weapon = 'none';
-  const weapons = createWeaponPicker(parts.bar, (next) => (weapon = next));
+  const weapons = createWeaponPicker(parts.bar, (next) => {
+    weapon = next;
+    // armed, the right button aims and does not pan the view
+    stage.controls.enablePan = next === 'none';
+  });
   pick(PRESETS[0]!.id);
   view = actor!.view;
 
@@ -149,6 +153,11 @@ async function boot(): Promise<void> {
   stage.scene.add(marker.mesh);
   let isSpaceHeld = false;
   const aimAt = new Vector3();
+  /** the right button is held: the weapon comes up to the eye */
+  let isAiming = false;
+  stage.renderer.domElement.addEventListener('pointerdown', (event) => event.button === 2 && (isAiming = true));
+  window.addEventListener('pointerup', (event) => event.button === 2 && (isAiming = false));
+  window.addEventListener('blur', () => (isAiming = false));
   terrain.onShift((dx, dz) => {
     actor!.shift(dx, dz);
     stage.move(dx, dz);
@@ -257,7 +266,7 @@ async function boot(): Promise<void> {
       const pointer = isPlaying() && !isSpaceHeld ? null : aim.read(stage.camera, isPlaying());
       current.update(dt, bench.input() ?? { ...keyboard.read(stage.camera), isFacingView: isPlaying() }, pointer, stage.camera, isSpaceHeld);
       // at what the view is on; at open sky, far along it
-      current.hold?.(weapon === 'pistol' ? aim.read(stage.camera, isPlaying())?.point ?? stage.camera.getWorldDirection(aimAt).multiplyScalar(50).add(stage.camera.position) : null);
+      current.hold?.(weapon === 'pistol' ? aim.read(stage.camera, isPlaying())?.point ?? stage.camera.getWorldDirection(aimAt).multiplyScalar(50).add(stage.camera.position) : null, isAiming);
       meter.stop('tick.actor', tick);
       at = meter.start();
       shooting!.update(dt);

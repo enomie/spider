@@ -6,6 +6,7 @@ export const PISTOL: Holdable = {
     main: { wrist: [-0.009, -0.045, -0.109], fingers: [-0.05, 0.43, 0.9], palm: [0.97, -0.19, 0.14], elbow: [0, -0.7, -0.72], curl: { fingers: 70, index: 30, thumb: 20 } },
     support: { wrist: [0.046, -0.041, -0.084], fingers: [-0.15, 0.42, 0.9], palm: [-0.96, -0.3, -0.02], elbow: [0, -0.7, -0.72], curl: { fingers: 60, index: 60, thumb: 10 } },
   },
-  sight: { rear: [0, 0.045, -0.03], eyeDistance: 0.48 },
+  sight: { rear: [0, 0.045, -0.03] },
+  carry: { ready: [0.03, -0.2, 0.34], aimed: [0, 0, 0.48] },
   muzzle: [0, 0.03, 0.15],
 };

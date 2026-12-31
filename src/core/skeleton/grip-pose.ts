@@ -12,6 +12,8 @@ import { computePose } from './skeleton';
 export interface Holding {
   holdable: Holdable;
   target: Vector3;
+  /** brought up to the eye, rather than held ready */
+  isAiming: boolean;
 }
 
 /** where what is held lies and how it is turned */
@@ -26,6 +28,8 @@ export const AIM_RANGE = { yaw: 0.6, pitch: 0.55 };
 const TRUNK_SHARE = 0.5;
 /** fastest trunk and head turn after the aim, radians per second */
 const TURN_SPEED = 4;
+/** fastest what is held goes from one way of carrying to another, meters per second */
+const CARRY_SPEED = 1.2;
 const FORWARD = new Vector3(0, 0, 1);
 
 /** the turn of a hand bone, which lies along y with its palm toward z, on a grip, in the space of what is held */
@@ -84,6 +88,8 @@ export function createGripPose(segments: readonly Segment[]) {
   /** how far the trunk is turned, and which way the head looks, both in the space of the body */
   const turned = { yaw: 0, pitch: 0 };
   let look: Vector3 | null = null;
+  /** where the rear sight is carried now, seen from the eye */
+  let carried: Vector3 | null = null;
 
   const towards = (from: number, to: number, most: number) => from + MathUtils.clamp(to - from, -most, most);
 
@@ -139,6 +145,7 @@ export function createGripPose(segments: readonly Segment[]) {
         }
       }
       if (!holding) {
+        carried = null;
         if (look.angleTo(unheld) < 1e-3 && !turned.yaw && !turned.pitch) look = null;
         return null;
       }
@@ -146,9 +153,15 @@ export function createGripPose(segments: readonly Segment[]) {
       const line = look.clone().applyQuaternion(facing);
       const level = new Vector3().crossVectors(WORLD_UP, line).normalize();
       const turn = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(level, new Vector3().crossVectors(line, level), line));
-      const { rear, eyeDistance } = holding.holdable.sight;
-      const position = posed[eye]!.start.clone().addScaledVector(line, eyeDistance)
-        .sub(new Vector3(...rear).applyQuaternion(turn));
+      const { sight, carry } = holding.holdable;
+      // the place it is carried at travels; the arms follow it
+      const place = new Vector3(...(holding.isAiming ? carry.aimed : carry.ready));
+      carried ??= place.clone();
+      const step = CARRY_SPEED * seconds;
+      if (carried.distanceTo(place) <= step) carried.copy(place);
+      else carried.add(place.sub(carried).setLength(step));
+      // in the space of the aim: x left, y up, z along it
+      const position = carried.clone().sub(new Vector3(...sight.rear)).applyQuaternion(turn).add(posed[eye]!.start);
       return { position, turn };
     },
     /** the side of the elbow of `grip`, in the world */
