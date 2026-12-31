@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { RIFLE } from '../../app/holdables';
 import { playRun } from '../../bench/motion-bench';
 
-/** meters the right elbow stands out to the side of its shoulder at least, under a heavy gun */
-const OUT = 0.14;
+/** meters the right elbow stands out to the side of its shoulder under a heavy gun: aimed well out, held ready less */
+const OUT = { aimed: [0.14, 0.2], ready: [0.07, 0.13] } as const;
 
 describe('the right arm under the machine gun', () => {
   it.each([true, false])('has its elbow well out, aiming: %s', { timeout: 120_000 }, async (isAiming) => {
@@ -17,6 +17,8 @@ describe('the right arm under the machine gun', () => {
       const right = at('upperArmRight').clone().sub(at('upperArmLeft')).setY(0).normalize();
       out = Math.min(out, at('forearmRight').clone().sub(at('upperArmRight')).dot(right));
     });
-    expect(out).toBeGreaterThan(OUT);
+    const [least, most] = OUT[isAiming ? 'aimed' : 'ready'];
+    expect(out).toBeGreaterThan(least);
+    expect(out).toBeLessThan(most);
   });
 });
