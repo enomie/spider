@@ -29,6 +29,9 @@ const HOCK_FOLD = 30;
 /** degrees a thigh turns ahead of and behind straight down */
 const HIP_AHEAD = 75;
 const HIP_BACK = 55;
+/** on two legs a foot comes down on its heel, toes this far up, and leaves over its toes, heel this far up, radians */
+const STRIKE = 0.35;
+const PUSH = 0.65;
 /** that share below which a forepaw starts to lie down while climbing, and at which it lies flat */
 const FOLDING = [0.7, 0.35] as const;
 
@@ -54,6 +57,27 @@ export function createLegPose({ animal, segments, anatomy, rig, surface, body, s
   /** where the two upper bones of each leg pointed last, in body space */
   const swung = NAMES.map(() => ({ upper: new Vector3(), lower: new Vector3() }));
   const damp = createBoneSwing();
+  /** of each foot, as it was last on the ground: toes up and heel up, radians */
+  const rolled = NAMES.map(() => ({ toes: 0, heel: 0 }));
+  /**
+   * How a foot under one on two legs rolls: down on the heel ahead of the hips, flat under them, off over the toes
+   * behind; swinging, it lets go of the one and gets ready for the other.
+   */
+  const rollFoot = (paw: Paw, hip: Vector3, risen: number): { toes: number; heel: number } => {
+    const own = rolled[NAMES.indexOf(paw.name)]!;
+    const much = risen * state.striding;
+    if (!paw.isSwinging) {
+      const ahead = new Vector3().subVectors(paw.point, hip).dot(forward) / Math.max(1e-3, state.reachOver / 2);
+      own.toes = STRIKE * much * MathUtils.smoothstep(ahead, 0.3, 1);
+      own.heel = PUSH * much * MathUtils.smoothstep(-ahead, 0, 0.9);
+      return own;
+    }
+    const t = MathUtils.clamp(paw.progress, 0, 1);
+    return {
+      toes: MathUtils.lerp(own.toes, STRIKE * much, MathUtils.smoothstep(t, 0.4, 0.95)),
+      heel: own.heel * (1 - MathUtils.smoothstep(t, 0, 0.5)),
+    };
+  };
   /** the legs hang on the trunk and reach for the paws; `posed` are angles set from outside */
   const hockAxis = new Vector3();
   /**
@@ -119,6 +143,10 @@ export function createLegPose({ animal, segments, anatomy, rig, surface, body, s
         const flat = forward.clone().multiplyScalar(-Math.cos(sole * RADIANS)).addScaledVector(up, -Math.sin(sole * RADIANS));
         stands.setLength(1).lerp(flat, risen);
       }
+      const roll = !paw.isFront && risen > 0 ? rollFoot(paw, hip, risen) : undefined;
+      /** about this, a positive turn takes what points back upward */
+      const rollAxis = new Vector3().crossVectors(up, forward).normalize();
+      if (roll) stands.applyAxisAngle(rollAxis, roll.heel);
       // the hand of a hanging arm is in line with it, fingers below the wrist
       if (paw.isFront && state.upright > 0) {
         const hung = armsHung(state.upright);
@@ -150,6 +178,8 @@ export function createLegPose({ animal, segments, anatomy, rig, surface, body, s
       const knee = damp(own.upper, bent.clone().sub(hip), frame, elapsed).multiplyScalar(first).add(hip);
       const hock = damp(own.lower, reached.sub(bent), frame, elapsed).multiplyScalar(second).add(knee);
       const foot = paw.point.clone().sub(hock).setLength(last).add(hock);
+      // on its heel: the front of the foot turns up about it
+      if (roll) foot.sub(hock).applyAxisAngle(rollAxis, -roll.toes).add(hock);
       posedSkeleton[upper] = lay(posedSkeleton[upper]!, hip, knee);
       posedSkeleton[lower] = lay(posedSkeleton[lower]!, knee, hock);
       posedSkeleton[meta] = lay(posedSkeleton[meta]!, hock, foot);
@@ -163,6 +193,7 @@ export function createLegPose({ animal, segments, anatomy, rig, surface, body, s
       if (up.y >= FLOOR) along.applyAxisAngle(normal, (paw.name.endsWith('Left') ? 1 : -1) * state.style.steps.toeOut * RADIANS);
       // a hand off the ground hangs
       if (paw.isFront) along.addScaledVector(up, -2 * state.upright).normalize();
+      if (roll) along.applyAxisAngle(rollAxis, -roll.toes);
       along.addScaledVector(normal, -TOE_CURL * claws).normalize();
       const tip = along.multiplyScalar(segments[toes]!.definition.length).add(foot!);
       posedSkeleton[toes] = lay(posedSkeleton[toes]!, foot!, tip);

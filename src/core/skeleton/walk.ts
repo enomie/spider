@@ -20,6 +20,7 @@ import { FLOOR } from './locomotion-axes';
 import { NAMES } from './rig';
 import { RADIANS } from '../math';
 import { createTwoLegs } from './two-legs';
+import { rearUp } from './rear-up';
 import { armsFreed, isOnTwoLegs } from './reared';
 
 /** how hard it brakes before a paw it has to wait for, meters per second squared */
@@ -116,6 +117,20 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
       // a step the leg could not take from here, up a face or off a ledge, is left to the search
       return step?.isSound && (!animal.mover.isClimbingByHolds || Math.abs(step.point.y - ground) <= animal.mover.stepOver) ? step.point : null;
     };
+  };
+
+  const jointAt = (out: Vector3, { point, up, forward }: Girdle, mount: Vector3) =>
+    out.crossVectors(up, forward).multiplyScalar(mount.x).add(point).addScaledVector(up, mount.y).addScaledVector(forward, mount.z);
+  const hips = new Vector3();
+  const shoulders = new Vector3();
+  const tall = new Vector3();
+  /** how far reared up its hips are from where all fours have them: the legs step from where they are drawn */
+  const rearedHips = (way: Vector3): Vector3 => {
+    jointAt(hips, path.rear, rig.hips);
+    jointAt(shoulders, path.front, rig.shoulders);
+    tall.copy(hips);
+    rearUp(hips, shoulders, path.rear.up, way, state.upright, animal.rearsTo, rig.rearLift - state.sink, rig.hipsAhead);
+    return hips.sub(tall);
   };
 
   return (dt: number, input: MoveInput): void => {
@@ -238,6 +253,9 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     const isPlanning = !isBiped && animal.mover.planFrom !== undefined && !isSteep && !(animal.mover.isClimbingByHolds && isBefore) && path.rear.up.y >= FLOOR && !footwork.isHooked(path.front) && !state.isSliding && state.movingSpeed > animal.mover.planFrom;
     const planned = isPlanning ? planFor(phases, hindReach, gait, cadence, turned / dt, wanted, strength, goal, most / dt) : undefined;
     state.stride = MathUtils.euclideanModulo(state.cycle - phases[2]! - gait.swingFraction, 1);
+    state.sink = isBiped ? twoLegs.sink(gait.maxStride, state.stride, state.striding) : 0;
+    state.reachOver = gait.maxStride;
+    footwork.setHipShift(rearedHips(forward));
     footwork.update(dt, path.front, path.rear, {
       travel: state.isSliding ? state.travel : undefined,
       cycle: state.cycle, phases, gait, cadence, speed: state.movingSpeed, isMoving, isSprinting: state.isSprinting, isDriven: strength > 0,
@@ -249,6 +267,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
       hindReach,
       hindStepHeight,
       kick: state.running,
+      keepsBeat: isBiped,
       hold: isBiped ? 'front' : state.hold,
       near: animal.mover.isSprawled ? NEAR : undefined,
     });

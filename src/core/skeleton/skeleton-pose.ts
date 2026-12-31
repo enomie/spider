@@ -105,7 +105,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     const hipGoal = jointAt(rear, hips);
     // up off its forepaws before a leap
     const shoulderGoal = jointAt(front, shoulders).addScaledVector(up, height * REAR_RISE * state.rear);
-    rearUp(hipGoal, shoulderGoal, rear.up, forward, state.upright, animal.rearsTo, rig.rearLift + state.hop, rig.hipsAhead);
+    rearUp(hipGoal, shoulderGoal, rear.up, forward, state.upright, animal.rearsTo, rig.rearLift + state.hop - state.sink, rig.hipsAhead);
     // the head rights itself: it is not carried back with a trunk that rears up
     const righting = MathUtils.lerp(HEAD_RIGHTING, animal.posture ? 0 : 0.9, state.upright) * (rise(hipGoal, shoulderGoal) - restRise);
     for (const { name } of neck) moved[name] = addAngles(moved[name], { bend: righting / 2 / neck.length });
