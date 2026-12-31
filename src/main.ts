@@ -15,6 +15,7 @@ import { createCreaturePicker } from './app/creature-picker';
 import { language, t } from './app/i18n';
 import { createKeyboard } from './app/keyboard';
 import { createPartPicker } from './app/part-picker';
+import { armInput } from './app/armed-input';
 import { createWeaponPicker, type Weapon } from './app/weapon-picker';
 import { createPauseMenu } from './app/pause-menu';
 import { createPosePanel } from './app/pose-panel';
@@ -264,9 +265,17 @@ async function boot(): Promise<void> {
       const tick = meter.start();
       // playing, the head follows the view, not the spot in its middle; a jump is still aimed there
       const pointer = isPlaying() && !isSpaceHeld ? null : aim.read(stage.camera, isPlaying());
-      current.update(dt, bench.input() ?? { ...keyboard.read(stage.camera), isFacingView: isPlaying() }, pointer, stage.camera, isSpaceHeld);
-      // at what the view is on; at open sky, far along it
-      current.hold?.(weapon === 'none' ? null : { weapon, target: aim.read(stage.camera, isPlaying())?.point ?? stage.camera.getWorldDirection(aimAt).multiplyScalar(50).add(stage.camera.position) }, isAiming);
+      let input = bench.input() ?? { ...keyboard.read(stage.camera), isFacingView: isPlaying() };
+      let held: Parameters<NonNullable<typeof current.hold>>[0] = null;
+      if (weapon !== 'none' && current.hold) {
+        // at what the view is on; at open sky, far along it
+        const point = aim.read(stage.camera, isPlaying())?.point ?? stage.camera.getWorldDirection(aimAt).multiplyScalar(50).add(stage.camera.position);
+        const armed = armInput(input, current.center, point, isAiming, isPlaying());
+        input = armed.input;
+        held = { weapon, target: armed.target };
+      }
+      current.update(dt, input, pointer, stage.camera, isSpaceHeld);
+      current.hold?.(held, isAiming);
       meter.stop('tick.actor', tick);
       at = meter.start();
       shooting!.update(dt);

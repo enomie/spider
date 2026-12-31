@@ -48,6 +48,8 @@ const BACK_SPEED = 0.6;
 /** standing, radians off the view at which it starts to turn, and at which it has */
 const PIVOT = 0.5;
 const PIVOTED = 0.05;
+/** armed: the same threshold, and how many times its turn rate it turns with, aim coming before ease */
+const ARMED = { pivot: 0.1, rate: 2.5 };
 /** how far past its braking distance the head looks for low things, and in what steps, meters */
 const LOOK_MARGIN = 0.4;
 const LOOK_STEP = 0.1;
@@ -167,9 +169,11 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     } else if (isFacingView && (state.isSliding || state.movingSpeed < STOPPED)) {
       // standing it turns after the view once that is well off, and then all the way; going aside it stays facing it
       const off = front.forward.angleTo(toward);
-      state.isPivoting = off > (state.isSliding && state.movingSpeed > 0 ? 0 : state.isPivoting ? PIVOTED : PIVOT);
+      const start = input.isArmed ? ARMED.pivot : PIVOT;
+      state.isPivoting = off > (state.isSliding && state.movingSpeed > 0 ? 0 : state.isPivoting ? PIVOTED : start);
       if (state.isPivoting) {
-        turned = turnToward(front.forward, toward, front.up, animal.mover.turnRate / (state.isSliding ? 1 : 2), dt);
+        const rate = input.isArmed ? ARMED.rate : state.isSliding ? 1 : 0.5;
+        turned = turnToward(front.forward, toward, front.up, animal.mover.turnRate * rate, dt);
         // it turns over the feet that carry it: on two legs those are under its hips
         path.pivot(turned, armsFreed(state.upright), rig.feet[2]!.rest.z);
       }
