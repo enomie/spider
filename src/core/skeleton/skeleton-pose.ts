@@ -20,6 +20,7 @@ import { createFreeArms } from './arm-free';
 import { styleSway, styleWave } from './style-pose';
 import { createTrunkAngles } from './trunk-angles';
 import { createArmPose } from './arm-pose';
+import { createGripPose, gripFrame, placeInHand, type HeldPlace, type Holding } from './grip-pose';
 import { createLegPose } from './leg-pose';
 import { NAMES, type Paw, type Rig } from './rig';
 import { computePose } from './skeleton';
@@ -92,6 +93,9 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
   const arms = createArmPose(limbs);
   const layLegs = createLegPose({ ...limbs, paws });
   const chain = createSpineChain(segments, new Set(['neck', 'head', 'tail']), world, animal.spine);
+  const grips = createGripPose(segments);
+  let holding: Holding | null = null;
+  let held: HeldPlace | null = null;
   /** simulated since the last pose, and since it was put down, seconds */
   let elapsed = 0;
   let age = 0;
@@ -132,6 +136,9 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       (i) => (segments[i]!.definition.part === 'trunk' ? trunkTurned(state.upright) : state.upright), facing, (i) => !freeArms.isInArm(i) && !isLeg.has(segments[i]!.definition.name),
       // running it leans into its way
       (i) => twoLegs.lean(segments[i]!.parent < 0, segments[i]!.definition.name === 'skull', state.running) + (segments[i]!.parent < 0 ? styleWave(state, 'lean') : 0), true);
+    // held only standing risen; the aim turns trunk and head, and places what is held by the eye
+    const isHolding = holding !== null && state.upright === 1 && !body.isAirborne;
+    const aimed = grips.apply(posedSkeleton, isHolding ? holding : null, facing, elapsed);
     // the line of the trunk, from the hips to the shoulders, which a hip's swing is measured against
     const trunkLine = middleOf(posedSkeleton, 0).sub(middleOf(posedSkeleton, 2)).normalize();
     // reared up, the hips open with the trunk: the swing is measured as with the body level
@@ -142,14 +149,30 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     grasp.layOn(shaped, grasps, elapsed);
     // with the forepaws off the ground the arms are free, standing, striding, gathering and in the air alike
     arms.free(shaped, freeArms.shape(shaped, state, coil(), facing, elapsed), paws, state.upright === 1, elapsed);
+    const hold = aimed ? holding!.holdable.grips : null;
+    paws.forEach((paw) => {
+      const grip = paw.name === 'frontRight' ? hold?.main : paw.name === 'frontLeft' ? hold?.support : undefined;
+      if (grip) arms.grip(shaped, paw, grip, { ...gripFrame(grip, aimed!.position, aimed!.turn), pole: grips.elbowSide(grip, facing) });
+    });
     arms.settle(shaped, paws, elapsed);
     const result = chain.update(shaped, elapsed, up);
+    // it lies in the hand that has it, on the way there as well
+    const main = paws.find((paw) => paw.name === 'frontRight')!.chain.meta;
+    held = hold ? placeInHand(hold.main, result[main]!) : null;
     elapsed = 0;
     return result;
   };
 
   return {
     pose,
+    /** what is held and aimed at, or null */
+    hold: (next: Holding | null): void => {
+      holding = next;
+    },
+    /** where what is held lies in the last pose */
+    get held() {
+      return held;
+    },
     /** simulated time since the last pose */
     advance(dt: number): void {
       elapsed += dt;

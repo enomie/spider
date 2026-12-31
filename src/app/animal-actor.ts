@@ -1,4 +1,6 @@
 /** A skeleton animal on the stage: its movement, drawing, ragdoll and getting up. */
+import { createHoldableView } from '../render/holdable-view';
+import { PISTOL } from './holdables';
 import { Vector3 } from 'three';
 import { NEUTRAL_GAIT_STYLE, type GaitStyle } from '../shared/skeleton/gait-style';
 import { createSurface } from '../core/surface';
@@ -167,6 +169,8 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
   };
 
   const focus = new Vector3();
+  const pistol = name === 'humanoid' ? createHoldableView(PISTOL) : null;
+  if (pistol) scene.add(pistol.root);
 
   return {
     place,
@@ -230,6 +234,11 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
         body.visual.setFur(isOn);
       },
     }),
+    ...(pistol && {
+      hold(target: Vector3 | null) {
+        body.walker.hold?.(target && { holdable: PISTOL, target });
+      },
+    }),
     draw(camera) {
       viewpoint = camera.position;
       const { walker, debug } = body;
@@ -238,6 +247,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
           ? walker.paws.filter((paw) => paw.claws > 0).map((paw) => ({ toes: paw.chain.toes, into: paw.normal.clone().negate(), amount: paw.claws }))
           : [];
       body.visual.update(poses, claws);
+      pistol?.update((limp.isUp && body.walker.held) || null);
       if (debug && limp.isUp) physics.update(debug);
       if (isDebug) {
         body.volume.update(poses);
@@ -296,6 +306,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     dispose() {
       dropRagdoll();
       body.visual.dispose();
+      pistol?.dispose();
       physics.root.removeFromParent();
       volumeView.root.removeFromParent();
       footstepView.root.removeFromParent();

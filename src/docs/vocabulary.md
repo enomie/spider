@@ -241,6 +241,10 @@ One name per concept. Add a term here before using it in code.
 | arm source | what gives an arm its hand target in a tick: ground, free or grip | Armquelle | arm mode, arm state |
 | hand frame | where a wrist is to be and how the hand is turned there, with the side of the elbow | Handrahmen | hand pose, hand transform |
 | elbow swivel | the elbow going round the line from shoulder to wrist, wrist and hand staying | Ellbogendrehung | elbow roll, pole twist |
+| holdable | the data of something held: grips, sight line, muzzle | Haltbares | weapon (in the kit), item |
+| grip frame | where a hand lies on a holdable, how turned, its elbow and digits | Griffrahmen | handle, socket |
+| sight line | the line along a holdable that the aiming eye looks down | Visierlinie | aim line |
+| aim target | the point what is held is aimed at | Zielpunkt | aim (that is the pointer point) |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`, `grow`.
 | sever | cutting a leg off from a segment outward | Abtrennen | amputate, destroy |

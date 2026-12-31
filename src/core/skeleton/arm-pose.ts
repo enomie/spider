@@ -1,6 +1,6 @@
 /**
  * The arms of a skeleton, shoulder blade to digits. Where a hand is to be comes from its source: the ground, or free:
- * hanging, swinging, styled and leaping; see `docs/HANDS_AND_WEAPONS.md`.
+ * hanging, swinging, styled and leaping, or a grip on what is held; see `docs/HANDS_AND_WEAPONS.md`.
  */
 import { MathUtils, Quaternion, Vector3 } from 'three';
 import { steepness } from './footwork';
@@ -8,6 +8,10 @@ import { createGroundContact, createLimbLayer, type LimbOptions, type LimbTarget
 import { lay } from './limbs';
 import { createArmTravel } from './arm-travel';
 import { NAMES, type Paw } from './rig';
+import { solveArm, type HandFrame } from '../ik';
+import { toArmBones } from './living-limbs';
+import { computePose } from './skeleton';
+import type { GripFrame } from '../../shared/holdable';
 import type { SegmentPose } from '../../shared/skeleton/segment-types';
 
 /** furthest an arm stretches, share of its two upper bones */
@@ -100,10 +104,10 @@ export function createArmPose(options: LimbOptions) {
   const travel = createArmTravel(segments, anatomy, hanging, sunk);
   /** the pose as it was last drawn */
   let drawn: SegmentPose[] | null = null;
-  /** the arms that are free in this pose */
-  const freed = new Set<Paw['name']>();
-  /** of each arm, whether it was free in the pose before */
-  const wasFree = new Map<Paw['name'], boolean>();
+  const armBones = toArmBones(anatomy);
+  /** where each arm has its hand from in this pose, and had it in the pose before */
+  const sources = new Map<Paw['name'], 'ground' | 'free' | 'grip'>();
+  const before = new Map<Paw['name'], 'ground' | 'free' | 'grip'>();
 
   return {
     /**
@@ -112,9 +116,9 @@ export function createArmPose(options: LimbOptions) {
     settle(posed: SegmentPose[], paws: readonly Paw[], seconds: number): void {
       for (const paw of paws) {
         if (!paw.isFront) continue;
-        const isFree = freed.has(paw.name);
-        const isChanged = (wasFree.get(paw.name) ?? isFree) !== isFree;
-        wasFree.set(paw.name, isFree);
+        const source = sources.get(paw.name)!;
+        const isChanged = (before.get(paw.name) ?? source) !== source;
+        before.set(paw.name, source);
         if (travel(posed, paw, isChanged, seconds)) limb.remember(posed, paw);
       }
       drawn = [...posed];
@@ -123,6 +127,7 @@ export function createArmPose(options: LimbOptions) {
     onGround(posed: SegmentPose[], paws: readonly Paw[], elapsed: number): void {
       for (const paw of paws) {
         if (!paw.isFront) continue;
+        sources.set(paw.name, 'ground');
         const { blade, upper } = paw.chain;
         // the shoulder blade swings toward the hand without stretching
         if (blade !== undefined) {
@@ -140,7 +145,6 @@ export function createArmPose(options: LimbOptions) {
      * that would reach into the floor stays on it, the elbow giving way.
      */
     free(posed: SegmentPose[], shape: readonly SegmentPose[], paws: readonly Paw[], isRisen: boolean, elapsed: number): void {
-      freed.clear();
       for (const paw of paws) {
         if (!paw.isFront || !shape.length) continue;
         const lift = sunk(shape, paw);
@@ -156,8 +160,34 @@ export function createArmPose(options: LimbOptions) {
         for (const point of [target.wrist, target.place]) point.y += lift;
         limb.lay(posed, paw, posed[upper]!.start, target, elapsed);
         carry(posed, meta, was);
-        freed.add(paw.name);
+        sources.set(paw.name, 'free');
       }
+    },
+    /** lays the arm of `paw` in `posed` in the hand frame of a grip, its digits closed round it */
+    grip(posed: SegmentPose[], paw: Paw, grip: GripFrame, frame: HandFrame): void {
+      const { blade, upper, lower, meta } = paw.chain;
+      if (blade === undefined) return;
+      const chest = posed[segments[blade]!.parent]!.orientation;
+      const arm = solveArm(chest, armBones(blade, upper, lower, meta), posed[blade]!.start, frame);
+      const base = posed[blade]!.start;
+      posed[blade] = { start: base, end: arm.shoulder, orientation: arm.bladeTurn };
+      posed[upper] = { start: arm.shoulder, end: arm.elbow, orientation: arm.upperTurn };
+      posed[lower] = { start: arm.elbow, end: arm.wrist, orientation: arm.lowerTurn };
+      const along = new Vector3(0, segments[meta]!.definition.length, 0).applyQuaternion(arm.turn);
+      posed[meta] = { start: arm.wrist, end: along.add(arm.wrist), orientation: arm.turn };
+
+      const side = paw.name.endsWith('Left') ? 'Left' : 'Right';
+      const { fingers, index, thumb } = grip.curl;
+      const angles = Object.fromEntries(hanging(meta).map((i) => {
+        const { id, definition } = segments[i]!;
+        const bend = /thumb/i.test(id) ? thumb : /^front(Digit|Middle|Tips)1/.test(id) ? index : /^front(Digit|Middle|Tips)/.test(definition.name) ? fingers : 0;
+        return [`${definition.name.replace(/(Left|Right)$/, '')}${side}`, { bend }];
+      }));
+      const closed = computePose(segments, angles, new Vector3(), new Quaternion(), posed, new Set(hanging(meta)));
+      for (const i of hanging(meta)) posed[i] = closed[i]!;
+      // its bones swing on from here when it goes back
+      limb.remember(posed, paw);
+      sources.set(paw.name, 'grip');
     },
   };
 }

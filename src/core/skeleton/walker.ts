@@ -4,6 +4,7 @@ import type { Vector3 } from 'three';
 import type { MoveInput } from '../move-input';
 import type { Footstep } from '../footstep-plan';
 import type { Paw } from './locomotion';
+import type { HeldPlace, Holding } from './grip-pose';
 import type { JointAngles, SegmentPose } from '../../shared/skeleton/segment-types';
 
 export interface Walker {
@@ -49,6 +50,10 @@ export interface Walker {
   setGaitStyle?(style: GaitStyle): void;
   /** how much the back and upper body move: 0 stiff, 1 as meant */
   setBackMotion(amount: number): void;
+  /** takes something in hand and aims it, or puts it away with null; only one that stands risen holds it */
+  hold?(holding: Holding | null): void;
+  /** where what is held lies, null with nothing in hand */
+  readonly held?: HeldPlace | null;
   /** meters per second when sprinting */
   setRunSpeed(value: number): void;
 }

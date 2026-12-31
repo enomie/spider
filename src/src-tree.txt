@@ -28,6 +28,7 @@ src/
 │   ├── figure-colors.ts
 │   ├── game-camera.test.ts
 │   ├── game-camera.ts
+│   ├── holdables.ts
 │   ├── i18n.test.ts
 │   ├── i18n.ts
 │   ├── keyboard.ts
@@ -52,9 +53,6 @@ src/
 │   ├── creature-ragdoll-bench.ts
 │   ├── footwork-bench.ts
 │   ├── get-up-bench.ts
-│   ├── hand-bench.ts
-│   ├── hand-record.test.ts
-│   ├── hand-recording.json
 │   ├── motion-bench.ts
 │   ├── penetration-bench.ts
 │   ├── test-animals.ts
@@ -112,6 +110,8 @@ src/
 │   │   ├── gecko-walker.ts
 │   │   ├── grasp.test.ts
 │   │   ├── grasp.ts
+│   │   ├── grip-pose.test.ts
+│   │   ├── grip-pose.ts
 │   │   ├── hand-net.test.ts
 │   │   ├── hand-net.ts
 │   │   ├── hind-legs.test.ts
@@ -409,6 +409,7 @@ src/
 │   ├── aim-marker.ts
 │   ├── footstep-view.ts
 │   ├── ground-color.ts
+│   ├── holdable-view.ts
 │   ├── lawn-patch.test.ts
 │   ├── lawn-patch.ts
 │   ├── lawn.ts
@@ -473,6 +474,7 @@ src/
 │   ├── creature-scale.test.ts
 │   ├── creature-scale.ts
 │   ├── dragonfly.ts
+│   ├── holdable.ts
 │   ├── leg-patterns.ts
 │   ├── metal-spider.ts
 │   ├── presets.ts

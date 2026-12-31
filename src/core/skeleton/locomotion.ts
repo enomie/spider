@@ -240,6 +240,10 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
       surface.record(isOn ? perception.rays : null);
     },
     setBackMotion: skeleton.setBackMotion,
+    hold: skeleton.hold,
+    get held() {
+      return skeleton.held;
+    },
     /** 0 walk, 1 trot, 2 gallop, and between */
     get gait() {
       return state.blend;
