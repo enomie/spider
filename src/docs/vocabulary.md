@@ -245,6 +245,7 @@ One name per concept. Add a term here before using it in code.
 | grip frame | where a hand lies on a holdable, how turned, its elbow and digits | Griffrahmen | handle, socket |
 | sight line | the line along a holdable that the aiming eye looks down | Visierlinie | aim line |
 | aim target | the point what is held is aimed at | Zielpunkt | aim (that is the pointer point) |
+| carry style | how something held is carried: ready or aimed | Trageweise | stance, weapon mode |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`, `grow`.
 | sever | cutting a leg off from a segment outward | Abtrennen | amputate, destroy |

@@ -235,8 +235,8 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       },
     }),
     ...(pistol && {
-      hold(target: Vector3 | null) {
-        body.walker.hold?.(target && { holdable: PISTOL, target });
+      hold(target: Vector3 | null, isAiming: boolean) {
+        body.walker.hold?.(target && { holdable: PISTOL, target, isAiming });
       },
     }),
     draw(camera) {

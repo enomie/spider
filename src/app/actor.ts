@@ -48,8 +48,8 @@ export interface Actor {
   layOnBack?(): void;
   /** where its eyes are, looking along `way`: what the first person camera sees from */
   eye(out: Vector3, way: Vector3): Vector3;
-  /** takes its pistol and aims it at `target`, or puts it away with null; only one with hands for it */
-  hold?(target: Vector3 | null): void;
+  /** takes its pistol toward `target`, up to the eye if aiming, or puts it away with null; only one with hands for it */
+  hold?(target: Vector3 | null, isAiming: boolean): void;
   /** ducks or stands up, if it can */
   toggleDuck?(): void;
   /** whether it may go upright, if it can go either way */
