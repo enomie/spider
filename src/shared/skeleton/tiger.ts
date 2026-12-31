@@ -99,7 +99,7 @@ export const createTiger = (neckSegments: number = NECK_SEGMENTS): SkeletonDefin
       name: 'upperArm', parent: 'shoulderBlade', part: 'leg', isMirrored: true, at: 1, offset: [0.02, 0, 0],
       direction: -135, length: 0.34, thickness: [0.095, 0.065], mass: 5, isSeverable: true,
       joint: { kind: 'ball', bend: [-60, 60], twist: [-20, 20], side: [-25, 25],
-        living: { bend: [-80, 90], twist: [-45, 40], side: [-65, 25] } },
+        living: { bend: [-155, 90], twist: [-45, 40], side: [-65, 25] } },
     },
     {
       name: 'forearm', parent: 'upperArm', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0],

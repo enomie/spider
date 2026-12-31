@@ -91,13 +91,13 @@ export const GECKO: SkeletonDefinition = {
       name: 'upperArm', parent: 'shoulderBlade', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0],
       direction: -12, splay: 70, length: 0.028, thickness: [0.0075, 0.0055], mass: 0.004, isSeverable: true,
       joint: { kind: 'ball', bend: [-70, 70], twist: [-30, 30], side: [-60, 60],
-        living: { twist: [-165, 90], side: [-65, 60] } },
+        living: { twist: [-178, 90], side: [-65, 60] } },
     },
     {
       name: 'forearm', parent: 'upperArm', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0],
       direction: -68, splay: 8, length: 0.025, thickness: [0.0055, 0.004], mass: 0.003, isSeverable: true,
       joint: { kind: 'hinge', bend: [-90, 70],
-        living: { bend: [-90, 145], side: [-70, 110] } },
+        living: { bend: [-130, 145], side: [-70, 110] } },
     },
     {
       name: 'metacarpus', parent: 'forearm', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0],
