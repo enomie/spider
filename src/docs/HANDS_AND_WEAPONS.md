@@ -14,7 +14,10 @@ The humanoid walks, runs and aims with pistol, rifle/MG or rocket launcher, or c
   (`src/player/sway.ts`), recoil and reload motion.
 
 **Missing**
-- `solveArm` in `core/ik.ts` lays a hand in a hand frame with shoulder blade and elbow swivel; nothing uses it yet.
+- The humanoid holds a stand-in pistol standing (demo key E): data in `shared/holdable.ts`, aim, trunk and head in
+  `core/skeleton/grip-pose.ts`, the arms through `solveArm` (`core/ik.ts`). Not yet: walking with it, sights as a view,
+  aiming past the range a standing body turns. What is held lies in the main hand; body anchor, mass and carry styles
+  come with the rifle and the springs.
   The spine is not in the solve. Only the human can turn a hand freely: the others have neither forearm twist nor
   sideways wrist in their joint ranges.
 - The free source gets its hand targets from a shape in joint angles (`core/skeleton/arm-free.ts`).

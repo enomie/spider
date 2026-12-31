@@ -145,6 +145,9 @@ async function boot(): Promise<void> {
   const marker = createAimMarker();
   stage.scene.add(marker.mesh);
   let isSpaceHeld = false;
+  /** the pistol is in hand */
+  let isArmed = false;
+  const aimAt = new Vector3();
   terrain.onShift((dx, dz) => {
     actor!.shift(dx, dz);
     stage.move(dx, dz);
@@ -195,6 +198,7 @@ async function boot(): Promise<void> {
         } else stage.controls.enabled = false;
       },
       KeyG: toggleDebug,
+      KeyE: () => (isArmed = !isArmed),
       KeyF: () => shooting!.toggle(),
       KeyH: () => shooting!.heal(),
       KeyX: () => {
@@ -250,6 +254,8 @@ async function boot(): Promise<void> {
       // playing, the head follows the view, not the spot in its middle; a jump is still aimed there
       const pointer = isPlaying() && !isSpaceHeld ? null : aim.read(stage.camera, isPlaying());
       current.update(dt, bench.input() ?? { ...keyboard.read(stage.camera), isFacingView: isPlaying() }, pointer, stage.camera, isSpaceHeld);
+      // at what the view is on; at open sky, far along it
+      current.hold?.(isArmed ? aim.read(stage.camera, isPlaying())?.point ?? stage.camera.getWorldDirection(aimAt).multiplyScalar(50).add(stage.camera.position) : null);
       meter.stop('tick.actor', tick);
       at = meter.start();
       shooting!.update(dt);

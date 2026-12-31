@@ -220,7 +220,7 @@ export function placeArm(parent: Quaternion, [blade, upper, lower, hand]: ArmBon
   const lowerTurn = upperTurn.clone().multiply(lower.frame).multiply(toTurn(angles.lower));
   const wrist = along(lowerTurn, lower.length, elbow);
   const turn = lowerTurn.clone().multiply(hand.frame).multiply(toTurn(angles.hand));
-  return { shoulder, elbow, wrist, turn };
+  return { shoulder, elbow, wrist, bladeTurn, upperTurn, lowerTurn, turn };
 }
 
 /** the angles of a joint held to its ranges, and how far the worst was out */

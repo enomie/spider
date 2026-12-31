@@ -1,0 +1,52 @@
+import { Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import { PISTOL } from '../../app/holdables';
+import { playRun } from '../../bench/motion-bench';
+import { TICK } from '../../bench/test-bench';
+import { AIM_RANGE, gripFrame } from './grip-pose';
+
+/** meters a wrist may miss its grip, and radians the hand may be turned away from it */
+const GRIP_ERROR = 0.01;
+const TURN_ERROR = 0.1;
+/** ticks for trunk and hands to arrive */
+const SETTLE = 90;
+
+const AIMS = [-1, 0, 1].flatMap((yaw) => [-1, 0, 1].map((pitch) => [yaw * AIM_RANGE.yaw, pitch * AIM_RANGE.pitch] as const));
+
+describe('the pistol held standing', () => {
+  it('keeps both hands on their grips and the sight on the target over the aim range', { timeout: 120_000 }, async () => {
+    let tick = 0;
+    const seen: string[] = [];
+    const worst = { grip: 0, turn: 0, sight: 0 };
+    let target = new Vector3();
+    await playRun('humanoid', { seconds: AIMS.length * SETTLE * TICK, from: [0, 0], input: () => ({ x: 0, z: 0 }) }, (_poses, segments, i, walker) => {
+      ids = segments.map((s) => s.id);
+      tick = i;
+      const [yaw, pitch] = AIMS[Math.min(AIMS.length - 1, Math.floor(i / SETTLE))]!;
+      const way = new Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
+        .applyAxisAngle(new Vector3(0, 1, 0), walker.heading);
+      target = walker.position.clone().setY(walker.position.y + 1.6).addScaledVector(way, 20);
+      walker.hold!({ holdable: PISTOL, target });
+      if (i % SETTLE === SETTLE - 1 && walker.held) {
+        const { position, turn } = walker.held;
+        const poses = walker.pose();
+        for (const [grip, hand] of [[PISTOL.grips.main, 'metacarpusRight'], [PISTOL.grips.support!, 'metacarpusLeft']] as const) {
+          const wanted = gripFrame(grip, position, turn);
+          const at = poses[ids.indexOf(hand)]!;
+          worst.grip = Math.max(worst.grip, at.start.distanceTo(wanted.wrist));
+          worst.turn = Math.max(worst.turn, at.orientation.angleTo(wanted.turn));
+        }
+        const eye = poses[ids.indexOf('eyeRight')]!.start;
+        const line = new Vector3(0, 0, 1).applyQuaternion(turn);
+        worst.sight = Math.max(worst.sight, line.angleTo(target.clone().sub(eye)));
+        seen.push(`${tick}`);
+      }
+    });
+    expect(seen.length).toBe(AIMS.length);
+    expect(worst.grip).toBeLessThan(GRIP_ERROR);
+    expect(worst.turn).toBeLessThan(TURN_ERROR);
+    expect(worst.sight).toBeLessThan(0.02);
+  });
+});
+
+let ids: string[] = [];

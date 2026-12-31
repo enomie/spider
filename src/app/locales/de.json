@@ -4,7 +4,7 @@
   "deviceLoss.reload": "Neu laden",
   "app.title": "Tiere",
   "creature.label": "Tier",
-  "controls.hint": "WASD / Pfeile: laufen · Shift: sprinten · ziehen: drehen · Leertaste halten: aufladen, loslassen: zum Zeiger springen · mit Flügeln weiter halten: abheben · im Flug Leertaste: höher, Strg: tiefer · gegen eine Fläche fliegen: landen · X: aufrecht / auf allen vieren, an der Wand loslassen · C: ducken / aufrichten · R: erschlaffen / aufstehen · F: Schiessmodus, Klick schiesst · H: alles heilen · V: Ansicht / Third Person / First Person (Maus schaut, Klick fängt den Zeiger) · G: Debug-Ansicht · Esc: Pausemenü",
+  "controls.hint": "WASD / Pfeile: laufen · Shift: sprinten · ziehen: drehen · Leertaste halten: aufladen, loslassen: zum Zeiger springen · mit Flügeln weiter halten: abheben · im Flug Leertaste: höher, Strg: tiefer · gegen eine Fläche fliegen: landen · X: aufrecht / auf allen vieren, an der Wand loslassen · C: ducken / aufrichten · R: erschlaffen / aufstehen · E: Pistole nehmen / weglegen (Humanoid, im Stand) · F: Schiessmodus, Klick schiesst · H: alles heilen · V: Ansicht / Third Person / First Person (Maus schaut, Klick fängt den Zeiger) · G: Debug-Ansicht · Esc: Pausemenü",
   "preset.wolfSpider": "Wolfsspinne",
   "preset.zebraSpider": "Mauer-Zebraspringspinne",
   "preset.harvestman": "Weberknecht",
