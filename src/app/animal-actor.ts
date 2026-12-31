@@ -238,12 +238,19 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       },
     }),
     ...(weapons.length > 0 && {
-      hold(aim: { weapon: HoldableName; target: Vector3 } | null, isAiming: boolean) {
+      hold(aim: { weapon: HoldableName; target: Vector3; shots: number; isReloading: boolean } | null, isAiming: boolean) {
         isSighting = isAiming && aim !== null;
         inHand = aim?.weapon ?? null;
-        body.walker.hold?.(aim && { holdable: HOLDABLES[aim.weapon], target: aim.target, isAiming });
+        body.walker.hold?.(aim && { ...aim, holdable: HOLDABLES[aim.weapon], isAiming });
       },
     }),
+    get barrel() {
+      const held = inHand && limp.isUp && body.walker.held;
+      if (!held) return null;
+      const { muzzle, sight } = HOLDABLES[inHand!];
+      const at = (point: readonly [number, number, number]) => new Vector3(...point).applyQuaternion(held.turn).add(held.position);
+      return { muzzle: at(muzzle), sight: at(sight.rear), way: new Vector3(0, 0, 1).applyQuaternion(held.turn), reloads: held.reloads ?? 0 };
+    },
     get sights() {
       if (!isSighting || !limp.isUp || !body.walker.held) return null;
       const eye = body.segments.findIndex((segment) => segment.id === 'eyeRight');

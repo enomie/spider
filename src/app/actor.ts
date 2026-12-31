@@ -50,7 +50,9 @@ export interface Actor {
   /** where its eyes are, looking along `way`: what the first person camera sees from */
   eye(out: Vector3, way: Vector3): Vector3;
   /** holds a weapon toward `target`, its sights up to the eye if aiming, or puts it away with null; only one with hands for it */
-  hold?(aim: { weapon: HoldableName; target: Vector3 } | null, isAiming: boolean): void;
+  hold?(aim: { weapon: HoldableName; target: Vector3; shots: number; isReloading: boolean } | null, isAiming: boolean): void;
+  /** of the weapon in its hands: where a shot starts, what its sights point along, and the magazines put in; else null */
+  readonly barrel?: { muzzle: Vector3; sight: Vector3; way: Vector3; reloads: number } | null;
   /** the eye that looks along the sights of what it aims with, and the share of the view left; null unless aiming */
   readonly sights?: { eye: Vector3; zoom: number } | null;
   /** ducks or stands up, if it can */

@@ -40,6 +40,18 @@ export interface Holdable {
   /** aimed, it lies on the line of sight; ready, it is held closer and a little lower, the arms loose */
   carry: { ready: CarryStyle; aimed: CarryStyle };
   muzzle: Triple;
+  /** kilograms */
+  mass: number;
+  fire: {
+    /** seconds between rounds, and whether it goes on while the trigger is held */
+    interval: number;
+    isAutomatic: boolean;
+    rounds: number;
+    /** what a round gives it: meters per second back, radians per second up */
+    kick: { back: number; up: number };
+  };
+  /** where the support hand takes the magazine */
+  magazine: GripFrame;
   /** what rests on the body: in the shoulder pocket or on top of the shoulder; none is held out before the eye */
   anchor?: { on: 'shoulderPocket' | 'shoulderTop'; at: Triple };
   /** how far the trunk is turned off the target holding it, radians to the left */

@@ -248,6 +248,10 @@ One name per concept. Add a term here before using it in code.
 | carry style | how something held is carried: ready or aimed | Trageweise | stance, weapon mode |
 | body anchor | the spot on the body a long weapon rests on: shoulder pocket or top of the shoulder | Anlagepunkt | mount, socket |
 | give | how far the shoulder lets what rests on it shift, so the sight line runs through the eye | Nachgeben | correction, snap |
+| weapon spring | what is held as a mass in compliant arms: it lags behind pushes and turns, and jumps from recoil | Waffenfeder | smoothing, shake |
+| recoil | the push of a round on what is held | Rückstoß | kickback animation |
+| reload | the support hand changing the magazine, leg by leg as it arrives | Nachladen | reload animation |
+| pouch | where on the body the spare magazines are | Magazintasche | inventory |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`, `grow`.
 | sever | cutting a leg off from a segment outward | Abtrennen | amputate, destroy |
