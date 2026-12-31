@@ -23,6 +23,10 @@ export function createPawPlaces(surface: Surface, feet: Paws, mover: FootworkSet
   const basis = new Matrix4();
 
   const hipShift = new Vector3();
+  let isAbreast = false;
+  const setAbreast = (value: boolean): void => {
+    isAbreast = value;
+  };
   const jointOf = ({ definition: { mount, isFront } }: Leg, girdle: Girdle, target: Vector3): Vector3 => {
     side.crossVectors(girdle.up, girdle.forward);
     target.copy(girdle.point).addScaledVector(side, mount.x).addScaledVector(girdle.up, mount.y).addScaledVector(girdle.forward, mount.z);
@@ -48,7 +52,7 @@ export function createPawPlaces(surface: Surface, feet: Paws, mover: FootworkSet
     limb.place.copy(limb.home).addScaledVector(travel, further);
     // going aside, the leading foot takes the step out and the other only closes up, so the legs never cross
     const across = travel.dot(side) * further;
-    if (travel !== girdle.forward && across !== 0) limb.place.addScaledVector(side, across * hand < 0 ? -across : 0);
+    if (!isAbreast && travel !== girdle.forward && across !== 0) limb.place.addScaledVector(side, across * hand < 0 ? -across : 0);
     // and no foot is set down past the one that stands
     const other = travel === girdle.forward ? undefined : feet.find((each) => each !== leg && each.definition.isFront === isFront);
     if (other && !other.isSwinging) {
@@ -74,7 +78,7 @@ export function createPawPlaces(surface: Surface, feet: Paws, mover: FootworkSet
     hipShift.copy(shift);
   };
 
-  return { setHipShift, jointOf, limbOf };
+  return { setAbreast, setHipShift, jointOf, limbOf };
 }
 
 export type PawPlaces = ReturnType<typeof createPawPlaces>;
