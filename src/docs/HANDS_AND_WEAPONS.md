@@ -15,7 +15,7 @@ The humanoid walks, runs and aims with pistol, rifle/MG or rocket launcher, or c
 
 **Missing**
 - The humanoid holds a stand-in pistol, machine gun or rocket launcher with iron sights (the long ones resting on a body anchor) standing, ready or aimed, and looks through them in first and third person (demo: weapon buttons or key E, right button aims): data in `shared/holdable.ts`, aim, trunk and head in
-  `core/skeleton/grip-pose.ts`, the arms through `solveArm` (`core/ik.ts`). Not yet: walking with it, aiming past the range a standing body turns. A pistol lies in the main hand, a long weapon on its body anchor;
+  `core/skeleton/grip-pose.ts`, the arms through `solveArm` (`core/ik.ts`). A pistol lies in the main hand, a long weapon on its body anchor;
   mass comes with the springs.
   The spine is not in the solve. Only the human can turn a hand freely: the others have neither forearm twist nor
   sideways wrist in their joint ranges.
@@ -110,12 +110,10 @@ A style change only changes the **targets**; the springs carry the weapon there.
 
 ## Moving while aiming
 
-- **Open, to fix (stage 7):** turning while standing with something held. The view turns at once, the body only after it,
-  so the weapon and hands drag behind for long. Turning on the spot, with real steps, has to keep up with the aim.
-- Facing and travel are separate; footwork plans sideways and backward steps, legs never cross (M20).
-- Trunk over its yaw range while standing: real steps turn the feet.
-- The weapon anchor filters the pelvis bob, so the sight stays calm while the body moves.
-- Sprinting lowers the weapon; aiming limits the pace.
+- Built: facing and travel are separate (`app/armed-input.ts`). Standing, the body keeps after the aim with real steps,
+  sooner and faster than unarmed (`core/skeleton/walk.ts`). Walking any way and ducked, the grips and sights hold.
+  Sprinting turns where it goes and lowers the weapon; aiming walks.
+- Open: the weapon anchor does not yet filter the pelvis bob (comes with the springs).
 - Jumping, climbing, ledges and getting up need free hands: the weapon goes to a sling or holster, or is dropped.
 
 ## The rifle: true size

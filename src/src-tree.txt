@@ -11,6 +11,8 @@ src/
 │   ├── animal-walkers.test.ts
 │   ├── animal-walkers.ts
 │   ├── animals.ts
+│   ├── armed-input.test.ts
+│   ├── armed-input.ts
 │   ├── autopilot.test.ts
 │   ├── autopilot.ts
 │   ├── benchmark-scene.ts
@@ -83,6 +85,7 @@ src/
 │   │   ├── arm-reach.test.ts
 │   │   ├── arm-travel.test.ts
 │   │   ├── arm-travel.ts
+│   │   ├── armed-turn.test.ts
 │   │   ├── back.ts
 │   │   ├── ball-joint.test.ts
 │   │   ├── body-file.test.ts
