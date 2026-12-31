@@ -159,6 +159,7 @@ before the next starts.
 | 6 | Rearing up and coming down: the target travels | no hand moves faster than its limit |
 | 7 | Delete the old arm writers | existing tests pass |
 
+The recording: `bench/hand-bench.ts` (movements), `bench/hand-record.test.ts` (how to record and compare).
 "As recorded" means within a tolerance to agree. From joint angles to hand targets the motion cannot stay identical: the
 user judges it in the demo.
 
