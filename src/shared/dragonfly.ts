@@ -1,5 +1,5 @@
 /** Dragonfly: large eyes, a long slender abdomen, two pairs of wings that beat on their own and never fold. */
-import { segment } from './centipedes';
+import { createInsectLeg } from './leg-patterns';
 import { LIVING_SCALE, scaleCreature } from './creature-scale';
 import type { CreatureDefinition, LegPairDefinition, WingDefinition } from './creature-definition';
 
@@ -37,19 +37,12 @@ const wing = (
 /** short legs, set close behind the head and reaching forward, to hold on rather than to walk */
 const leg = (i: 0 | 1 | 2): LegPairDefinition => {
   const length = [0.46, 0.6, 0.72][i]!;
-  return {
-    bodyNode: 1,
-    mount: [0.09, -0.11, [0.14, 0.04, -0.06][i]!],
-    heading: [30, 75, 120][i]!,
-    reach: length * 0.6,
-    hasClaws: true,
-    segments: [
-      segment(length * 0.14, 0.03, 'yaw', 0, 40),
-      segment(length * 0.34, 0.025, 'pitch', 35, 50),
-      segment(length * 0.32, 0.018, 'pitch', -80, 60),
-      segment(length * 0.2, 0.012, 'pitch', -25, 50),
-    ],
-  };
+  return createInsectLeg([0.09, -0.11, [0.14, 0.04, -0.06][i]!], [30, 75, 120][i]!, length, 0.6, [
+    { share: 0.14, thickness: 0.03, rest: 0, range: 40 },
+    { share: 0.34, thickness: 0.025, rest: 35, range: 50 },
+    { share: 0.32, thickness: 0.018, rest: -80, range: 60 },
+    { share: 0.2, thickness: 0.012, rest: -25, range: 50 },
+  ]);
 };
 
 /** one ring of the abdomen */

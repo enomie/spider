@@ -1,6 +1,7 @@
 import { LIVING_SCALE, scaleCreature } from './creature-scale';
 import { segment } from './centipedes';
-import { withSkin, type AppendageDefinition, type CreatureDefinition, type LegPairDefinition } from './creature-definition';
+import { createSideLegs } from './leg-patterns';
+import { withSkin, type AppendageDefinition, type CreatureDefinition } from './creature-definition';
 
 /** flattened from front to back, ending in a sharp point */
 const legSegments = [
@@ -10,14 +11,7 @@ const legSegments = [
   { ...segment(0.24, 0.03, 'pitch', -45, 50), flatness: 0.3 },
 ];
 
-const leg = (mountZ: number, heading: number): LegPairDefinition => ({
-  bodyNode: 0,
-  mount: [0.36, -0.05, mountZ],
-  heading,
-  reach: 0.72,
-  segments: legSegments,
-  tipThickness: 0.006,
-});
+const leg = createSideLegs([0.36, -0.05], { reach: 0.72, segments: legSegments, tipThickness: 0.006 });
 
 /** one arm with its hand turned in toward the middle; `side` 1 is the left one, `scale` sizes the hand */
 const pincer = (side: 1 | -1, scale: number): AppendageDefinition => ({

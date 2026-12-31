@@ -1,5 +1,6 @@
 /** Cockchafer: a stout brown beetle with wing cases, one pair of folding wings and fan antennae. */
 import { segment } from './centipedes';
+import { createInsectLeg } from './leg-patterns';
 import { LIVING_SCALE, scaleCreature } from './creature-scale';
 import type { AppendageDefinition, CreatureDefinition, LegPairDefinition } from './creature-definition';
 
@@ -9,19 +10,12 @@ const PALE = 0xe6dcc4;
 
 const leg = (i: 0 | 1 | 2): LegPairDefinition => {
   const length = [0.7, 0.78, 0.9][i]!;
-  return {
-    bodyNode: 1,
-    mount: [0.17, -0.12, [0.1, -0.06, -0.18][i]!],
-    heading: [40, 95, 140][i]!,
-    reach: length * 0.62,
-    hasClaws: true,
-    segments: [
-      segment(length * 0.14, 0.05, 'yaw', 0, 40),
-      segment(length * 0.33, 0.045, 'pitch', 36, 45),
-      segment(length * 0.31, 0.034, 'pitch', -78, 60),
-      segment(length * 0.22, 0.022, 'pitch', -28, 50),
-    ],
-  };
+  return createInsectLeg([0.17, -0.12, [0.1, -0.06, -0.18][i]!], [40, 95, 140][i]!, length, 0.62, [
+    { share: 0.14, thickness: 0.05, rest: 0, range: 40 },
+    { share: 0.33, thickness: 0.045, rest: 36, range: 45 },
+    { share: 0.31, thickness: 0.034, rest: -78, range: 60 },
+    { share: 0.22, thickness: 0.022, rest: -28, range: 50 },
+  ]);
 };
 
 /** a fan of three lamellae on each side */
