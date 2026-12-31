@@ -345,6 +345,7 @@ Terms of the `skeleton/` folders; a skeleton animal is a creature.
 | gait difference | what a style adds to the neutral walk, by a weight (`GaitDifference`) | Gangabweichung | overlay, blend |
 | weight shift | the pelvis going sideways over the standing foot | Gewichtsverlagerung | sway (that is of appendages) |
 | view mode | how one plays or looks on: view (orbit), third person, first person (`app/game-camera.ts`) | Ansicht | camera mode |
+| slide | a backboned animal going aside, back or slantwise while it keeps facing the view (`slide`, `core/skeleton/body-path.ts`) | seitwärts gehen (strafen) | strafe |
 | facing the view | a mode in which one faces where the camera looks and goes any way from there (`isFacingView`) | Blickmodus | strafe mode, aim mode |
 | rearing up | going from all fours up onto the hind legs and back (`stand-up.ts`), every backboned animal | Aufrichten | getting up (that is from lying), upright gait (that is walking so) |
 | ducking | getting low on bent legs to get under things (`toggleDuck`), every one who walks (`core/duck.ts`) | Ducken | crouch (that is of a jump's charge), sneaking |

@@ -35,9 +35,14 @@ const LEAD = 0.25;
 const BRAKE = 3;
 /** ducked this far it goes under things */
 const DOWN = 0.9;
-/** wanted this far against the view (cosine) it backs; slower than this it counts as stopped */
-const BACKWARD = -0.3;
+/** slower than this it counts as stopped */
 const STOPPED = 0.05;
+/** facing the view, a way less ahead than this (cosine) is gone without turning there */
+const AHEAD = 0.95;
+/** facing the view, a way this far against the one it goes (cosine) is taken only once it stands */
+const REVERSE = -0.3;
+/** shares of the walking pace going aside and backward */
+const SIDE_SPEED = 0.6;
 const BACK_SPEED = 0.6;
 /** standing, radians off the view at which it starts to turn, and at which it has */
 const PIVOT = 0.5;
@@ -83,7 +88,7 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
   const wanted = new Vector3();
   const fallVelocity = new Vector3();
   const toward = new Vector3();
-  const backward = new Vector3();
+  const heading = new Vector3();
   const under = new Vector3();
   const faceHit = new Vector3();
   const faceFrom = new Vector3();
@@ -121,19 +126,33 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     let turned = 0;
     const isFacingView = !!input.isFacingView && !!input.facing && front.up.y >= FLOOR;
     if (isFacingView) onSurface(toward, input.facing!, state.control, front.up).normalize();
-    // facing the view it backs off what lies behind; to the sides it turns there
-    const wantsBack = isFacingView && strength > 0 && wanted.dot(toward) < BACKWARD * strength;
-    if (wantsBack !== state.isBacking && state.movingSpeed < STOPPED) state.isBacking = wantsBack;
-    if (strength > 0 && wanted.lengthSq() > 1e-6) {
-      turned = turnToward(front.forward, wantsBack ? toward : wanted, front.up, animal.mover.turnRate, dt);
-      path.turn(turned);
+    // facing the view it goes any way from there, unless it runs: then it turns where it goes
+    const desired = heading.copy(wanted).normalize();
+    const isAside = isFacingView && !state.isSprinting && path.rear.up.y >= FLOOR && desired.dot(toward) < AHEAD;
+    const isMovingOn = state.movingSpeed >= STOPPED;
+    // from one way to the opposite it comes to a stop first
+    const isTurningRound = strength > 0 && isFacingView && !state.isSprinting && isMovingOn &&
+      desired.dot(state.isSliding ? state.travel : front.forward) < REVERSE;
+    if (strength > 0 && !isTurningRound) {
+      if (!isAside) state.travel.copy(front.forward);
+      else if (!state.isSliding || !isMovingOn) state.travel.copy(isMovingOn ? front.forward : desired);
+      state.isSliding = isAside;
+    } else if (!isFacingView) state.isSliding = false;
+    if (state.isSliding && strength > 0 && !isTurningRound) {
+      state.travel.applyAxisAngle(front.up, turnToward(state.travel, desired, front.up, animal.mover.turnRate, dt));
+    }
+    if (strength > 0 && wanted.lengthSq() > 1e-6 && !state.isSliding) {
+      if (!isTurningRound) {
+        turned = turnToward(front.forward, wanted, front.up, animal.mover.turnRate, dt);
+        path.turn(turned);
+      }
       state.isPivoting = false;
-    } else if (isFacingView && state.movingSpeed < STOPPED) {
-      // standing it turns after the view once that is well off, and then all the way
+    } else if (isFacingView && (state.isSliding || state.movingSpeed < STOPPED)) {
+      // standing it turns after the view once that is well off, and then all the way; going aside it stays facing it
       const off = front.forward.angleTo(toward);
-      state.isPivoting = off > (state.isPivoting ? PIVOTED : PIVOT);
+      state.isPivoting = off > (state.isSliding && state.movingSpeed > 0 ? 0 : state.isPivoting ? PIVOTED : PIVOT);
       if (state.isPivoting) {
-        turned = turnToward(front.forward, toward, front.up, animal.mover.turnRate / 2, dt);
+        turned = turnToward(front.forward, toward, front.up, animal.mover.turnRate / (state.isSliding ? 1 : 2), dt);
         // it turns over the feet that carry it: on two legs those are under its hips
         path.pivot(turned, armsFreed(state.upright), rig.feet[2]!.rest.z);
       }
@@ -150,14 +169,17 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     stepDuck(state, duck.rate, dt, isCovered);
     path.setCeiling(state.duck > 0 ? low : Infinity);
     const isDown = state.duck > 0 && state.isDucking;
-    const flat = state.isBacking ? animal.walk.speed * (isDown ? duck.speed : 1) * BACK_SPEED : isDown ? animal.walk.speed * duck.speed : state.isSprinting ? state.runSpeed : animal.walk.speed;
-    const isPulling = (state.isSprinting && !state.isBacking) || footwork.isHooked(path.front);
+    const flat = isDown ? animal.walk.speed * duck.speed : state.isSprinting ? state.runSpeed : animal.walk.speed;
+    const isPulling = (state.isSprinting && !state.isSliding) || footwork.isHooked(path.front);
+    /** share of its pace left going aside or backward */
+    const along = state.travel.dot(front.forward);
+    const share = state.isSliding ? MathUtils.lerp(SIDE_SPEED, along > 0 ? 1 : BACK_SPEED, Math.abs(along)) : 1;
     const pace = state.isSprinting ? twoLegs.run : twoLegs.speed;
     // a style quickens or slows the walk, not the climb
     const styled = state.style.steps;
     // a sprawled leg is out as far as it reaches: no style sets its feet wider
     const widening = animal.mover.isSprawled ? 0 : styled.width;
-    const fastest = isSteep && !isBiped ? (isPulling ? animal.mover.climbSprintSpeed : animal.mover.climbSpeed) : (isBiped ? pace : flat) * (1 + styled.speed);
+    const fastest = isSteep && !isBiped ? (isPulling ? animal.mover.climbSprintSpeed : animal.mover.climbSpeed) : (isBiped ? pace : flat) * share * (1 + styled.speed);
     state.striding = Math.min(1, state.movingSpeed / twoLegs.speed);
     // slower and slower toward where a paw would tear off, so it comes to wait there without a jolt
     let room = footwork.room(path.front, path.rear, path.front.forward);
@@ -165,14 +187,12 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     if (state.duck < DOWN && !isSteep) {
       room = Math.min(room, Math.max(0, clear(state.movingSpeed ** 2 / (2 * BRAKE) + LOOK_MARGIN) - LOOK_STEP));
     }
-    // from ahead to back and back again it comes to a stop first
-    const isTurningRound = wantsBack !== state.isBacking;
     const goal = Math.min((charge.isHeld && !strength) || isTurningRound ? 0 : strength * fastest, Math.sqrt(2 * BRAKE * room));
     const most = (state.isSprinting ? animal.run.acceleration : animal.walk.acceleration * 2) * dt;
     state.movingSpeed += MathUtils.clamp(goal - state.movingSpeed, -Math.max(most, BRAKE * dt), most);
     if (isSteep) state.movingSpeed = Math.min(state.movingSpeed, fastest);
-    if (!state.isBacking) path.move(Math.min(state.movingSpeed * dt, room));
-    else if (!path.back(state.movingSpeed * dt)) state.movingSpeed = 0;
+    if (!state.isSliding) path.move(Math.min(state.movingSpeed * dt, room));
+    else if (!path.slide(state.travel, state.movingSpeed * dt)) state.movingSpeed = 0;
     // the held direction goes along with the surface; on the floor it is the world's again
     state.control.premultiply(state.carried.clone().invert().premultiply(path.tilt));
     state.carried.copy(path.tilt);
@@ -215,11 +235,11 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     faceFrom.copy(path.front.point).setY(path.front.point.y - rig.height + animal.mover.stepOver + 0.05);
     // before a face or a trunk the paws look for their holds themselves: it is about to climb
     const isBefore = surface.cast(faceFrom, under.copy(faceFrom).addScaledVector(path.front.forward, rig.height * FACE_AHEAD), faceHit);
-    const isPlanning = !isBiped && animal.mover.planFrom !== undefined && !isSteep && !(animal.mover.isClimbingByHolds && isBefore) && path.rear.up.y >= FLOOR && !footwork.isHooked(path.front) && !state.isBacking && state.movingSpeed > animal.mover.planFrom;
+    const isPlanning = !isBiped && animal.mover.planFrom !== undefined && !isSteep && !(animal.mover.isClimbingByHolds && isBefore) && path.rear.up.y >= FLOOR && !footwork.isHooked(path.front) && !state.isSliding && state.movingSpeed > animal.mover.planFrom;
     const planned = isPlanning ? planFor(phases, hindReach, gait, cadence, turned / dt, wanted, strength, goal, most / dt) : undefined;
     state.stride = MathUtils.euclideanModulo(state.cycle - phases[2]! - gait.swingFraction, 1);
     footwork.update(dt, path.front, path.rear, {
-      travel: state.isBacking ? backward.copy(path.front.forward).negate() : undefined,
+      travel: state.isSliding ? state.travel : undefined,
       cycle: state.cycle, phases, gait, cadence, speed: state.movingSpeed, isMoving, isSprinting: state.isSprinting, isDriven: strength > 0,
       // a paw touches down half the way it will stand ahead, or it trails behind
       // but no further than its shortest leg comfortably reaches

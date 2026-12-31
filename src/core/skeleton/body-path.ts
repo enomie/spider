@@ -27,8 +27,6 @@ const EDGE_ROUNDING = 0.25;
 const WAY_SPAN = 0.3;
 /** samples of the trail kept */
 const TRAIL = 200;
-/** how fast the hips come into line behind one that backs, per meter and body length */
-const BACK_ALIGN = 3;
 
 /** where shoulders or hips are: a point over the surface, away from it, and the way ahead along it */
 export interface Girdle {
@@ -245,12 +243,20 @@ export function createBodyPath({ surface, height: standing, length, rounding, st
     setCeiling(value: number): void {
       ceiling = value;
     },
-    /** backs `distance` on a floor, the hips leading; false if there is nothing to back onto */
-    back(distance: number): boolean {
-      held.copy(front.point).addScaledVector(front.forward, -distance);
-      side.subVectors(rear.point, front.point).addScaledVector(front.forward, length * distance * BACK_ALIGN).setLength(length);
-      const behind = held.clone().add(side);
+    /**
+     * Takes the whole body `distance` along the level `way` on a floor, turned as it is; false with nothing to step
+     * onto, or something in the way.
+     */
+    slide(way: Vector3, distance: number): boolean {
+      held.copy(front.point).addScaledVector(way, distance);
+      const behind = rear.point.clone().addScaledVector(way, distance);
       if (!settle(held, front.up) || !settle(behind, rear.up)) return false;
+      // what is higher than a step gets over, or hangs where the body is, stops it
+      const isBlocked = [front, rear].some(({ point, up }) => [stepOver - height, 0].some((rise) => {
+        from.copy(point).addScaledVector(up, rise);
+        return surface.cast(from, to.copy(from).addScaledVector(way, distance + height * NEAREST), hit);
+      }));
+      if (isBlocked) return false;
       front.point.copy(held);
       rear.point.copy(behind).sub(front.point).setLength(length).add(front.point);
       straighten();

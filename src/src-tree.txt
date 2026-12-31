@@ -142,6 +142,7 @@ src/
 │   │   ├── stand-up.test.ts
 │   │   ├── stand-up.ts
 │   │   ├── stand.ts
+│   │   ├── strafe.test.ts
 │   │   ├── style-pose.ts
 │   │   ├── tail-root.test.ts
 │   │   ├── tail.test.ts
