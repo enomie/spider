@@ -45,10 +45,12 @@ describe('dragonfly', () => {
     expect(DRAGONFLY.wings![0]!.phase ?? 0).not.toBe(DRAGONFLY.wings![1]!.phase);
   });
 
-  it('sits with its wings spread, and walks', () => {
+  it('sits with its wings laid flat back over the abdomen, and walks', () => {
     const fly = stand();
     run(fly, 0.5);
-    for (const i of [0, 1, 2, 3]) expect(Math.abs(tip(fly, i).x)).toBeGreaterThan(Math.abs(tip(fly, i).z) * 2);
+    for (const i of [0, 1, 2, 3]) expect(-tip(fly, i).z).toBeGreaterThan(Math.abs(tip(fly, i).x) * 3);
+    // flat, one pair above the other so the membranes do not share a plane
+    for (const side of [0, 1]) expect(Math.abs(tip(fly, side).y - tip(fly, side + 2).y)).toBeGreaterThan(0.01);
     const at = body(fly);
     run(fly, 1, AHEAD);
     expect(body(fly).z - at.z).toBeGreaterThan(0.2);
@@ -71,6 +73,11 @@ describe('dragonfly', () => {
       for (let i = 2; i < nodes.length - 1; i++) widest = Math.max(widest, gap(i));
     }
     expect(widest).toBeLessThan(0.05);
+  });
+
+  it('spreads its wings in flight', () => {
+    const fly = takeOff();
+    for (const i of [0, 1, 2, 3]) expect(Math.abs(tip(fly, i).x)).toBeGreaterThan(Math.abs(tip(fly, i).z) * 2);
   });
 
   it('takes off almost at once', () => {

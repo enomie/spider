@@ -1,4 +1,4 @@
-/** Dragonfly: large eyes, a long slender abdomen, two pairs of wings that beat on their own and never fold. */
+/** Dragonfly: large eyes, a long slender abdomen, two pairs of wings that beat on their own and lie back at rest. */
 import { createInsectLeg } from './leg-patterns';
 import { LIVING_SCALE, scaleCreature } from './creature-scale';
 import type { CreatureDefinition, LegPairDefinition, WingDefinition } from './creature-definition';
@@ -8,13 +8,14 @@ const BLUE = 0x1f6fa8;
 const DARK = 0x16150f;
 const WING_COLOR = 0xc4d2d6;
 
-/** the spread pose is also the folded one */
+/** folded: flat back over the abdomen, each pair at its own height */
 const wing = (
   mount: WingDefinition['mount'],
   [inner, outer]: readonly [number, number],
   chord: number,
   sweep: number,
   phase: number,
+  foldedRaise: number,
 ): WingDefinition => {
   const spread = { sweep, raise: 8, twist: 0 };
   return {
@@ -24,7 +25,7 @@ const wing = (
     outline: [[1, 0.93, chord * 0.55], [1, 0.45, chord * 0.95], [0, 0.95, chord], [0, 0.45, chord * 0.9], [0, 0.1, chord * 0.4]],
     veins: [[0, 7, 6], [1, 5, 4], [1, 4], [0, 6]],
     poses: {
-      folded: spread,
+      folded: { sweep: 92, raise: foldedRaise, twist: 0 },
       spread,
       up: { sweep: sweep - 4, raise: 40, twist: -28 },
       down: { sweep: sweep + 4, raise: -26, twist: 28 },
@@ -62,10 +63,10 @@ export const DRAGONFLY: CreatureDefinition = scaleCreature({
   ],
   legs: [leg(0), leg(1), leg(2)],
   wings: [
-    wing([0.1, 0.15, 0.07], [0.66, 0.58], 0.23, -2, 0),
-    wing([0.1, 0.14, -0.11], [0.62, 0.54], 0.3, 14, 0.5),
+    wing([0.1, 0.15, 0.07], [0.66, 0.58], 0.23, -2, 0, 9),
+    wing([0.1, 0.14, -0.11], [0.62, 0.54], 0.3, 14, 0.5, 6),
   ],
-  wingbeat: { rate: 30, unfoldTime: 0.05, spinUpTime: 0.15 },
+  wingbeat: { rate: 30, unfoldTime: 0.2, spinUpTime: 0.15 },
   flying: { speed: 8, sprintSpeed: 14, acceleration: 55, turnRate: 540, holdsHeading: true, canGlide: true },
   eyes: [
     { at: [0.62, 0.3], radius: 0.11, stretch: [0.9, 1, 1] },

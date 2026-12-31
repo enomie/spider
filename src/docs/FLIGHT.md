@@ -85,7 +85,7 @@ does not fall. Reused are the search for footholds, the legs reaching out, touch
 | Preset | Special to it |
 |---|---|
 | Winged ant | two pairs, coupled; folded flat over the gaster; based on the ant preset |
-| Dragonfly | two independent pairs out of phase; wings never fold; hovers, glides, flies backwards; legs for perching, hardly walking |
+| Dragonfly | two independent pairs out of phase; wings lie flat back at rest; hovers, glides, flies backwards; legs for perching, hardly walking |
 | Cockchafer | wing cases open, hind wings unfold in stages; pumps before take-off; heavy, sluggish flight |
 
 Later candidates: rose chafer (flies with closed wing cases), stag beetle (flies upright), ladybird, wasp, bumblebee,
