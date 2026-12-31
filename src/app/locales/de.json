@@ -225,6 +225,8 @@
   "weapon.title": "Waffe",
   "weapon.none": "Keine",
   "weapon.pistol": "Pistole",
+  "weapon.rifle": "MG",
+  "weapon.launcher": "Raketenwerfer",
   "editor.part.head": "Kopf",
   "editor.part.torso": "Oberteil",
   "editor.part.legs": "Unterteil",

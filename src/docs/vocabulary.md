@@ -246,6 +246,8 @@ One name per concept. Add a term here before using it in code.
 | sight line | the line along a holdable that the aiming eye looks down | Visierlinie | aim line |
 | aim target | the point what is held is aimed at | Zielpunkt | aim (that is the pointer point) |
 | carry style | how something held is carried: ready or aimed | Trageweise | stance, weapon mode |
+| body anchor | the spot on the body a long weapon rests on: shoulder pocket or top of the shoulder | Anlagepunkt | mount, socket |
+| give | how far the shoulder lets what rests on it shift, so the sight line runs through the eye | Nachgeben | correction, snap |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`, `grow`.
 | sever | cutting a leg off from a segment outward | Abtrennen | amputate, destroy |

@@ -96,6 +96,8 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
   const grips = createGripPose(anatomy);
   let holding: Holding | null = null;
   let held: HeldPlace | null = null;
+  /** what the hands had in the last pose */
+  let had: Holding['holdable'] | null = null;
   /** simulated since the last pose, and since it was put down, seconds */
   let elapsed = 0;
   let age = 0;
@@ -137,7 +139,9 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       // running it leans into its way
       (i) => twoLegs.lean(segments[i]!.parent < 0, segments[i]!.definition.name === 'skull', state.running) + (segments[i]!.parent < 0 ? styleWave(state, 'lean') : 0), true);
     // held only standing risen; the aim turns trunk and head, and places what is held by the eye
-    const isHolding = holding !== null && state.upright === 1 && !body.isAirborne;
+    // changing from one to another, the hands let go for a moment and travel to the new grips
+    const isHolding = holding !== null && state.upright === 1 && !body.isAirborne && (had === null || had === holding.holdable);
+    had = isHolding ? holding!.holdable : null;
     const aimed = grips.apply(posedSkeleton, isHolding ? holding : null, facing, elapsed);
     // the line of the trunk, from the hips to the shoulders, which a hip's swing is measured against
     const trunkLine = middleOf(posedSkeleton, 0).sub(middleOf(posedSkeleton, 2)).normalize();

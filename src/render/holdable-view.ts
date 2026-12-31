@@ -1,4 +1,4 @@
-/** Stand-in for a held pistol, built round the points of its data. Weapon space as `shared/holdable.ts` has it. */
+/** Stand-in for a held weapon, built round the points of its data. Weapon space as `shared/holdable.ts` has it. */
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
 import type { HeldPlace } from '../core/skeleton/grip-pose';
 import type { Holdable } from '../shared/holdable';
@@ -11,8 +11,12 @@ const POST = 0.008;
 /** the notch of the rear sight and the front post seen in it */
 const NOTCH = 0.007;
 const BEAD = 0.0035;
+/** of the long weapons: their body, the stock under its end, and how far apart their sights stand */
+const BODIES = { shoulderPocket: { width: 0.055, height: 0.075 }, shoulderTop: { width: 0.11, height: 0.11 } };
+const STOCK = { height: 0.13, length: 0.07 };
+const SIGHT_BASE = 0.3;
 
-export function createHoldableView({ sight, muzzle }: Holdable) {
+export function createHoldableView({ sight, muzzle, anchor }: Holdable) {
   const root = new Group();
   const material = new MeshStandardMaterial({ color: 0x2b2d31, roughness: 0.6, metalness: 0.4 });
   const geometries: BoxGeometry[] = [];
@@ -25,14 +29,21 @@ export function createHoldableView({ sight, muzzle }: Holdable) {
     root.add(mesh);
     return mesh;
   };
-  const length = muzzle[2] - sight.rear[2];
-  box(WIDTH, SLIDE, length, muzzle[1], sight.rear[2] + length / 2);
-  box(WIDTH, GRIP.height, GRIP.length, muzzle[1] - GRIP.height / 2, sight.rear[2] + GRIP.length / 2).rotation.x = GRIP.rake;
-  // the tops of the sights lie on the sight line, above the slide
-  const top = muzzle[1] + SLIDE / 2;
+  // the pistol begins at its rear sight, a long weapon where it rests on the body
+  const back = anchor ? anchor.at[2] : sight.rear[2];
+  const length = muzzle[2] - back;
+  const body = anchor ? BODIES[anchor.on] : { width: WIDTH, height: SLIDE };
+  box(body.width, body.height, length, muzzle[1], back + length / 2);
+  box(WIDTH, GRIP.height, GRIP.length, muzzle[1] - GRIP.height / 2, anchor ? -GRIP.length / 2 : back + GRIP.length / 2).rotation.x = GRIP.rake;
+  if (anchor?.on === 'shoulderPocket') box(WIDTH, STOCK.height, STOCK.length, muzzle[1] - STOCK.height / 2, back + STOCK.length / 2);
+  // the tops of the sights lie on the sight line, above the body; beside it, a bracket holds them
+  const top = muzzle[1] + body.height / 2;
   const tall = sight.rear[1] - top;
-  for (const side of [-1, 1]) box(POST, tall, POST, top + tall / 2, sight.rear[2]).position.x = (side * (NOTCH + POST)) / 2;
-  box(BEAD, tall, POST, top + tall / 2, muzzle[2] - POST);
+  const front = anchor ? sight.rear[2] + SIGHT_BASE : muzzle[2] - POST;
+  const [side] = sight.rear;
+  for (const way of [-1, 1]) box(POST, tall, POST, top + tall / 2, sight.rear[2]).position.x = side + (way * (NOTCH + POST)) / 2;
+  box(BEAD, tall, POST, top + tall / 2, front).position.x = side;
+  if (Math.abs(side) > body.width / 2) box(side + POST, POST, front - sight.rear[2] + POST, top - POST / 2, (sight.rear[2] + front) / 2).position.x = side / 2;
   root.visible = false;
   return {
     root,

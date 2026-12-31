@@ -266,7 +266,7 @@ async function boot(): Promise<void> {
       const pointer = isPlaying() && !isSpaceHeld ? null : aim.read(stage.camera, isPlaying());
       current.update(dt, bench.input() ?? { ...keyboard.read(stage.camera), isFacingView: isPlaying() }, pointer, stage.camera, isSpaceHeld);
       // at what the view is on; at open sky, far along it
-      current.hold?.(weapon === 'pistol' ? aim.read(stage.camera, isPlaying())?.point ?? stage.camera.getWorldDirection(aimAt).multiplyScalar(50).add(stage.camera.position) : null, isAiming);
+      current.hold?.(weapon === 'none' ? null : { weapon, target: aim.read(stage.camera, isPlaying())?.point ?? stage.camera.getWorldDirection(aimAt).multiplyScalar(50).add(stage.camera.position) }, isAiming);
       meter.stop('tick.actor', tick);
       at = meter.start();
       shooting!.update(dt);

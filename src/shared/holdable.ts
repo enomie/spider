@@ -15,8 +15,13 @@ export interface GripFrame {
 }
 
 export interface CarryStyle {
-  /** where the rear sight is carried, seen from the aiming eye along the aim: x left, y up, z ahead */
+  /**
+   * Along the aim, x left, y up, z ahead: where the rear sight is carried, seen from the aiming eye; of what has a body
+   * anchor, how far that is from its place on the body.
+   */
   at: Triple;
+  /** of what has a body anchor: how far it is turned from the aim, to the left and up, radians */
+  tilt?: readonly [yaw: number, pitch: number];
   /** the side of each elbow, in the space of the body */
   elbows: { main: Triple; support: Triple };
 }
@@ -35,4 +40,8 @@ export interface Holdable {
   /** aimed, it lies on the line of sight; ready, it is held closer and a little lower, the arms loose */
   carry: { ready: CarryStyle; aimed: CarryStyle };
   muzzle: Triple;
+  /** what rests on the body: in the shoulder pocket or on top of the shoulder; none is held out before the eye */
+  anchor?: { on: 'shoulderPocket' | 'shoulderTop'; at: Triple };
+  /** how far the trunk is turned off the target holding it, radians to the left */
+  bladed?: number;
 }
