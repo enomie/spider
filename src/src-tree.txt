@@ -151,6 +151,7 @@ src/
 │   │   ├── trunk-angles.ts
 │   │   ├── turn-spread.test.ts
 │   │   ├── two-legs.ts
+│   │   ├── upright-arms.test.ts
 │   │   ├── upright-change.test.ts
 │   │   ├── upright-gait.test.ts
 │   │   ├── upright-jump.test.ts
