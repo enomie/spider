@@ -1,5 +1,6 @@
 import { LIVING_SCALE, scaleCreature } from './creature-scale';
 import { segment } from './centipedes';
+import { createInsectLeg } from './leg-patterns';
 import type { AppendageDefinition, ColorDefinition, CreatureDefinition, LegPairDefinition } from './creature-definition';
 
 interface AntShape {
@@ -69,19 +70,13 @@ function ant(shape: AntShape): CreatureDefinition {
   const [headWidth, , headLength] = head;
   const leg = (i: 0 | 1 | 2): LegPairDefinition => {
     const length = shape.legLength[i];
-    return {
-      bodyNode: 1,
-      mount: [thorax[0] * 0.4, -thorax[1] * 0.3, thorax[2] * [0.3, 0, -0.3][i]!],
-      heading: [38, 92, 142][i]!,
-      reach: length * 0.62,
-      hasClaws: true,
-      segments: [
-        segment(length * 0.12, legThickness, 'yaw', 0, 40),
-        { ...segment(length * 0.34, legThickness * 0.9, 'pitch', 38, 45), swell: 0.6 },
-        { ...segment(length * 0.32, legThickness * 0.65, 'pitch', -78, 60), swell: 0.2 },
-        segment(length * 0.22, legThickness * 0.45, 'pitch', -28, 50),
-      ],
-    };
+    const mount = [thorax[0] * 0.4, -thorax[1] * 0.3, thorax[2] * [0.3, 0, -0.3][i]!] as const;
+    return createInsectLeg(mount, [38, 92, 142][i]!, length, 0.62, [
+      { share: 0.12, thickness: legThickness, rest: 0, range: 40 },
+      { share: 0.34, thickness: legThickness * 0.9, rest: 38, range: 45, swell: 0.6 },
+      { share: 0.32, thickness: legThickness * 0.65, rest: -78, range: 60, swell: 0.2 },
+      { share: 0.22, thickness: legThickness * 0.45, rest: -28, range: 50 },
+    ]);
   };
   return {
     id,

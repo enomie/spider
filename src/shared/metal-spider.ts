@@ -1,6 +1,7 @@
 import { scaleCreature } from './creature-scale';
 import { segment } from './centipedes';
-import type { AppendageDefinition, CreatureDefinition, LegPairDefinition } from './creature-definition';
+import { createSideLegs } from './leg-patterns';
+import type { AppendageDefinition, CreatureDefinition } from './creature-definition';
 
 /** hip swivel, thigh up to a high knee, long shin down, short ankle */
 const legSegments = [
@@ -10,10 +11,7 @@ const legSegments = [
   segment(0.14, 0.065, 'pitch', -30, 45),
 ];
 
-const leg = (mountZ: number, heading: number): LegPairDefinition => ({
-  bodyNode: 0,
-  mount: [0.27, -0.06, mountZ],
-  heading,
+const leg = createSideLegs([0.27, -0.06], {
   reach: 0.78,
   segments: legSegments,
   tipThickness: 0.055,

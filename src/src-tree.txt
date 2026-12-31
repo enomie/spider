@@ -1,4 +1,5 @@
 src/
+├── animals/
 ├── app/
 │   ├── locales/
 │   │   ├── de.json
@@ -459,6 +460,7 @@ src/
 │   ├── creature-scale.test.ts
 │   ├── creature-scale.ts
 │   ├── dragonfly.ts
+│   ├── leg-patterns.ts
 │   ├── metal-spider.ts
 │   ├── presets.ts
 │   ├── scifi-bugs.ts
