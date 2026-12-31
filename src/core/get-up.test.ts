@@ -90,13 +90,19 @@ describe('getting up', () => {
     ragdoll.dispose();
   });
 
+  const MET: readonly [id: string, lying: Lying][] = [
+    ['harvestman', 'back'], ['metalSpider', 'back'], ['houseCentipede', 'side'], ['scifiWarrior', 'side'], ['scifiTanker', 'side'],
+  ];
+  it.each(MET)('turns %s belly down from its %s', (id, lying) => {
+    expect(measureCreature(PRESETS.find((preset) => preset.id === id)!, lying).takeover).not.toBeNull();
+  });
+
   // turning the rule does not manage yet, as measured on flat ground; unskip to check
   const NOT_MET: readonly [id: string, lying: Lying][] = [
-    ['harvestman', 'back'], ['antWorker', 'back'], ['antWinged', 'back'], ['dragonfly', 'back'],
-    ['cockchafer', 'back'], ['shoreCrab', 'back'], ['metalSpider', 'back'], ['scifiWarrior', 'back'],
-    ['scifiHarvestman', 'back'], ['scifiTanker', 'back'], ['scifiMantis', 'back'], ['houseCentipede', 'side'],
-    ['dragonfly', 'side'], ['cockchafer', 'side'], ['scifiWarrior', 'side'], ['scifiHarvestman', 'side'],
-    ['scifiTanker', 'side'], ['scifiMantis', 'side'],
+    ['antWorker', 'back'], ['antWinged', 'back'], ['dragonfly', 'back'],
+    ['cockchafer', 'back'], ['shoreCrab', 'back'], ['scifiWarrior', 'back'],
+    ['scifiHarvestman', 'back'], ['scifiTanker', 'back'], ['scifiMantis', 'back'],
+    ['dragonfly', 'side'], ['cockchafer', 'side'], ['scifiHarvestman', 'side'], ['scifiMantis', 'side'],
   ];
   for (const [id, lying] of NOT_MET) {
     it.skip(`not met: turns ${id} belly down from its ${lying}`, () => {

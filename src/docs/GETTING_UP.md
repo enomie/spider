@@ -36,10 +36,9 @@ the test suite; the wolf spider does turn from its back in its test, which gives
 
 | Turns from | Bodies |
 |---|---|
-| side and back | zebra spider, scorpion, sci-fi scorpion, banded centipede, ant soldier, tiger, chimpanzee, gecko, humanoid |
-| side only | wolf spider, harvestman, ant worker, winged ant, metal spider, shore crab (lands belly down) |
-| back only | house centipede |
-| neither | dragonfly, cockchafer, sci-fi warrior, sci-fi harvestman, sci-fi tanker, sci-fi mantis |
+| side and back | zebra spider, scorpion, sci-fi scorpion, banded centipede, ant soldier, tiger, chimpanzee, gecko, humanoid, harvestman, metal spider, house centipede |
+| side only | wolf spider, ant worker, winged ant, shore crab (lands belly down), sci-fi warrior, sci-fi tanker |
+| neither | dragonfly, cockchafer, sci-fi harvestman, sci-fi mantis |
 
 The failing cases are skipped tests marked "not met" in `core/get-up.test.ts`.
 
