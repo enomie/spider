@@ -239,6 +239,8 @@ One name per concept. Add a term here before using it in code.
 | solid | a creature whose pose goes through the resolver | fest | |
 | hand target | where one hand is to be in a tick: place, orientation, side of the elbow, shape of the digits | Handziel | hand goal, hand pose |
 | arm source | what gives an arm its hand target in a tick: ground, free or grip | Armquelle | arm mode, arm state |
+| hand frame | where a wrist is to be and how the hand is turned there, with the side of the elbow | Handrahmen | hand pose, hand transform |
+| elbow swivel | the elbow going round the line from shoulder to wrist, wrist and hand staying | Ellbogendrehung | elbow roll, pole twist |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`, `grow`.
 | sever | cutting a leg off from a segment outward | Abtrennen | amputate, destroy |

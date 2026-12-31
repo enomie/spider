@@ -48,6 +48,7 @@ src/
 │   ├── side-panel.ts
 │   └── toolbar.ts
 ├── bench/
+│   ├── arm-bench.ts
 │   ├── creature-ragdoll-bench.ts
 │   ├── footwork-bench.ts
 │   ├── get-up-bench.ts
@@ -80,6 +81,7 @@ src/
 │   │   ├── air-legs.ts
 │   │   ├── arm-free.ts
 │   │   ├── arm-pose.ts
+│   │   ├── arm-reach.test.ts
 │   │   ├── arm-travel.test.ts
 │   │   ├── arm-travel.ts
 │   │   ├── back.ts
