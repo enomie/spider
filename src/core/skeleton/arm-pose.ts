@@ -1,6 +1,6 @@
 /**
- * The arms of a skeleton, shoulder blade to digits. Where a hand is to be comes from its source: the ground, or free,
- * so far only hanging still; see `docs/HANDS_AND_WEAPONS.md`.
+ * The arms of a skeleton, shoulder blade to digits. Where a hand is to be comes from its source: the ground, or free:
+ * hanging, swinging and styled, so far not leaping; see `docs/HANDS_AND_WEAPONS.md`.
  */
 import { MathUtils, Quaternion, Vector3 } from 'three';
 import { steepness } from './footwork';
@@ -62,8 +62,8 @@ export function createArmPose(options: LimbOptions) {
     };
   };
 
-  /** free and still as a source: the hand where the standing shape `posed` has hanging it */
-  const handHanging = (posed: readonly SegmentPose[], paw: Paw): LimbTarget => {
+  /** free as a source: the hand where the standing shape `posed`, with what the arm does, has it */
+  const handFree = (posed: readonly SegmentPose[], paw: Paw): LimbTarget => {
     const { upper, meta, toes } = paw.chain;
     const shoulder = posed[upper]!.start;
     const elbow = posed[upper]!.end.clone().sub(shoulder);
@@ -113,15 +113,15 @@ export function createArmPose(options: LimbOptions) {
         limb.lay(posed, paw, shoulder, handOnGround(paw, shoulder), elapsed);
       }
     },
-    /** lays arms hanging still, from the standing shape `posed` has them in */
-    hanging(posed: SegmentPose[], paws: readonly Paw[], elapsed: number): void {
+    /** lays free arms, from the shape `posed` has them in */
+    free(posed: SegmentPose[], paws: readonly Paw[], elapsed: number): void {
       for (const paw of paws) {
         if (!paw.isFront) continue;
         const { blade, upper, meta } = paw.chain;
         // the shoulder where every source has it, at the end of its blade
         if (blade !== undefined) shift(posed, upper, posed[blade]!.end.clone().sub(posed[upper]!.start));
         const was = [...posed];
-        limb.lay(posed, paw, posed[paw.chain.upper]!.start, handHanging(was, paw), elapsed);
+        limb.lay(posed, paw, posed[paw.chain.upper]!.start, handFree(was, paw), elapsed);
         carry(posed, meta, was);
       }
     },

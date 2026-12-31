@@ -16,6 +16,7 @@ import type { GaitState } from './gait-state';
 import { addAngles, createGrasp } from './grasp';
 import { createStandPosture } from './stand-posture';
 import { createTwoLegs } from './two-legs';
+import { createArmSwing } from './arm-swing';
 import { styleSway, styleWave } from './style-pose';
 import { createTrunkAngles } from './trunk-angles';
 import { createArmPose } from './arm-pose';
@@ -33,8 +34,6 @@ import type { JointAngles, Segment, SegmentPose } from '../../shared/skeleton/se
 const REAR_RISE = 0.3;
 /** of the trunk rearing up out of its rest line or dropping, the share the neck and head take out again */
 const HEAD_RIGHTING = 0.5;
-/** an arm turned less than this, radians, hangs still */
-const STILL = 1e-3;
 
 interface SkeletonPoseOptions {
   world: RAPIER.World;
@@ -87,6 +86,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
   const inArm: boolean[] = [];
   segments.forEach(({ parent }, i) => (inArm[i] = isArm.has(i) || (parent >= 0 && inArm[parent]!)));
   const twoLegs = createTwoLegs(animal, rig);
+  const swingArms = createArmSwing(twoLegs, rig);
   const grasp = createGrasp(segments, hands, surface);
   const isLeg = new Set(segments.filter((s) => s.definition.part === 'leg').map((s) => s.definition.name));
 
@@ -99,7 +99,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
   /** simulated since the last pose, and since it was put down, seconds */
   let elapsed = 0;
   let age = 0;
-  /** the last pose whose arms were not laid hanging */
+  /** the last pose whose arms were not laid free */
   let drawn: SegmentPose[] | null = null;
 
   const pose = (posed: JointAngles = {}): SegmentPose[] => {
@@ -143,36 +143,20 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     const trunkLine = middleOf(posedSkeleton, 0).sub(middleOf(posedSkeleton, 2)).normalize();
     // reared up, the hips open with the trunk: the swing is measured as with the body level
     trunkLine.lerp(forward, MathUtils.smoothstep(state.upright, 0, 0.3)).normalize();
-    /** what a bone of an arm turns as it swings against its legs, and how far out from the body it is */
-    const swung = new Map<number, number>();
-    const spread = new Map<number, number>();
-    chains.forEach(({ upper, lower }, chain) => {
-      if (!rig.feet[chain]!.isFront) return;
-      // the right arm half a stride on from the left
-      for (const [bone, isUpper] of [[upper, true], [lower, false]] as const) {
-        const own = isUpper ? styleWave(state, 'armSwing', chain * 0.5) : -styleWave(state, 'elbow', chain * 0.5);
-        swung.set(bone, twoLegs.armSwing(isUpper, rig.feet[chain]!.side, state, coil(), elapsed) + own);
-      }
-      // out from the body, each arm to its side
-      spread.set(upper, (chain === 0 ? 1 : -1) * styleWave(state, 'armAway', chain * 0.5));
-    });
-    const fist = twoLegs.fist(state.running);
-    const isHanging = risen === 1 && !body.isAirborne && [...swung.values(), ...spread.values(), fist].every((turn) => Math.abs(turn) < STILL);
-    if (!isHanging) arms.onGround(posedSkeleton, paws, elapsed);
+    const turns = swingArms(state, coil(), elapsed);
+    const isFree = risen === 1 && !body.isAirborne && !state.leap && coil() === 0;
+    if (!isFree) arms.onGround(posedSkeleton, paws, elapsed);
     layLegs(posedSkeleton, trunkLine, elapsed);
     const shaped = computePose(segments, grasp.gripAngles(posed, grasps, animal.walk.grip), root, swayed, posedSkeleton, grasp.digits);
     grasp.layOn(shaped, grasps, elapsed);
-    if (isHanging) {
-      posture.apply(shaped, 1, facing, (i) => inArm[i]!);
+    // off the ground the standing shape with what the arms do on top
+    posture.apply(shaped, isFree ? 1 : risen, facing, (i) => inArm[i]!, turns.swung, false, turns.fist, turns.spread);
+    if (isFree) {
       // coming from another source, the arm goes on from where it was drawn
       if (drawn) arms.remember(drawn, paws);
       drawn = null;
-      arms.hanging(shaped, paws, elapsed);
-    } else {
-      // and its arms hang, swinging against its legs
-      posture.apply(shaped, risen, facing, (i) => inArm[i]!, (i) => swung.get(i) ?? 0, false, fist, (i) => spread.get(i) ?? 0);
-      drawn = shaped;
-    }
+      arms.free(shaped, paws, elapsed);
+    } else drawn = shaped;
     const result = chain.update(shaped, elapsed, up);
     elapsed = 0;
     return result;

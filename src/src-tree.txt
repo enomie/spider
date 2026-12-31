@@ -79,6 +79,7 @@ src/
 │   ├── skeleton/
 │   │   ├── air-legs.ts
 │   │   ├── arm-pose.ts
+│   │   ├── arm-swing.ts
 │   │   ├── back.ts
 │   │   ├── ball-joint.test.ts
 │   │   ├── body-file.test.ts
