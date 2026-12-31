@@ -47,7 +47,8 @@ src/
 │   ├── posture-legend.ts
 │   ├── shooting.ts
 │   ├── side-panel.ts
-│   └── toolbar.ts
+│   ├── toolbar.ts
+│   └── weapon-picker.ts
 ├── bench/
 │   ├── arm-bench.ts
 │   ├── creature-ragdoll-bench.ts

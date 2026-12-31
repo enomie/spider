@@ -3,8 +3,8 @@ import type { Holdable } from '../shared/holdable';
 
 export const PISTOL: Holdable = {
   grips: {
-    main: { wrist: [-0.025, -0.025, -0.085], fingers: [0.25, -0.1, 1], palm: [1, 0, -0.25], elbow: [-0.6, -1, 0], curl: { fingers: 55, index: 20, thumb: 15 } },
-    support: { wrist: [0.045, -0.05, -0.07], fingers: [-0.4, 0.05, 1], palm: [-1, 0, -0.4], elbow: [0.6, -1, 0], curl: { fingers: 45, index: 45, thumb: 10 } },
+    main: { wrist: [-0.009, -0.045, -0.109], fingers: [-0.05, 0.43, 0.9], palm: [0.97, -0.19, 0.14], elbow: [0, -0.7, -0.72], curl: { fingers: 70, index: 30, thumb: 20 } },
+    support: { wrist: [0.046, -0.041, -0.084], fingers: [-0.15, 0.42, 0.9], palm: [-0.96, -0.3, -0.02], elbow: [0, -0.7, -0.72], curl: { fingers: 60, index: 60, thumb: 10 } },
   },
   sight: { rear: [0, 0.045, -0.03], eyeDistance: 0.48 },
   muzzle: [0, 0.03, 0.15],

@@ -68,8 +68,14 @@ export interface Bone {
 const X = new Vector3(1, 0, 0);
 const Z = new Vector3(0, 0, 1);
 
+/** radians an angle may be beyond its range by rounding alone: a joint that does not turn comes out as next to zero */
+const ROUNDING = 1e-9;
+
 /** how far an angle is outside its range */
-const outside = (angle: number, [min, max]: Range): number => Math.max(0, min - angle, angle - max);
+const outside = (angle: number, [min, max]: Range): number => {
+  const by = Math.max(min - angle, angle - max);
+  return by > ROUNDING ? by : 0;
+};
 
 /** a turn of bend, twist and side away from a rest frame, as `measureTurn` in `ragdoll.ts` reads it */
 const toTurn = ([bend, twist, side]: readonly number[]): Quaternion => {
@@ -315,5 +321,5 @@ export function solveArm(parent: Quaternion, bones: ArmBones, base: Vector3, tar
       else bad = half;
     }
   }
-  return { ...best, ...placeArm(parent, bones, base, best.angles) };
+  return { swivel: found, ...best, ...placeArm(parent, bones, base, best.angles) };
 }

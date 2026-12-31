@@ -89,12 +89,14 @@ export const HUMANOID: SkeletonDefinition = {
       direction: -90, splay: 4, length: 0.26, thickness: [0.038, 0.026], mass: 1.2, isSeverable: true,
       // the twist turns the palm over
       joint: { kind: 'ball', bend: [-145, 0], twist: [-85, 85],
-        living: { bend: [-170, 25] } },
+        // hanging with the palm back the forearm is turned all the way in: living, it turns out past a thumb up
+        living: { bend: [-170, 25], twist: [-175, 85] } },
     },
     {
       name: 'metacarpus', parent: 'forearm', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0],
       direction: -90, length: 0.075, thickness: [0.028, 0.03], mass: 0.3, isSeverable: true,
-      joint: { kind: 'ball', bend: [-60, 70], side: [-30, 30] },
+      // working, the wrist bends further to the little finger than it gives limp
+      joint: { kind: 'ball', bend: [-60, 70], side: [-30, 30], living: { side: [-45, 30] } },
     },
     // the knuckles
     {

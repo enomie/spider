@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { Vector3, type Quaternion } from 'three';
 import { describe, expect, it } from 'vitest';
 import { PISTOL } from '../../app/holdables';
 import { playRun } from '../../bench/motion-bench';
@@ -46,6 +46,23 @@ describe('the pistol held standing', () => {
     expect(worst.grip).toBeLessThan(GRIP_ERROR);
     expect(worst.turn).toBeLessThan(TURN_ERROR);
     expect(worst.sight).toBeLessThan(0.02);
+  });
+});
+
+/** radians an arm or head bone may turn in one tick while the aim rests */
+const STILL = 0.05;
+
+describe('a resting aim', () => {
+  it.each([[0, 1.5], [0, 0], [6, 1.5], [0, 8]])('leaves arms and head calm, aiming at %d, %d', { timeout: 120_000 }, async (x, y) => {
+    let before: Quaternion[] = [];
+    let worst = 0;
+    await playRun('humanoid', { seconds: 8, from: [0, 0], input: () => ({ x: 0, z: 0 }) }, (poses, segments, i, walker) => {
+      walker.hold!({ holdable: PISTOL, target: new Vector3(x, y, 8) });
+      const now = segments.flatMap((s, k) => (/^(upperArm|forearm|metacarpus|skull)/.test(s.id) ? [poses[k]!.orientation.clone()] : []));
+      if (i > SETTLE * 2) now.forEach((turn, k) => (worst = Math.max(worst, turn.angleTo(before[k]!))));
+      before = now;
+    });
+    expect(worst).toBeLessThan(STILL);
   });
 });
 

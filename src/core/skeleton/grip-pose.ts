@@ -6,6 +6,7 @@ import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import type { GripFrame, Holdable } from '../../shared/holdable';
 import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 import { WORLD_UP, wrapAngle } from '../math';
+import { computePose } from './skeleton';
 
 /** what is held, and the point it is aimed at */
 export interface Holding {
@@ -25,6 +26,7 @@ export const AIM_RANGE = { yaw: 0.6, pitch: 0.55 };
 const TRUNK_SHARE = 0.5;
 /** fastest trunk and head turn after the aim, radians per second */
 const TURN_SPEED = 4;
+const FORWARD = new Vector3(0, 0, 1);
 
 /** the turn of a hand bone, which lies along y with its palm toward z, on a grip, in the space of what is held */
 const gripTurn = ({ fingers, palm }: GripFrame): Quaternion => {
@@ -52,7 +54,11 @@ const toWay = ({ yaw, pitch }: { yaw: number; pitch: number }) =>
 export function createGripPose(segments: readonly Segment[]) {
   const find = (id: string) => segments.findIndex((segment) => segment.id === id);
   const eye = find('eyeRight');
+  const eyes = segments.flatMap((segment, i) => (segment.definition.name === 'eye' ? [i] : []));
   const skull = find('skull');
+  const rest = computePose(segments, {}, new Vector3());
+  /** which way the face looks, as the skull carries it: the eyes wander, the head does not follow each glance */
+  const face = FORWARD.clone().applyQuaternion(rest[skull]?.orientation.clone().invert() ?? new Quaternion());
   const trunk = [find('lowerBack'), find('chest')];
   const neck = segments.flatMap((segment, i) => (segment.definition.part === 'neck' ? [i] : []));
   const below = new Map<number, number[]>();
@@ -89,8 +95,8 @@ export function createGripPose(segments: readonly Segment[]) {
     apply(posed: SegmentPose[], holding: Holding | null, facing: Quaternion, seconds: number): HeldPlace | null {
       if (eye < 0 || (!holding && !look)) return null;
       const back = facing.clone().invert();
-      const eyeWay = () => posed[eye]!.end.clone().sub(posed[eye]!.start).normalize().applyQuaternion(back);
-      const unheld = eyeWay();
+      const faceWay = () => face.clone().applyQuaternion(posed[skull]!.orientation).applyQuaternion(back);
+      const unheld = faceWay();
       const most = TURN_SPEED * seconds;
 
       let aim = { yaw: 0, pitch: 0 };
@@ -113,16 +119,25 @@ export function createGripPose(segments: readonly Segment[]) {
       }
 
       const wanted = holding ? toWay(aim) : unheld;
-      look ??= eyeWay();
+      look ??= faceWay();
       const angle = look.angleTo(wanted);
       if (angle <= most) look.copy(wanted);
       else look.applyQuaternion(new Quaternion().setFromUnitVectors(look, wanted).slerp(new Quaternion(), 1 - most / angle));
-      // the head turns until the eye looks that way, shared along neck and skull
+      // the head turns until the face looks that way, shared along neck and skull
       const joints = [...neck, skull];
       joints.forEach((joint, i) => {
-        const turn = new Quaternion().setFromUnitVectors(eyeWay().applyQuaternion(facing), look!.clone().applyQuaternion(facing));
+        const turn = new Quaternion().setFromUnitVectors(faceWay().applyQuaternion(facing), look!.clone().applyQuaternion(facing));
         turnAt(posed, joint, new Quaternion().slerp(turn, 1 / (joints.length - i)));
       });
+      // aiming, the eyes rest on the line, ahead in the head
+      if (holding) {
+        for (const i of eyes) {
+          const { parent, definition } = segments[i]!;
+          const turn = posed[parent]!.orientation.clone().multiply(rest[parent]!.orientation.clone().invert()).multiply(rest[i]!.orientation);
+          const along = new Vector3(0, definition.length, 0).applyQuaternion(turn);
+          posed[i] = { start: posed[i]!.start, end: along.add(posed[i]!.start), orientation: turn };
+        }
+      }
       if (!holding) {
         if (look.angleTo(unheld) < 1e-3 && !turned.yaw && !turned.pitch) look = null;
         return null;
