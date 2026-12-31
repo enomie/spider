@@ -1,6 +1,6 @@
 /** Coloring triangles of a body net. */
-import type { BodyNet } from '../core/skeleton/body-net';
 import { isFigureColor, type BodyColor } from '../shared/skeleton/body-palette';
+import type { BodyNet } from '../shared/skeleton/body-net-types';
 
 /** the same net if nothing changes */
 export function paintBodyNet(net: BodyNet, chosen: ReadonlySet<number>, color: BodyColor): BodyNet {

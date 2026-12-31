@@ -22,7 +22,6 @@ import { FLOOR } from './locomotion-axes';
 import { airLimits } from '../air-body';
 import { toRagdollSegments } from './skeleton-ragdoll';
 import { createRig, NAMES, type Paw } from './rig';
-import type { JointAngles, Segment, SegmentPose } from './skeleton';
 import { createSkeletonPose } from './skeleton-pose';
 import { createStandUp } from './stand-up';
 import { isOnTwoLegs } from './reared';
@@ -34,6 +33,7 @@ import { gatherCoil } from '../jump';
 import { createCharge } from '../charge';
 import { createImpact } from '../impact';
 import { createIdle, glanceAt } from './idle';
+import type { JointAngles, Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 
 export type { MoveInput, Paw };
 

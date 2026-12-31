@@ -3,9 +3,9 @@
  * The claws are drawn on the toe tips by the skeleton. Left side only.
  */
 import { Vector3 } from 'three';
-import type { BodyNetPoint, BoneWeights } from './body-net';
 import { zipRings, type HandNet } from './hand-net';
-import type { Segment, SegmentPose } from './skeleton';
+import type { BodyNetPoint, BoneWeights } from '../../shared/skeleton/body-net-types';
+import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 
 const TOES = 4;
 /** faces across one toe */

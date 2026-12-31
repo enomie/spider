@@ -5,9 +5,10 @@ import { createTestFloor } from '../../world/test-floor';
 import { TIGER } from '../../shared/skeleton/tiger';
 import { TIGER_MOTION } from '../../shared/skeleton/tiger-motion';
 import { createLocomotion } from './locomotion';
-import { buildSkeleton, type SegmentPose } from './skeleton';
+import { buildSkeleton } from './skeleton';
 import { createSkeletonRagdoll } from './skeleton-ragdoll';
 import { RADIANS } from '../math';
+import type { SegmentPose } from '../../shared/skeleton/segment-types';
 
 const segments = buildSkeleton(TIGER);
 const FRAME = 1 / 60;

@@ -7,7 +7,7 @@ import { mirrorBodyNet } from '../core/skeleton/body-net';
 import { toLimbBody } from '../core/skeleton/limb-body';
 import { findStand } from '../core/skeleton/stand';
 import { layOnBack } from '../core/skeleton/on-back';
-import { computePose, type JointAngles, type Proportions, type SegmentPose } from '../core/skeleton/skeleton';
+import { computePose, type Proportions } from '../core/skeleton/skeleton';
 import { createSkeletonRagdoll } from '../core/skeleton/skeleton-ragdoll';
 import { createSkeletonVolume } from '../core/skeleton/skeleton-volume';
 import { createFootstepView } from '../render/footstep-view';
@@ -22,6 +22,7 @@ import { createWalker } from './animal-walkers';
 import { ANIMAL_DEFINITIONS, RUN_SPEEDS, type AnimalName } from './animals';
 import { loadFigureColors } from './figure-colors';
 import { createLimpState, type LimpBody } from './limp-state';
+import type { JointAngles, SegmentPose } from '../shared/skeleton/segment-types';
 
 /** how far from wood a hand or foot still counts as holding it, meters, for a big one */
 const HOLD_REACH = 0.15;

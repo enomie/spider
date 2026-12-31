@@ -9,7 +9,6 @@ import { createPageMenu } from '../app/page-menu';
 import { partFileName, toVariantName, type HumanoidPart } from '../app/part-variants';
 import { loadFigureColors, saveFigureColors } from '../app/figure-colors';
 import { parseBodyFile, writeBodyFile } from '../core/skeleton/body-file';
-import type { BodyNet, BodyNetPoint, BodyTriangle } from '../core/skeleton/body-net';
 import { createMeshEditSession } from '../mesh-edit/mesh-edit-session';
 import { fitToWindow } from '../plants/render/fit-window';
 import { createSkeletonVisual } from '../render/skeleton/skeleton-visual';
@@ -22,6 +21,7 @@ import { createPreview, type Movement } from './preview';
 import { createSubjects, type Figure, type Subject } from './subjects';
 import { LOOKS, readViewLink } from './view-link';
 import './style.css';
+import type { BodyNet, BodyNetPoint, BodyTriangle } from '../shared/skeleton/body-net-types';
 
 /** nails instead of claws */
 const BARE_HANDS = { bone: 0x7a6a60, joint: 0x3a2f2a, hasClaws: false, iris: 0x4a2c17 };

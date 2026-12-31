@@ -1,6 +1,5 @@
 /** Everything that sets one skeleton animal apart on the stage, besides how it moves (`animal-walkers.ts`). */
 import { Vector3 } from 'three';
-import type { BodyNet } from '../core/skeleton/body-net';
 import type { BindSkeleton } from '../core/skeleton/body-fit';
 import { createSkeletonVisual } from '../render/skeleton/skeleton-visual';
 import { ANIMAL_COATS, type AnimalCoat } from '../shared/skeleton/animal-coats';
@@ -10,6 +9,7 @@ import { HUMANOID } from '../shared/skeleton/humanoid';
 import type { AnimalName } from './animals';
 import { loadChimpanzeeBody, loadGeckoBody, loadHumanoidBody, loadTigerBody } from './body-library';
 import { loadPartChoice } from './part-variants';
+import type { BodyNet } from '../shared/skeleton/body-net-types';
 
 interface AnimalKind {
   /** its size against a big animal */

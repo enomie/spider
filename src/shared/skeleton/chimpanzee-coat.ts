@@ -1,9 +1,9 @@
 /** The coat a generated chimpanzee starts with: black fur, a bare face, ears, hands and feet. */
 import { Vector3 } from 'three';
-import type { BodyNet } from '../../core/skeleton/body-net';
-import type { Segment, SegmentPose } from '../../core/skeleton/skeleton';
 import type { BodyColor } from './body-palette';
 import { findHead } from './chimpanzee-face';
+import type { BodyNet } from './body-net-types';
+import type { Segment, SegmentPose } from './segment-types';
 
 const BARE = /^(frontToes|hindToes|metacarpus|metatarsus)$|Digit|Tips|thumb|Thumb/;
 

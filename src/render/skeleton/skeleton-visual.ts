@@ -2,8 +2,8 @@
 import { CylinderGeometry, Group, Matrix4, Mesh, MeshStandardNodeMaterial, Object3D, SphereGeometry, Vector3 } from 'three/webgpu';
 import { CLAW_SHAPE, dropShape } from '../creature/drop-geometry';
 import { createInstancePool } from '../creature/instance-pool';
-import type { Segment, SegmentPose } from '../../core/skeleton/skeleton';
 import { WORLD_UP } from '../../core/math';
+import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 
 const BALL = new SphereGeometry(1, 16, 12);
 /** share of the thickness the stick keeps, so the balls stand out */

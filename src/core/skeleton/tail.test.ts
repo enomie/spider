@@ -4,11 +4,12 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { TIGER } from '../../shared/skeleton/tiger';
 import { QUADRUPED_SPINE } from '../../shared/skeleton/quadruped-spine';
 import { createLocomotion } from './locomotion';
-import { buildSkeleton, computePose, type SegmentPose } from './skeleton';
+import { buildSkeleton, computePose } from './skeleton';
 import { createSpineChain } from './spine-chain';
 import { TIGER_MOTION } from '../../shared/skeleton/tiger-motion';
 import { createTestWorld } from '../../world/test-world';
 import { WORLD_UP } from '../math';
+import type { SegmentPose } from '../../shared/skeleton/segment-types';
 
 const segments = buildSkeleton(TIGER);
 const at = (id: string) => segments.findIndex((s) => s.id === id);

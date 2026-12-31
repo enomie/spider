@@ -11,25 +11,8 @@ import { Line3, Vector3 } from 'three';
 import type { BodyColor } from '../../shared/skeleton/body-palette';
 import { createHandNet, hasFoldedFingers, type HandNet } from './hand-net';
 import { createPawNet, PAW_START } from './paw-net';
-import type { Segment, SegmentPose } from './skeleton';
-
-export type BoneWeights = readonly (readonly [segment: number, weight: number])[];
-
-export interface BodyNetPoint {
-  /** in the pose the net was made in */
-  p: readonly [number, number, number];
-  w: BoneWeights;
-  /** a point of a seam ring, shared with another part: never moved or deleted */
-  isLocked?: boolean;
-}
-
-export type BodyTriangle = readonly [number, number, number, BodyColor];
-
-export interface BodyNet {
-  points: readonly BodyNetPoint[];
-  /** counter-clockwise seen from outside, then the color */
-  triangles: readonly BodyTriangle[];
-}
+import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
+import type { BoneWeights, BodyNetPoint, BodyNet, BodyForm } from '../../shared/skeleton/body-net-types';
 
 /** grid of the joined volume, meters for a skeleton of full size */
 const CELL = 0.045;
@@ -74,15 +57,6 @@ function distanceTo(point: Vector3, { start, axis, near, far }: Capsule): number
 function join(a: number, b: number, blend = BLEND): number {
   const share = Math.max(blend - Math.abs(a - b), 0) / blend;
   return Math.min(a, b) - share * share * blend * 0.25;
-}
-
-/** a form no bone gives, such as a brow: a tapered capsule in the pose the net is made in, x >= 0 */
-export interface BodyForm {
-  from: readonly [number, number, number];
-  to: readonly [number, number, number];
-  radius: readonly [from: number, to: number];
-  /** cut out of the volume instead of added to it */
-  isHollow?: boolean;
 }
 
 /** forms melt in less than bones, or they would be smoothed away */

@@ -2,29 +2,9 @@
 import { MathUtils, Euler, Quaternion, Vector3 } from 'three';
 import type { Range, SegmentDefinition, SkeletonDefinition } from '../../shared/skeleton/skeleton-definition';
 import { RADIANS } from '../math';
+import type { Segment, JointAngles, SegmentPose } from '../../shared/skeleton/segment-types';
 
 const LATERAL = new Vector3(1, 0, 0);
-
-/** one segment of a built skeleton; mirrored definitions give two */
-export interface Segment {
-  id: string;
-  /** index of the parent, -1 for the root */
-  parent: number;
-  /** 1 left or middle, -1 right */
-  sign: 1 | -1;
-  definition: SegmentDefinition;
-}
-
-/** joint angles in degrees and slide in meters, by segment id, else by definition name for both sides of a pair */
-export type JointAngles = Readonly<
-  Record<string, Partial<Record<'bend' | 'twist' | 'side' | 'slide', number>> | undefined>
->;
-
-export interface SegmentPose {
-  start: Vector3;
-  end: Vector3;
-  orientation: Quaternion;
-}
 
 export interface Proportions {
   size: number;

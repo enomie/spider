@@ -4,9 +4,9 @@
  */
 import { MathUtils, Vector3 } from 'three';
 import type { BackSettings, IdleSettings } from '../../shared/skeleton/animal-motion';
-import type { JointAngles } from './skeleton';
 import { computeIdleWave } from '../idle-wave';
 import { dampShare, signedAngle, RADIANS, WORLD_UP } from '../math';
+import type { JointAngles } from '../../shared/skeleton/segment-types';
 
 interface Glance {
   turn: number;

@@ -1,6 +1,6 @@
 /** The fur and marking of each furry animal, on top of the triangle colors of its body net. */
-import type { Segment } from '../../core/skeleton/skeleton';
 import type { BodyColor } from './body-palette';
+import type { Segment } from './segment-types';
 
 type SegmentInfo = Segment['definition'];
 /** rings lie around limbs and tail, bands run over the rest */

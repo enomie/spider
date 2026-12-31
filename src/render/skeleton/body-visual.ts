@@ -1,14 +1,14 @@
 /** A body net drawn as one low-poly mesh that bends with the skeleton: one bone per segment. */
 import { Bone, BufferGeometry, Color, Float32BufferAttribute, Matrix4, MeshStandardNodeMaterial, Skeleton, SkinnedMesh, Uint16BufferAttribute, Vector3 } from 'three/webgpu';
 import { attribute } from 'three/tsl';
-import type { BodyNet } from '../../core/skeleton/body-net';
-import type { Segment, SegmentPose } from '../../core/skeleton/skeleton';
 import type { AnimalCoat } from '../../shared/skeleton/animal-coats';
 import { stripedColor } from '../creature/decoration';
 import { createFurCoat } from '../creature/fur';
 import { buildCoatAttributes } from './coat-attributes';
 import { DEFAULT_FIGURE_COLORS, hexOf, type FigureColors, type StatusState } from '../../shared/skeleton/body-palette';
 import { createBodyGlow, setGlowAttribute } from './body-glow';
+import type { BodyNet } from '../../shared/skeleton/body-net-types';
+import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 
 const ONE = new Vector3(1, 1, 1);
 

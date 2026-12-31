@@ -423,6 +423,7 @@ src/
 │   │   ├── animal-coats.ts
 │   │   ├── animal-motion.ts
 │   │   ├── body-bind.ts
+│   │   ├── body-net-types.ts
 │   │   ├── body-palette.ts
 │   │   ├── chimpanzee-coat.ts
 │   │   ├── chimpanzee-face.ts
@@ -442,6 +443,7 @@ src/
 │   │   ├── quadruped-jump.ts
 │   │   ├── quadruped-spine.ts
 │   │   ├── segment-chain.ts
+│   │   ├── segment-types.ts
 │   │   ├── skeleton-definition.ts
 │   │   ├── tiger-coat.ts
 │   │   ├── tiger-gaits.ts

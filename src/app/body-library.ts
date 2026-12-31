@@ -2,7 +2,7 @@
 import { Vector3 } from 'three';
 import { parseBodyFile } from '../core/skeleton/body-file';
 import { fitBodyNet, type BindSkeleton } from '../core/skeleton/body-fit';
-import { createBodyNet, type BodyNet } from '../core/skeleton/body-net';
+import { createBodyNet } from '../core/skeleton/body-net';
 import { buildSkeleton, computePose, resize } from '../core/skeleton/skeleton';
 import { CHIMPANZEE } from '../shared/skeleton/chimpanzee';
 import { paintChimpanzee } from '../shared/skeleton/chimpanzee-coat';
@@ -16,6 +16,7 @@ import { HUMANOID } from '../shared/skeleton/humanoid';
 import { createTiger } from '../shared/skeleton/tiger';
 import { BASE_CHOICE, HUMANOID_PARTS, partFileName, variantsOf, type HumanoidPart, type PartChoice } from './part-variants';
 import { paintTiger } from '../shared/skeleton/tiger-coat';
+import type { BodyNet } from '../shared/skeleton/body-net-types';
 
 const FILES = import.meta.glob<string>('../shared/skeleton/bodies/*.json', { query: '?raw', import: 'default', eager: true });
 

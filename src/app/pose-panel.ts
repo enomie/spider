@@ -1,5 +1,5 @@
 /** What the side panel holds for a skeleton animal: its proportions, its walk and every joint. */
-import type { JointAngles, Proportions } from '../core/skeleton/skeleton';
+import type { Proportions } from '../core/skeleton/skeleton';
 import { groupOf } from '../shared/skeleton/skeleton-definition';
 import { GAIT_DIFFERENCES, mixGaitStyle, type GaitStyleName } from '../shared/skeleton/gait-style';
 import { NECK_SEGMENTS } from '../shared/skeleton/tiger';
@@ -7,6 +7,7 @@ import { defaultPose, type PoseSettings } from './animal-actor';
 import { ANIMAL_DEFINITIONS, type AnimalName } from './animals';
 import { t } from './i18n';
 import { createSlider, type PanelContent } from './side-panel';
+import type { JointAngles } from '../shared/skeleton/segment-types';
 
 const AXES = ['bend', 'twist', 'side', 'slide'] as const;
 const PROPORTIONS = {

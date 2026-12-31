@@ -1,8 +1,8 @@
 /** Solves the living legs and arms of a skeleton, two bones each, with the IK core and their joint ranges. */
 import type { Vector3 } from 'three';
 import { solveLimb, type Bone } from '../ik';
-import type { Segment, SegmentPose } from './skeleton';
 import { toRagdollSegments } from './skeleton-ragdoll';
+import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 
 /** the two bones starting at segment `upper`, as the IK core takes them */
 export function toBones(segments: readonly Segment[]): (upper: number, lower: number) => [Bone, Bone] {

@@ -5,8 +5,8 @@
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Quaternion, Vector3 } from 'three';
 import type { SpineSettings } from '../../shared/skeleton/animal-motion';
-import type { Segment, SegmentPose } from './skeleton';
 import { dampShare } from '../math';
+import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 
 /** rounds of giving way per pose */
 const PASSES = 10;

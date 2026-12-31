@@ -1,7 +1,7 @@
 /** A body net as JSON: the points of the left half bound to segments by name, so the file outlives their order. */
 import { BODY_COLORS, type BodyColor } from '../../shared/skeleton/body-palette';
-import type { BodyNet } from './body-net';
-import type { Segment } from './skeleton';
+import type { BodyNet } from '../../shared/skeleton/body-net-types';
+import type { Segment } from '../../shared/skeleton/segment-types';
 
 const VERSION = 1;
 /** tenth of a millimetre */

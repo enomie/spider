@@ -1,7 +1,7 @@
 /** A body net as a net for the mesh tools: a mirrored half, seam points locked, new points mix bone weights. */
-import type { BodyNetPoint, BoneWeights } from '../core/skeleton/body-net';
-import type { Segment } from '../core/skeleton/skeleton';
 import type { MeshNetRules } from '../mesh-edit/mesh-net';
+import type { BodyNetPoint, BoneWeights } from '../shared/skeleton/body-net-types';
+import type { Segment } from '../shared/skeleton/segment-types';
 
 /** skinned meshes take at most four bones per point */
 const MAX_BONES = 4;

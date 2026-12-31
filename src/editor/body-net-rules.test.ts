@@ -1,11 +1,12 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { createBodyNet, mirrorBodyNet, type BodyNet } from '../core/skeleton/body-net';
+import { createBodyNet, mirrorBodyNet } from '../core/skeleton/body-net';
 import { buildSkeleton, computePose } from '../core/skeleton/skeleton';
 import { addMeshPoint, deleteMeshPoint } from '../mesh-edit/mesh-net-topology';
 import { TIGER } from '../shared/skeleton/tiger';
 import { createBodyNetRules } from './body-net-rules';
 import { netPositions } from './net-geometry';
+import type { BodyNet } from '../shared/skeleton/body-net-types';
 
 const segments = buildSkeleton(TIGER);
 const net = createBodyNet(segments, computePose(segments, {}, new Vector3()));

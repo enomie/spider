@@ -2,7 +2,7 @@
 import { bindChimpanzee, bindGecko, bindHumanoid, bindTiger, listVariants, loadChimpanzeeBody, loadGeckoBody, loadPartBody, loadTigerBody } from '../app/body-library';
 import { HUMANOID_PARTS, partFileName, type HumanoidPart } from '../app/part-variants';
 import type { BindSkeleton } from '../core/skeleton/body-fit';
-import type { BodyNet } from '../core/skeleton/body-net';
+import type { BodyNet } from '../shared/skeleton/body-net-types';
 
 export const FIGURES = ['tiger', 'gecko', 'chimpanzee', 'humanoid'] as const;
 export type Figure = (typeof FIGURES)[number];

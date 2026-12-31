@@ -1,9 +1,9 @@
 /** The body description of a skeleton animal or the humanoid: its trunk, its limbs and which way it faces. */
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { createLimb, type LimbBody } from '../limb';
-import type { Segment, SegmentPose } from './skeleton';
 import { toRagdollSegments } from './skeleton-ragdoll';
 import { WORLD_UP } from '../math';
+import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 
 /** how steeply its trunk rises for it to walk upright */
 const UPRIGHT = 0.5;

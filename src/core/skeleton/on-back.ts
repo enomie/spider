@@ -1,6 +1,6 @@
 /** A standing skeleton animal or humanoid laid on its back, to try getting up from. */
 import { Quaternion, Vector3 } from 'three';
-import type { Segment, SegmentPose } from './skeleton';
+import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 
 /** how steeply its trunk rises for it to be tipped over backward rather than rolled over */
 const UPRIGHT = 0.5;
