@@ -4,7 +4,7 @@
  * tuned by eye.
  */
 
-export interface GaitChannel {
+interface GaitChannel {
   offset: number;
   /** of the wave around the offset */
   amplitude: number;
@@ -16,7 +16,7 @@ export type GaitChannelName =
   | 'pelvisTurn' | 'pelvisRoll' | 'weightShift' | 'hipDip' | 'chestTurn' | 'chestRoll' | 'lean' | 'armSwing' | 'armAway' | 'elbow';
 
 /** how a style sets its steps, on top of the walk */
-export interface GaitSteps {
+interface GaitSteps {
   /** each foot further out to its side, share of how far out it stands: alike for a narrow and a sprawled stance */
   width: number;
   /** toes turned outward, degrees */
@@ -34,7 +34,7 @@ export interface GaitStyle {
 }
 
 /** what a style adds to the neutral walk; what it leaves out stays */
-export interface GaitDifference {
+interface GaitDifference {
   readonly channels: Readonly<Partial<Record<GaitChannelName, Partial<GaitChannel>>>>;
   readonly steps: Readonly<Partial<GaitSteps>>;
 }

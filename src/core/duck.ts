@@ -6,7 +6,7 @@ import { WORLD_UP } from './math';
 /** an underside faces down at least this much */
 const UNDERSIDE = -0.5;
 
-export interface Duck {
+interface Duck {
   /** told to duck */
   isDucking: boolean;
   /** how far down it is, 0..1 */

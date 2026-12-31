@@ -16,7 +16,7 @@ const NEW_ON_EDGE = '#ff30d0';
 /** A marker: point `index` of the shape, on the stored side (+1) or on the mirrored one (-1). */
 export type MeshPointHandle = { index: number; side: 1 | -1 };
 
-export type MeshHandlePoint = { p: readonly [number, number, number]; locked?: boolean };
+type MeshHandlePoint = { p: readonly [number, number, number]; locked?: boolean };
 
 /** `onTop`: control points off the surface, drawn and clickable through it. */
 export function createMeshPointHandles(parent: THREE.Object3D, { onTop = false, mirrored = true } = {}) {

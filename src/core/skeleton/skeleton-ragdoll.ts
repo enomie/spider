@@ -39,7 +39,7 @@ export function toRagdollSegments(segments: readonly Segment[], use: 'ragdoll' |
   });
 }
 
-export interface LimpOptions {
+interface LimpOptions {
   rapier: typeof RAPIER;
   world: RAPIER.World;
   segments: readonly Segment[];

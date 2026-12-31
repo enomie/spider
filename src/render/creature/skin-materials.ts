@@ -69,7 +69,7 @@ function satinMaterial(color: number, environment: Texture, place: Node<'vec3'>)
 }
 
 /** breaks up the shine under the lacquer, so it does not look like plastic */
-export const grainedNormal = (place: Node<'vec3'> = measuredPlace()) => normalView.add(mx_noise_vec3(place.mul(PIT_FREQUENCY)).mul(PIT_DEPTH)).normalize();
+const grainedNormal = (place: Node<'vec3'> = measuredPlace()) => normalView.add(mx_noise_vec3(place.mul(PIT_FREQUENCY)).mul(PIT_DEPTH)).normalize();
 
 /** metallic flakes of car paint: cells per meter and how far they tip the normal */
 const FLAKES = { frequency: 320, depth: 0.05 };

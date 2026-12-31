@@ -17,7 +17,7 @@ const DOWN = 0.005;
 /** how far below and ahead of its shoulder a forepaw hangs, in lengths of the arm: nearly stretched, never folded up */
 const HANG = [0.85, 0.06] as const;
 
-export interface StandUpOptions {
+interface StandUpOptions {
   footwork: ReturnType<typeof createFootwork>;
   surface: Surface;
   height: number;

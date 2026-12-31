@@ -23,7 +23,7 @@ import type { Marking, MottlingDefinition, Skin, TranslucencyDefinition } from '
 import { TERGITES } from './body-shapes';
 
 /** which way the part's geometry points along the creature: bodies along z, segments along y */
-export type PartShape = 'body' | 'segment';
+type PartShape = 'body' | 'segment';
 
 export interface Decoration {
   marking?: Marking | undefined;

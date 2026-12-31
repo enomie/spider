@@ -7,7 +7,7 @@ import { brushFor } from './paint';
 import { MOVEMENTS, type Movement } from './preview';
 import { FIGURES, type Figure } from './subjects';
 
-export interface PanelSession {
+interface PanelSession {
   state(): {
     tool: MeshEditTool;
     refused: boolean;
@@ -30,7 +30,7 @@ export interface PanelSession {
 /** what of the humanoid is on the stage: one part to edit, or all of them to look at */
 export type ShownPart = HumanoidPart | 'whole';
 
-export interface PanelActions {
+interface PanelActions {
   choose(figure: Figure, part: ShownPart): void;
   /** puts a variant of a part on, without changing which part is edited */
   wear(part: HumanoidPart, variant: string): void;

@@ -4,7 +4,7 @@ import type { BodyColor } from './body-palette';
 
 type SegmentInfo = Segment['definition'];
 /** rings lie around limbs and tail, bands run over the rest */
-export type StripeKind = 'band' | 'ring';
+type StripeKind = 'band' | 'ring';
 
 export interface AnimalCoat {
   /** length of the hairs there, meters; 0 = bare skin */

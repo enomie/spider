@@ -35,7 +35,7 @@ const PUSH = 0.65;
 /** that share below which a forepaw starts to lie down while climbing, and at which it lies flat */
 const FOLDING = [0.7, 0.35] as const;
 
-export interface LegPoseOptions {
+interface LegPoseOptions {
   animal: AnimalMotion;
   segments: readonly Segment[];
   /** whose joint ranges the legs are solved in */

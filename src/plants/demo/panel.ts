@@ -4,7 +4,7 @@ import {
 } from '../core';
 import { t } from './i18n';
 
-export interface PanelState {
+interface PanelState {
   definition: PlantDefinition;
   seed: number;
   /** how many plants stand on the field */

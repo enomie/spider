@@ -88,7 +88,7 @@ export interface BodyForm {
 /** forms melt in less than bones, or they would be smoothed away */
 const FORM_BLEND = 0.012;
 
-export interface BodyNetOptions {
+interface BodyNetOptions {
   /** share of the usual grid cell; smaller shows finer forms */
   detail?: number;
   forms?: readonly BodyForm[];

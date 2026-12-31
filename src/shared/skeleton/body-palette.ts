@@ -1,5 +1,5 @@
 /** The colors the triangles of a body net can take: fixed ones, and those that belong to the figure. */
-export const BODY_PALETTE = {
+const BODY_PALETTE = {
   orange: 0xd9822b,
   slate: 0x6d8494,
   rust: 0xa9561f,
@@ -29,7 +29,7 @@ export type BodyColor = keyof typeof BODY_PALETTE | keyof typeof GLOW_COLORS | F
 export type FigureColors = Readonly<Record<FigureColor, number>>;
 
 /** colors that shine by themselves, with how strongly */
-export const GLOW_COLORS = {
+const GLOW_COLORS = {
   /** its color while the wearer is well off; it changes with their status */
   statusLight: { color: 0x3ddc62, strength: 1 },
   screen: { color: 0x4fb8e8, strength: 0.6 },

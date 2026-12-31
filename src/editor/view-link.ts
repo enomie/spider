@@ -10,7 +10,7 @@ export const LOOKS = {
   back: [0, 0.15, -1],
 } as const;
 
-export interface ViewLink {
+interface ViewLink {
   figure?: Figure;
   part: HumanoidPart;
   variant: string;

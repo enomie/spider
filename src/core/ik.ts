@@ -6,7 +6,7 @@
 import { MathUtils, Quaternion, Vector3 } from 'three';
 import { WORLD_UP, wrapAngle } from './math';
 
-export interface IkChain {
+interface IkChain {
   /** one per turning axis, in the units of the caller; written to */
   angles: number[];
   ranges: readonly (readonly [min: number, max: number])[];
@@ -18,7 +18,7 @@ export interface IkChain {
   hinge(index: number): { pivot: Vector3; axis: Vector3; perRadian: number };
 }
 
-export interface IkOptions {
+interface IkOptions {
   rounds: number;
   /** most one axis turns in a round, in the units of the angles */
   step?: number;
@@ -71,7 +71,7 @@ const Z = new Vector3(0, 0, 1);
 const outside = (angle: number, [min, max]: Range): number => Math.max(0, min - angle, angle - max);
 
 /** a turn of bend, twist and side away from a rest frame, as `measureTurn` in `ragdoll.ts` reads it */
-export const toTurn = ([bend, twist, side]: readonly number[]): Quaternion => {
+const toTurn = ([bend, twist, side]: readonly number[]): Quaternion => {
   const swing = Math.hypot(bend!, side!);
   const turn = swing > 1e-9 ? new Quaternion().setFromAxisAngle(new Vector3(bend! / swing, 0, side! / swing), swing) : new Quaternion();
   return turn.multiply(new Quaternion().setFromAxisAngle(WORLD_UP, twist!));

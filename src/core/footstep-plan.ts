@@ -5,7 +5,7 @@
 import { MathUtils, Vector3 } from 'three';
 import type { Surface } from './surface';
 
-export interface PlanFoot {
+interface PlanFoot {
   /** phase of the gait cycle at which it lifts */
   phase: number;
   /** where it belongs under the body, to the left and ahead */
@@ -18,7 +18,7 @@ export interface PlanFoot {
   most: number;
 }
 
-export interface Motion {
+interface Motion {
   /** the ground under the body */
   position: Vector3;
   /** the way the body faces and how fast that turns, radians and per second */

@@ -16,7 +16,7 @@ export const TERGITES = { period: 0.34, lean: 0.12, share: 0.13, step: 0.085 };
 const DETAIL = 144;
 
 /** 0..1: how far a point of the gaster stands out. Each ring rises to its rear edge and drops onto the next one. */
-export function tergiteRise(y: number, z: number): number {
+function tergiteRise(y: number, z: number): number {
   const along = (z + Math.abs(y) * TERGITES.lean) / TERGITES.period;
   const f = along - Math.floor(along);
   const rise = f < TERGITES.share ? MathUtils.smoothstep(f, 0, TERGITES.share) : (1 - (f - TERGITES.share) / (1 - TERGITES.share)) ** 2;

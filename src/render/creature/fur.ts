@@ -36,7 +36,7 @@ const TONE_OFFSET = 17.3;
 /** brightness at the root and at the tip of a hair */
 const SHADE = { root: 0.35, tip: 1.6 };
 
-export interface FurCoat<Tone extends string> {
+interface FurCoat<Tone extends string> {
   /** covers a mesh in shells; `thickness` is its thinnest half size, `limit` the longest hair it may have */
   wear(mesh: Object3D, geometry: BufferGeometry, tone: Tone, thickness: number, decoration: Decoration, limit?: number): void;
   /**

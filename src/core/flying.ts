@@ -16,14 +16,14 @@ const COAST = { drag: 0.2, until: 0.45 };
 /** at full cruise the wings rest for `length` seconds out of every `every` */
 const REST = { every: 1.8, length: 0.35, from: 0.85 };
 
-export interface FlyingBody {
+interface FlyingBody {
   position: Vector3;
   velocity: Vector3;
   /** level heading */
   forward: Vector3;
 }
 
-export interface Lean {
+interface Lean {
   /** nose up is positive */
   pitch: number;
   /** into a left turn is positive */

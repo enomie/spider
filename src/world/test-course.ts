@@ -1,7 +1,7 @@
 /** The stations of the test course: what stands on each, and where its run starts and ends. */
 import { createLog, createRock, type Block } from './obstacle-course';
 
-export interface Station {
+interface Station {
   id: string;
   /** all stations run toward +z from z = 0, side by side along x */
   x: number;

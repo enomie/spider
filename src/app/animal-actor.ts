@@ -45,7 +45,7 @@ export const defaultPose = (name: AnimalName): PoseSettings => ({
   gaitStyle: NEUTRAL_GAIT_STYLE,
 });
 
-export interface AnimalActor extends Actor {
+interface AnimalActor extends Actor {
   configure(next: PoseSettings): void;
   /** built anew where it stands, in the parts chosen by now */
   dress(): void;

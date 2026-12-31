@@ -29,14 +29,14 @@ const GATHER_RISE = 0.2;
 const SET = 0.08;
 
 /** what a body keeps of its take-off, for its walking and its pose to go by */
-export interface TakeOffState {
+interface TakeOffState {
   /** the paws that stay where the take-off has them */
   hold: 'hind' | 'all' | null;
   /** how far the forequarters are up, 0..1 */
   rear: number;
 }
 
-export interface TakeOffTick {
+interface TakeOffTick {
   front: Girdle;
   rear: Girdle;
   speed: number;

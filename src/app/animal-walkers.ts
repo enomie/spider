@@ -25,7 +25,7 @@ export interface WalkerOptions {
 }
 
 /** what the debug view shows of one that has it */
-export type DebugWalker = Pick<ReturnType<typeof createLocomotion>, 'setDebug' | 'physics'>;
+type DebugWalker = Pick<ReturnType<typeof createLocomotion>, 'setDebug' | 'physics'>;
 
 export interface BuiltWalker {
   walker: Walker;

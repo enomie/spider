@@ -5,7 +5,7 @@
 import type { GaitDefinition } from '../creature-definition';
 import type { SegmentDefinition } from './skeleton-definition';
 
-export interface WalkSettings {
+interface WalkSettings {
   gait: GaitDefinition;
   /** meters per second, and per second squared */
   speed: number;
@@ -14,7 +14,7 @@ export interface WalkSettings {
   grip: { tips: number; thumb: number };
 }
 
-export interface GaitSettings {
+interface GaitSettings {
   swingFraction: number;
   stepHeight: number;
   /** longest way over a planted paw in this gait, where it is not the mover's */
@@ -23,7 +23,7 @@ export interface GaitSettings {
   hind?: { reach: number; stepHeight: number };
 }
 
-export interface RunSettings {
+interface RunSettings {
   speed: number;
   acceleration: number;
   /** speeds over which walk turns into trot and trot into gallop, meters per second */
@@ -90,7 +90,7 @@ export interface SpineSettings {
   spring?: Partial<Record<SegmentDefinition['part'], SpringSettings>>;
 }
 
-export interface SpringSettings {
+interface SpringSettings {
   root: number;
   tip: number;
   damping: number;
@@ -98,7 +98,7 @@ export interface SpringSettings {
   most: number;
 }
 
-export interface JumpSettings {
+interface JumpSettings {
   chargeTime: number;
   crouchDepth: number;
   tailLift: number;
@@ -116,7 +116,7 @@ export interface IdleSettings {
   look: { first: number; every: readonly [number, number]; turn: number; nod: number; eyes: number; eyeRate: number; headRate: number };
 }
 
-export interface DuckSettings {
+interface DuckSettings {
   /** share of the path height the body goes down, and degrees the neck goes down */
   depth: number;
   neck: number;

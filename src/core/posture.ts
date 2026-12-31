@@ -4,7 +4,7 @@
  */
 import { Vector3 } from 'three';
 
-export type Posture = 'belly' | 'side' | 'back';
+type Posture = 'belly' | 'side' | 'back';
 export type Role = 'clear' | 'push' | 'swing' | 'catch' | 'free' | 'plant' | 'lift';
 
 export interface LimbSense {

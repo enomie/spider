@@ -84,7 +84,7 @@ export function measureLegAngles(definition: CreatureDefinition, pose: CreatureP
   });
 }
 
-export interface CreatureRagdollOptions {
+interface CreatureRagdollOptions {
   rapier: typeof RAPIER;
   world: RAPIER.World;
   definition: CreatureDefinition;

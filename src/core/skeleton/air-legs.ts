@@ -13,14 +13,14 @@ const DRAWN_AHEAD = 0.35;
 /** how far under the body the drawn up paws hang, in body heights */
 const DRAWN_DOWN = 0.7;
 
-export interface AirLegs {
+interface AirLegs {
   footwork: ReturnType<typeof createFootwork>;
   surface: Surface;
   /** of its hips and shoulders over the ground, standing */
   height: number;
 }
 
-export interface AirTick {
+interface AirTick {
   girdleOf(isFront: boolean): Girdle;
   /** how fast the body travels */
   carry: Vector3;

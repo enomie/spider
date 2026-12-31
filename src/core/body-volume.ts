@@ -13,7 +13,7 @@ import type { RagdollPose, RagdollSegment } from './ragdoll';
 /** pieces a tapering segment is cut into, each as thick as the segment is in its middle */
 const PIECES = 2;
 
-export type PartKind = 'trunk' | 'leg' | 'appendage' | 'wing';
+type PartKind = 'trunk' | 'leg' | 'appendage' | 'wing';
 
 /**
  * One shape of the volume: a ball swept from `from` to `to` (a capsule), or with `half` an ellipsoid around `position`,

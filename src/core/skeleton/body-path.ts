@@ -37,7 +37,7 @@ export interface Girdle {
 
 export const createGirdle = (): Girdle => ({ point: new Vector3(), up: new Vector3(0, 1, 0), forward: new Vector3(0, 0, 1) });
 
-export interface BodyPathOptions {
+interface BodyPathOptions {
   surface: Surface;
   /** of the path over the surface */
   height: number;

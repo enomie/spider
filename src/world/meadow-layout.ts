@@ -7,7 +7,7 @@ const CELL_SIZE = 0.5;
 /** size of the groups the tufts grow in, meters */
 const GROUP_SIZE = 4;
 
-export interface MeadowSpot {
+interface MeadowSpot {
   kind: TuftKind;
   /** absolute position */
   x: number;
