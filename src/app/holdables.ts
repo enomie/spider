@@ -26,7 +26,7 @@ export const RIFLE: Holdable = {
   sight: { rear: [0.025, 0.22, 0.12], zoom: 0.75 },
   carry: {
     // lower, the barrel still on the target: a shot from here goes where one looks
-    ready: { at: [-0.098, -0.097, -0.059], elbows: { main: [-0.89, -0.43, 0.15], support: [0.15, -0.98, 0.1] } },
+    ready: { at: [-0.098, -0.097, -0.059], elbows: { main: [-0.4, -0.85, -0.2], support: [0.15, -0.98, 0.1] } },
     aimed: { at: [0, 0, 0], elbows: { main: [-0.95, 0.07, -0.31], support: [0.18, -0.98, -0.04] } },
   },
   muzzle: [0, 0.09, 0.8],

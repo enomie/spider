@@ -48,8 +48,11 @@ const BACK_SPEED = 0.6;
 /** standing, radians off the view at which it starts to turn, and at which it has */
 const PIVOT = 0.5;
 const PIVOTED = 0.05;
-/** armed: the same threshold, and how many times its turn rate it turns with, aim coming before ease */
-const ARMED = { pivot: 0.1, rate: 2.5 };
+/**
+ * Armed it keeps after the view all the time, aim coming before ease: the faster the further off it is, per second, up
+ * to this many times its turn rate. No threshold, which would turn it by fits and starts.
+ */
+const ARMED = { follow: 8, rate: 2.5 };
 /** how far past its braking distance the head looks for low things, and in what steps, meters */
 const LOOK_MARGIN = 0.4;
 const LOOK_STEP = 0.1;
@@ -169,11 +172,11 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     } else if (isFacingView && (state.isSliding || state.movingSpeed < STOPPED)) {
       // standing it turns after the view once that is well off, and then all the way; going aside it stays facing it
       const off = front.forward.angleTo(toward);
-      const start = input.isArmed ? ARMED.pivot : PIVOT;
-      state.isPivoting = off > (state.isSliding && state.movingSpeed > 0 ? 0 : state.isPivoting ? PIVOTED : start);
+      state.isPivoting = off > (input.isArmed || (state.isSliding && state.movingSpeed > 0) ? 0 : state.isPivoting ? PIVOTED : PIVOT);
       if (state.isPivoting) {
-        const rate = input.isArmed ? ARMED.rate : state.isSliding ? 1 : 0.5;
-        turned = turnToward(front.forward, toward, front.up, animal.mover.turnRate * rate, dt);
+        const most = animal.mover.turnRate * (input.isArmed ? ARMED.rate : state.isSliding ? 1 : 0.5);
+        const rate = input.isArmed ? Math.min(most, (off * ARMED.follow) / RADIANS) : most;
+        turned = turnToward(front.forward, toward, front.up, rate, dt);
         // it turns over the feet that carry it: on two legs those are under its hips
         path.pivot(turned, armsFreed(state.upright), rig.feet[2]!.rest.z);
       }

@@ -1,8 +1,9 @@
-import { Vector3 } from 'three';
+import { MathUtils, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { PISTOL } from '../../app/holdables';
 import { playRun } from '../../bench/motion-bench';
 import { TICK } from '../../bench/test-bench';
+import { wrapAngle } from '../math';
 
 /** seconds standing before the view swings, and after it at most until the aim is on the target and the body faces it */
 const BEFORE = 2;
@@ -13,6 +14,9 @@ const AIM_ERROR = 0.05;
 const BODY_ERROR = 0.15;
 /** meters a paw may move in one tick while it stands */
 const SLIDE = 0.01;
+/** radians the body's turn may change from one tick to the next while the view turns evenly, and meters for what is held */
+const HEADING_JERK = 0.01;
+const PLACE_JERK = 0.006;
 
 describe('turning on the spot, armed', () => {
   it.each([90, 180, -135])('follows the view round %d degrees with real steps', { timeout: 120_000 }, async (degrees) => {
@@ -54,5 +58,27 @@ describe('turning on the spot, armed', () => {
     expect(steps).toBeGreaterThan(1);
     expect(slide).toBeLessThan(SLIDE);
     expect(apart).toBeGreaterThan(0);
+  });
+
+  it.each([20, 60, 150])('turns evenly with a view turning %d degrees a second', { timeout: 120_000 }, async (rate) => {
+    const yawAt = (time: number) => Math.max(0, time - BEFORE) * MathUtils.degToRad(rate);
+    const seen: { heading: number; place: Vector3 }[] = [];
+    let heading = 0;
+    let place = 0;
+    const input = (time: number) => ({ x: 0, z: 0, isFacingView: true, isArmed: true, facing: { x: Math.sin(yawAt(time)), z: Math.cos(yawAt(time)) } });
+    await playRun('humanoid', { seconds: BEFORE + 4, from: [0, 0], input }, (_poses, _segments, tick, walker) => {
+      const yaw = yawAt(tick * TICK);
+      walker.hold!({ holdable: PISTOL, target: new Vector3(Math.sin(yaw) * 20, 1.5, Math.cos(yaw) * 20), isAiming: true });
+      // once under way
+      if (tick * TICK < BEFORE + 1 || !walker.held) return;
+      const at = walker.held.position.clone().sub(walker.position).applyAxisAngle(new Vector3(0, 1, 0), -yaw);
+      seen.push({ heading: walker.heading - yaw, place: at });
+      if (seen.length < 3) return;
+      const [a, b, c] = seen.slice(-3);
+      heading = Math.max(heading, Math.abs(wrapAngle(c!.heading - 2 * b!.heading + a!.heading)));
+      place = Math.max(place, c!.place.clone().addScaledVector(b!.place, -2).add(a!.place).length());
+    });
+    expect(heading).toBeLessThan(HEADING_JERK);
+    expect(place).toBeLessThan(PLACE_JERK);
   });
 });
