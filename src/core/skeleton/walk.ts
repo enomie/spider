@@ -20,7 +20,7 @@ import { FLOOR } from './locomotion-axes';
 import { NAMES } from './rig';
 import { RADIANS } from '../math';
 import { createTwoLegs } from './two-legs';
-import { isOnTwoLegs } from './reared';
+import { armsFreed, isOnTwoLegs } from './reared';
 
 /** how hard it brakes before a paw it has to wait for, meters per second squared */
 /** furthest a paw lands ahead by its stance, share of its leg */
@@ -134,7 +134,8 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
       state.isPivoting = off > (state.isPivoting ? PIVOTED : PIVOT);
       if (state.isPivoting) {
         turned = turnToward(front.forward, toward, front.up, animal.mover.turnRate / 2, dt);
-        path.pivot(turned);
+        // it turns over the feet that carry it: on two legs those are under its hips
+        path.pivot(turned, armsFreed(state.upright), rig.feet[2]!.rest.z);
       }
     }
     const tightness = Math.min(1, Math.abs(turned) / (animal.mover.turnRate * RADIANS * dt));

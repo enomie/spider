@@ -256,9 +256,12 @@ export function createBodyPath({ surface, height: standing, length, rounding, st
       straighten();
       return true;
     },
-    /** turns the whole body on the spot, on a floor */
-    pivot(angle: number): void {
-      held.addVectors(front.point, rear.point).multiplyScalar(0.5);
+    /**
+     * Turns the whole body on the spot, on a floor: about its middle, or `toHips` of the way from there to the point
+     * `ahead` meters before its hips.
+     */
+    pivot(angle: number, toHips = 0, ahead = 0): void {
+      held.lerpVectors(front.point, rear.point, (1 + toHips) / 2).addScaledVector(front.forward, ahead * toHips);
       for (const girdle of [front, rear]) girdle.point.sub(held).applyAxisAngle(front.up, angle).add(held);
       front.forward.applyAxisAngle(front.up, angle);
       straighten();
