@@ -50,6 +50,8 @@ export interface Actor {
   eye(out: Vector3, way: Vector3): Vector3;
   /** takes its pistol toward `target`, up to the eye if aiming, or puts it away with null; only one with hands for it */
   hold?(target: Vector3 | null, isAiming: boolean): void;
+  /** the eye that looks along the sights of what it aims with, and the share of the view left; null unless aiming */
+  readonly sights?: { eye: Vector3; zoom: number } | null;
   /** ducks or stands up, if it can */
   toggleDuck?(): void;
   /** whether it may go upright, if it can go either way */

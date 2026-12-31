@@ -147,6 +147,7 @@ src/
 │   │   ├── rig.ts
 │   │   ├── running.test.ts
 │   │   ├── shift.test.ts
+│   │   ├── sight-line.test.ts
 │   │   ├── skeleton-pose.ts
 │   │   ├── skeleton-ragdoll.ts
 │   │   ├── skeleton-volume.ts

@@ -171,6 +171,8 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
   const focus = new Vector3();
   const pistol = name === 'humanoid' ? createHoldableView(PISTOL) : null;
   if (pistol) scene.add(pistol.root);
+  const aimingEye = new Vector3();
+  let isSighting = false;
 
   return {
     place,
@@ -236,9 +238,15 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     }),
     ...(pistol && {
       hold(target: Vector3 | null, isAiming: boolean) {
+        isSighting = isAiming && target !== null;
         body.walker.hold?.(target && { holdable: PISTOL, target, isAiming });
       },
     }),
+    get sights() {
+      if (!isSighting || !limp.isUp || !body.walker.held) return null;
+      const eye = body.segments.findIndex((segment) => segment.id === 'eyeRight');
+      return { eye: aimingEye.copy(poses[eye]!.start), zoom: PISTOL.sight.zoom };
+    },
     draw(camera) {
       viewpoint = camera.position;
       const { walker, debug } = body;
