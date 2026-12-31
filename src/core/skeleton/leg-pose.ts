@@ -59,6 +59,8 @@ export function createLegPose({ animal, segments, anatomy, rig, surface, body, s
   const damp = createBoneSwing();
   /** of each foot, as it was last on the ground: toes up and heel up, radians */
   const rolled = NAMES.map(() => ({ toes: 0, heel: 0 }));
+  /** which way the toes of each foot point, kept while it is planted on two legs */
+  const pointed = NAMES.map(() => new Vector3());
   /**
    * How a foot under one on two legs rolls: down on the heel ahead of the hips, flat under them, off over the toes
    * behind; swinging, it lets go of the one and gets ready for the other.
@@ -191,6 +193,12 @@ export function createLegPose({ animal, segments, anatomy, rig, surface, body, s
       along.addScaledVector(normal, -along.dot(normal));
       if (along.lengthSq() < 1e-6) along.copy(up);
       along.normalize();
+      // planted on two legs, a foot stays as it came down while the body turns over it
+      if (!paw.isFront && risen > 0) {
+        const own = pointed[NAMES.indexOf(paw.name)]!;
+        if (paw.isSwinging || own.lengthSq() === 0) own.copy(along);
+        else along.lerp(own, risen).normalize();
+      }
       // toes turned out by its style, on floors
       if (up.y >= FLOOR) along.applyAxisAngle(normal, (paw.name.endsWith('Left') ? 1 : -1) * state.style.steps.toeOut * RADIANS);
       // a hand off the ground hangs

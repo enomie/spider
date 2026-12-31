@@ -256,6 +256,8 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     setWidth(value: number): void {
       width = value;
     },
+    /** on two legs, side by side: going aside each foot steps out as far as the other */
+    setAbreast: places.setAbreast,
     /** how far the hind legs hang from where the girdle has them */
     setHipShift: places.setHipShift,
     setHeight(value: number): void {

@@ -36,6 +36,13 @@ const RUN_ARM_SWING = 0.7;
 const ELBOW_SWING = 0.8;
 /** share of the drop its stride calls for that stays as a leg passes under the hips; all of it with both ends out */
 const PASSING = 0.4;
+/**
+ * Going aside, shares of the length of the leg: the way over a planted foot, shorter than ahead, and how far out of
+ * the middle each foot then stands; and the share of the walking pace.
+ */
+const SIDE_STRIDE = 0.3;
+const SIDE_STANCE = 0.24;
+export const SIDE_PACE = 0.45;
 /** running: how far the trunk leans ahead, how far bent the elbows are held, and each finger bone closed, radians */
 const RUN_LEAN = 0.21;
 const RUN_ELBOW = 1.45;
@@ -69,6 +76,10 @@ export function createTwoLegs(animal: AnimalMotion, rig: Rig) {
       swingFraction: MathUtils.lerp(WALK_SWING, stride.runSwing, running),
       isOverlapping: running > 0.5,
     }),
+    /** the way over a planted foot going `across` (0..1) of its way to the side, from `ahead` going straight */
+    sideStride: (ahead: number, across: number): number => MathUtils.lerp(ahead, Math.min(ahead, SIDE_STRIDE * leg), across),
+    /** how much further out each foot stands for that, share of how far out it stands */
+    sideWidth: (across: number): number => across * Math.max(0, (SIDE_STANCE * leg) / Math.abs(rig.feet[2]!.rest.x) - 1),
     /**
      * How far down its hips are, stepping `stride` meters over a planted foot, at `phase` of its cycle: walking they are
      * lowest with both feet down and go over the standing leg; running that leg gives, lowest in the middle of its

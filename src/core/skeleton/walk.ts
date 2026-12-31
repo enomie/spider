@@ -19,7 +19,7 @@ import { mixGaits, type GaitState } from './gait-state';
 import { FLOOR } from './locomotion-axes';
 import { NAMES } from './rig';
 import { RADIANS } from '../math';
-import { createTwoLegs } from './two-legs';
+import { createTwoLegs, SIDE_PACE } from './two-legs';
 import { rearUp } from './rear-up';
 import { armsFreed, isOnTwoLegs } from './reared';
 
@@ -159,7 +159,9 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     if (strength > 0 && wanted.lengthSq() > 1e-6 && !state.isSliding) {
       if (!isTurningRound) {
         turned = turnToward(front.forward, wanted, front.up, animal.mover.turnRate, dt);
-        path.turn(turned);
+        // on two legs there is no leading end: the body turns over its feet, and no hips trail behind
+        if (isBiped && front.up.y >= FLOOR && path.rear.up.y >= FLOOR) path.pivot(turned, armsFreed(state.upright), rig.feet[2]!.rest.z);
+        else path.turn(turned);
       }
       state.isPivoting = false;
     } else if (isFacingView && (state.isSliding || state.movingSpeed < STOPPED)) {
@@ -188,7 +190,9 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     const isPulling = (state.isSprinting && !state.isSliding) || footwork.isHooked(path.front);
     /** share of its pace left going aside or backward */
     const along = state.travel.dot(front.forward);
-    const share = state.isSliding ? MathUtils.lerp(SIDE_SPEED, along > 0 ? 1 : BACK_SPEED, Math.abs(along)) : 1;
+    const share = state.isSliding ? MathUtils.lerp(isBiped ? SIDE_PACE : SIDE_SPEED, along > 0 ? 1 : BACK_SPEED, Math.abs(along)) : 1;
+    /** on two legs, how much of its way goes to the side */
+    const across = isBiped && state.isSliding ? Math.sqrt(Math.max(0, 1 - along * along)) : 0;
     const pace = state.isSprinting ? twoLegs.run : twoLegs.speed;
     // a style quickens or slows the walk, not the climb
     const styled = state.style.steps;
@@ -235,7 +239,9 @@ export function createWalk({ animal, path, footwork, body, surface, rig, state, 
     // running it comes down nearer under itself and pushes off further behind
     const lead = isBiped ? twoLegs.lead(state.running) : LEAD;
     if (onFloor) Object.assign(gait, { maxStride: gait.maxStride * (1 + styled.length), stepHeight: gait.stepHeight + styled.height });
-    footwork.setWidth(onFloor ? widening : 0);
+    if (isBiped) gait.maxStride = twoLegs.sideStride(gait.maxStride, across);
+    footwork.setWidth(onFloor ? widening + twoLegs.sideWidth(across) : 0);
+    footwork.setAbreast(isBiped);
     // the hind legs gather far under the belly and lift high, on floors only
     const hindReach = onFloor && !isBiped ? mixGaits(state.blend, (i) => animal.gaits[i]!.hind?.reach ?? 1) : 1;
     const hindStepHeight = MathUtils.lerp(
