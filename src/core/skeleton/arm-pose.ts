@@ -183,7 +183,8 @@ export function createArmPose(options: LimbOptions) {
         const bend = /thumb/i.test(id) ? thumb : /^front(Digit|Middle|Tips)1/.test(id) ? index : /^front(Digit|Middle|Tips)/.test(definition.name) ? fingers : 0;
         return [`${definition.name.replace(/(Left|Right)$/, '')}${side}`, { bend }];
       }));
-      const closed = computePose(segments, angles, new Vector3(), new Quaternion(), posed, new Set(hanging(meta)));
+      // by the body as drawn: the stance it moves in may have the knuckles bent for the floor
+      const closed = computePose(anatomy, angles, new Vector3(), new Quaternion(), posed, new Set(hanging(meta)));
       for (const i of hanging(meta)) posed[i] = closed[i]!;
       // its bones swing on from here when it goes back
       limb.remember(posed, paw);

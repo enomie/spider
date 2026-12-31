@@ -34,6 +34,8 @@ export function createPartPicker(host: HTMLElement, onChange: () => void) {
   relabel();
 
   return {
+    /** the row of choices, for others of the humanoid to join */
+    bar,
     relabel,
     show(isShown: boolean): void {
       bar.hidden = !isShown;

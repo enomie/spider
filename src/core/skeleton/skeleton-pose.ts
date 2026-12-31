@@ -93,7 +93,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
   const arms = createArmPose(limbs);
   const layLegs = createLegPose({ ...limbs, paws });
   const chain = createSpineChain(segments, new Set(['neck', 'head', 'tail']), world, animal.spine);
-  const grips = createGripPose(segments);
+  const grips = createGripPose(anatomy);
   let holding: Holding | null = null;
   let held: HeldPlace | null = null;
   /** simulated since the last pose, and since it was put down, seconds */

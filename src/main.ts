@@ -15,6 +15,7 @@ import { createCreaturePicker } from './app/creature-picker';
 import { language, t } from './app/i18n';
 import { createKeyboard } from './app/keyboard';
 import { createPartPicker } from './app/part-picker';
+import { createWeaponPicker, type Weapon } from './app/weapon-picker';
 import { createPauseMenu } from './app/pause-menu';
 import { createPosePanel } from './app/pose-panel';
 import { createShooting } from './app/shooting';
@@ -138,6 +139,8 @@ async function boot(): Promise<void> {
   const picker = createCreaturePicker(hud, pick);
   // after the creature picker, as they stand on the page
   const parts = createPartPicker(hud, () => dress?.());
+  let weapon: Weapon = 'none';
+  const weapons = createWeaponPicker(parts.bar, (next) => (weapon = next));
   pick(PRESETS[0]!.id);
   view = actor!.view;
 
@@ -145,8 +148,6 @@ async function boot(): Promise<void> {
   const marker = createAimMarker();
   stage.scene.add(marker.mesh);
   let isSpaceHeld = false;
-  /** the pistol is in hand */
-  let isArmed = false;
   const aimAt = new Vector3();
   terrain.onShift((dx, dz) => {
     actor!.shift(dx, dz);
@@ -173,6 +174,7 @@ async function boot(): Promise<void> {
       setDocumentTexts();
       picker.relabel();
       parts.relabel();
+      weapons.relabel();
       renderPanel();
       menu.relabel();
     },
@@ -198,7 +200,7 @@ async function boot(): Promise<void> {
         } else stage.controls.enabled = false;
       },
       KeyG: toggleDebug,
-      KeyE: () => (isArmed = !isArmed),
+      KeyE: weapons.cycle,
       KeyF: () => shooting!.toggle(),
       KeyH: () => shooting!.heal(),
       KeyX: () => {
@@ -255,7 +257,7 @@ async function boot(): Promise<void> {
       const pointer = isPlaying() && !isSpaceHeld ? null : aim.read(stage.camera, isPlaying());
       current.update(dt, bench.input() ?? { ...keyboard.read(stage.camera), isFacingView: isPlaying() }, pointer, stage.camera, isSpaceHeld);
       // at what the view is on; at open sky, far along it
-      current.hold?.(isArmed ? aim.read(stage.camera, isPlaying())?.point ?? stage.camera.getWorldDirection(aimAt).multiplyScalar(50).add(stage.camera.position) : null);
+      current.hold?.(weapon === 'pistol' ? aim.read(stage.camera, isPlaying())?.point ?? stage.camera.getWorldDirection(aimAt).multiplyScalar(50).add(stage.camera.position) : null);
       meter.stop('tick.actor', tick);
       at = meter.start();
       shooting!.update(dt);

@@ -1,0 +1,43 @@
+/** Buttons for what the humanoid has in its hands, shown beside its part choices. */
+import { t } from './i18n';
+
+export const WEAPONS = ['none', 'pistol'] as const;
+export type Weapon = (typeof WEAPONS)[number];
+
+export function createWeaponPicker(host: HTMLElement, onChange: (weapon: Weapon) => void) {
+  const bar = document.createElement('div');
+  bar.className = 'segmented';
+  bar.setAttribute('role', 'group');
+  host.append(bar);
+  let chosen: Weapon = 'none';
+
+  const buttons = WEAPONS.map((weapon) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.addEventListener('click', () => {
+      // the keys of the game must not press it again
+      button.blur();
+      choose(weapon);
+    });
+    bar.append(button);
+    return [weapon, button] as const;
+  });
+
+  const choose = (weapon: Weapon): void => {
+    chosen = weapon;
+    for (const [own, button] of buttons) button.setAttribute('aria-pressed', String(own === chosen));
+    onChange(chosen);
+  };
+  const relabel = (): void => {
+    bar.setAttribute('aria-label', t('weapon.title'));
+    for (const [weapon, button] of buttons) button.textContent = t(`weapon.${weapon}`);
+  };
+  relabel();
+  choose(chosen);
+
+  return {
+    relabel,
+    /** the next one of the list, after the last the first */
+    cycle: (): void => choose(WEAPONS[(WEAPONS.indexOf(chosen) + 1) % WEAPONS.length]!),
+  };
+}
