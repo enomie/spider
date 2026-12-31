@@ -3,7 +3,7 @@
  * legs (its motion may say its own, `AnimalMotion.twoLegs`), the flight of a run, and what arms, trunk and hands do
  * along with it. How it holds itself standing reared up is its posture.
  */
-import { MathUtils, Vector3 } from 'three';
+import { MathUtils } from 'three';
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import type { GaitDefinition } from '../../shared/creature-definition';
 import { RADIANS } from '../math';
@@ -29,11 +29,11 @@ const GRAVITY = 9.81;
 /** how far the hips go over the standing foot, share of the leg, and when in the stride they are furthest left */
 const SWAY = 0.03;
 const SWAY_AT = 0.3;
-/** how far an upper arm swings for each meter one hind paw is ahead of the other, radians, and how much more running */
-const ARM_SWING = 1.2;
-const RUN_ARM_SWING = 0.7;
+/** how far an upper arm swings to each side of where it hangs, walking and running, radians */
+const ARM_SWING = 0.35;
+const RUN_ARM_SWING = 0.8;
 /** how much further the forearm comes forward than its upper arm on the way ahead: the elbow bends */
-const ELBOW_SWING = 0.8;
+const ELBOW_SWING = 0.3;
 /** share of the drop its stride calls for that stays as a leg passes under the hips; all of it with both ends out */
 const PASSING = 0.4;
 /**
@@ -97,11 +97,14 @@ export function createTwoLegs(animal: AnimalMotion, rig: Rig) {
       state.flown = isFlying ? state.flown + dt : 0;
       state.hop = (GRAVITY / 2) * state.flown * Math.max(0, flight - state.flown);
     },
-    /** what a bone of an arm turns ahead or back: against the legs, by how far they are apart */
-    armSwing(isUpper: boolean, across: Vector3, same: Vector3, forward: Vector3, running: number): number {
-      const swing = (-ARM_SWING / 2) * (1 + RUN_ARM_SWING * running) * new Vector3().subVectors(across, same).dot(forward);
+    /**
+     * What a bone of the arm on `side` (1 left, -1 right) turns, positive back: with the beat of the stride, against
+     * the leg of its side, which comes down ahead as the stride of the left one begins.
+     */
+    armSwing(isUpper: boolean, side: number, state: GaitState): number {
+      const swing = side * MathUtils.lerp(ARM_SWING, RUN_ARM_SWING, state.running) * Math.cos(2 * Math.PI * state.stride) * state.striding;
       // running, the elbows are held bent
-      return isUpper ? swing : ELBOW_SWING * Math.min(0, swing) - runBend * running;
+      return isUpper ? swing : ELBOW_SWING * Math.min(0, swing) - runBend * state.running;
     },
     /** how far to the left its weight is, over the foot it stands on; running it hardly goes there */
     sway: (state: GaitState): number =>
