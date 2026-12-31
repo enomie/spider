@@ -6,6 +6,8 @@ import { playRun } from '../../bench/motion-bench';
 /** radians the sight line may miss the target, and meters the aiming eye may lie off it */
 const MISS = 0.004;
 const OFF = 0.002;
+/** radians held ready: loose arms breathe more than aimed ones */
+const MISS_READY = 0.012;
 /** meters from the eye to the rear sight at least: closer, the notch fills the picture */
 const RELIEF = 0.2;
 /** meters to each side of the sight line that the picture takes, and how far under it the hands stay: no higher than the slide the sights stand on */
@@ -33,6 +35,18 @@ describe.each(HELD)('seeing through the sights of the %s', (_name, holdable) => 
     expect(miss).toBeLessThan(MISS);
     expect(off).toBeLessThan(OFF);
     expect(relief).toBeGreaterThan(RELIEF);
+  });
+
+  it.each([[0, 1.6, 6], [1.5, 0.3, 8], [-2, 2.5, 9], [0, 1.6, 30]])('points at the target held ready too: %d, %d, %d', { timeout: 120_000 }, async (x, y, z) => {
+    const target = new Vector3(x, y, z);
+    let miss = 0;
+    await playRun('humanoid', { seconds: 5, from: [0, 0], input: () => ({ x: 0, z: 0 }) }, (_poses, _segments, i, walker) => {
+      walker.hold!({ holdable, target, isAiming: false });
+      if (i < 180 || !walker.held) return;
+      const rear = new Vector3(...holdable.sight.rear).applyQuaternion(walker.held.turn).add(walker.held.position);
+      miss = Math.max(miss, new Vector3(0, 0, 1).applyQuaternion(walker.held.turn).angleTo(target.clone().sub(rear)));
+    });
+    expect(miss).toBeLessThan(MISS_READY);
   });
 
   it('keeps the hands out of the sight picture', { timeout: 120_000 }, async () => {
