@@ -15,13 +15,11 @@ The humanoid walks, runs and aims with pistol, rifle/MG or rocket launcher, or c
 
 **Missing**
 - IK reaches a position only: no hand orientation, no shoulder blade or spine in the solve.
-- Walking arms are joint angles from the foot distance, not targets.
+- The free source gets its hand targets from a shape in joint angles (`core/skeleton/arm-free.ts`).
 - Facing the view, moving any way and the third and first person cameras exist (V); aiming does not yet.
 - No center of mass, no load.
 - Weapons have no mass and no named anchor points; the first-person hands are baked into the models.
 - No crate anywhere.
-- The arms have no single owner: the leg pose lays them as front legs, the standing posture, arm swing and gait style
-  then overwrite them by turning joints part of the way between two shapes, and the grasp moves the digits.
 - The shoulder joint sits at the end of the blade: the offset the skeleton definition gives the upper arm is dropped
   while the figure lives.
 - Living figures have no physics bodies; physics starts when they go limp.

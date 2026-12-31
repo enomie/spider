@@ -78,8 +78,8 @@ src/
 │   │   └── types.ts
 │   ├── skeleton/
 │   │   ├── air-legs.ts
+│   │   ├── arm-free.ts
 │   │   ├── arm-pose.ts
-│   │   ├── arm-swing.ts
 │   │   ├── arm-travel.test.ts
 │   │   ├── arm-travel.ts
 │   │   ├── back.ts
