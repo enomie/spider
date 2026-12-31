@@ -1,6 +1,6 @@
 /**
  * The arms of a skeleton, shoulder blade to digits. Where a hand is to be comes from its source: the ground, or free:
- * hanging, swinging and styled, so far not leaping; see `docs/HANDS_AND_WEAPONS.md`.
+ * hanging, swinging, styled and leaping; see `docs/HANDS_AND_WEAPONS.md`.
  */
 import { MathUtils, Quaternion, Vector3 } from 'three';
 import { steepness } from './footwork';

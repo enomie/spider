@@ -24,8 +24,9 @@ The humanoid walks, runs and aims with pistol, rifle/MG or rocket launcher, or c
   then overwrite them by turning joints part of the way between two shapes, and the grasp moves the digits.
 - The shoulder joint sits at the end of the blade: the offset the skeleton definition gives the upper arm is dropped
   while the figure lives.
-- The tiger's arm swing in an upright sprint asks for more than its living shoulder range gives: the solve stops at
-  the range (`shared/skeleton/tiger.ts`). To be judged in the demo.
+- Reared up, the arms swing and leap further than some living shoulder ranges give, most the tiger's in a leap, also the
+  human's at landing: the solve stops at the range. The ranges were narrowed to runs without these movements
+  ([UNIFICATION.md](UNIFICATION.md)). To decide: widen them.
 - Living figures have no physics bodies; physics starts when they go limp.
 - The penetration resolver does not cover the humanoid yet ([UNIFICATION.md](UNIFICATION.md)).
 
