@@ -1,8 +1,8 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createTestFloor } from '../../world/test-floor';
 import { createTestWalker } from '../../app/test-animals';
+import { createTestWorld } from '../../world/test-world';
 
 const STILL = { x: 0, z: 0 };
 const AHEAD = { x: 0, z: 1 };
@@ -10,10 +10,7 @@ const AHEAD = { x: 0, z: 1 };
 describe('walking on the hind legs', () => {
   let world: RAPIER.World;
   beforeAll(async () => {
-    await RAPIER.init();
-    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    world.step();
+    world = await createTestWorld(RAPIER);
   });
 
   it.each(['gecko', 'tiger', 'chimpanzee', 'humanoid:all-fours'] as const)('steps with one hind leg after the other, the forepaws off the ground: %s', (animal) => {
@@ -65,10 +62,7 @@ describe('walking on the hind legs', () => {
   });
 
   it.each(['gecko', 'tiger', 'chimpanzee', 'humanoid:all-fours'] as const)('runs from foot to foot with both in the air between: %s', async (animal) => {
-    await RAPIER.init();
-    const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    world.step();
+    const world = await createTestWorld(RAPIER);
     const { walker, segments } = createTestWalker(animal, {
       rapier: RAPIER, world, proportions: { size: 1, legs: 1, trunk: 1 }, position: new Vector3(), heading: 0,
     });

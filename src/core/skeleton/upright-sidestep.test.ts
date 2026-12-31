@@ -2,8 +2,8 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createTestWalker } from '../../app/test-animals';
-import { createTestFloor } from '../../world/test-floor';
 import type { MoveInput } from '../move-input';
+import { createTestWorld } from '../../world/test-world';
 
 const DT = 1 / 60;
 const ANIMALS = ['gecko', 'tiger', 'chimpanzee', 'humanoid'] as const;
@@ -12,10 +12,7 @@ const facing = (angle: number) => ({ facing: { x: Math.sin(angle), z: Math.cos(a
 describe('feet on the hind legs, going aside and turning', () => {
   let world: RAPIER.World;
   beforeAll(async () => {
-    await RAPIER.init();
-    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    world.step();
+    world = await createTestWorld(RAPIER);
   });
 
   /** how the hind feet lie in the body over some seconds of `input`, in the width they stand apart at rest */

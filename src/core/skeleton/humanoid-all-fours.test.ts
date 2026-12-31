@@ -3,19 +3,16 @@ import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { HUMANOID } from '../../shared/skeleton/humanoid';
 import { HUMANOID_ALL_FOURS_MOTION, HUMANOID_ON_ALL_FOURS } from '../../shared/skeleton/humanoid-all-fours';
-import { createTestFloor } from '../../world/test-floor';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton } from './skeleton';
+import { createTestWorld } from '../../world/test-world';
 
 const DT = 1 / 60;
 const segments = buildSkeleton(HUMANOID_ON_ALL_FOURS);
 const at = (id: string) => segments.findIndex((segment) => segment.id === id);
 let world: RAPIER.World;
 beforeAll(async () => {
-  await RAPIER.init();
-  world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-  createTestFloor(RAPIER, world);
-  world.step();
+  world = await createTestWorld(RAPIER);
 });
 
 const spawn = () => createLocomotion({ rapier: RAPIER, world, definition: HUMANOID_ON_ALL_FOURS, animal: HUMANOID_ALL_FOURS_MOTION, segments, anatomy: buildSkeleton(HUMANOID), position: new Vector3(0, 0, -30) });

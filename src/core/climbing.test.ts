@@ -3,9 +3,9 @@ import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { WOLF_SPIDER as SHIPPED_WOLF_SPIDER } from '../shared/presets';
 import { createObstacleCourse, LANES } from '../world/obstacle-course';
-import { createTestFloor } from '../world/test-floor';
 import { atModelSize } from '../shared/creature-scale';
 import { createCreature, TICK } from './creature';
+import { createTestWorld } from '../world/test-world';
 
 const WOLF_SPIDER = atModelSize(SHIPPED_WOLF_SPIDER);
 /** seconds it takes at full speed to cover a way, so a slower preset is held to the same ground */
@@ -14,11 +14,7 @@ const secondsFor = (way: number): number => way / WOLF_SPIDER.movement.speed;
 describe('climbing creature', () => {
   let world: RAPIER.World;
   beforeAll(async () => {
-    await RAPIER.init();
-    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    createObstacleCourse(RAPIER, world);
-    world.step();
+    world = await createTestWorld(RAPIER, createObstacleCourse);
   });
 
   /** holds "forward" at a share of top speed and records where the body went */

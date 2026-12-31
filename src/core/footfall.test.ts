@@ -3,18 +3,15 @@ import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { WOLF_SPIDER } from '../shared/presets';
 import { createObstacleCourse, LANES } from '../world/obstacle-course';
-import { createTestFloor } from '../world/test-floor';
 import { createCreature, TICK } from './creature';
+import { createTestWorld } from '../world/test-world';
 
 /** further than a foot moves in one tick by swinging; beyond it the foot visibly jumps */
 const MOST_PER_TICK = 0.45;
 
 describe('a step', () => {
   it('leaves the ground and comes down onto it without a jerk', async () => {
-    await RAPIER.init();
-    const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    world.step();
+    const world = await createTestWorld(RAPIER);
     const creature = createCreature({ rapier: RAPIER, world, definition: WOLF_SPIDER, position: new Vector3() });
     const heights = creature.pose.legs.map(() => [] as number[]);
     for (let tick = 0; tick < 300; tick++) {
@@ -38,11 +35,7 @@ describe('a step', () => {
 describe('footfall on obstacles', () => {
   let world: RAPIER.World;
   beforeAll(async () => {
-    await RAPIER.init();
-    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    createObstacleCourse(RAPIER, world);
-    world.step();
+    world = await createTestWorld(RAPIER, createObstacleCourse);
   });
 
   // a sample: rubble, ceiling, pillar and overhang, walking and running

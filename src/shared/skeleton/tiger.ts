@@ -3,28 +3,24 @@
  * ../REFERENCES.md. Segment lengths, thicknesses, masses per segment and joint ranges are estimates.
  */
 import { createDigit } from './digits';
+import { createSegmentChain } from './segment-chain';
 import type { SegmentDefinition, SkeletonDefinition } from './skeleton-definition';
 
 export const TAIL_SEGMENTS = 8;
 export const NECK_SEGMENTS = 3;
 const NECK = { length: 0.28, thickness: [0.13, 0.11], mass: 14, direction: 35, arch: 20 } as const;
 
-const tail: SegmentDefinition[] = Array.from({ length: TAIL_SEGMENTS }, (_, i) => {
+const tail = createSegmentChain('tail', TAIL_SEGMENTS, 'pelvis', (i) => {
   // slim where it leaves the rump, thins out quickly and then slowly
   const thickness = (index: number) => 0.03 + 0.04 * (1 - index / TAIL_SEGMENTS) ** 2;
   return {
-    name: `tail${i + 1}`,
-    parent: i ? `tail${i}` : 'pelvis',
-    part: 'tail',
     at: i ? 1 : 0,
-    offset: [0, 0, 0],
     // carries the line of the spine on, sinks and turns up again toward the tip
     direction: [188, 200, 214, 228, 230, 220, 204, 186][i]!,
     length: 0.12,
     thickness: [thickness(i), thickness(i + 1)],
     mass: 0.4,
     joint: { kind: 'ball', bend: [-35, 35], twist: [-15, 15], side: [-35, 35] },
-    isSeverable: true,
   };
 });
 
@@ -32,13 +28,9 @@ const tail: SegmentDefinition[] = Array.from({ length: TAIL_SEGMENTS }, (_, i) =
 function createNeck(count: number): SegmentDefinition[] {
   const { length, thickness, mass, direction, arch } = NECK;
   const thicknessAt = (i: number) => thickness[0] + ((thickness[1] - thickness[0]) * i) / count;
-  return Array.from({ length: count }, (_, i) => {
+  return createSegmentChain('neck', count, 'chest', (i) => {
     const range = (total: number) => [-total / count, total / count] as const;
     return {
-      name: `neck${i + 1}`,
-      parent: i ? `neck${i}` : 'chest',
-      part: 'neck',
-      at: 1,
       offset: [0, i ? 0 : 0.03, 0],
       // a slight S: steeper in the middle than at both ends
       direction: direction + arch * (Math.sin((Math.PI * (i + 0.5)) / count) - 2 / Math.PI),
@@ -46,7 +38,6 @@ function createNeck(count: number): SegmentDefinition[] {
       thickness: [thicknessAt(i), thicknessAt(i + 1)],
       mass: mass / count,
       joint: { kind: 'ball', bend: range(60), twist: range(40), side: range(60) },
-      isSeverable: true,
     };
   });
 }

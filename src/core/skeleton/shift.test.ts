@@ -3,19 +3,16 @@ import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TIGER } from '../../shared/skeleton/tiger';
 import { TIGER_MOTION } from '../../shared/skeleton/tiger-motion';
-import { createTestFloor } from '../../world/test-floor';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton } from './skeleton';
+import { createTestWorld } from '../../world/test-world';
 
 const DT = 1 / 60;
 const segments = buildSkeleton(TIGER);
 let world: RAPIER.World;
 
 beforeAll(async () => {
-  await RAPIER.init();
-  world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-  createTestFloor(RAPIER, world);
-  world.step();
+  world = await createTestWorld(RAPIER);
 });
 
 describe('floating origin', () => {

@@ -4,8 +4,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { HOUSE_CENTIPEDE } from '../shared/centipedes';
 import { HARVESTMAN, SCORPION, WOLF_SPIDER, ZEBRA_SPIDER } from '../shared/presets';
 import { createObstacleCourse, LANES } from '../world/obstacle-course';
-import { createTestFloor } from '../world/test-floor';
 import { createCreature, TICK } from './creature';
+import { createTestWorld } from '../world/test-world';
 
 /** places on the obstacle course where a standing creature used to step without end */
 const PLACES = [3.4, 4.1, 6.9, 8.3, 11.8];
@@ -13,11 +13,7 @@ const PLACES = [3.4, 4.1, 6.9, 8.3, 11.8];
 describe('resting', () => {
   let world: RAPIER.World;
   beforeAll(async () => {
-    await RAPIER.init();
-    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    createObstacleCourse(RAPIER, world);
-    world.step();
+    world = await createTestWorld(RAPIER, createObstacleCourse);
   });
 
   it.each([WOLF_SPIDER, ZEBRA_SPIDER, HARVESTMAN, SCORPION, HOUSE_CENTIPEDE])('$id comes to rest on obstacles', (definition) => {

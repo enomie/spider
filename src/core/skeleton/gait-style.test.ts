@@ -3,16 +3,13 @@ import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createTestWalker, HUMAN_ON_ALL_FOURS } from '../../app/test-animals';
 import { GAIT_DIFFERENCES, mixGaitStyle, NEUTRAL_GAIT_STYLE, type GaitStyle } from '../../shared/skeleton/gait-style';
-import { createTestFloor } from '../../world/test-floor';
+import { createTestWorld } from '../../world/test-world';
 
 const BODIES = ['gecko', 'tiger', 'chimpanzee', 'humanoid', HUMAN_ON_ALL_FOURS] as const;
 
 /** walking ahead: how far it got, how far apart the hind paws stand and how far the chest goes from side to side */
 async function walk(name: (typeof BODIES)[number], style: GaitStyle) {
-  await RAPIER.init();
-  const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-  createTestFloor(RAPIER, world);
-  world.step();
+  const world = await createTestWorld(RAPIER);
   const { walker, segments } = createTestWalker(name, {
     rapier: RAPIER, world, proportions: { size: 1, legs: 1, trunk: 1 }, position: new Vector3(), heading: 0,
   });

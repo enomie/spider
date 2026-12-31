@@ -1,18 +1,15 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { createTestFloor } from '../../world/test-floor';
 import { TIGER } from '../../shared/skeleton/tiger';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton } from './skeleton';
 import { TIGER_MOTION } from '../../shared/skeleton/tiger-motion';
+import { createTestWorld } from '../../world/test-world';
 
 describe('tiger in a curve', () => {
   it('sets its forepaws wide apart and its hind paws less so', async () => {
-    await RAPIER.init();
-    const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    world.step();
+    const world = await createTestWorld(RAPIER);
     const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, animal: TIGER_MOTION, segments: buildSkeleton(TIGER), position: new Vector3(10, 0, 0) });
     const side = new Vector3();
     /** mean distance between the left and right fore and hind paws across the body, walking with the heading turning `rate` radians per second */
@@ -43,10 +40,7 @@ describe('tiger in a curve', () => {
   });
 
   it('keeps its hind paws narrow as it lands, also when steered aside', async () => {
-    await RAPIER.init();
-    const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    world.step();
+    const world = await createTestWorld(RAPIER);
     const tiger = createLocomotion({ rapier: RAPIER, world, definition: TIGER, animal: TIGER_MOTION, segments: buildSkeleton(TIGER) });
     const step = (x: number) => tiger.update(1 / 60, { x, z: 0 });
     const hindWidth = (): number => {

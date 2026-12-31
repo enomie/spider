@@ -1,5 +1,4 @@
 src/
-├── animals/
 ├── app/
 │   ├── locales/
 │   │   ├── de.json
@@ -439,6 +438,7 @@ src/
 │   │   ├── quadruped-idle.ts
 │   │   ├── quadruped-jump.ts
 │   │   ├── quadruped-spine.ts
+│   │   ├── segment-chain.ts
 │   │   ├── skeleton-definition.ts
 │   │   ├── tiger-coat.ts
 │   │   ├── tiger-gaits.ts
@@ -535,6 +535,7 @@ src/
 │   ├── test-course.ts
 │   ├── test-floor.ts
 │   ├── test-obstacles.ts
+│   ├── test-world.ts
 │   └── tree.ts
 ├── main.ts
 └── style.css

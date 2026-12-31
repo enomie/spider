@@ -8,17 +8,14 @@ import { GECKO_MOTION } from '../../shared/skeleton/gecko-motion';
 import { createGecko } from './gecko-walker';
 import { TIGER } from '../../shared/skeleton/tiger';
 import { TIGER_MOTION } from '../../shared/skeleton/tiger-motion';
-import { createTestFloor } from '../../world/test-floor';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton } from './skeleton';
+import { createTestWorld } from '../../world/test-world';
 
 const DT = 1 / 60;
 let world: RAPIER.World;
 beforeAll(async () => {
-  await RAPIER.init();
-  world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-  createTestFloor(RAPIER, world);
-  world.step();
+  world = await createTestWorld(RAPIER);
 });
 
 describe.each([['tiger', TIGER, TIGER_MOTION], ['chimpanzee', CHIMPANZEE, CHIMPANZEE_MOTION], ['gecko', GECKO, GECKO_MOTION]] as const)('%s hind legs', (_name, definition, animal) => {

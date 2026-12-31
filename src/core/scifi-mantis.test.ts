@@ -2,19 +2,16 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { SCIFI_MANTIS } from '../shared/scifi-bugs';
-import { createTestFloor } from '../world/test-floor';
 import { expandAppendages } from './appendage';
 import { createCreature, TICK } from './creature';
+import { createTestWorld } from '../world/test-world';
 
 const SCALE = SCIFI_MANTIS.scale!;
 
 describe('scifi mantis', () => {
   let world: RAPIER.World;
   beforeAll(async () => {
-    await RAPIER.init();
-    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    world.step();
+    world = await createTestWorld(RAPIER);
   });
 
   const create = (lane = -20) =>
