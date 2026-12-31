@@ -35,12 +35,15 @@ const RUN_ARM_SWING = 0.8;
 /** how much further the forearm comes forward than its upper arm on the way ahead: the elbow bends */
 const ELBOW_SWING = 0.3;
 /**
- * Leaping, how far ahead of hanging (radians) the upper arms go: rising, both together from standing, and out of a
- * stride the one across from the leading leg, the other back; coming down they hold the balance, lower. Gathering
- * itself they swing back. And how fast an arm can be swung, radians per second.
+ * Leaping, the way of the upper arms through the flight: [phase, radians ahead of hanging]. Standing both go alike;
+ * out of a stride the one across from the leading leg drives ahead and the other back, then both even out to balance.
+ * Each starts where the arm is. Gathering itself they swing back. And how fast an arm can be swung, radians per second.
  */
-const DRIVE = { both: 1.6, across: 1.4, same: -0.5 };
-const BALANCE = { both: 0.6, across: 0.7, same: 0.1 };
+const DRIVE = {
+  both: [[0.45, 1.7], [1, 0.2]],
+  across: [[0.35, 1.45], [1, 0.1]],
+  same: [[0.4, -0.6], [1, 0.35]],
+} as const;
 const GATHER_BACK = 0.7;
 const ARM_SPEED = 14;
 /** share of the drop its stride calls for that stays as a leg passes under the hips; all of it with both ends out */
@@ -71,6 +74,16 @@ export function createTwoLegs(animal: AnimalMotion, rig: Rig) {
 
   /** where each upper arm is now, positive back */
   const held = new Map<number, number>();
+  /** and where it was as it left the ground */
+  const left = new Map<number, number>();
+  const along = (from: number, way: readonly (readonly [number, number])[], phase: number): number => {
+    let [at, angle]: readonly [number, number] = [0, from];
+    for (const [next, to] of way) {
+      if (phase <= next) return MathUtils.lerp(angle, to, MathUtils.smoothstep(phase, at, next));
+      [at, angle] = [next, to];
+    }
+    return angle;
+  };
 
   return {
     speed: stride.speed,
@@ -119,10 +132,11 @@ export function createTwoLegs(animal: AnimalMotion, rig: Rig) {
         const beat = side * MathUtils.lerp(ARM_SWING, RUN_ARM_SWING, state.running) * Math.cos(2 * Math.PI * state.stride) * state.striding;
         let wanted = beat + GATHER_BACK * coil;
         if (state.leap) {
-          const { lead, isRising } = state.leap;
-          const reach = isRising ? DRIVE : BALANCE;
-          wanted = -(lead === 0 ? reach.both : lead === side ? reach.same : reach.across);
-        }
+          const { lead, phase } = state.leap;
+          if (!left.has(side)) left.set(side, held.get(side) ?? wanted);
+          const way = lead === 0 ? DRIVE.both : lead === side ? DRIVE.same : DRIVE.across;
+          wanted = -along(-left.get(side)!, way, phase);
+        } else left.delete(side);
         const now = held.get(side) ?? wanted;
         held.set(side, now + MathUtils.clamp(wanted - now, -ARM_SPEED * dt, ARM_SPEED * dt));
         return held.get(side)!;
