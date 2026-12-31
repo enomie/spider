@@ -34,6 +34,15 @@ const ARM_SWING = 0.35;
 const RUN_ARM_SWING = 0.8;
 /** how much further the forearm comes forward than its upper arm on the way ahead: the elbow bends */
 const ELBOW_SWING = 0.3;
+/**
+ * Leaping, how far ahead of hanging (radians) the upper arms go: rising, both together from standing, and out of a
+ * stride the one across from the leading leg, the other back; coming down they hold the balance, lower. Gathering
+ * itself they swing back. And how fast an arm can be swung, radians per second.
+ */
+const DRIVE = { both: 1.6, across: 1.4, same: -0.5 };
+const BALANCE = { both: 0.6, across: 0.7, same: 0.1 };
+const GATHER_BACK = 0.7;
+const ARM_SPEED = 14;
 /** share of the drop its stride calls for that stays as a leg passes under the hips; all of it with both ends out */
 const PASSING = 0.4;
 /**
@@ -59,6 +68,9 @@ export function createTwoLegs(animal: AnimalMotion, rig: Rig) {
   // what an elbow lacks to being held for running, one carried bent already needs less
   const { upperArm = 0, forearm = 0 } = animal.posture ?? {};
   const runBend = Math.max(0, RUN_ELBOW - (forearm - upperArm) * RADIANS);
+
+  /** where each upper arm is now, positive back */
+  const held = new Map<number, number>();
 
   return {
     speed: stride.speed,
@@ -98,13 +110,25 @@ export function createTwoLegs(animal: AnimalMotion, rig: Rig) {
       state.hop = (GRAVITY / 2) * state.flown * Math.max(0, flight - state.flown);
     },
     /**
-     * What a bone of the arm on `side` (1 left, -1 right) turns, positive back: with the beat of the stride, against
-     * the leg of its side, which comes down ahead as the stride of the left one begins.
+     * What a bone of the arm on `side` (1 left, -1 right) turns, positive back. On the ground with the beat of the
+     * stride, against the leg of its side, which comes down ahead as the stride of the left one begins; gathering
+     * itself (`coil`, 0..1) and leaping, by what the leap does. The arm gets there no faster than it can be swung.
      */
-    armSwing(isUpper: boolean, side: number, state: GaitState): number {
-      const swing = side * MathUtils.lerp(ARM_SWING, RUN_ARM_SWING, state.running) * Math.cos(2 * Math.PI * state.stride) * state.striding;
-      // running, the elbows are held bent
-      return isUpper ? swing : ELBOW_SWING * Math.min(0, swing) - runBend * state.running;
+    armSwing(isUpper: boolean, side: number, state: GaitState, coil: number, dt: number): number {
+      if (isUpper) {
+        const beat = side * MathUtils.lerp(ARM_SWING, RUN_ARM_SWING, state.running) * Math.cos(2 * Math.PI * state.stride) * state.striding;
+        let wanted = beat + GATHER_BACK * coil;
+        if (state.leap) {
+          const { lead, isRising } = state.leap;
+          const reach = isRising ? DRIVE : BALANCE;
+          wanted = -(lead === 0 ? reach.both : lead === side ? reach.same : reach.across);
+        }
+        const now = held.get(side) ?? wanted;
+        held.set(side, now + MathUtils.clamp(wanted - now, -ARM_SPEED * dt, ARM_SPEED * dt));
+        return held.get(side)!;
+      }
+      // the elbow bends as the arm comes forward, and is held bent running
+      return ELBOW_SWING * Math.min(0, held.get(side) ?? 0) - runBend * state.running;
     },
     /** how far to the left its weight is, over the foot it stands on; running it hardly goes there */
     sway: (state: GaitState): number =>

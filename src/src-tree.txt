@@ -154,6 +154,7 @@ src/
 │   │   ├── upright-arms.test.ts
 │   │   ├── upright-change.test.ts
 │   │   ├── upright-gait.test.ts
+│   │   ├── upright-jump-arms.test.ts
 │   │   ├── upright-jump.test.ts
 │   │   ├── upright-key.test.ts
 │   │   ├── upright-pivot.test.ts
