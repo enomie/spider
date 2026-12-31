@@ -20,33 +20,32 @@ export const PISTOL: Holdable = {
 /** a heavy machine gun at the size of the game's model, its origin at the pistol grip */
 export const RIFLE: Holdable = {
   grips: {
-    main: { wrist: [-0.056, -0.04, -0.125], fingers: [0.55, 0.3, 0.78], palm: [0.9, -0.31, 0.33], curl: { fingers: 70, index: 30, thumb: 20 } },
-    support: { wrist: [0.051, 0.011, 0.192], fingers: [-0.63, 0.05, 0.78], palm: [-0.55, 0.83, -0.13], curl: { fingers: 45, index: 45, thumb: 10 } },
+    main: { wrist: [-0.069, -0.037, -0.099], fingers: [0.54, 0.69, 0.47], palm: [0.69, -0.05, 0.72], curl: { fingers: 70, index: 30, thumb: 20 } },
+    support: { wrist: [0.075, -0.055, 0.1], fingers: [-0.57, 0.78, 0.27], palm: [-0.64, 0.68, 0.37], curl: { fingers: 45, index: 45, thumb: 10 } },
   },
   sight: { rear: [0.025, 0.22, 0.12], zoom: 0.75 },
   carry: {
-    // lower, the barrel still on the target: a shot from here goes where one looks
-    ready: { at: [-0.098, -0.097, -0.059], elbows: { main: [-0.4, -0.85, -0.2], support: [0.15, -0.98, 0.1] } },
-    aimed: { at: [0, 0, 0], elbows: { main: [-0.95, 0.07, -0.31], support: [0.18, -0.98, -0.04] } },
+    ready: { at: [-0.015, -0.038, -0.05], elbows: { main: [-0.71, -0.34, -0.62], support: [0.15, -0.98, 0.16] } },
+    aimed: { at: [0, 0, 0], elbows: { main: [-0.79, -0.56, -0.23], support: [0.17, -0.97, 0.19] } },
   },
   muzzle: [0, 0.09, 0.8],
   mass: 11,
   fire: { interval: 0.1, isAutomatic: true, rounds: 60, kick: { back: 0.35, up: 0.7 } },
   magazine: { wrist: [0.06, -0.08, 0.02], fingers: [-0.5, 0.1, 0.85], palm: [-0.5, 0.85, 0], curl: { fingers: 50, index: 50, thumb: 20 } },
-  anchor: { on: 'shoulderPocket', at: [-0.058, 0.021, -0.3] },
-  bladed: -0.15,
+  anchor: { on: 'shoulderPocket', at: [-0.051, 0.022, -0.165] },
+  bladed: -0.393,
 };
 
 /** a tube on top of the shoulder, its sight beside it on the side of the head */
 export const LAUNCHER: Holdable = {
   grips: {
-    main: { wrist: [-0.003, -0.064, -0.061], fingers: [0.46, 0.69, 0.56], palm: [0.72, -0.69, -0.08], curl: { fingers: 70, index: 30, thumb: 20 } },
-    support: { wrist: [0.017, -0.022, 0.179], fingers: [-0.62, 0.25, 0.75], palm: [-0.97, -0.19, -0.16], curl: { fingers: 60, index: 60, thumb: 10 } },
+    main: { wrist: [-0.072, -0.074, -0.089], fingers: [0.46, 0.76, 0.46], palm: [0.69, -0.72, -0.03], curl: { fingers: 70, index: 30, thumb: 20 } },
+    support: { wrist: [0.096, -0.033, 0.088], fingers: [-0.71, 0.55, 0.43], palm: [-1.0, 0.04, -0.09], curl: { fingers: 60, index: 60, thumb: 10 } },
   },
   sight: { rear: [0.111, 0.194, 0.14], zoom: 0.75 },
   carry: {
-    ready: { at: [0.216, 0.08, -0.019], elbows: { main: [-0.83, -0.3, -0.48], support: [0.71, -0.66, -0.23] } },
-    aimed: { at: [0, 0, 0], elbows: { main: [-0.89, -0.25, -0.37], support: [0.91, -0.19, -0.37] } },
+    ready: { at: [0, 0, 0], elbows: { main: [-0.28, -0.95, 0.11], support: [-0.03, -0.74, 0.67] } },
+    aimed: { at: [0, 0, 0], elbows: { main: [-0.28, -0.95, 0.17], support: [0.03, -0.79, 0.61] } },
   },
   muzzle: [0, 0.1, 0.45],
   mass: 9,
