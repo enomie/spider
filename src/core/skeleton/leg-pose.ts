@@ -15,7 +15,7 @@ import { createLimbSolver } from './living-limbs';
 import { FLOOR, LATERAL } from './locomotion-axes';
 import { armsFreed, armsHung } from './reared';
 import { NAMES, type Paw, type Rig } from './rig';
-import type { Segment, SegmentPose } from './skeleton';
+import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 
 /** how far gripping toes turn into the surface, against their length along it */
 const TOE_CURL = 0.7;

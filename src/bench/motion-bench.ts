@@ -4,9 +4,9 @@ import { Vector3 } from 'three';
 import { GRAVITY } from '../shared/constants';
 import { createTestFloor } from '../world/test-floor';
 import type { MoveInput } from '../core/move-input';
-import type { Segment, SegmentPose } from '../core/skeleton/skeleton';
 import { createTestWalker, type TestAnimal } from './test-animals';
 import { TICK } from './test-bench';
+import type { Segment, SegmentPose } from '../shared/skeleton/segment-types';
 
 
 interface Run {

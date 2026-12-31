@@ -2,7 +2,7 @@
 import type { Surface } from '../surface';
 import { createTakeover } from '../takeover';
 import { toLimbBody } from './limb-body';
-import type { Segment, SegmentPose } from './skeleton';
+import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 
 export function createCarried(segments: readonly Segment[], surface: Surface) {
   let takeover: ReturnType<typeof createTakeover> | null = null;

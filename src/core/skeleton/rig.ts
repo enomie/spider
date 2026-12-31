@@ -5,8 +5,9 @@ import type { SkeletonDefinition } from '../../shared/skeleton/skeleton-definiti
 import type { FootDefinition } from './footwork';
 import { isFrontPair } from '../limb';
 import { LATERAL } from './locomotion-axes';
-import { computePose, levelPitch, measureGroundOffset, type Segment } from './skeleton';
+import { computePose, levelPitch, measureGroundOffset } from './skeleton';
 import { RADIANS } from '../math';
+import type { Segment } from '../../shared/skeleton/segment-types';
 
 /** order of the legs: pair by pair, left before right */
 export const NAMES = ['frontLeft', 'frontRight', 'hindLeft', 'hindRight'] as const;

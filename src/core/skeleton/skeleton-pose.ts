@@ -20,12 +20,13 @@ import { styleSway, styleWave } from './style-pose';
 import { createTrunkAngles } from './trunk-angles';
 import { createLegPose } from './leg-pose';
 import { NAMES, type Paw, type Rig } from './rig';
-import { computePose, type JointAngles, type Segment, type SegmentPose } from './skeleton';
+import { computePose } from './skeleton';
 import { createSpineChain } from './spine-chain';
 import { rearUp } from './rear-up';
 import { armsFreed, trunkTurned } from './reared';
 import { type createIdle } from './idle';
 import { RADIANS, WORLD_UP } from '../math';
+import type { JointAngles, Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 
 /** how far the shoulders come up before a leap, in heights of the hips */
 const REAR_RISE = 0.3;

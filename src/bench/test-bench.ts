@@ -8,9 +8,10 @@ import { createObstacleCourse, type Block } from '../world/obstacle-course';
 import { createTestFloor } from '../world/test-floor';
 import { TIGER } from '../shared/skeleton/tiger';
 import { createLocomotion } from '../core/skeleton/locomotion';
-import { buildSkeleton, type SegmentPose } from '../core/skeleton/skeleton';
+import { buildSkeleton } from '../core/skeleton/skeleton';
 import { TIGER_MOTION } from '../shared/skeleton/tiger-motion';
 import { GRAVITY } from '../shared/constants';
+import type { SegmentPose } from '../shared/skeleton/segment-types';
 
 export const TICK = 1 / 60;
 /** a standing paw further than this from any surface is in the air, meters */

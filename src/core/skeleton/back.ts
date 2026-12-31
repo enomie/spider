@@ -1,7 +1,7 @@
 /** The back of a walking animal, as joint angles over the gait cycle. */
 import type { AnimalMotion, BackSettings } from '../../shared/skeleton/animal-motion';
 import { legPhase } from '../gait';
-import type { JointAngles } from './skeleton';
+import type { JointAngles } from '../../shared/skeleton/segment-types';
 
 const TURN = Math.PI * 2;
 const HIND_RIGHT = legPhase(1, true, 2);

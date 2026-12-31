@@ -1,6 +1,6 @@
 /** What any limb of a skeleton is posed with: laying a bone and swinging two of them calmly. */
 import { Quaternion, Vector3 } from 'three';
-import type { SegmentPose } from './skeleton';
+import type { SegmentPose } from '../../shared/skeleton/segment-types';
 
 /** fastest an upper bone of a leg swings, radians per second: a folded leg would whip around */
 const BONE_SWING = 24;

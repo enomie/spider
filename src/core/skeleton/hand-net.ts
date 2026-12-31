@@ -3,9 +3,9 @@
  * the knuckles neighbouring fingers share a side point, so the palm runs into them without a seam. Left side only.
  */
 import { Quaternion, Vector3 } from 'three';
-import type { BodyNetPoint, BoneWeights } from './body-net';
-import type { Segment, SegmentPose } from './skeleton';
 import { wrapAngle } from '../math';
+import type { BodyNetPoint, BoneWeights } from '../../shared/skeleton/body-net-types';
+import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 
 export interface HandNet {
   /** the wrist ring first, in the order given */

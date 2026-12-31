@@ -1,7 +1,8 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { TIGER } from '../../shared/skeleton/tiger';
-import { buildSkeleton, computePose, levelPitch, measureGroundOffset, resize, type JointAngles, type Segment } from './skeleton';
+import { buildSkeleton, computePose, levelPitch, measureGroundOffset, resize } from './skeleton';
+import type { JointAngles, Segment } from '../../shared/skeleton/segment-types';
 
 const segments = buildSkeleton(TIGER);
 const indexOf = (id: string, list: readonly Segment[] = segments) => list.findIndex((s) => s.id === id);

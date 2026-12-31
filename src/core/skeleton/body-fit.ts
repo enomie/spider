@@ -1,7 +1,7 @@
 /** Carries a body net over to a skeleton of other proportions, along its bones. */
 import { Vector3 } from 'three';
-import type { BodyNet } from './body-net';
-import type { Segment, SegmentPose } from './skeleton';
+import type { BodyNet } from '../../shared/skeleton/body-net-types';
+import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 
 export interface BindSkeleton {
   segments: readonly Segment[];

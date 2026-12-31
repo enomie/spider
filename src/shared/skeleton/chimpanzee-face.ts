@@ -1,6 +1,6 @@
+import type { BodyForm } from './body-net-types';
+import type { Segment, SegmentPose } from './segment-types';
 /** The forms of a chimpanzee's face its bones do not give: brow, eye sockets, muzzle and round ears. */
-import type { BodyForm } from '../../core/skeleton/body-net';
-import type { Segment, SegmentPose } from '../../core/skeleton/skeleton';
 
 /** where the left eye and ear are in the pose the net is made in; all forms are placed from them */
 export function findHead(segments: readonly Segment[], poses: readonly SegmentPose[]) {

@@ -3,8 +3,9 @@ import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { createRagdoll, type RagdollSegment } from '../ragdoll';
 import type { Range } from '../../shared/skeleton/skeleton-definition';
-import { computePose, type Segment, type SegmentPose } from './skeleton';
+import { computePose } from './skeleton';
 import { RADIANS } from '../math';
+import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 
 /** ears, eyes, pads, digits and thumbs */
 const CARRIED = /^(ear|eye|(front|hind)(Toes|Tips|Digit|Middle|Inner|InnerTips|Outer|OuterTips|Outmost|OutmostTips)\d*|\w*[Tt]humb\w*)$/;

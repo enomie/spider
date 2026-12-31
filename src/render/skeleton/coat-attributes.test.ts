@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { BodyNet } from '../../core/skeleton/body-net';
-import type { Segment } from '../../core/skeleton/skeleton';
 import { ANIMAL_COATS } from '../../shared/skeleton/animal-coats';
 import { buildCoatAttributes, STRIPE } from './coat-attributes';
+import type { BodyNet } from '../../shared/skeleton/body-net-types';
+import type { Segment } from '../../shared/skeleton/segment-types';
 
 const segments = [{ definition: { name: 'chest', part: 'trunk' } }] as unknown as Segment[];
 const w = [[0, 1]] as const;

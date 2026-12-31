@@ -10,8 +10,8 @@ import { createCreature } from '../core/creature';
 import { createCreatureRagdoll, describeCreature, snapshotPose } from '../core/creature-ragdoll';
 import { createWorld, FRAME, slowness } from './creature-ragdoll-bench';
 import { createGetUp } from '../core/get-up';
-import type { SegmentPose } from '../core/skeleton/skeleton';
 import { createSurface } from '../core/surface';
+import type { SegmentPose } from '../shared/skeleton/segment-types';
 
 const LYING = { belly: 0, side: Math.PI / 2, back: Math.PI } as const;
 export type Lying = keyof typeof LYING;

@@ -1,9 +1,9 @@
 /** The coat a generated gecko starts with: slate with orange spots, light below, as a tokay wears it. */
 import { Vector3 } from 'three';
-import type { BodyNet } from '../../core/skeleton/body-net';
-import type { Segment, SegmentPose } from '../../core/skeleton/skeleton';
 import type { BodyColor } from './body-palette';
 import { findSkull } from './gecko-head';
+import type { BodyNet } from './body-net-types';
+import type { Segment, SegmentPose } from './segment-types';
 
 /** size of one spot cell in the pose the net is made in, meters, and the share of cells that are spots */
 const SPOT = 0.1;

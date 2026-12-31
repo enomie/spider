@@ -7,9 +7,10 @@ import { CHIMPANZEE } from '../../shared/skeleton/chimpanzee';
 import { CHIMPANZEE_MOTION } from '../../shared/skeleton/chimpanzee-motion';
 import { createGecko } from './gecko-walker';
 import { createLocomotion } from './locomotion';
-import { buildSkeleton, type Segment, type SegmentPose } from './skeleton';
+import { buildSkeleton } from './skeleton';
 import { createSkeletonRagdoll } from './skeleton-ragdoll';
 import { RADIANS } from '../math';
+import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 
 const FRAME = 1 / 60;
 

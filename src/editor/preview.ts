@@ -3,7 +3,7 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { BoxGeometry, Group, Mesh, MeshStandardNodeMaterial, Vector3 } from 'three/webgpu';
 import { ANIMAL_KINDS } from '../app/animal-kinds';
 import { MAGNIFIED_GECKO } from '../app/body-library';
-import { mirrorBodyNet, type BodyNet } from '../core/skeleton/body-net';
+import { mirrorBodyNet } from '../core/skeleton/body-net';
 import type { BindSkeleton } from '../core/skeleton/body-fit';
 import { createLocomotion } from '../core/skeleton/locomotion';
 import { HUMANOID_ALL_FOURS_MOTION, HUMANOID_ON_ALL_FOURS } from '../shared/skeleton/humanoid-all-fours';
@@ -20,6 +20,7 @@ import { TIGER_MOTION } from '../shared/skeleton/tiger-motion';
 import { createTestFloor } from '../world/test-floor';
 import type { Figure } from './subjects';
 import { GRAVITY } from '../shared/constants';
+import type { BodyNet } from '../shared/skeleton/body-net-types';
 
 export const MOVEMENTS = {
   tiger: ['walk', 'gallop', 'climb'],

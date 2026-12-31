@@ -4,7 +4,8 @@
  */
 import { Quaternion, Vector3 } from 'three';
 import type { SkeletonDefinition } from '../../shared/skeleton/skeleton-definition';
-import { buildSkeleton, computePose, type Segment, type SegmentPose } from './skeleton';
+import { buildSkeleton, computePose } from './skeleton';
+import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 
 const TRUNK = /^(pelvis|lowerBack|chest)$/;
 /** what a posture calls a finger's bone, from its root to its tip */

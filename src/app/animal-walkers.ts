@@ -3,7 +3,7 @@ import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import type { Vector3 } from 'three';
 import { createGecko } from '../core/skeleton/gecko-walker';
 import { createLocomotion } from '../core/skeleton/locomotion';
-import { buildSkeleton, resize, type Proportions, type Segment } from '../core/skeleton/skeleton';
+import { buildSkeleton, resize, type Proportions } from '../core/skeleton/skeleton';
 import type { Walker } from '../core/skeleton/walker';
 import { CHIMPANZEE } from '../shared/skeleton/chimpanzee';
 import { CHIMPANZEE_MOTION } from '../shared/skeleton/chimpanzee-motion';
@@ -13,6 +13,7 @@ import { createTiger } from '../shared/skeleton/tiger';
 import { TIGER_MOTION } from '../shared/skeleton/tiger-motion';
 import type { AnimalName } from './animals';
 import { RADIANS } from '../core/math';
+import type { Segment } from '../shared/skeleton/segment-types';
 
 export interface WalkerOptions {
   rapier: typeof RAPIER;

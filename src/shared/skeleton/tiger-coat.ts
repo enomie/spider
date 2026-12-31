@@ -1,9 +1,9 @@
 /** The coat a generated tiger starts with: orange, light below. Both halves wear it alike; the stripes are
  * drawn over it (`animal-coats.ts`). */
 import { Vector3 } from 'three';
-import type { BodyNet } from '../../core/skeleton/body-net';
-import type { Segment } from '../../core/skeleton/skeleton';
 import type { BodyColor } from './body-palette';
+import type { BodyNet } from './body-net-types';
+import type { Segment } from './segment-types';
 
 export function paintTiger(net: BodyNet, segments: readonly Segment[]): BodyNet {
   const triangles = net.triangles.map(([a, b, c]) => {

@@ -4,7 +4,7 @@ import type { Vector3 } from 'three';
 import type { MoveInput } from '../move-input';
 import type { Footstep } from '../footstep-plan';
 import type { Paw } from './locomotion';
-import type { JointAngles, SegmentPose } from './skeleton';
+import type { JointAngles, SegmentPose } from '../../shared/skeleton/segment-types';
 
 export interface Walker {
   /** the trunk, at the height the legs carry it, or the ground under the hips */

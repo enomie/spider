@@ -1,8 +1,8 @@
 /** What fur and marking need of a body net, corner by corner of its triangles as they are drawn. */
 import { Vector3 } from 'three';
-import type { BodyNet } from '../../core/skeleton/body-net';
-import type { Segment } from '../../core/skeleton/skeleton';
 import type { AnimalCoat } from '../../shared/skeleton/animal-coats';
+import type { BodyNet } from '../../shared/skeleton/body-net-types';
+import type { Segment } from '../../shared/skeleton/segment-types';
 
 /** values of the `stripe` attribute */
 export const STRIPE = { none: 0, band: 1, ring: 2 } as const;

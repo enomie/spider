@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { BodyNet } from '../core/skeleton/body-net';
 import { brushFor, paintBodyNet } from './paint';
+import type { BodyNet } from '../shared/skeleton/body-net-types';
 
 const net: BodyNet = { points: [], triangles: [[0, 1, 2, 'orange'], [2, 1, 3, 'orange']] };
 

@@ -14,8 +14,8 @@ import { armsFreed } from './reared';
 import { addAngles } from './grasp';
 import { computeIdleTail, type createIdle } from './idle';
 import { FORWARD, LATERAL } from './locomotion-axes';
-import type { JointAngles, Segment } from './skeleton';
 import { styleSway, styleWave } from './style-pose';
+import type { JointAngles, Segment } from '../../shared/skeleton/segment-types';
 
 /** share of the back's rounding the hips take up, so the shoulders do not sink with it */
 const HIP_SHARE = 0.9;

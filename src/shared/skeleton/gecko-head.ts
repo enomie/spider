@@ -1,6 +1,6 @@
+import type { BodyForm } from './body-net-types';
+import type { Segment, SegmentPose } from './segment-types';
 /** What a gecko's head has beyond its bones: broad jaws, a flat crown and the line of the mouth. */
-import type { BodyForm } from '../../core/skeleton/body-net';
-import type { Segment, SegmentPose } from '../../core/skeleton/skeleton';
 
 /** the skull in the pose the net is made in; all forms are placed from it */
 export function findSkull(segments: readonly Segment[], poses: readonly SegmentPose[]): SegmentPose {

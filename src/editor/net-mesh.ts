@@ -1,10 +1,10 @@
 /** A body net drawn in the editor: both halves, unbound, in the colors of its triangles. */
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, MeshStandardNodeMaterial } from 'three/webgpu';
 import { attribute } from 'three/tsl';
-import type { BodyNet } from '../core/skeleton/body-net';
 import { createBodyGlow, setGlowAttribute } from '../render/skeleton/body-glow';
 import { hexOf, type FigureColors, type StatusState } from '../shared/skeleton/body-palette';
 import { netPositions } from './net-geometry';
+import type { BodyNet } from '../shared/skeleton/body-net-types';
 
 /** how solid the parts not being edited are */
 const SEEN_THROUGH = 0.2;

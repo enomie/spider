@@ -1,6 +1,6 @@
 /** Where one lying as a ragdoll stands up again. */
 import { Vector3 } from 'three';
-import type { Segment, SegmentPose } from './skeleton';
+import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 
 interface Stand {
   position: Vector3;
