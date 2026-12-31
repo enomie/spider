@@ -5,6 +5,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createRandom, growPlant, placeLeaves, placeOrgans, type PlantDefinition } from '../core';
 import { createPlantField, type FieldPlant, type PlantMesh } from '../render/plant-field';
+import { fitToWindow } from '../render/fit-window';
 import { language, t } from './i18n';
 import { createPanel } from './panel';
 import './style.css';
@@ -90,13 +91,7 @@ createPanel(host, ({ definition, seed, count }, isReframe) => {
 });
 host.append(readout);
 
-const resize = (): void => {
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-};
-window.addEventListener('resize', resize);
-resize();
+fitToWindow(renderer, camera);
 void renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
   // counts the shadow pass too

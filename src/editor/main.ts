@@ -11,6 +11,7 @@ import { loadFigureColors, saveFigureColors } from '../app/figure-colors';
 import { parseBodyFile, writeBodyFile } from '../core/skeleton/body-file';
 import type { BodyNet, BodyNetPoint, BodyTriangle } from '../core/skeleton/body-net';
 import { createMeshEditSession } from '../mesh-edit/mesh-edit-session';
+import { fitToWindow } from '../plants/render/fit-window';
 import { createSkeletonVisual } from '../render/skeleton/skeleton-visual';
 import type { BodyColor, FigureColor, StatusState } from '../shared/skeleton/body-palette';
 import { createBodyNetRules } from './body-net-rules';
@@ -284,13 +285,7 @@ window.addEventListener('beforeunload', (event) => {
   if (subjects.some((item) => item.net !== item.saved)) event.preventDefault();
 });
 
-const resize = (): void => {
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-};
-window.addEventListener('resize', resize);
-resize();
+fitToWindow(renderer, camera);
 
 const timer = new Timer();
 const behind = new Vector3();

@@ -1,4 +1,6 @@
 /** The variants of the humanoid's parts: how their files are named, and which of them the demo wears. */
+import { loadText, parseRecord, saveText } from './browser-store';
+
 export const HUMANOID_PARTS = ['head', 'torso', 'legs'] as const;
 export type HumanoidPart = (typeof HUMANOID_PARTS)[number];
 /** the variant name of each part; empty is the base one */
@@ -19,16 +21,9 @@ export const toVariantName = (text: string): string =>
   text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 const STORAGE_KEY = 'spider.parts';
-/** absent where the kit is tested */
-const storage = (): Storage | undefined => globalThis.localStorage as Storage | undefined;
 
 export function loadPartChoice(): PartChoice {
-  let stored: Partial<Record<string, unknown>> = {};
-  try {
-    stored = (JSON.parse(storage()?.getItem(STORAGE_KEY) ?? '{}') ?? {}) as typeof stored;
-  } catch {
-    // not ours: the base parts
-  }
+  const stored = parseRecord(loadText(STORAGE_KEY));
   const choice = { ...BASE_CHOICE };
   for (const part of HUMANOID_PARTS) {
     const variant = stored[part];
@@ -38,5 +33,5 @@ export function loadPartChoice(): PartChoice {
 }
 
 export function savePartChoice(choice: PartChoice): void {
-  storage()?.setItem(STORAGE_KEY, JSON.stringify(choice));
+  saveText(STORAGE_KEY, JSON.stringify(choice));
 }

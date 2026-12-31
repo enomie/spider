@@ -18,6 +18,7 @@ src/
 │   ├── body-library.test.ts
 │   ├── body-library.ts
 │   ├── browser-controls.ts
+│   ├── browser-store.ts
 │   ├── compared-sizes.ts
 │   ├── creature-actor.ts
 │   ├── creature-panel.test.ts
@@ -355,6 +356,7 @@ src/
 │   │   ├── bark.ts
 │   │   ├── drop-geometry.ts
 │   │   ├── fade.ts
+│   │   ├── fit-window.ts
 │   │   ├── impostor.test.ts
 │   │   ├── impostor.ts
 │   │   ├── juice.test.ts
