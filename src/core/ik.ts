@@ -119,13 +119,13 @@ export function limbAngles(parent: Quaternion, upper: Bone, lower: Bone, first: 
 }
 
 /** the middle joint of two bones reaching `target` from `root` without joint ranges, on the side `pole` points to */
-function bendToPole(root: Vector3, target: Vector3, pole: Vector3, first: number, second: number): [Vector3, Vector3] {
+function bendToPole(root: Vector3, target: Vector3, pole: Vector3, first: number, second: number, softShare: number): [Vector3, Vector3] {
   const way = target.clone().sub(root);
   // soft near full stretch: there the middle joint would snap in and out at the smallest change of the distance
-  const soft = (first + second) * SOFT;
+  const soft = (first + second) * softShare;
   const from = first + second - soft;
   const wanted = way.length();
-  const eased = wanted > from ? from + soft * (1 - Math.exp((from - wanted) / soft)) : wanted;
+  const eased = soft > 0 && wanted > from ? from + soft * (1 - Math.exp((from - wanted) / soft)) : wanted;
   const distance = Math.max(eased, Math.abs(first - second) + 1e-3);
   way.normalize();
   const out = pole.clone().addScaledVector(way, -pole.dot(way)).normalize();
@@ -137,12 +137,14 @@ function bendToPole(root: Vector3, target: Vector3, pole: Vector3, first: number
 /**
  * The middle joint and the end of a living limb of two bones from `root` toward `target`, the middle joint on the side
  * `pole` points to, every joint in its range. It starts from the bend the pole asks for; what of that is out of range,
- * the chain makes up as far as it can.
+ * the chain makes up as far as it can. A target taken from a bend the limb already has is met as it is (`isExact`):
+ * the easing near full stretch is for targets that move.
  */
 export function solveLimb(
   parent: Quaternion, upper: Bone, lower: Bone, root: Vector3, target: Vector3, pole: Vector3,
+  isExact = false,
 ): [middle: Vector3, end: Vector3] {
-  const [bent, reached] = bendToPole(root, target, pole, upper.length, lower.length);
+  const [bent, reached] = bendToPole(root, target, pole, upper.length, lower.length, isExact ? 0 : SOFT);
   const seed = limbAngles(parent, upper, lower, bent.clone().sub(root), reached.clone().sub(bent));
   const ranges = [...upper.ranges, lower.ranges[0], lower.ranges[2]];
   const angles = [...seed.upper, ...seed.lower].map((angle, i) => MathUtils.clamp(angle, ...ranges[i]!));

@@ -31,7 +31,7 @@ export function createLegPose(options: LegPoseOptions) {
   const { animal, segments, body, state, paws } = options;
   const { forward, up, frame } = body;
   const ground = createGroundContact(options);
-  const layLimb = createLimbLayer(options);
+  const { lay: layLimb } = createLimbLayer(options);
   /** of each foot, as it was last on the ground: toes up and heel up, radians */
   const rolled = NAMES.map(() => ({ toes: 0, heel: 0 }));
   /** which way the toes of each foot point, kept while it is planted on two legs */

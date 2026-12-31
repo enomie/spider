@@ -1,6 +1,6 @@
 /**
  * What arms and legs are laid with alike: a target for hand or foot, solved within the joint ranges from the shoulder or
- * hip. On the ground the target follows from the paw (`arm-pose.ts`, `leg-pose.ts`).
+ * hip. Where the target comes from is its source (`arm-pose.ts`, `leg-pose.ts`).
  */
 import { MathUtils, Vector3 } from 'three';
 import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
@@ -48,6 +48,8 @@ export interface LimbTarget {
   trim?: (middle: Vector3, end: Vector3) => void;
   /** turns the front of the foot about the wrist, radians */
   turn?: { axis: Vector3; angle: number };
+  /** the wrist comes from a bend the limb has, not from a moving paw: met as it is */
+  isExact?: boolean;
   /** which way the digits point, unit length */
   digits: Vector3;
 }
@@ -106,8 +108,17 @@ export function createLimbLayer({ segments, anatomy, surface, body }: LimbOption
   const swung = NAMES.map(() => ({ upper: new Vector3(), lower: new Vector3() }));
   const damp = createBoneSwing();
 
+  /** takes over where the limb of `paw` points from a pose laid otherwise, so that it goes on from there */
+  const remember = (posed: readonly SegmentPose[], paw: Paw): void => {
+    const own = swung[NAMES.indexOf(paw.name)]!;
+    const back = frame.clone().invert();
+    for (const [held, bone] of [[own.upper, paw.chain.upper], [own.lower, paw.chain.lower]] as const) {
+      held.subVectors(posed[bone]!.end, posed[bone]!.start).normalize().applyQuaternion(back);
+    }
+  };
+
   /** lays the limb of `paw` from `hip` to its target */
-  return (posed: SegmentPose[], paw: Paw, hip: Vector3, target: LimbTarget, elapsed: number): void => {
+  const layLimb = (posed: SegmentPose[], paw: Paw, hip: Vector3, target: LimbTarget, elapsed: number): void => {
     const { upper, lower, meta, toes } = paw.chain;
     const [first, second, last] = [upper, lower, meta].map((bone) => segments[bone]!.definition.length) as [number, number, number];
     const wrist = target.wrist;
@@ -118,7 +129,7 @@ export function createLimbLayer({ segments, anatomy, surface, body }: LimbOption
       wrist.sub(hip).setLength(MathUtils.clamp(far, near, reach)).add(hip);
       wrist.sub(target.place).setLength(last).add(target.place);
     }
-    const [bent, reached] = solve(posed, upper, lower, hip, wrist, target.pole(wrist));
+    const [bent, reached] = solve(posed, upper, lower, hip, wrist, target.pole(wrist), target.isExact);
     clearKnee(hip, bent, reached, segments[lower]!.definition.thickness[0]);
     target.trim?.(bent, reached);
     const own = swung[NAMES.indexOf(paw.name)]!;
@@ -132,4 +143,6 @@ export function createLimbLayer({ segments, anatomy, surface, body }: LimbOption
     const tip = target.digits.multiplyScalar(segments[toes]!.definition.length).add(foot);
     posed[toes] = lay(posed[toes]!, foot, tip);
   };
+
+  return { lay: layLimb, remember };
 }
