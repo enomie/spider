@@ -10,10 +10,15 @@ export interface GripFrame {
   /** which way the fingers go from it, and which way the palm faces */
   fingers: Triple;
   palm: Triple;
-  /** the side of the elbow, in the space of the body: x left, y up, z ahead */
-  elbow: Triple;
   /** how far the digits close, degrees per bone; the index finger rests on the trigger */
   curl: { fingers: number; index: number; thumb: number };
+}
+
+export interface CarryStyle {
+  /** where the rear sight is carried, seen from the aiming eye along the aim: x left, y up, z ahead */
+  at: Triple;
+  /** the side of each elbow, in the space of the body */
+  elbows: { main: Triple; support: Triple };
 }
 
 export interface Holdable {
@@ -24,10 +29,7 @@ export interface Holdable {
   };
   /** the rear sight; the sight line runs along z */
   sight: { rear: Triple };
-  /**
-   * Where the rear sight is carried, seen from the aiming eye along the aim: x left, y up, z ahead. Aimed it lies on the
-   * line of sight; ready it is held closer and lower, the arms loose.
-   */
-  carry: { ready: Triple; aimed: Triple };
+  /** aimed, it lies on the line of sight; ready, it is held closer and a little lower, the arms loose */
+  carry: { ready: CarryStyle; aimed: CarryStyle };
   muzzle: Triple;
 }

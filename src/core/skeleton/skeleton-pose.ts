@@ -151,8 +151,9 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     arms.free(shaped, freeArms.shape(shaped, state, coil(), facing, elapsed), paws, state.upright === 1, elapsed);
     const hold = aimed ? holding!.holdable.grips : null;
     paws.forEach((paw) => {
-      const grip = paw.name === 'frontRight' ? hold?.main : paw.name === 'frontLeft' ? hold?.support : undefined;
-      if (grip) arms.grip(shaped, paw, grip, { ...gripFrame(grip, aimed!.position, aimed!.turn), pole: grips.elbowSide(grip, facing) });
+      const hand = paw.name === 'frontRight' ? 'main' : 'support';
+      const grip = paw.isFront ? hold?.[hand] : undefined;
+      if (grip) arms.grip(shaped, paw, grip, { ...gripFrame(grip, aimed!.position, aimed!.turn), pole: grips.elbowSide(hand, facing) });
     });
     arms.settle(shaped, paws, elapsed);
     const result = chain.update(shaped, elapsed, up);
