@@ -33,6 +33,8 @@ import type { JointAngles, Segment, SegmentPose } from '../../shared/skeleton/se
 const REAR_RISE = 0.3;
 /** of the trunk rearing up out of its rest line or dropping, the share the neck and head take out again */
 const HEAD_RIGHTING = 0.5;
+/** an arm turned less than this, radians, hangs still */
+const STILL = 1e-3;
 
 interface SkeletonPoseOptions {
   world: RAPIER.World;
@@ -91,12 +93,14 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
   const neck = segments.filter((s) => s.definition.part === 'neck').map((s) => s.definition);
   const trunkAngles = createTrunkAngles({ animal, segments, body, state, movement, pitched, coil, idle, pitch });
   const limbs = { animal, segments, anatomy, rig, surface, body, state, grasps };
-  const layArms = createArmPose(limbs);
+  const arms = createArmPose(limbs);
   const layLegs = createLegPose({ ...limbs, paws });
   const chain = createSpineChain(segments, new Set(['neck', 'head', 'tail']), world, animal.spine);
   /** simulated since the last pose, and since it was put down, seconds */
   let elapsed = 0;
   let age = 0;
+  /** the last pose whose arms were not laid hanging */
+  let drawn: SegmentPose[] | null = null;
 
   const pose = (posed: JointAngles = {}): SegmentPose[] => {
     const { moved, swayed, motion, run } = trunkAngles(posed, backMotion, age);
@@ -139,24 +143,36 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     const trunkLine = middleOf(posedSkeleton, 0).sub(middleOf(posedSkeleton, 2)).normalize();
     // reared up, the hips open with the trunk: the swing is measured as with the body level
     trunkLine.lerp(forward, MathUtils.smoothstep(state.upright, 0, 0.3)).normalize();
-    layArms(posedSkeleton, paws, elapsed);
+    /** what a bone of an arm turns as it swings against its legs, and how far out from the body it is */
+    const swung = new Map<number, number>();
+    const spread = new Map<number, number>();
+    chains.forEach(({ upper, lower }, chain) => {
+      if (!rig.feet[chain]!.isFront) return;
+      // the right arm half a stride on from the left
+      for (const [bone, isUpper] of [[upper, true], [lower, false]] as const) {
+        const own = isUpper ? styleWave(state, 'armSwing', chain * 0.5) : -styleWave(state, 'elbow', chain * 0.5);
+        swung.set(bone, twoLegs.armSwing(isUpper, rig.feet[chain]!.side, state, coil(), elapsed) + own);
+      }
+      // out from the body, each arm to its side
+      spread.set(upper, (chain === 0 ? 1 : -1) * styleWave(state, 'armAway', chain * 0.5));
+    });
+    const fist = twoLegs.fist(state.running);
+    const isHanging = risen === 1 && !body.isAirborne && [...swung.values(), ...spread.values(), fist].every((turn) => Math.abs(turn) < STILL);
+    if (!isHanging) arms.onGround(posedSkeleton, paws, elapsed);
     layLegs(posedSkeleton, trunkLine, elapsed);
     const shaped = computePose(segments, grasp.gripAngles(posed, grasps, animal.walk.grip), root, swayed, posedSkeleton, grasp.digits);
     grasp.layOn(shaped, grasps, elapsed);
-    // and its arms hang, swinging against its legs
-    const swingOf = (i: number): number => {
-      const chain = chains.findIndex(({ upper, lower }) => upper === i || lower === i);
-      if (chain < 0 || !rig.feet[chain]!.isFront) return 0;
-      const isUpper = chains[chain]!.upper === i;
-      // the right arm half a stride on from the left
-      const own = isUpper ? styleWave(state, 'armSwing', chain * 0.5) : -styleWave(state, 'elbow', chain * 0.5);
-      return twoLegs.armSwing(isUpper, rig.feet[chain]!.side, state, coil(), elapsed) + own;
-    };
-    posture.apply(shaped, risen, facing, (i) => inArm[i]!, swingOf, false, twoLegs.fist(state.running), (i) => {
-      const chain = chains.findIndex(({ upper }) => upper === i);
-      // out from the body, each arm to its side
-      return chain < 0 ? 0 : (chain === 0 ? 1 : -1) * styleWave(state, 'armAway', chain * 0.5);
-    });
+    if (isHanging) {
+      posture.apply(shaped, 1, facing, (i) => inArm[i]!);
+      // coming from another source, the arm goes on from where it was drawn
+      if (drawn) arms.remember(drawn, paws);
+      drawn = null;
+      arms.hanging(shaped, paws, elapsed);
+    } else {
+      // and its arms hang, swinging against its legs
+      posture.apply(shaped, risen, facing, (i) => inArm[i]!, (i) => swung.get(i) ?? 0, false, fist, (i) => spread.get(i) ?? 0);
+      drawn = shaped;
+    }
     const result = chain.update(shaped, elapsed, up);
     elapsed = 0;
     return result;

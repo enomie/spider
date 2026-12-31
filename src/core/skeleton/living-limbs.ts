@@ -22,9 +22,9 @@ export function toBones(segments: readonly Segment[]): (upper: number, lower: nu
 export function createLimbSolver(segments: readonly Segment[]) {
   const bonesOf = toBones(segments);
   const known = new Map<number, [Bone, Bone]>();
-  return (poses: readonly SegmentPose[], upper: number, lower: number, root: Vector3, target: Vector3, pole: Vector3) => {
+  return (poses: readonly SegmentPose[], upper: number, lower: number, root: Vector3, target: Vector3, pole: Vector3, isExact = false) => {
     let bones = known.get(upper);
     if (!bones) known.set(upper, (bones = bonesOf(upper, lower)));
-    return solveLimb(poses[segments[upper]!.parent]!.orientation, ...bones, root, target, pole);
+    return solveLimb(poses[segments[upper]!.parent]!.orientation, ...bones, root, target, pole, isExact);
   };
 }

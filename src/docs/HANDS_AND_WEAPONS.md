@@ -22,6 +22,8 @@ The humanoid walks, runs and aims with pistol, rifle/MG or rocket launcher, or c
 - No crate anywhere.
 - The arms have no single owner: the leg pose lays them as front legs, the standing posture, arm swing and gait style
   then overwrite them by turning joints part of the way between two shapes, and the grasp moves the digits.
+- The shoulder joint sits at the end of the blade: the offset the skeleton definition gives the upper arm is dropped
+  while the figure lives.
 - Living figures have no physics bodies; physics starts when they go limp.
 - The penetration resolver does not cover the humanoid yet ([UNIFICATION.md](UNIFICATION.md)).
 

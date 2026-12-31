@@ -1,8 +1,8 @@
 /**
- * The arms of a skeleton, shoulder blade to digits. Where a hand is to be comes from its source; so far that is the
- * ground, see `docs/HANDS_AND_WEAPONS.md`.
+ * The arms of a skeleton, shoulder blade to digits. Where a hand is to be comes from its source: the ground, or free,
+ * so far only hanging still; see `docs/HANDS_AND_WEAPONS.md`.
  */
-import { MathUtils, Vector3 } from 'three';
+import { MathUtils, Quaternion, Vector3 } from 'three';
 import { steepness } from './footwork';
 import { createGroundContact, createLimbLayer, type LimbOptions, type LimbTarget } from './limb-pose';
 import { lay } from './limbs';
@@ -19,7 +19,19 @@ export function createArmPose(options: LimbOptions) {
   const { segments, body, state, grasps } = options;
   const { forward, up } = body;
   const ground = createGroundContact(options);
-  const layLimb = createLimbLayer(options);
+  const limb = createLimbLayer(options);
+  const known = new Map<number, number[]>();
+  /** all that hangs on bone `root`, parents before their children */
+  const hanging = (root: number): number[] => {
+    let below = known.get(root);
+    if (!below) {
+      const found = new Set([root]);
+      segments.forEach(({ parent }, i) => found.has(parent) && found.add(i));
+      found.delete(root);
+      known.set(root, (below = [...found]));
+    }
+    return below;
+  };
 
   /** the ground as a source: the hand of a planted or swinging forepaw */
   const handOnGround = (paw: Paw, shoulder: Vector3): LimbTarget => {
@@ -50,19 +62,72 @@ export function createArmPose(options: LimbOptions) {
     };
   };
 
-  /** lays the arms of `posed` */
-  return (posed: SegmentPose[], paws: readonly Paw[], elapsed: number): void => {
-    for (const paw of paws) {
-      if (!paw.isFront) continue;
-      const { blade, upper } = paw.chain;
-      // the shoulder blade swings toward the hand without stretching
-      if (blade !== undefined) {
-        const { start: withers, end } = posed[blade]!;
-        const tip = posed[upper]!.start.clone().lerp(paw.point, 0.1).sub(withers).setLength(withers.distanceTo(end)).add(withers);
-        posed[blade] = lay(posed[blade]!, withers, tip);
-      }
-      const shoulder = blade === undefined ? posed[upper]!.start : posed[blade]!.end;
-      layLimb(posed, paw, shoulder, handOnGround(paw, shoulder), elapsed);
+  /** free and still as a source: the hand where the standing shape `posed` has hanging it */
+  const handHanging = (posed: readonly SegmentPose[], paw: Paw): LimbTarget => {
+    const { upper, meta, toes } = paw.chain;
+    const shoulder = posed[upper]!.start;
+    const elbow = posed[upper]!.end.clone().sub(shoulder);
+    return {
+      place: posed[toes]!.start.clone(),
+      wrist: posed[meta]!.start.clone(),
+      reach: 1,
+      isExact: true,
+      pole: () => elbow,
+      digits: posed[toes]!.end.clone().sub(posed[toes]!.start).normalize(),
+    };
+  };
+
+  /** moves bone `root` and all that hangs on it */
+  const shift = (posed: SegmentPose[], root: number, by: Vector3): void => {
+    for (const i of [root, ...hanging(root)]) {
+      const { start, end, orientation } = posed[i]!;
+      posed[i] = { start: start.clone().add(by), end: end.clone().add(by), orientation };
     }
+  };
+
+  /** carries what hangs on the hand along from where it was laid before */
+  const carry = (posed: SegmentPose[], meta: number, was: readonly SegmentPose[]): void => {
+    for (const i of hanging(meta)) {
+      const { parent } = segments[i]!;
+      const turn = posed[parent]!.orientation.clone().multiply(was[parent]!.orientation.clone().invert());
+      const move = (point: Vector3) => point.clone().sub(was[parent]!.start).applyQuaternion(turn).add(posed[parent]!.start);
+      // the toes are laid by the solve already, only their turn about themselves is left as it was
+      if (parent === meta && was[i]!.start.distanceTo(was[parent]!.end) < 1e-9) continue;
+      posed[i] = { start: move(was[i]!.start), end: move(was[i]!.end), orientation: new Quaternion().multiplyQuaternions(turn, was[i]!.orientation) };
+    }
+  };
+
+  return {
+    /** lays the arms of `posed` by the ground */
+    onGround(posed: SegmentPose[], paws: readonly Paw[], elapsed: number): void {
+      for (const paw of paws) {
+        if (!paw.isFront) continue;
+        const { blade, upper } = paw.chain;
+        // the shoulder blade swings toward the hand without stretching
+        if (blade !== undefined) {
+          const { start: withers, end } = posed[blade]!;
+          const tip = posed[upper]!.start.clone().lerp(paw.point, 0.1).sub(withers).setLength(withers.distanceTo(end)).add(withers);
+          posed[blade] = lay(posed[blade]!, withers, tip);
+        }
+        const shoulder = blade === undefined ? posed[upper]!.start : posed[blade]!.end;
+        limb.lay(posed, paw, shoulder, handOnGround(paw, shoulder), elapsed);
+      }
+    },
+    /** lays arms hanging still, from the standing shape `posed` has them in */
+    hanging(posed: SegmentPose[], paws: readonly Paw[], elapsed: number): void {
+      for (const paw of paws) {
+        if (!paw.isFront) continue;
+        const { blade, upper, meta } = paw.chain;
+        // the shoulder where every source has it, at the end of its blade
+        if (blade !== undefined) shift(posed, upper, posed[blade]!.end.clone().sub(posed[upper]!.start));
+        const was = [...posed];
+        limb.lay(posed, paw, posed[paw.chain.upper]!.start, handHanging(was, paw), elapsed);
+        carry(posed, meta, was);
+      }
+    },
+    /** the arms of `posed` were laid otherwise: the sources go on from there */
+    remember(posed: readonly SegmentPose[], paws: readonly Paw[]): void {
+      for (const paw of paws) if (paw.isFront) limb.remember(posed, paw);
+    },
   };
 }
