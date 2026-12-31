@@ -1,6 +1,6 @@
 /**
- * Poses the skeleton over the core: trunk, head and tail move with the gaits and the movement of the back, the legs hang
- * on it and reach for the paws.
+ * Poses the skeleton over the core: trunk, head and tail move with the gaits and the movement of the back, arms and legs
+ * hang on it and reach for the paws.
  */
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
@@ -18,6 +18,7 @@ import { createStandPosture } from './stand-posture';
 import { createTwoLegs } from './two-legs';
 import { styleSway, styleWave } from './style-pose';
 import { createTrunkAngles } from './trunk-angles';
+import { createArmPose } from './arm-pose';
 import { createLegPose } from './leg-pose';
 import { NAMES, type Paw, type Rig } from './rig';
 import { computePose } from './skeleton';
@@ -89,7 +90,9 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
 
   const neck = segments.filter((s) => s.definition.part === 'neck').map((s) => s.definition);
   const trunkAngles = createTrunkAngles({ animal, segments, body, state, movement, pitched, coil, idle, pitch });
-  const layLegs = createLegPose({ animal, segments, anatomy, rig, surface, body, state, paws, grasps });
+  const limbs = { animal, segments, anatomy, rig, surface, body, state, grasps };
+  const layArms = createArmPose(limbs);
+  const layLegs = createLegPose({ ...limbs, paws });
   const chain = createSpineChain(segments, new Set(['neck', 'head', 'tail']), world, animal.spine);
   /** simulated since the last pose, and since it was put down, seconds */
   let elapsed = 0;
@@ -136,6 +139,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     const trunkLine = middleOf(posedSkeleton, 0).sub(middleOf(posedSkeleton, 2)).normalize();
     // reared up, the hips open with the trunk: the swing is measured as with the body level
     trunkLine.lerp(forward, MathUtils.smoothstep(state.upright, 0, 0.3)).normalize();
+    layArms(posedSkeleton, paws, elapsed);
     layLegs(posedSkeleton, trunkLine, elapsed);
     const shaped = computePose(segments, grasp.gripAngles(posed, grasps, animal.walk.grip), root, swayed, posedSkeleton, grasp.digits);
     grasp.layOn(shaped, grasps, elapsed);
