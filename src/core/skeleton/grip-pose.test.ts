@@ -16,6 +16,9 @@ const SETTLE = 90;
 const ARM = HUMANOID.segments.reduce((sum, { name, length }) => sum + (name === 'upperArm' || name === 'forearm' ? length : 0), 0);
 const LOOSE = 0.85;
 
+/** meters between the elbows of loose arms at least: held down, they all but touch before the chest */
+const ELBOWS_OUT = 0.3;
+
 const AIMS = [-1, 0, 1].flatMap((yaw) => [-1, 0, 1].map((pitch) => [yaw * AIM_RANGE.yaw, pitch * AIM_RANGE.pitch] as const));
 
 describe('the pistol held standing', () => {
@@ -23,6 +26,7 @@ describe('the pistol held standing', () => {
     let tick = 0;
     const seen: string[] = [];
     const worst = { grip: 0, turn: 0, sight: 0, reach: 0 };
+    let narrowest = Infinity;
     let target = new Vector3();
     await playRun('humanoid', { seconds: AIMS.length * SETTLE * TICK, from: [0, 0], input: () => ({ x: 0, z: 0 }) }, (_poses, segments, i, walker) => {
       ids = segments.map((s) => s.id);
@@ -43,6 +47,7 @@ describe('the pistol held standing', () => {
         }
         const reach = poses[ids.indexOf('metacarpusRight')]!.start.distanceTo(poses[ids.indexOf('upperArmRight')]!.start);
         worst.reach = Math.max(worst.reach, reach / ARM);
+        narrowest = Math.min(narrowest, poses[ids.indexOf('forearmRight')]!.start.distanceTo(poses[ids.indexOf('forearmLeft')]!.start));
         const eye = poses[ids.indexOf('eyeRight')]!.start;
         const line = new Vector3(0, 0, 1).applyQuaternion(turn);
         worst.sight = Math.max(worst.sight, line.angleTo(target.clone().sub(eye)));
@@ -54,7 +59,10 @@ describe('the pistol held standing', () => {
     expect(worst.turn).toBeLessThan(TURN_ERROR);
     // aimed, the gun is on the line of sight; ready, the arms are loose
     if (isAiming) expect(worst.sight).toBeLessThan(0.02);
-    else expect(worst.reach).toBeLessThan(LOOSE);
+    else {
+      expect(worst.reach).toBeLessThan(LOOSE);
+      expect(narrowest).toBeGreaterThan(ELBOWS_OUT);
+    }
   });
 });
 
