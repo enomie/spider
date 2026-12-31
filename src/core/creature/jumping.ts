@@ -3,7 +3,7 @@ import { GRAVITY, TICK } from '../../shared/constants';
 import { turnAirBody } from '../air-body';
 import { canHold } from '../balance';
 import { findPushLimbs, pushShare, LONE_PUSH, TRAIL } from '../push-off';
-import { jumpPathPoint, planJumpPath, type JumpPath } from '../jump';
+import { jumpPathPoint, planJumpPath, leapVelocity, LEVEL_LEAP, type JumpPath } from '../jump';
 import type { Airborne } from './airborne';
 import { CLEARANCE, type CreatureContext } from './context';
 import { MIN_TURN_TIME, SUPPORT, type Flight } from './flight';
@@ -49,20 +49,20 @@ export function createJumping(ctx: CreatureContext, prober: Probe, steering: Ste
   };
 
   const cancelCharge = (): void => {
-    ctx.isCharging = false;
-    ctx.power = 0;
+    ctx.charge.cancel();
     ctx.pending = null;
   };
 
   const release = (target?: { point: Vector3; normal: Vector3 } | null): void => {
-    if (!ctx.isCharging) return;
-    const share = ctx.power;
+    if (!ctx.charge.isHeld) return;
+    const share = ctx.charge.power;
     cancelCharge();
     ctx.pending = { share, target: target ? { point: target.point.clone(), normal: target.normal.clone() } : null };
     pushOff();
   };
 
   const spot = new Vector3();
+  const leap = new Vector3();
   /** the planted limbs push; with none that can, it waits for the next footfall */
   const pushOff = (): void => {
     if (!ctx.pending) return;
@@ -81,7 +81,7 @@ export function createJumping(ctx: CreatureContext, prober: Probe, steering: Ste
     const toward = target ? target.point.clone().sub(position) : travelDirection().clone();
     toward.addScaledVector(up, -toward.dot(up));
     if (toward.lengthSq() < 1e-6) toward.copy(travelDirection());
-    velocity.add(toward.normalize().add(up).setLength(jumpSpeed(share, strength) * 0.75));
+    velocity.add(leapVelocity(LEVEL_LEAP, toward.normalize(), up, 0, jumpSpeed(share, strength), leap));
     ctx.jumpPath = null;
     takeToAir();
   };

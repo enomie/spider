@@ -15,9 +15,11 @@ import { createWings } from '../wings';
 import { createLegs } from './legs';
 import type { CreatureMode, CreatureOptions, CreaturePerception } from './types';
 import { RADIANS } from '../math';
+import { createCharge } from '../charge';
+import { CLEARANCE } from '../jump';
 
-/** share of the stance height the body node keeps from any surface */
-export const CLEARANCE = 0.65;
+export { CLEARANCE };
+
 /** above this the creature counts as on the floor and the control frame returns to the world */
 export const FLOOR_UP = 0.95;
 /** how far above and below the wanted position the ground is searched at the start */
@@ -128,8 +130,7 @@ export function createContext(options: CreatureOptions) {
     mode: 'attached' as CreatureMode,
     airTime: 0,
     jumpPath: null as JumpPath | null,
-    isCharging: false,
-    power: 0,
+    charge: createCharge(movement.chargeTime),
     /** told to duck, and how far down it is, 0..1 */
     isDucking: false,
     duck: 0,

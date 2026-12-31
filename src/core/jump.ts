@@ -2,6 +2,9 @@ import { Vector3 } from 'three';
 import { GRAVITY } from '../shared/constants';
 import type { Surface } from './surface';
 
+/** share of the stance height the body node keeps from any surface */
+export const CLEARANCE = 0.65;
+
 /** jump speed with no charge, as a share of the full one */
 export const MIN_POWER = 0.75;
 

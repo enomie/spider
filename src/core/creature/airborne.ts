@@ -59,8 +59,7 @@ export function createAirborne(ctx: CreatureContext, prober: Probe) {
     ctx.mode = 'airborne';
     ctx.airTime = 0;
     ctx.turnSpeed = 0;
-    ctx.isCharging = false;
-    ctx.power = 0;
+    ctx.charge.cancel();
     absorber.release();
     ctx.pending = null;
     ctx.spin.set(0, 0, 0);

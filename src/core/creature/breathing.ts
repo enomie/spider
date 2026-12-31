@@ -19,7 +19,7 @@ export function createBreathing(ctx: CreatureContext, pose: CreaturePose) {
   let amount = 0;
 
   return (easeShare: number): void => {
-    const isStill = ctx.mode === 'attached' && !ctx.isCharging && ctx.velocity.length() < STILL;
+    const isStill = ctx.mode === 'attached' && !ctx.charge.isHeld && ctx.velocity.length() < STILL;
     amount += ((isStill ? 1 : 0) - amount) * easeShare;
     const isRearFree = last > 0 && !legs.some((leg) => leg.state.bodyNode === last);
     const rise = computeIdleWave(ctx.age, BREATH.period) * definition.body[last]!.size[1] * BREATH.depth * amount;

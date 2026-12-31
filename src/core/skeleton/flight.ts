@@ -7,7 +7,7 @@ import type { AnimalMotion } from '../../shared/skeleton/animal-motion';
 import type { createAbsorber } from '../absorber';
 import type { createCharge } from '../charge';
 import type { createImpact } from '../impact';
-import { jumpPathPoint, planJumpPath, type JumpPath, chargedSpeed, leapVelocity, LEVEL_LEAP } from '../jump';
+import { jumpPathPoint, planJumpPath, type JumpPath, chargedSpeed, leapVelocity, LEVEL_LEAP, CLEARANCE } from '../jump';
 import { turnAirBody, type AirLimits } from '../air-body';
 import type { createSurface } from '../surface';
 import type { BodyFrame } from './body-frame';
@@ -253,7 +253,7 @@ export function createFlight({ animal, rig, surface, path, footwork, body, state
     if (body.isAirborne) return null;
     const target = point.clone().addScaledVector(normal, height);
     const most = fullSpeed(share) * strength;
-    return planJumpPath(surface, center, target, most + state.movingSpeed, height * 0.65);
+    return planJumpPath(surface, center, target, most + state.movingSpeed, height * CLEARANCE);
   };
 
   const release = (target: { point: Vector3; normal: Vector3 } | null): void => {
