@@ -144,7 +144,8 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     // reared up, the hips open with the trunk: the swing is measured as with the body level
     trunkLine.lerp(forward, MathUtils.smoothstep(state.upright, 0, 0.3)).normalize();
     const turns = swingArms(state, coil(), elapsed);
-    const isFree = risen === 1 && !body.isAirborne && !state.leap && coil() === 0;
+    // reared up all the way the arms are free, standing, striding, gathering and in the air alike
+    const isFree = risen === 1;
     if (!isFree) arms.onGround(posedSkeleton, paws, elapsed);
     layLegs(posedSkeleton, trunkLine, elapsed);
     const shaped = computePose(segments, grasp.gripAngles(posed, grasps, animal.walk.grip), root, swayed, posedSkeleton, grasp.digits);
