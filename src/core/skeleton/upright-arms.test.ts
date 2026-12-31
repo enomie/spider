@@ -2,17 +2,14 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createTestWalker } from '../../app/test-animals';
-import { createTestFloor } from '../../world/test-floor';
+import { createTestWorld } from '../../world/test-world';
 
 const DT = 1 / 60;
 
 describe('the arms of a human going upright, swung in the beat of its strides', () => {
   let world: RAPIER.World;
   beforeAll(async () => {
-    await RAPIER.init();
-    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    world.step();
+    world = await createTestWorld(RAPIER);
   });
 
   /** each frame of going ahead: how far ahead the upper arms point, radians, how bent the elbows are, and the landings */

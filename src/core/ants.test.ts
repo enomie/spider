@@ -2,9 +2,9 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ANT_WORKER } from '../shared/ants';
-import { createTestFloor } from '../world/test-floor';
 import { expandAppendages } from './appendage';
 import { createCreature, TICK, type Creature } from './creature';
+import { createTestWorld } from '../world/test-world';
 
 /** largest visible gap between a foot and where it is meant to be */
 const SLIP = 0.05;
@@ -18,10 +18,7 @@ describe('ant', () => {
   const preset = ANT_WORKER;
   let world: RAPIER.World;
   beforeAll(async () => {
-    await RAPIER.init();
-    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    world.step();
+    world = await createTestWorld(RAPIER);
   });
 
   const create = (lane = 0) =>

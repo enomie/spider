@@ -3,22 +3,17 @@
  * ranges are estimates, to be tuned by eye.
  */
 import { createDigit } from './digits';
-import type { SegmentDefinition, SkeletonDefinition } from './skeleton-definition';
+import { createSegmentChain } from './segment-chain';
+import type { SkeletonDefinition } from './skeleton-definition';
 
 const NECK_SEGMENTS = 2;
 
-const neck: SegmentDefinition[] = Array.from({ length: NECK_SEGMENTS }, (_, i) => ({
-  name: `neck${i + 1}`,
-  parent: i ? `neck${i}` : 'chest',
-  part: 'neck',
-  at: 1,
-  offset: [0, 0, 0],
+const neck = createSegmentChain('neck', NECK_SEGMENTS, 'chest', () => ({
   direction: 85,
   length: 0.05,
   thickness: [0.055, 0.05],
   mass: 0.7,
   joint: { kind: 'ball', bend: [-25, 30], twist: [-35, 35], side: [-25, 25] },
-  isSeverable: true,
 }));
 
 /** four fingers side by side, hanging from the knuckles */

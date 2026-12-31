@@ -14,6 +14,7 @@ One name per concept. Add a term here before using it in code.
 | leg | chain of segments from mount to foot | Bein | limb |
 | segment | part of a leg between two joints | Segment | bone, link |
 | thickness | radius of a chain at a joint; a segment tapers from it to the next one | Dicke | radius, width |
+| segment chain | neck or tail of a skeleton animal: severable segments in a row (`createSegmentChain`) | Gliederkette | vertebra list |
 | tip thickness | radius at the outer end of the last segment | Spitzendicke | end radius |
 | joint | rotation point with a range | Gelenk | hinge |
 | joint range | allowed angles of a joint | Drehbereich | limit, constraint |

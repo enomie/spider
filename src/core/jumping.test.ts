@@ -3,9 +3,9 @@ import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { WOLF_SPIDER as SHIPPED_WOLF_SPIDER, ZEBRA_SPIDER as SHIPPED_ZEBRA_SPIDER } from '../shared/presets';
 import { createObstacleCourse, LANES } from '../world/obstacle-course';
-import { createTestFloor } from '../world/test-floor';
 import { atModelSize } from '../shared/creature-scale';
 import { createCreature, TICK, type Creature } from './creature';
+import { createTestWorld } from '../world/test-world';
 
 const WOLF_SPIDER = atModelSize(SHIPPED_WOLF_SPIDER);
 const ZEBRA_SPIDER = atModelSize(SHIPPED_ZEBRA_SPIDER);
@@ -16,11 +16,7 @@ const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 describe('jumping and falling', () => {
   let world: RAPIER.World;
   beforeAll(async () => {
-    await RAPIER.init();
-    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    createObstacleCourse(RAPIER, world);
-    world.step();
+    world = await createTestWorld(RAPIER, createObstacleCourse);
   });
 
   const create = (x: number, z: number, y = 0) =>

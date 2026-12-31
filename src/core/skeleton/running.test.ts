@@ -1,11 +1,11 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createTestFloor } from '../../world/test-floor';
 import { TIGER } from '../../shared/skeleton/tiger';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton } from './skeleton';
 import { TIGER_MOTION } from '../../shared/skeleton/tiger-motion';
+import { createTestWorld } from '../../world/test-world';
 
 const DT = 1 / 60;
 const segments = buildSkeleton(TIGER);
@@ -13,10 +13,7 @@ const RUN = { x: 0, z: 1, isSprinting: true };
 
 let world: RAPIER.World;
 beforeAll(async () => {
-  await RAPIER.init();
-  world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-  createTestFloor(RAPIER, world);
-  world.step();
+  world = await createTestWorld(RAPIER);
 });
 
 const spawn = () => createLocomotion({ rapier: RAPIER, world, definition: TIGER, animal: TIGER_MOTION, segments, position: new Vector3() });

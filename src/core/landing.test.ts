@@ -9,6 +9,7 @@ import { createObstacleCourse, LANES } from '../world/obstacle-course';
 import { createTestFloor } from '../world/test-floor';
 import { atModelSize } from '../shared/creature-scale';
 import { createCreature, TICK, type Creature, type MoveInput } from './creature';
+import { createTestWorld } from '../world/test-world';
 
 const BANDED_CENTIPEDE = atModelSize(SHIPPED_BANDED_CENTIPEDE);
 const HOUSE_CENTIPEDE = atModelSize(SHIPPED_HOUSE_CENTIPEDE);
@@ -248,10 +249,7 @@ describe('landing on slopes and uneven ground', () => {
 describe.each([HOUSE_CENTIPEDE, BANDED_CENTIPEDE])('landing of $id', (definition) => {
   let world: RAPIER.World;
   beforeAll(async () => {
-    await RAPIER.init();
-    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    world.step();
+    world = await createTestWorld(RAPIER);
   });
 
   it('lowers its body segments one after another', () => {

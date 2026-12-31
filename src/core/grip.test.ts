@@ -4,8 +4,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { atModelSize } from '../shared/creature-scale';
 import { PRESETS, WOLF_SPIDER as SHIPPED_WOLF_SPIDER } from '../shared/presets';
 import { createObstacleCourse, LANES } from '../world/obstacle-course';
-import { createTestFloor } from '../world/test-floor';
 import { createCreature, TICK, type Creature } from './creature';
+import { createTestWorld } from '../world/test-world';
 
 const WOLF_SPIDER = atModelSize(SHIPPED_WOLF_SPIDER);
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
@@ -15,11 +15,7 @@ const CEILING = [v(LANES.ceiling, 4, 6), v(0, -1, 0)] as const;
 describe('jumping and holding on after losing legs', () => {
   let world: RAPIER.World;
   beforeAll(async () => {
-    await RAPIER.init();
-    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    createObstacleCourse(RAPIER, world);
-    world.step();
+    world = await createTestWorld(RAPIER, createObstacleCourse);
   });
   const create = (x: number, z: number, definition = WOLF_SPIDER) =>
     createCreature({ rapier: RAPIER, world, definition, position: v(x, 0, z) });

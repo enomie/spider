@@ -4,17 +4,14 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { SHORE_CRAB } from '../shared/crabs';
 import { SCORPION } from '../shared/presets';
 import type { CreatureDefinition } from '../shared/creature-definition';
-import { createTestFloor } from '../world/test-floor';
 import { expandAppendages } from './appendage';
 import { createCreature, TICK } from './creature';
+import { createTestWorld } from '../world/test-world';
 
 describe('threat', () => {
   let world: RAPIER.World;
   beforeAll(async () => {
-    await RAPIER.init();
-    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    world.step();
+    world = await createTestWorld(RAPIER);
   });
 
   /** mean height of the pincer tips after looking at a point for a while */

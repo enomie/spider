@@ -3,9 +3,9 @@ import { MathUtils, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BANDED_CENTIPEDE as SHIPPED_BANDED_CENTIPEDE, HOUSE_CENTIPEDE as SHIPPED_HOUSE_CENTIPEDE } from '../shared/centipedes';
 import { createObstacleCourse, LANES } from '../world/obstacle-course';
-import { createTestFloor } from '../world/test-floor';
 import { atModelSize } from '../shared/creature-scale';
 import { createCreature, TICK, type Creature, type MoveInput } from './creature';
+import { createTestWorld } from '../world/test-world';
 
 const BANDED_CENTIPEDE = atModelSize(SHIPPED_BANDED_CENTIPEDE);
 const HOUSE_CENTIPEDE = atModelSize(SHIPPED_HOUSE_CENTIPEDE);
@@ -15,11 +15,7 @@ describe('centipede', () => {
   const definition = HOUSE_CENTIPEDE;
   let world: RAPIER.World;
   beforeAll(async () => {
-    await RAPIER.init();
-    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    createObstacleCourse(RAPIER, world);
-    world.step();
+    world = await createTestWorld(RAPIER, createObstacleCourse);
   });
 
   const create = (x: number, z = 0, of = definition) =>

@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createTestWalker } from '../../app/test-animals';
 import { createTestFloor } from '../../world/test-floor';
+import { createTestWorld } from '../../world/test-world';
 
 const ANIMALS = ['gecko', 'tiger', 'chimpanzee', 'humanoid'] as const;
 /** looking along +z */
@@ -11,10 +12,7 @@ const FACING = { x: 0, z: 1 };
 describe('going any way while facing the view', () => {
   let world: RAPIER.World;
   beforeAll(async () => {
-    await RAPIER.init();
-    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    world.step();
+    world = await createTestWorld(RAPIER);
   });
 
   const create = (animal: (typeof ANIMALS)[number], isUpright: boolean, into = world) => {

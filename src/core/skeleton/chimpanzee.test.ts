@@ -1,11 +1,11 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createTestFloor } from '../../world/test-floor';
 import { CHIMPANZEE } from '../../shared/skeleton/chimpanzee';
 import { CHIMPANZEE_MOTION } from '../../shared/skeleton/chimpanzee-motion';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton, computePose, levelPitch, measureGroundOffset } from './skeleton';
+import { createTestWorld } from '../../world/test-world';
 
 const DT = 1 / 60;
 const segments = buildSkeleton(CHIMPANZEE);
@@ -41,10 +41,7 @@ describe('chimpanzee skeleton', () => {
 describe('chimpanzee knuckle walking', () => {
   let world: RAPIER.World;
   beforeAll(async () => {
-    await RAPIER.init();
-    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    world.step();
+    world = await createTestWorld(RAPIER);
   });
 
   it('walks on all fours, knuckles down, elbows behind the hands', () => {

@@ -3,40 +3,30 @@
  * estimates, to be tuned by eye.
  */
 import { createDigit } from './digits';
+import { createSegmentChain } from './segment-chain';
 import type { SegmentDefinition, SkeletonDefinition } from './skeleton-definition';
 
 const TAIL_SEGMENTS = 8;
 const NECK_SEGMENTS = 2;
 
-const neck: SegmentDefinition[] = Array.from({ length: NECK_SEGMENTS }, (_, i) => ({
-  name: `neck${i + 1}`,
-  parent: i ? `neck${i}` : 'chest',
-  part: 'neck',
-  at: 1,
-  offset: [0, 0, 0],
+const neck = createSegmentChain('neck', NECK_SEGMENTS, 'chest', () => ({
   direction: 8,
   length: 0.012,
   thickness: [0.013, 0.013],
   mass: 0.004,
   joint: { kind: 'ball', bend: [-30, 30], twist: [-20, 20], side: [-40, 40] },
-  isSeverable: true,
 }));
 
-const tail: SegmentDefinition[] = Array.from({ length: TAIL_SEGMENTS }, (_, i) => {
+const tail = createSegmentChain('tail', TAIL_SEGMENTS, 'pelvis', (i) => {
   const thickness = (index: number) => 0.003 + 0.011 * (1 - index / TAIL_SEGMENTS) ** 1.5;
   return {
-    name: `tail${i + 1}`,
-    parent: i ? `tail${i}` : 'pelvis',
-    part: 'tail',
     at: i ? 1 : 0,
-    offset: [0, 0, 0],
     // sinks to the ground and lies along it
     direction: [190, 196, 196, 188, 182, 180, 180, 180][i]!,
     length: 0.019,
     thickness: [thickness(i), thickness(i + 1)],
     mass: 0.0025,
     joint: { kind: 'ball', bend: [-35, 35], twist: [-15, 15], side: [-40, 40] },
-    isSeverable: true,
   };
 });
 

@@ -1,13 +1,13 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createTestFloor } from '../../world/test-floor';
 import { TIGER } from '../../shared/skeleton/tiger';
 import { QUADRUPED_SPINE } from '../../shared/skeleton/quadruped-spine';
 import { createLocomotion } from './locomotion';
 import { buildSkeleton, computePose, type SegmentPose } from './skeleton';
 import { createSpineChain } from './spine-chain';
 import { TIGER_MOTION } from '../../shared/skeleton/tiger-motion';
+import { createTestWorld } from '../../world/test-world';
 
 const segments = buildSkeleton(TIGER);
 const at = (id: string) => segments.findIndex((s) => s.id === id);
@@ -16,10 +16,7 @@ const DT = 1 / 60;
 let world: RAPIER.World;
 
 beforeAll(async () => {
-  await RAPIER.init();
-  world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-  createTestFloor(RAPIER, world);
-  world.step();
+  world = await createTestWorld(RAPIER);
 });
 
 /** where the tail points seen from above, from its root to its tip or along its first segment, radians */

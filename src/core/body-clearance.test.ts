@@ -2,10 +2,10 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Matrix4, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { nodeThicknesses } from '../shared/creature-definition';
-import { createTestFloor } from '../world/test-floor';
 import { expandAppendages } from './appendage';
 import { createCreature, TICK, type Creature } from './creature';
 import { SAMPLE_PRESETS } from './sample-presets';
+import { createTestWorld } from '../world/test-world';
 
 /** how far a drawn part may dip into the floor before it shows */
 const TOLERANCE = 0.015;
@@ -13,10 +13,7 @@ const TOLERANCE = 0.015;
 describe('body clearance', () => {
   let world: RAPIER.World;
   beforeAll(async () => {
-    await RAPIER.init();
-    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    world.step();
+    world = await createTestWorld(RAPIER);
   });
 
   const matrix = new Matrix4();

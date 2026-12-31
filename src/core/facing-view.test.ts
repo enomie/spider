@@ -1,21 +1,18 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createTestFloor } from '../world/test-floor';
 import { TIGER } from '../shared/skeleton/tiger';
 import { TIGER_MOTION } from '../shared/skeleton/tiger-motion';
 import { PRESETS } from '../shared/presets';
 import { createCreature } from './creature';
 import { createLocomotion } from './skeleton/locomotion';
 import { buildSkeleton } from './skeleton/skeleton';
+import { createTestWorld } from '../world/test-world';
 
 const DT = 1 / 60;
 let world: RAPIER.World;
 beforeAll(async () => {
-  await RAPIER.init();
-  world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-  createTestFloor(RAPIER, world);
-  world.step();
+  world = await createTestWorld(RAPIER);
 });
 
 const view = (x: number, z: number, facing = { x: 0, z: 1 }) => ({ x, z, facing, isFacingView: true });

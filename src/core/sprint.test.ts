@@ -3,8 +3,8 @@ import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { WOLF_SPIDER } from '../shared/presets';
 import { createObstacleCourse, LANES } from '../world/obstacle-course';
-import { createTestFloor } from '../world/test-floor';
 import { createCreature, TICK, type Creature, type MoveInput } from './creature';
+import { createTestWorld } from '../world/test-world';
 
 const walk: MoveInput = { x: 0, z: 1 };
 const sprint: MoveInput = { x: 0, z: 1, isSprinting: true };
@@ -12,11 +12,7 @@ const sprint: MoveInput = { x: 0, z: 1, isSprinting: true };
 describe('sprint', () => {
   let world: RAPIER.World;
   beforeAll(async () => {
-    await RAPIER.init();
-    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-    createTestFloor(RAPIER, world);
-    createObstacleCourse(RAPIER, world);
-    world.step();
+    world = await createTestWorld(RAPIER, createObstacleCourse);
   });
   const create = (x: number, z: number) =>
     createCreature({ rapier: RAPIER, world, definition: WOLF_SPIDER, position: new Vector3(x, 0, z) });
