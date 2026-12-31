@@ -82,7 +82,7 @@ export const HUMANOID: SkeletonDefinition = {
       name: 'upperArm', parent: 'shoulderBlade', part: 'leg', isMirrored: true, at: 1, offset: [0.01, 0, 0],
       direction: -90, splay: 6, length: 0.31, thickness: [0.052, 0.038], mass: 2, isSeverable: true,
       joint: { kind: 'ball', bend: [-180, 60], twist: [-60, 60], side: [-90, 90],
-        living: { twist: [-95, 90], side: [-140, 90] } },
+        living: { bend: [-180, 85], twist: [-95, 90], side: [-140, 90] } },
     },
     {
       name: 'forearm', parent: 'upperArm', part: 'leg', isMirrored: true, at: 1, offset: [0, 0, 0],
