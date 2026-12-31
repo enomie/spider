@@ -6,7 +6,7 @@ import { MathUtils, Quaternion, Vector3 } from 'three';
 import { steepness } from './footwork';
 import { createGroundContact, createLimbLayer, type LimbOptions, type LimbTarget } from './limb-pose';
 import { lay } from './limbs';
-import { armsHung } from './reared';
+import { createArmTravel } from './arm-travel';
 import { NAMES, type Paw } from './rig';
 import type { SegmentPose } from '../../shared/skeleton/segment-types';
 
@@ -16,7 +16,7 @@ const REACH = 0.99;
 const FOLDING = [0.7, 0.35] as const;
 
 export function createArmPose(options: LimbOptions) {
-  const { segments, body, state, grasps } = options;
+  const { segments, anatomy, body, grasps, surface } = options;
   const { forward, up } = body;
   const ground = createGroundContact(options);
   const limb = createLimbLayer(options);
@@ -42,17 +42,10 @@ export function createArmPose(options: LimbOptions) {
     const behind = forward.clone().addScaledVector(surfaceUp, -forward.dot(surfaceUp)).normalize().multiplyScalar(-last);
     // wrist stands over the toes as at rest, unless the arm cannot reach that far
     const stands = ground.stands(paw);
-    // the hand of a hanging arm is in line with it, fingers below the wrist
-    if (state.upright > 0) {
-      const hung = armsHung(state.upright);
-      stands.setLength(1).lerp(shoulder.clone().sub(paw.point).normalize(), hung);
-    }
     const folded = 1 - MathUtils.smoothstep(stands.clone().add(paw.point).distanceTo(shoulder) / (first + second), FOLDING[1], FOLDING[0]);
     const wrist = stands.lerp(behind, steepness(up) * folded).setLength(last).add(paw.point);
     const digits = ground.ahead(paw);
     ground.turnOut(paw, digits);
-    // a hand off the ground hangs
-    digits.addScaledVector(up, -2 * state.upright).normalize();
     return {
       place: paw.point,
       wrist,
@@ -77,6 +70,13 @@ export function createArmPose(options: LimbOptions) {
     };
   };
 
+  /** how far the hand of `paw` as `posed` has it would reach under the floor */
+  const sunk = (posed: readonly SegmentPose[], { chain }: Paw): number => Math.max(0, ...[chain.meta, ...hanging(chain.meta)].map((i) => {
+    const { end } = posed[i]!;
+    const floor = surface.groundBelow(end, segments[chain.upper]!.definition.length);
+    return floor === null ? 0 : floor + segments[i]!.definition.thickness[1] - end.y;
+  }));
+
   /** moves bone `root` and all that hangs on it */
   const shift = (posed: SegmentPose[], root: number, by: Vector3): void => {
     for (const i of [root, ...hanging(root)]) {
@@ -97,7 +97,28 @@ export function createArmPose(options: LimbOptions) {
     }
   };
 
+  const travel = createArmTravel(segments, anatomy, hanging, sunk);
+  /** the pose as it was last drawn */
+  let drawn: SegmentPose[] | null = null;
+  /** the arms that are free in this pose */
+  const freed = new Set<Paw['name']>();
+  /** of each arm, whether it was free in the pose before */
+  const wasFree = new Map<Paw['name'], boolean>();
+
   return {
+    /**
+     * Takes arms their source has laid in `posed` on by `seconds`: after a change of source the hand travels there.
+     */
+    settle(posed: SegmentPose[], paws: readonly Paw[], seconds: number): void {
+      for (const paw of paws) {
+        if (!paw.isFront) continue;
+        const isFree = freed.has(paw.name);
+        const isChanged = (wasFree.get(paw.name) ?? isFree) !== isFree;
+        wasFree.set(paw.name, isFree);
+        if (travel(posed, paw, isChanged, seconds)) limb.remember(posed, paw);
+      }
+      drawn = [...posed];
+    },
     /** lays the arms of `posed` by the ground */
     onGround(posed: SegmentPose[], paws: readonly Paw[], elapsed: number): void {
       for (const paw of paws) {
@@ -113,21 +134,30 @@ export function createArmPose(options: LimbOptions) {
         limb.lay(posed, paw, shoulder, handOnGround(paw, shoulder), elapsed);
       }
     },
-    /** lays free arms, from the shape `posed` has them in */
-    free(posed: SegmentPose[], paws: readonly Paw[], elapsed: number): void {
+    /**
+     * Lays in `posed` the arms that are free, from the shape `shape` has them in. On the way up or down (`isRisen`
+     * false) only one whose hand, so hanging, is clear of the floor, the others staying with the ground; risen, the hand
+     * that would reach into the floor stays on it, the elbow giving way.
+     */
+    free(posed: SegmentPose[], shape: readonly SegmentPose[], paws: readonly Paw[], isRisen: boolean, elapsed: number): void {
+      freed.clear();
       for (const paw of paws) {
-        if (!paw.isFront) continue;
+        if (!paw.isFront || !shape.length) continue;
+        const lift = sunk(shape, paw);
+        if (lift > 0 && !isRisen) continue;
         const { blade, upper, meta } = paw.chain;
+        for (const i of [blade, upper, ...hanging(upper)]) if (i !== undefined) posed[i] = shape[i]!;
         // the shoulder where every source has it, at the end of its blade
         if (blade !== undefined) shift(posed, upper, posed[blade]!.end.clone().sub(posed[upper]!.start));
         const was = [...posed];
-        limb.lay(posed, paw, posed[paw.chain.upper]!.start, handFree(was, paw), elapsed);
+        // its bones swing on from where they were drawn, not from where the ground would have had them
+        if (drawn) limb.remember(drawn, paw);
+        const target = handFree(was, paw);
+        for (const point of [target.wrist, target.place]) point.y += lift;
+        limb.lay(posed, paw, posed[upper]!.start, target, elapsed);
         carry(posed, meta, was);
+        freed.add(paw.name);
       }
-    },
-    /** the arms of `posed` were laid otherwise: the sources go on from there */
-    remember(posed: readonly SegmentPose[], paws: readonly Paw[]): void {
-      for (const paw of paws) if (paw.isFront) limb.remember(posed, paw);
     },
   };
 }
