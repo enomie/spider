@@ -15,8 +15,7 @@ The humanoid walks, runs and aims with pistol, rifle/MG or rocket launcher, or c
 
 **Missing**
 - The humanoid holds a stand-in pistol, machine gun or rocket launcher with iron sights (the long ones resting on a body anchor) standing, ready or aimed, and looks through them in first and third person (demo: weapon buttons or key E, right button aims): data in `shared/holdable.ts`, aim, trunk and head in
-  `core/skeleton/grip-pose.ts`, the arms through `solveArm` (`core/ik.ts`). A pistol lies in the main hand, a long weapon on its body anchor;
-  mass comes with the springs.
+  `core/skeleton/grip-pose.ts`, the arms through `solveArm` (`core/ik.ts`). A pistol lies in the main hand, a long weapon on its body anchor.
   The spine is not in the solve. Only the human can turn a hand freely: the others have neither forearm twist nor
   sideways wrist in their joint ranges.
 - The free source gets its hand targets from a shape in joint angles (`core/skeleton/arm-free.ts`).
@@ -113,7 +112,11 @@ A style change only changes the **targets**; the springs carry the weapon there.
 - Built: facing and travel are separate (`app/armed-input.ts`). Standing, the body keeps after the aim with real steps,
   sooner and faster than unarmed (`core/skeleton/walk.ts`). Walking any way and ducked, the grips and sights hold.
   Sprinting turns where it goes and lowers the weapon; aiming walks.
-- Open: the weapon anchor does not yet filter the pelvis bob (comes with the springs).
+- What is held swings on springs (`core/skeleton/weapon-spring.ts`): steps, turns and recoil move it, the view does not.
+  Trigger and magazine: `app/fire-control.ts`; a shot leaves the muzzle for what the sights show (`app/shooting.ts`);
+  the hand changes the magazine (`core/skeleton/reload.ts`).
+- Open: no sounds yet; a long bob is not filtered out, the springs only give with it. Mass does not yet move the
+  body's balance (stage 9).
 - Jumping, climbing, ledges and getting up need free hands: the weapon goes to a sling or holster, or is dropped.
 
 ## The rifle: true size

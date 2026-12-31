@@ -8,7 +8,7 @@ import type { createForest } from '../world/forest';
 import type { Actor } from './actor';
 
 /** pointer travel in pixels up to which a press is a shot and not an orbit drag */
-const CLICK_SLOP = 6;
+export const CLICK_SLOP = 6;
 const MAX_DISTANCE = 100;
 /** how much wider than drawn a leg can be hit, in stance heights */
 const MARGIN = 0.03;
@@ -22,6 +22,8 @@ const LAY_RATE = 8;
 const MAX_PIECES = 60;
 /** size of the flash at the hit, in stance heights, and how long it shows in seconds */
 const FLASH = { size: 0.14, time: 0.12 };
+/** meters, of the flash at a muzzle */
+const MUZZLE_FLASH = 0.05;
 
 interface Debris {
   group: Group;
@@ -71,11 +73,8 @@ export function createShooting(
     if (debris.length > MAX_PIECES) debris.shift()!.group.removeFromParent();
   };
 
-  const shoot = (x: number, y: number): void => {
-    const box = element.getBoundingClientRect();
-    pointer.set(((x - box.left) / box.width) * 2 - 1, 1 - ((y - box.top) / box.height) * 2);
-    raycaster.setFromCamera(pointer, camera);
-    const { origin, direction } = raycaster.ray;
+  /** one round from `origin` along `direction`, of unit length */
+  const fire = (origin: Vector3, direction: Vector3): void => {
     const { target, height } = actor();
     const hit = target?.creature.hit(origin, direction, height * MARGIN) ?? null;
     const tree = [trees.hit(origin, direction), forest.hit(origin, direction)]
@@ -105,6 +104,25 @@ export function createShooting(
     if (!piece) return;
     drop(creature, visual, piece, direction);
     burst(hit.point);
+  };
+
+  const shoot = (x: number, y: number): void => {
+    const box = element.getBoundingClientRect();
+    pointer.set(((x - box.left) / box.width) * 2 - 1, 1 - ((y - box.top) / box.height) * 2);
+    raycaster.setFromCamera(pointer, camera);
+    fire(raycaster.ray.origin, raycaster.ray.direction);
+  };
+
+  /** a shot out of a barrel: from `muzzle` to what the sights, at `sight` looking along `way`, show */
+  const fireSighted = (muzzle: Vector3, sight: Vector3, way: Vector3): void => {
+    const seen = world.castRay(new rapier.Ray(sight, way), MAX_DISTANCE, true);
+    const spot = way.clone().multiplyScalar(seen?.timeOfImpact ?? MAX_DISTANCE).add(sight);
+    flash.position.copy(muzzle);
+    flash.scale.setScalar(MUZZLE_FLASH);
+    flash.visible = true;
+    flashLeft = FLASH.time / 2;
+    // a little past the spot, so what stands there is met
+    fire(muzzle, spot.sub(muzzle).normalize());
   };
 
   element.addEventListener('pointerdown', (event) => down.set(event.clientX, event.clientY));
@@ -154,6 +172,7 @@ export function createShooting(
   return {
     root,
     clear,
+    fireSighted,
     isActive: (): boolean => isActive,
     toggle(): void {
       isActive = !isActive;

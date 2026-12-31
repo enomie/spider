@@ -64,6 +64,25 @@ summary {
   background: var(--surface-hover);
 }
 
+.ammo {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  height: var(--tile);
+  min-width: var(--tile);
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--corner);
+  background: var(--surface);
+  backdrop-filter: blur(14px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ammo:empty {
+  display: none;
+}
+
 .segmented {
   display: flex;
   box-sizing: border-box;

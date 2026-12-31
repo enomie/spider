@@ -12,6 +12,10 @@ export function createWeaponPicker(host: HTMLElement, onChange: (weapon: Weapon)
   host.append(bar);
   let chosen: Weapon = 'none';
 
+  const ammo = document.createElement('output');
+  ammo.className = 'ammo';
+  host.append(ammo);
+
   const buttons = WEAPONS.map((weapon) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -31,6 +35,7 @@ export function createWeaponPicker(host: HTMLElement, onChange: (weapon: Weapon)
   };
   const relabel = (): void => {
     bar.setAttribute('aria-label', t('weapon.title'));
+    ammo.title = t('weapon.ammo');
     for (const [weapon, button] of buttons) button.textContent = t(`weapon.${weapon}`);
   };
   relabel();
@@ -38,6 +43,11 @@ export function createWeaponPicker(host: HTMLElement, onChange: (weapon: Weapon)
 
   return {
     relabel,
+    /** rounds left of what is held; null with nothing */
+    showAmmo: (rounds: number | null): void => {
+      const text = rounds === null ? '' : String(rounds);
+      if (ammo.value !== text) ammo.value = text;
+    },
     /** the next one of the list, after the last the first */
     cycle: (): void => choose(WEAPONS[(WEAPONS.indexOf(chosen) + 1) % WEAPONS.length]!),
   };

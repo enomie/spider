@@ -15,8 +15,10 @@ const BEAD = 0.0035;
 const BODIES = { shoulderPocket: { width: 0.055, height: 0.075 }, shoulderTop: { width: 0.11, height: 0.11 } };
 const STOCK = { height: 0.13, length: 0.07 };
 const SIGHT_BASE = 0.3;
+/** a magazine, and how far ahead of the wrist taking it */
+const CLIP = { width: 0.025, height: 0.07, length: 0.035, reach: 0.07 };
 
-export function createHoldableView({ sight, muzzle, anchor }: Holdable) {
+export function createHoldableView({ sight, muzzle, anchor, magazine }: Holdable) {
   const root = new Group();
   const material = new MeshStandardMaterial({ color: 0x2b2d31, roughness: 0.6, metalness: 0.4 });
   const geometries: BoxGeometry[] = [];
@@ -44,11 +46,17 @@ export function createHoldableView({ sight, muzzle, anchor }: Holdable) {
   for (const way of [-1, 1]) box(POST, tall, POST, top + tall / 2, sight.rear[2]).position.x = side + (way * (NOTCH + POST)) / 2;
   box(BEAD, tall, POST, top + tall / 2, front).position.x = side;
   if (Math.abs(side) > body.width / 2) box(side + POST, POST, front - sight.rear[2] + POST, top - POST / 2, (sight.rear[2] + front) / 2).position.x = side / 2;
+  // the magazine sits by the hand that takes it, and goes with the hand while it is out
+  const inPlace = box(CLIP.width, CLIP.height, CLIP.length, 0, 0);
+  inPlace.position.set(0, magazine.wrist[1] + CLIP.height / 2, magazine.wrist[2] + CLIP.reach);
+  const spot = inPlace.position.clone();
   root.visible = false;
   return {
     root,
     update(place: HeldPlace | null): void {
       root.visible = place !== null;
+      if (place?.magazine) inPlace.position.copy(place.magazine).sub(place.position).applyQuaternion(place.turn.clone().invert());
+      else inPlace.position.copy(spot);
       if (!place) return;
       root.position.copy(place.position);
       root.quaternion.copy(place.turn);

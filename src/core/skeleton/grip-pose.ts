@@ -6,7 +6,9 @@ import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import type { GripFrame, Holdable } from '../../shared/holdable';
 import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 import { WORLD_UP, wrapAngle } from '../math';
+import { createReload, type HandSpot } from './reload';
 import { computePose } from './skeleton';
+import { createWeaponSpring } from './weapon-spring';
 
 /** what is held, and the point it is aimed at */
 export interface Holding {
@@ -14,12 +16,20 @@ export interface Holding {
   target: Vector3;
   /** brought up to the eye, rather than held ready */
   isAiming: boolean;
+  /** rounds fired so far: each new one kicks */
+  shots?: number;
+  /** the magazine is to be changed */
+  isReloading?: boolean;
 }
 
 /** where what is held lies and how it is turned */
 export interface HeldPlace {
   position: Vector3;
   turn: Quaternion;
+  /** magazines put in so far */
+  reloads?: number;
+  /** where the magazine is while it is in the hand */
+  magazine?: Vector3 | null;
 }
 
 /** furthest the aim goes from straight ahead standing, radians; further takes a step, which holding does not do yet */
@@ -38,6 +48,10 @@ const BODY_ANCHORS = { shoulderPocket: [0.085, 0.01, 0.07], shoulderTop: [0.05, 
 const CHEEK = 0.65;
 /** times the sight line is found again, what is held having turned about its anchor */
 const SETTLE = 3;
+/** where the spare magazines are, from the hips: x left, y up, z ahead, meters; and how the hand takes one there */
+const POUCH = { at: [0.19, -0.02, 0.09], fingers: [0, -0.9, 0.4], palm: [-1, 0, 0] } as const;
+/** faster than this the place of the hold did not move but the world was moved under it, meters per second */
+const MOVED = 30;
 const FORWARD = new Vector3(0, 0, 1);
 
 /** the turn of a hand bone, which lies along y with its palm toward z, on a grip, in the space of what is held */
@@ -69,6 +83,7 @@ export function createGripPose(segments: readonly Segment[]) {
   const eyes = segments.flatMap((segment, i) => (segment.definition.name === 'eye' ? [i] : []));
   const skull = find('skull');
   const shoulder = find('upperArmRight');
+  const pelvis = find('pelvis');
   const rest = computePose(segments, {}, new Vector3());
   /** which way the face looks, as the skull carries it: the eyes wander, the head does not follow each glance */
   const face = FORWARD.clone().applyQuaternion(rest[skull]?.orientation.clone().invert() ?? new Quaternion());
@@ -107,6 +122,55 @@ export function createGripPose(segments: readonly Segment[]) {
     const way = new Vector3(...to).sub(from);
     if (way.length() <= most) from.set(...to);
     else from.add(way.setLength(most));
+  };
+
+  const spring = createWeaponSpring();
+  const reload = createReload();
+  /** the support hand away from its grip, in the space of what is held */
+  let hand: HandSpot | null = null;
+  /** of the place it is held from and the aim, in the last step */
+  let before: { at: Vector3; speed: Vector3 | null; yaw: number; pitch: number; shots: number } | null = null;
+
+  /** moves `result` as the mass in compliant arms goes: with the body's pushes, the turns of the aim and the recoil */
+  const swing = (result: HeldPlace, holding: Holding, from: Vector3, seconds: number): void => {
+    const { mass, fire, sight, anchor } = holding.holdable;
+    const { yaw, pitch } = toAngles(new Vector3(0, 0, 1).applyQuaternion(result.turn));
+    before ??= { at: from.clone(), speed: null, yaw, pitch, shots: holding.shots ?? 0 };
+    if (seconds <= 0) return;
+    const speed = from.clone().sub(before.at).divideScalar(seconds);
+    const isMoved = speed.length() > MOVED;
+    const push = before.speed && !isMoved ? speed.clone().sub(before.speed).divideScalar(seconds) : new Vector3();
+    for (; before.shots < (holding.shots ?? 0); before.shots++) spring.kick(fire.kick.back, fire.kick.up);
+    const swung = spring.step(seconds, {
+      mass, isAiming: holding.isAiming,
+      push: push.applyQuaternion(result.turn.clone().invert()),
+      turnYaw: wrapAngle(yaw - before.yaw), turnPitch: pitch - before.pitch,
+    });
+    before = { at: from.clone(), speed: isMoved ? null : speed, yaw, pitch, shots: before.shots };
+    // it turns about where it rests on the body, or in the hand
+    const about = new Vector3(...(anchor?.at ?? sight.rear));
+    const pivot = about.clone().applyQuaternion(result.turn).add(result.position);
+    const shift = swung.offset.clone().applyQuaternion(result.turn);
+    result.turn.multiply(new Quaternion().setFromAxisAngle(WORLD_UP, swung.yaw))
+      .multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -swung.pitch));
+    result.position.copy(pivot).sub(about.applyQuaternion(result.turn)).add(shift);
+  };
+
+  /** the hand changing the magazine, if it is */
+  const changeMagazine = (result: HeldPlace, holding: Holding, posed: SegmentPose[], facing: Quaternion, seconds: number): void => {
+    const { grips, magazine } = holding.holdable;
+    const back = result.turn.clone().invert();
+    const local = (grip: GripFrame) => ({ wrist: new Vector3(...grip.wrist), turn: gripTurn(grip) });
+    const hip = new Vector3(...POUCH.at).applyQuaternion(facing).add(posed[pelvis]!.start);
+    const world = facing.clone().multiply(gripTurn({ ...grips.main, fingers: [...POUCH.fingers], palm: [...POUCH.palm] }));
+    hand = grips.support
+      ? reload.step(seconds, !!holding.isReloading, {
+          grip: local(grips.support), magazine: local(magazine),
+          pouch: { wrist: hip.sub(result.position).applyQuaternion(back), turn: back.clone().multiply(world) },
+        })
+      : null;
+    result.reloads = reload.done;
+    result.magazine = hand && reload.isOut ? hand.wrist.clone().applyQuaternion(result.turn).add(result.position) : null;
   };
 
   const towards = (from: number, to: number, most: number) => from + MathUtils.clamp(to - from, -most, most);
@@ -192,6 +256,10 @@ export function createGripPose(segments: readonly Segment[]) {
         carried = null;
         cheek.identity();
         give.set(0, 0, 0);
+        spring.reset();
+        reload.reset();
+        before = null;
+        hand = null;
         if (look.angleTo(unheld) < 1e-3 && !turned.yaw && !turned.pitch) look = null;
         return null;
       }
@@ -211,10 +279,15 @@ export function createGripPose(segments: readonly Segment[]) {
         new Vector3().crossVectors(WORLD_UP, way).normalize(), new Vector3().crossVectors(way, new Vector3().crossVectors(WORLD_UP, way).normalize()), way));
       /** from the eye, trunk and head having moved it, once the head is there */
       let line = (isThere ? toWay(aimNow()) : look.clone()).applyQuaternion(facing);
+      const moving = (result: HeldPlace, from: Vector3): HeldPlace => {
+        swing(result, holding, from, seconds);
+        changeMagazine(result, holding, posed, facing, seconds);
+        return result;
+      };
       if (!anchor) {
         const turn = lookingAlong(line);
         // in the space of the aim: x left, y up, z along it
-        return { turn, position: carried.at.clone().sub(new Vector3(...sight.rear)).applyQuaternion(turn).add(posed[eye]!.start) };
+        return moving({ turn, position: carried.at.clone().sub(new Vector3(...sight.rear)).applyQuaternion(turn).add(posed[eye]!.start) }, posed[eye]!.start);
       }
 
       const bodyAnchor = () => new Vector3(...BODY_ANCHORS[anchor.on]).applyAxisAngle(WORLD_UP, turned.yaw).applyQuaternion(facing).add(posed[shoulder]!.start);
@@ -239,8 +312,11 @@ export function createGripPose(segments: readonly Segment[]) {
       }
       travel(give, [lacking.x, lacking.y, lacking.z], step);
       result.position.add(give);
-      return result;
+      return moving(result, posed[shoulder]!.start);
     },
+    /** the frame of the support hand while it is away from its grip, what is held lying at `place`; else null */
+    handAway: (place: HeldPlace): { wrist: Vector3; turn: Quaternion } | null =>
+      hand && { wrist: hand.wrist.clone().applyQuaternion(place.turn).add(place.position), turn: place.turn.clone().multiply(hand.turn) },
     /** the side of the elbow of a hand, in the world */
     elbowSide: (hand: 'main' | 'support', facing: Quaternion): Vector3 =>
       carried![hand].clone().applyQuaternion(facing).applyAxisAngle(WORLD_UP, turned.yaw),

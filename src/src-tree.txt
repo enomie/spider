@@ -28,6 +28,8 @@ src/
 │   ├── device-loss.css
 │   ├── device-loss.ts
 │   ├── figure-colors.ts
+│   ├── fire-control.test.ts
+│   ├── fire-control.ts
 │   ├── game-camera.test.ts
 │   ├── game-camera.ts
 │   ├── holdables.ts
@@ -147,6 +149,9 @@ src/
 │   │   ├── ragdoll.test.ts
 │   │   ├── rear-up.ts
 │   │   ├── reared.ts
+│   │   ├── reload-run.test.ts
+│   │   ├── reload.test.ts
+│   │   ├── reload.ts
 │   │   ├── rig.ts
 │   │   ├── running.test.ts
 │   │   ├── shift.test.ts
@@ -183,7 +188,9 @@ src/
 │   │   ├── upright-stride.test.ts
 │   │   ├── upright-turn.test.ts
 │   │   ├── walk.ts
-│   │   └── walker.ts
+│   │   ├── walker.ts
+│   │   ├── weapon-spring.test.ts
+│   │   └── weapon-spring.ts
 │   ├── absorber.ts
 │   ├── air-body.ts
 │   ├── ants.test.ts

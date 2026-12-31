@@ -157,13 +157,14 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     paws.forEach((paw) => {
       const hand = paw.name === 'frontRight' ? 'main' : 'support';
       const grip = paw.isFront ? hold?.[hand] : undefined;
-      if (grip) arms.grip(shaped, paw, grip, { ...gripFrame(grip, aimed!.position, aimed!.turn), pole: grips.elbowSide(hand, facing) });
+      const away = hand === 'support' ? grips.handAway(aimed ?? { position: new Vector3(), turn: new Quaternion() }) : null;
+      if (grip) arms.grip(shaped, paw, grip, { ...(away ?? gripFrame(grip, aimed!.position, aimed!.turn)), pole: grips.elbowSide(hand, facing) });
     });
     arms.settle(shaped, paws, elapsed);
     const result = chain.update(shaped, elapsed, up);
     // it lies in the hand that has it, on the way there as well
     const main = paws.find((paw) => paw.name === 'frontRight')!.chain.meta;
-    held = hold ? placeInHand(hold.main, result[main]!) : null;
+    held = hold ? { ...placeInHand(hold.main, result[main]!), reloads: aimed!.reloads, magazine: aimed!.magazine } : null;
     elapsed = 0;
     return result;
   };

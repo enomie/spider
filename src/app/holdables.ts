@@ -12,6 +12,9 @@ export const PISTOL: Holdable = {
     aimed: { at: [0, 0, 0.48], elbows: { main: [0, -0.7, -0.72], support: [0, -0.7, -0.72] } },
   },
   muzzle: [0, 0.03, 0.15],
+  mass: 1.1,
+  fire: { interval: 0.18, isAutomatic: false, rounds: 12, kick: { back: 0.7, up: 3 } },
+  magazine: { wrist: [0.03, -0.14, -0.1], fingers: [-0.1, 0.45, 0.9], palm: [-0.3, 0.9, -0.3], curl: { fingers: 50, index: 40, thumb: 20 } },
 };
 
 /** a heavy machine gun at the size of the game's model, its origin at the pistol grip */
@@ -27,6 +30,9 @@ export const RIFLE: Holdable = {
     aimed: { at: [0, 0, 0], elbows: { main: [-0.17, -0.65, 0.72], support: [0.18, -0.98, -0.04] } },
   },
   muzzle: [0, 0.09, 0.8],
+  mass: 11,
+  fire: { interval: 0.1, isAutomatic: true, rounds: 60, kick: { back: 0.35, up: 0.7 } },
+  magazine: { wrist: [0.06, -0.08, 0.02], fingers: [-0.5, 0.1, 0.85], palm: [-0.5, 0.85, 0], curl: { fingers: 50, index: 50, thumb: 20 } },
   anchor: { on: 'shoulderPocket', at: [-0.058, 0.021, -0.3] },
   bladed: -0.21,
 };
@@ -43,6 +49,9 @@ export const LAUNCHER: Holdable = {
     aimed: { at: [0, 0, 0], elbows: { main: [-0.89, -0.25, -0.37], support: [0.91, -0.19, -0.37] } },
   },
   muzzle: [0, 0.1, 0.45],
+  mass: 9,
+  fire: { interval: 1, isAutomatic: false, rounds: 1, kick: { back: 1.6, up: 1.5 } },
+  magazine: { wrist: [0.07, 0.03, 0.36], fingers: [-0.4, 0.1, 0.9], palm: [-0.8, 0.5, -0.2], curl: { fingers: 50, index: 50, thumb: 20 } },
   anchor: { on: 'shoulderTop', at: [-0.01, 0.087, -0.251] },
 };
 
