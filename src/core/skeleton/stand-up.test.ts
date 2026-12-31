@@ -53,7 +53,8 @@ describe('rearing up on the hind legs and coming down, standing', () => {
     expect(Math.abs(rise(back) - flat)).toBeLessThan(5);
     expect(back[at('frontToesLeft')]!.end.distanceTo(hand)).toBeLessThan(foot.distanceTo(hand) * 0.2);
     // in trunk lengths, from the rear end of the pelvis to the chest; that end stops short behind the hips
-    expect(jump).toBeLessThan(0.17);
+    // the trunk turns only once the hips rise, so that much faster: the head is what moves most
+    expect(jump).toBeLessThan(0.18);
     expect(lowest).toBeGreaterThan(-0.05);
   });
 });

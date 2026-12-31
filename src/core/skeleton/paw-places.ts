@@ -22,9 +22,11 @@ export function createPawPlaces(surface: Surface, feet: Paws, mover: FootworkSet
   const ahead = new Vector3();
   const basis = new Matrix4();
 
-  const jointOf = ({ definition: { mount } }: Leg, girdle: Girdle, target: Vector3): Vector3 => {
+  const hipShift = new Vector3();
+  const jointOf = ({ definition: { mount, isFront } }: Leg, girdle: Girdle, target: Vector3): Vector3 => {
     side.crossVectors(girdle.up, girdle.forward);
-    return target.copy(girdle.point).addScaledVector(side, mount.x).addScaledVector(girdle.up, mount.y).addScaledVector(girdle.forward, mount.z);
+    target.copy(girdle.point).addScaledVector(side, mount.x).addScaledVector(girdle.up, mount.y).addScaledVector(girdle.forward, mount.z);
+    return isFront ? target : target.add(hipShift);
   };
 
   /** the limb of a paw with its girdle `moved` meters on, looking `further` meters ahead of that */
@@ -68,7 +70,11 @@ export function createPawPlaces(surface: Surface, feet: Paws, mover: FootworkSet
     for (const point of [limb.body, limb.joint, limb.home, limb.place]) point.y -= counted;
   };
 
-  return { jointOf, limbOf };
+  const setHipShift = (shift: Vector3): void => {
+    hipShift.copy(shift);
+  };
+
+  return { setHipShift, jointOf, limbOf };
 }
 
 export type PawPlaces = ReturnType<typeof createPawPlaces>;

@@ -34,6 +34,8 @@ const ARM_SWING = 1.2;
 const RUN_ARM_SWING = 0.7;
 /** how much further the forearm comes forward than its upper arm on the way ahead: the elbow bends */
 const ELBOW_SWING = 0.8;
+/** share of the drop its stride calls for that stays as a leg passes under the hips; all of it with both ends out */
+const PASSING = 0.4;
 /** running: how far the trunk leans ahead, how far bent the elbows are held, and each finger bone closed, radians */
 const RUN_LEAN = 0.21;
 const RUN_ELBOW = 1.45;
@@ -67,6 +69,13 @@ export function createTwoLegs(animal: AnimalMotion, rig: Rig) {
       swingFraction: MathUtils.lerp(WALK_SWING, stride.runSwing, running),
       isOverlapping: running > 0.5,
     }),
+    /** how far down its hips are, stepping `stride` meters over a planted foot, at `phase` of its cycle */
+    sink(stride: number, phase: number, striding: number): number {
+      const reach = rig.feet[2]!.length;
+      const half = Math.min(stride / 2, reach);
+      const drop = reach - Math.sqrt(reach * reach - half * half);
+      return drop * striding * (PASSING + (1 - PASSING) * (1 + Math.cos(4 * Math.PI * phase)) / 2);
+    },
     /** in flight its body goes up and comes down as anything thrown does */
     fly(state: GaitState, isFlying: boolean, flight: number, dt: number): void {
       state.flown = isFlying ? state.flown + dt : 0;

@@ -19,6 +19,10 @@ export function createGaitState(runSpeed: number) {
     running: 0,
     flown: 0,
     hop: 0,
+    /** how far its hips are down from standing tall, for its legs to reach the ends of its stride, meters */
+    sink: 0,
+    /** on two legs: the way over a planted foot, meters */
+    reachOver: 0,
     /** what its walk has of its own, where its stride is (0 the left hind foot down), and how much it walks, 0..1 */
     style: NEUTRAL_GAIT_STYLE as GaitStyle,
     stride: 0,

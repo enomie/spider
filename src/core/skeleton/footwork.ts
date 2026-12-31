@@ -87,6 +87,8 @@ export interface Stride {
   near?: number;
   /** standing, a paw this far from its place steps there; `SETTLE` without it */
   settle?: number;
+  /** a paw lifting just early comes down on the beat */
+  keepsBeat?: boolean;
   /** it is meant to go on, whether or not it gets anywhere */
   isDriven?: boolean;
   /** the hind paws: how many times as far ahead they come down, and how high they step */
@@ -224,6 +226,7 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
         cycle: stride.cycle, phase: stride.phases[i]!, passed: stride.cadence * dt,
         isWanted: stride.isMoving || error > settle,
         isLost: !isOnSurface(leg),
+        keepsBeat: stride.keepsBeat,
         isStretched: jointOf(leg, girdle, anchor).distanceTo(leg.point) > leg.definition.length,
         // on the floor, one past what the leg reaches lifts at once; so does one that holds the body back with nothing
         // to step to from where the body is, or both would wait for each other
@@ -253,6 +256,8 @@ export function createFootwork(surface: Surface, definitions: readonly FootDefin
     setWidth(value: number): void {
       width = value;
     },
+    /** how far the hind legs hang from where the girdle has them */
+    setHipShift: places.setHipShift,
     setHeight(value: number): void {
       height = value;
     },
