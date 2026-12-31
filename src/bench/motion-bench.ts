@@ -3,14 +3,20 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { GRAVITY } from '../shared/constants';
 import { createTestFloor } from '../world/test-floor';
+import { createObstacleCourse, type Block } from '../world/obstacle-course';
+import type { Walker } from '../core/skeleton/walker';
 import type { MoveInput } from '../core/move-input';
 import { createTestWalker, type TestAnimal } from './test-animals';
 import { TICK } from './test-bench';
 import type { Segment, SegmentPose } from '../shared/skeleton/segment-types';
 
 
-interface Run {
+export interface Run {
   seconds: number;
+  /** walls and the like on the floor */
+  blocks?: readonly Block[];
+  /** what else is done at a second: ducking, rearing up, a gait style */
+  actions?: readonly (readonly [at: number, act: (walker: Walker) => void])[];
   from: readonly [x: number, z: number];
   input: (time: number) => MoveInput;
   /** seconds at which it starts gathering itself and lets go */
@@ -28,20 +34,22 @@ export const RUNS = {
 export type RunName = keyof typeof RUNS;
 
 /** calls `sample` with the pose of every tick */
-export async function playRun(name: TestAnimal, run: RunName, sample: (poses: SegmentPose[], segments: readonly Segment[], tick: number) => void) {
+export async function playRun(name: TestAnimal, run: RunName | Run, sample: (poses: SegmentPose[], segments: readonly Segment[], tick: number, walker: Walker) => void) {
   await RAPIER.init();
   const world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 });
   createTestFloor(RAPIER, world);
+  const { seconds, from, input, jump, blocks = [], actions = [] }: Run = typeof run === 'string' ? RUNS[run] : run;
+  createObstacleCourse(RAPIER, world, () => 0, blocks);
   world.step();
-  const { seconds, from, input, jump }: Run = RUNS[run];
   const { walker, segments } = createTestWalker(name, {
     rapier: RAPIER, world, proportions: { size: 1, legs: 1, trunk: 1 }, position: new Vector3(from[0], 0, from[1]), heading: 0,
   });
   for (let tick = 0; tick < seconds / TICK; tick++) {
     if (tick === Math.round((jump?.[0] ?? -1) / TICK)) walker.charge();
     if (tick === Math.round((jump?.[1] ?? -1) / TICK)) walker.release();
+    for (const [at, act] of actions) if (tick === Math.round(at / TICK)) act(walker);
     walker.update(TICK, input(tick * TICK));
-    sample(walker.pose(), segments, tick);
+    sample(walker.pose(), segments, tick, walker);
   }
   world.free();
 }

@@ -237,6 +237,8 @@ One name per concept. Add a term here before using it in code.
 | volume part | one shape of the body volume | Volumenteil | collider (that is Rapier's) |
 | penetration depth | how far a volume part reaches into the world, meters (`penetration.ts`) | Eindringtiefe | overlap, clipping |
 | solid | a creature whose pose goes through the resolver | fest | |
+| hand target | where one hand is to be in a tick: place, orientation, side of the elbow, shape of the digits | Handziel | hand goal, hand pose |
+| arm source | what gives an arm its hand target in a tick: ground, free or grip | Armquelle | arm mode, arm state |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`, `grow`.
 | sever | cutting a leg off from a segment outward | Abtrennen | amputate, destroy |

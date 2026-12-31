@@ -1,5 +1,4 @@
 src/
-├── animals/
 ├── app/
 │   ├── locales/
 │   │   ├── de.json
@@ -52,6 +51,9 @@ src/
 │   ├── creature-ragdoll-bench.ts
 │   ├── footwork-bench.ts
 │   ├── get-up-bench.ts
+│   ├── hand-bench.ts
+│   ├── hand-record.test.ts
+│   ├── hand-recording.json
 │   ├── motion-bench.ts
 │   ├── penetration-bench.ts
 │   ├── test-animals.ts
