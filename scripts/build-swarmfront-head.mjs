@@ -2,8 +2,7 @@
 // Builds the head of the SwarmFront uniform from the base head: one surface from the neck to the helmet, plus the
 // eyeballs. It overwrites the variant, shapes made in the body editor included. Run from any folder.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-const dir = fileURLToPath(new URL('../src/shared/skeleton/bodies', import.meta.url));
+import { BODIES_DIR as dir, findOpenEdges } from './body-files.mjs';
 const old = JSON.parse(readFileSync(`${dir}/humanoid-head.json`, 'utf8'));
 const table = (rows) => (v) => {
   if (v <= rows[0][0]) return rows[0][1];
@@ -510,9 +509,8 @@ const pieces = new Set(triangles.map((t) => find(t[0]))).size;
 if (pieces !== 2) throw new Error(`expected the head and one eye, got ${pieces} pieces`);
 
 // no holes: only the middle line and the neck seam stay open (and the eyeball as it was)
-const halfEdges = new Set(triangles.flatMap(([a, b, c]) => [`${a},${b}`, `${b},${c}`, `${c},${a}`]));
 const eyePoints = new Set(triangles.filter((t) => ['white', 'eyes', 'black'].includes(t[3])).flatMap((t) => t.slice(0, 3)));
-const open = [...halfEdges].map((e) => e.split(',').map(Number)).filter(([a, b]) => !halfEdges.has(`${b},${a}`))
+const open = findOpenEdges(triangles)
   .filter(([a, b]) => !eyePoints.has(a) && !(lidEdge.has(a) && lidEdge.has(b)) && !(points[a].p[0] === 0 && points[b].p[0] === 0) && !(points[a].isLocked && points[b].isLocked));
 if (open.length) throw new Error(`holes at ${open.map(([a, b]) => `${points[a].p} - ${points[b].p}`).join('; ')}`);
 

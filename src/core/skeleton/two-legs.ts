@@ -152,5 +152,3 @@ export function createTwoLegs(animal: AnimalMotion, rig: Rig) {
     fist: (running: number): number => FIST * running,
   };
 }
-
-export type TwoLegs = ReturnType<typeof createTwoLegs>;

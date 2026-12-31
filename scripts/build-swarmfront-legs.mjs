@@ -2,9 +2,8 @@
 // Builds the legs of the SwarmFront uniform from the base legs: combat trousers and boots as one surface. It overwrites
 // the variant, shapes made in the body editor included. Run from any folder.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { BODIES_DIR as dir, findOpenEdges } from './body-files.mjs';
 
-const dir = fileURLToPath(new URL('../src/shared/skeleton/bodies', import.meta.url));
 const old = JSON.parse(readFileSync(`${dir}/humanoid-legs.json`, 'utf8'));
 
 // hips and crotch keep the base shape: rows of the waist, its triangles and the first ring of the leg
@@ -109,8 +108,7 @@ for (const [a, b, c] of [[0, 2, 1], [0, 6, 2], [0, 7, 6], [6, 3, 2], [6, 5, 3], 
 }
 
 // no holes: only the waist seam and the middle line stay open
-const halfEdges = new Set(triangles.flatMap(([a, b, c]) => [`${a},${b}`, `${b},${c}`, `${c},${a}`]));
-const open = [...halfEdges].map((e) => e.split(',').map(Number)).filter(([a, b]) => !halfEdges.has(`${b},${a}`))
+const open = findOpenEdges(triangles)
   .filter(([a, b]) => !(points[a].isLocked && points[b].isLocked) && !(points[a].p[0] === 0 && points[b].p[0] === 0));
 if (open.length) throw new Error(`holes at ${open.map(([a, b]) => `${points[a].p} - ${points[b].p}`).join('; ')}`);
 
