@@ -265,7 +265,6 @@ src/
 │   ├── FLIGHT.md
 │   ├── FOOTSTEPS.md
 │   ├── GAIT_STYLE.md
-│   ├── GET_UP_DISCUSSION.md
 │   ├── GETTING_UP.md
 │   ├── HANDS_AND_WEAPONS.md
 │   ├── IMPROVEMENTS.md
