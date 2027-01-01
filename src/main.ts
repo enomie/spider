@@ -11,6 +11,7 @@ import { isAnimalName } from './app/animals';
 import { blockBrowserControls } from './app/browser-controls';
 import { createCreatureActor } from './app/creature-actor';
 import { createCreaturePanel } from './app/creature-panel';
+import { createBackpackPicker } from './app/backpack-choice';
 import { createCreaturePicker } from './app/creature-picker';
 import { language, t } from './app/i18n';
 import { createKeyboard } from './app/keyboard';
@@ -153,6 +154,7 @@ async function boot(): Promise<void> {
   const picker = createCreaturePicker(hud, pick);
   // after the creature picker, as they stand on the page
   const parts = createPartPicker(hud, () => dress?.());
+  const backpacks = createBackpackPicker(parts.bar, (name) => actor!.wear?.(name));
   let weapon: Weapon = 'none';
   /** the lying weapon it is on its way to, and which way it comes at it */
   let fetching: { name: HoldableName | 'backpack'; way: number } | null = null;
@@ -209,6 +211,7 @@ async function boot(): Promise<void> {
       setDocumentTexts();
       picker.relabel();
       parts.relabel();
+      backpacks.relabel();
       weapons.relabel();
       renderPanel();
       menu.relabel();

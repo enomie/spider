@@ -135,7 +135,8 @@ Noted, not designed and not built.
 
 - Built: the jetpack as a thing of its own in the middle of the back ([SLOTS.md](SLOTS.md)).
 - There are several backpacks: the jetpack, an ordinary rucksack, a parachute pack.
-- Built for the jetpack: into the hand, dropped, picked up again. The rucksack and the parachute pack are not built.
+- Built for the jetpack: into the hand, dropped, picked up again. The rucksack and the parachute pack are there too; a parachute does
+  not open.
 - Four slots ([SLOTS.md](SLOTS.md)), each with its key's number: 1 the pistol on the thigh, 2 a weapon on the back
   right, 3 a weapon on the back left, 4 the backpack in the middle of the back. Either back weapon fits
   either back slot; keys 1 to 4 go by slot.

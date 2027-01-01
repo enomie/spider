@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { playRun } from '../../bench/motion-bench';
 import { holdableShapes } from '../../shared/holdable-shape';
-import { JETPACK } from '../../shared/backpack';
+import { BACKPACKS } from '../../shared/backpack';
 import { createBackFrame } from './back-frame';
 import { CARRIED } from './slot-cases';
 import { createSlots, freeSlot, weaponIn } from './slots';
@@ -39,13 +39,16 @@ describe.each(CARRIED.filter(([, slot]) => slot !== 'thigh'))('the %s in %s besi
       if (tick % 10 || tick === 0) return;
       const { position, turn } = createSlots(segments)(slotName, holdable, poses);
       const toPack = createBackFrame(segments)(poses).invert();
-      const { size, at } = JETPACK.shell;
       for (const box of holdableShapes(holdable)) {
         for (let i = 0; i < 125; i++) {
           const share = [i % 5, Math.floor(i / 5) % 5, Math.floor(i / 25)].map((step) => step / 4 - 0.5);
           const point = new Vector3(...box.at.map((middle, axis) => middle + share[axis]! * box.size[axis]!) as [number, number, number])
             .applyQuaternion(turn).add(position).applyMatrix4(toPack);
-          if (point.toArray().every((value, axis) => Math.abs(value - at[axis]!) < size[axis]! / 2)) inside++;
+          for (const pack of Object.values(BACKPACKS)) {
+            for (const { size, at } of [pack.shell, ...(pack.extras ?? [])]) {
+              if (point.toArray().every((value, axis) => Math.abs(value - at[axis]!) < size[axis]! / 2)) inside++;
+            }
+          }
         }
       }
     });

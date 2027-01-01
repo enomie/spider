@@ -1,4 +1,5 @@
 /** What the demo can put on the stage: a creature of the kit or a skeleton animal, both driven the same way. */
+import type { BackpackName } from '../shared/backpack';
 import type { SlotName } from '../shared/holdable';
 import type { CarryPhase } from '../core/skeleton/carry';
 import type { Crate } from '../shared/crate';
@@ -73,6 +74,8 @@ export interface Actor {
   lyingWeapons?(): readonly { name: HoldableName | 'backpack'; position: Vector3 }[];
   /** something it let fall may still move */
   readonly hasAwakeLoose?: boolean;
+  /** puts on another backpack */
+  wear?(name: BackpackName): void;
   /** takes the backpack into the hand, or back onto the back */
   toggleBackpack?(): void;
   /** how many spare magazines of each weapon are on its belt */

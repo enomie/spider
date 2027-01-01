@@ -8,9 +8,9 @@ import type { Triple } from '../shared/holdable';
 /** of one blink, milliseconds */
 const BLINK = 330;
 
-export function createBackpackView({ shell, light, nozzles }: Backpack) {
+export function createBackpackView({ color, shell, extras, light, nozzles }: Backpack) {
   const root = new Group();
-  const cloth = new MeshStandardMaterial({ color: 0x55584f, roughness: 0.8 });
+  const cloth = new MeshStandardMaterial({ color, roughness: 0.8 });
   const dark = new MeshStandardMaterial({ color: 0x1c1d1b, roughness: 0.6 });
   const glow = new MeshStandardMaterial({ color: 0x000000 });
   const geometries: BufferGeometry[] = [];
@@ -23,6 +23,12 @@ export function createBackpackView({ shell, light, nozzles }: Backpack) {
     return mesh;
   };
   add(new BoxGeometry(...shell.size), cloth, shell.at);
+  const materials = [cloth, dark, glow];
+  for (const extra of extras ?? []) {
+    const material = new MeshStandardMaterial({ color: extra.color, roughness: 0.8 });
+    materials.push(material);
+    add(new BoxGeometry(...extra.size), material, extra.at);
+  }
   if (light) add(new BoxGeometry(...light.size), glow, light.at);
   for (const at of nozzles?.at ?? []) add(new CylinderGeometry(nozzles!.top, nozzles!.bottom, nozzles!.length, 8), dark, at);
   let look: (typeof STATUS_LOOKS)[StatusState] = STATUS_LOOKS.full;
@@ -39,7 +45,7 @@ export function createBackpackView({ shell, light, nozzles }: Backpack) {
     },
     dispose(): void {
       root.removeFromParent();
-      for (const material of [cloth, dark, glow]) material.dispose();
+      for (const material of materials) material.dispose();
       for (const geometry of geometries) geometry.dispose();
     },
   };
