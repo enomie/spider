@@ -8,7 +8,7 @@ is.
 | Part | State | File |
 |---|---|---|
 | head with helmet | made | `../shared/skeleton/bodies/humanoid-head-swarmfront-helmet.json` |
-| torso with jetpack | made | `../shared/skeleton/bodies/humanoid-torso-swarmfront-jetpack.json` |
+| torso with jacket | made | `../shared/skeleton/bodies/humanoid-torso-swarmfront-jacket.json` |
 | legs with boots | made | `../shared/skeleton/bodies/humanoid-legs-swarmfront-boots.json` |
 
 ## Head
@@ -34,8 +34,9 @@ is.
 - **Shape:** a man's back, broad at the armpits and along the flanks so that hanging arms lie close; full shoulders that keep
   a fold to the flank when an arm is raised.
 - **Chest:** a flat plate; nothing like suspenders or straps.
-- **Back:** the jetpack as a light backpack with straight sides, a status light near its top and two short nozzles.
-- **Glow:** the status light and the forearm screens shine by themselves, see [Glow and status light](#glow-and-status-light).
+- **Back:** bare jacket, no pack: shoulder blades, a shallow groove along the spine, hollow above the hips. Packs are
+  things of their own ([PLAN.md](PLAN.md)).
+- **Glow:** the forearm screens shine by themselves, see [Glow and status light](#glow-and-status-light).
 - **Forearms:** a flat device with a screen on each, on the side of the back of the hand.
 - **Hands:** dark gloves.
 - **No magazines** on the body.
@@ -51,6 +52,8 @@ is.
 - **Seam:** the waist ring is shared with the torso and never moved.
 
 ## Glow and status light
+
+The status light sat on the jetpack, which is gone from the torso: it comes back with the jetpack as a thing of its own.
 
 Some colors of the body palette are **glow colors**: what is painted with them stays bright in the dark. It only shines
 itself and lights nothing around it. There is one for the status light and one for screens. Any face can be painted
@@ -74,7 +77,7 @@ The **status light** shows every other soldier how much fuel its wearer's jetpac
 
 In the body editor choose humanoid, the part and the variant, or open it directly:
 `editor.html?figure=humanoid&variant=swarmfront-helmet`,
-`editor.html?figure=humanoid&part=torso&variant=swarmfront-jetpack` and
+`editor.html?figure=humanoid&part=torso&variant=swarmfront-jacket` and
 `editor.html?figure=humanoid&part=legs&variant=swarmfront-boots`. The colors are those of the body palette and the figure colors
 (`../shared/skeleton/body-palette.ts`).
 

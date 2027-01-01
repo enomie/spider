@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds the torso of the SwarmFront uniform from the base torso: jacket, chest plate, jetpack, forearm screens and
+// Builds the torso of the SwarmFront uniform from the base torso: jacket, chest plate, back, forearm screens and
 // gloves as one surface. It overwrites the variant, shapes made in the body editor included. Run from any folder.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { BODIES_DIR as dir } from './body-files.mjs';
@@ -75,29 +75,16 @@ for (const pair of [[67, 68], [69, 70], [91, 92]]) flipDiagonal(...pair);
 // a flat plate on the chest, without straps
 extrude([24, 25, 32, 33, 40, 41], ([x, y, z]) => [x, y, z + 0.014], 'gray', 'gray');
 
-// the jetpack: a flat box out of the back, its sides straight up to a level top
-const JETPACK_HALF = 0.095;
-const JETPACK_TOP = 1.42;
-// the back point under its upper corner comes in, so that the side does not fan out there
-points[27].p[0] = 0.14;
-const walls = extrude(
-  [22, 23, 30, 31, 38, 39, 42, 43],
-  ([x, y]) => [x === 0 ? 0 : JETPACK_HALF, y > 1.4 ? JETPACK_TOP : y, -0.165],
-  'gray', 'black',
-);
-
-// a status light: a narrow strip that stands out of the upper part of the back
-extrude([42, 43], ([x, y]) => [x === 0 ? 0 : 0.07, y > 1.4 ? 1.402 : 1.38, -0.175], 'statusLight', 'gray');
-
-// its nozzles: the walls underneath are pulled down and narrowed
-const height = (wall) => wall.flatMap((i) => triangles[i].slice(0, 3)).reduce((sum, id) => sum + points[id].p[1], 0) / 6;
-const bottom = walls.reduce((low, wall) => (height(wall) < height(low) ? wall : low));
-const under = bottom.flatMap((i) => triangles[i].slice(0, 3)).map((id) => points[id].p);
-const middle = [0, 2].map((k) => (Math.min(...under.map((p) => p[k])) + Math.max(...under.map((p) => p[k]))) / 2);
-extrude(bottom, ([x, y, z]) => [middle[0] + (x - middle[0]) * 0.6, y - 0.05, middle[1] + (z - middle[1]) * 0.6], 'black', 'charcoal');
+// the back: the shoulder blades stand out on both sides of a shallow groove along the spine, and it hollows above
+// the hips. How far back each point lies, meters
+const DEPTHS = {
+  18: 0.12, 19: 0.101, 32: 0.108, 33: 0.09, 27: 0.094, 28: 0.108,
+  13: 0.078, 14: 0.07, 8: 0.078, 9: 0.084,
+};
+for (const [i, z] of Object.entries(DEPTHS)) points[i].p[2] = -z;
 
 // a device with a screen on each forearm, on the side of the back of the hand
 extrude([181, 182, 183, 184], ([x, y, z]) => [x, y, z + 0.016], 'screen', 'black');
 
-writeFileSync(`${dir}/humanoid-torso-swarmfront-jetpack.json`, `${JSON.stringify({ v: 1, of: 'humanoid-torso', points, triangles })}\n`);
+writeFileSync(`${dir}/humanoid-torso-swarmfront-jacket.json`, `${JSON.stringify({ v: 1, of: 'humanoid-torso', points, triangles })}\n`);
 console.log(points.length, triangles.length);

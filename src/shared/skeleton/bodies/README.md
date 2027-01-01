@@ -4,7 +4,7 @@ Saved by the body editor, named after the animal (`tiger.json`, `chimpanzee.json
 one file per part (`humanoid-head.json`, `-torso`, `-legs`), first imported by `scripts/import-character-parts.mjs`.
 Further variants of a part are `humanoid-<part>-<variant>.json`; editor and demo offer every file found here.
 
-The variants `swarmfront-helmet` of the head, `swarmfront-jetpack` of the torso and `swarmfront-boots` of the legs belong to the [SwarmFront uniform](../../../docs/SWARMFRONT_UNIFORM.md).
+The variants `swarmfront-helmet` of the head, `swarmfront-jacket` of the torso and `swarmfront-boots` of the legs belong to the [SwarmFront uniform](../../../docs/SWARMFRONT_UNIFORM.md).
 
 The hands of the torso, with fingers, are built by `../../../../scripts/build-hand-torso.mjs`
 (`../../../core/skeleton/hand-net.ts`) in place of the imported mitten; run it again after the import.
