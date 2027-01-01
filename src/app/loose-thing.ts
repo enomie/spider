@@ -1,7 +1,7 @@
 /** A thing in no hands: a rigid body of boxes that falls, lies and can be run into. */
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Euler, Quaternion, Vector3 } from 'three';
-import type { HoldableBox } from '../shared/holdable-shape';
+import type { Box } from '../shared/holdable-shape';
 
 /** collision groups of what is no ground to stand on */
 const NOT_GROUND = 0x0002ffff;
@@ -11,7 +11,7 @@ const STILL = 0.05;
 export function createLooseThing(
   rapier: typeof RAPIER,
   world: RAPIER.World,
-  boxes: readonly HoldableBox[],
+  boxes: readonly Box[],
   mass: number,
   /** `isGround`: it can be stood on. `isUpright`: it turns about the vertical only */
   { isGround = false, isUpright = false } = {},
