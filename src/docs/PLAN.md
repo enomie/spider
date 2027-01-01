@@ -128,3 +128,13 @@ Planned, not built. Planning, open decisions and order: [BEHAVIOR.md](BEHAVIOR.m
 
 ## Versions
 - TypeScript is held at the newest major the linter tooling supports (see `package.json`); raise it when possible.
+
+## Next: backpacks
+
+Noted, not designed and not built.
+
+- The jetpack leaves the figure's mesh and becomes a thing of its own, worn on the back.
+- There are several backpacks: the jetpack, an ordinary rucksack, a parachute pack.
+- A backpack can be taken into the hand, dropped and picked up again.
+- To settle when designing: its place against the back weapon mounts ([SLOTS.md](SLOTS.md)), which take the same back.
+
