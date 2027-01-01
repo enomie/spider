@@ -8,11 +8,16 @@ Status: binding. Extends [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md) for the hu
   (machine gun left, rocket launcher right). Each weapon names its slot (`app/holdables.ts`); where slots lie is in
   `core/skeleton/slots.ts`. A slot moves with its bone.
 
+## The back mount
+
+- A back weapon is not reached for behind the back: its mount lifts it round beside the body and offers it level over
+  the shoulder of its side (`core/skeleton/slots.ts`). There the right hand takes it; stowing goes the same way back.
+
 ## Drawing and stowing
 
 - A slot key asks for its weapon; the same key, or another one, puts the one out away first.
 - The hand goes to the slot, takes the weapon and brings it forward; stowing goes the same way back. A weapon only
-  changes place when the hand is there. To the back the way leads over the shoulder (`core/skeleton/draw.ts`).
+  changes place when the hand is there. The order of the parts is in `core/skeleton/draw.ts`.
 - Where no hand is free (on all fours, in the air) a weapon is back in its slot.
 
 ## Magazines

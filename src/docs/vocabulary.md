@@ -87,6 +87,7 @@ One name per concept. Add a term here before using it in code.
 | center of mass | where the weight of the whole body acts | Schwerpunkt | center of the trunk, position |
 | sling | what a long weapon hangs from when it is not in the hands | Tragegurt | strap |
 | slot | a place on the body that keeps one weapon | Slot | holster (the thigh slot as drawn) |
+| back mount | the arm on the back that brings a back weapon to the shoulder and takes it back | Rückenhalterung | rail |
 | belt | where the spare magazines sit round the hips | Gürtel | pouch (the spot the hand goes to) |
 | draw / stow | the hand brings a weapon out of its slot / puts it back | ziehen / wegstecken | equip |
 | pick up | taking a thing lying on the ground | aufheben | loot |
