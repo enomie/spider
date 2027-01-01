@@ -120,6 +120,13 @@ A style change only changes the **targets**; the springs carry the weapon there.
   body's balance (stage 9).
 - Jumping, climbing, ledges and getting up need free hands: the weapon goes to a sling or holster, or is dropped.
 
+## The crate
+
+- Built (`core/skeleton/carry.ts`, demo `app/crate-task.ts`, key Q): walk up, back bent and hips low, a hand on each
+  side, up, carried at a slower pace, set down, let go. The body is as deep as the crate is low, and the hips give way
+  so that body and load stay over the feet. In no hands it falls.
+- Open: a lying crate has no collider, so the figure walks through it; a falling one does not tumble.
+
 ## The rifle: true size
 
 The rifle has the size of a real heavy machine gun, in the game's one model (`src/player/view-model.ts`), so the

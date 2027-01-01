@@ -241,6 +241,7 @@ export function createLocomotion({ rapier, world, definition, animal, segments, 
     },
     setBackMotion: skeleton.setBackMotion,
     hold: skeleton.hold,
+    carry: skeleton.carry,
     get held() {
       return skeleton.held;
     },
