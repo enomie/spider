@@ -4,6 +4,8 @@ import { HOLDABLES, type HoldableName } from './holdables';
 import { createLooseThing } from './loose-thing';
 import { createSlots } from '../core/skeleton/slots';
 import { createBeltView } from '../render/belt-view';
+import { createBackpackView } from '../render/backpack-view';
+import { JETPACK } from '../shared/backpack';
 import { holdableShapes } from '../shared/holdable-shape';
 import { Vector3, Quaternion } from 'three';
 import { NEUTRAL_GAIT_STYLE, type GaitStyle } from '../shared/skeleton/gait-style';
@@ -183,6 +185,9 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
   const slots = weapons.length > 0 ? createSlots(body.segments) : null;
   const belt = weapons.length > 0 ? createBeltView(body.segments, weapons.map(({ holdable }) => holdable)) : null;
   if (belt) scene.add(belt.root);
+  // worn by whoever has hands to use it later
+  const backpack = weapons.length > 0 ? createBackpackView(body.segments, JETPACK) : null;
+  if (backpack) scene.add(backpack.root);
   /** spare magazines of each weapon; full until the game says otherwise */
   let spares: readonly number[] = weapons.map(({ holdable }) => holdable.spares.count);
   /** dropped and not taken up again */
@@ -342,6 +347,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
         else view.update(slots!(holdable.slot, holdable, poses));
       }
       belt?.update(poses, spares);
+      backpack?.update(poses);
       if (debug && limp.isUp) physics.update(debug);
       if (isDebug) {
         body.volume.update(poses);
@@ -404,6 +410,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       for (const { view } of weapons) view.dispose();
       for (const drop of drops.values()) drop.take();
       belt?.dispose();
+      backpack?.dispose();
       physics.root.removeFromParent();
       volumeView.root.removeFromParent();
       footstepView.root.removeFromParent();

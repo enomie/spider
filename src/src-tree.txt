@@ -96,6 +96,7 @@ src/
 │   │   ├── arm-travel.ts
 │   │   ├── armed-jump.test.ts
 │   │   ├── armed-turn.test.ts
+│   │   ├── back-frame.ts
 │   │   ├── back.ts
 │   │   ├── ball-joint.test.ts
 │   │   ├── body-file.test.ts
@@ -437,6 +438,7 @@ src/
 │   │   ├── physics-view.ts
 │   │   └── skeleton-visual.ts
 │   ├── aim-marker.ts
+│   ├── backpack-view.ts
 │   ├── belt-view.ts
 │   ├── crate-view.ts
 │   ├── footstep-view.ts
@@ -494,6 +496,7 @@ src/
 │   │   ├── tiger-walk.ts
 │   │   └── tiger.ts
 │   ├── ants.ts
+│   ├── backpack.ts
 │   ├── belt.ts
 │   ├── budgets.ts
 │   ├── centipedes.ts

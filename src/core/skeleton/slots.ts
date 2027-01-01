@@ -7,10 +7,10 @@ import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 /** meters outward of the middle of the thigh */
 const BESIDE = 0.11;
 /**
- * The back slots, side by side and upright, the barrel down: meters out to the right of the spine, behind the middle of
- * the chest, and above it for the weapon's origin. Where the right hand gets to both without a joint out of range.
+ * The back slots, upright, the barrel down, one on each side of the backpack: meters out to the right of the spine,
+ * behind the middle of the chest, and above it for the weapon's origin.
  */
-const BACK = { backLeft: { side: -0.09, behind: 0.24, up: -0.05 }, backRight: { side: 0.09, behind: 0.24, up: -0.05 } } as const;
+const BACK = { backLeft: { side: -0.17, behind: 0.2, up: -0.05 }, backRight: { side: 0.17, behind: 0.2, up: -0.05 } } as const;
 
 /**
  * Where a back mount holds its weapon out for the hand: level over the shoulder of its side, barrel ahead. Meters

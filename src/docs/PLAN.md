@@ -133,11 +133,9 @@ Planned, not built. Planning, open decisions and order: [BEHAVIOR.md](BEHAVIOR.m
 
 Noted, not designed and not built.
 
-- The jetpack is out of the figure's mesh; it is to be built as a thing of its own, worn on the back, with its status
-  light.
+- Built: the jetpack as a thing of its own in the middle of the back ([SLOTS.md](SLOTS.md)).
 - There are several backpacks: the jetpack, an ordinary rucksack, a parachute pack.
 - A backpack can be taken into the hand, dropped and picked up again.
 - Four slots ([SLOTS.md](SLOTS.md)), each with its key's number: 1 the pistol on the thigh, 2 a weapon on the back,
   for instance right, 3 a weapon on the back left, 4 the backpack in the middle of the back. Today the machine gun (2)
-  is left and the rocket launcher (3) right, and they lie close to the middle: room has to be made for the backpack.
-
+  is left and the rocket launcher (3) right, and key 4 does nothing yet.

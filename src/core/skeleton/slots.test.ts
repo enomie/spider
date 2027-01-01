@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { HOLDABLES } from '../../app/holdables';
 import { playRun } from '../../bench/motion-bench';
 import { holdableShapes } from '../../shared/holdable-shape';
+import { JETPACK } from '../../shared/backpack';
+import { createBackFrame } from './back-frame';
 import { createSlots } from './slots';
 
 describe.each(Object.entries(HOLDABLES))('the %s in its slot', (_name, holdable) => {
@@ -27,5 +29,26 @@ describe.each(Object.entries(HOLDABLES))('the %s in its slot', (_name, holdable)
       }
     });
     expect(nearest).toBeGreaterThan(0.09);
+  });
+});
+
+describe.each(Object.entries(HOLDABLES).filter(([, { slot }]) => slot !== 'thigh'))('the %s beside the backpack', (_name, holdable) => {
+  it('does not enter it, walking', { timeout: 120_000 }, async () => {
+    let inside = 0;
+    await playRun('humanoid', { seconds: 4, from: [0, 0], input: (time) => ({ x: 0, z: time > 2 ? 1 : 0 }) }, (poses, segments, tick) => {
+      if (tick % 10 || tick === 0) return;
+      const { position, turn } = createSlots(segments)(holdable.slot, holdable, poses);
+      const toPack = createBackFrame(segments)(poses).invert();
+      const { size, at } = JETPACK.shell;
+      for (const box of holdableShapes(holdable)) {
+        for (let i = 0; i < 125; i++) {
+          const share = [i % 5, Math.floor(i / 5) % 5, Math.floor(i / 25)].map((step) => step / 4 - 0.5);
+          const point = new Vector3(...box.at.map((middle, axis) => middle + share[axis]! * box.size[axis]!) as [number, number, number])
+            .applyQuaternion(turn).add(position).applyMatrix4(toPack);
+          if (point.toArray().every((value, axis) => Math.abs(value - at[axis]!) < size[axis]! / 2)) inside++;
+        }
+      }
+    });
+    expect(inside).toBe(0);
   });
 });
