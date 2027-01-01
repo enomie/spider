@@ -16,7 +16,8 @@ import { language, t } from './app/i18n';
 import { createKeyboard } from './app/keyboard';
 import { createPartPicker } from './app/part-picker';
 import { armInput } from './app/armed-input';
-import { createCrateTask } from './app/crate-task';
+import { approach, createCrateTask } from './app/crate-task';
+import type { HoldableName } from './app/holdables';
 import { createLooseThing } from './app/loose-thing';
 import { createCrateView } from './render/crate-view';
 import { createMouseButtons } from './app/mouse-buttons';
@@ -46,6 +47,8 @@ import { refreshColliders } from './world/refresh-colliders';
 
 /** longest step for loose things, seconds: after a stall they must not pass through the ground */
 const LOOSE_STEP = 1 / 30;
+/** how far off a lying thing is still gone for, meters */
+const REACH = 4;
 
 function setDocumentTexts(): void {
   document.documentElement.lang = language;
@@ -150,6 +153,8 @@ async function boot(): Promise<void> {
   // after the creature picker, as they stand on the page
   const parts = createPartPicker(hud, () => dress?.());
   let weapon: Weapon = 'none';
+  /** the lying weapon it is on its way to, and which way it comes at it */
+  let fetching: { name: HoldableName; way: number } | null = null;
   const crateData = { size: [0.45, 0.4, 0.34] as const, mass: 15, position: new Vector3(), yaw: 0 };
   const crateBody = createLooseThing(RAPIER, world, [{ size: crateData.size, at: [0, 0, 0] }], crateData.mass, { isGround: true, isUpright: true });
   const crate = createCrateTask(crateData, groundAt, crateBody);
@@ -158,13 +163,11 @@ async function boot(): Promise<void> {
   /** trigger and magazine of each weapon, kept while another is in hand */
   const guns = new Map(Object.entries(HOLDABLES).map(([name, holdable]) => [name, createFireControl(holdable)]));
   const weapons = createWeaponPicker(parts.bar, (next) => {
-    // a new crate is set down in front
-    if (next === 'crate' && weapon !== 'crate') crate.place(actor!.carrier?.position ?? actor!.center, actor!.carrier?.heading ?? 0);
-    if (next !== 'crate') actor?.carrier?.putDown();
     weapon = next;
+    fetching = null;
     // armed, the right button aims and does not pan the view
     stage.controls.enablePan = next === 'none';
-  });
+  }, () => crate.place(actor!.carrier?.position ?? actor!.center, actor!.carrier?.heading ?? 0));
   pick(PRESETS[0]!.id);
   view = actor!.view;
 
@@ -189,7 +192,7 @@ async function boot(): Promise<void> {
     }
   });
 
-  shooting = createShooting(RAPIER, world, stage.renderer.domElement, stage.camera, () => actor!, trees, forest, () => menu.isOpen() || (weapon !== 'none' && weapon !== 'crate'));
+  shooting = createShooting(RAPIER, world, stage.renderer.domElement, stage.camera, () => actor!, trees, forest, () => menu.isOpen() || weapon !== 'none');
   stage.scene.add(shooting.root);
   terrain.onShift((dx, dz) => shooting!.shift(dx, dz));
   terrain.onShift((dx, dz) => crate.shift(dx, dz));
@@ -216,6 +219,22 @@ async function boot(): Promise<void> {
   const gameCamera = createGameCamera(RAPIER, world, stage.renderer.domElement, stage.camera);
   /** playing, the aim is at the middle of the view */
   const isPlaying = () => gameCamera.mode !== 'view';
+  /** puts the crate down, or goes for the nearest thing lying about */
+  function pickUp(): void {
+    const carrier = actor!.carrier;
+    if (!carrier) return;
+    if (carrier.phase !== 'idle') return crate.toggle(carrier);
+    const far = ({ x, z }: Vector3) => Math.hypot(x - carrier.position.x, z - carrier.position.z);
+    const things = [...(actor!.lyingWeapons?.() ?? []), ...(crate.isPlaced ? [{ name: null, position: crate.crate.position }] : [])];
+    const nearest = things.filter(({ position }) => far(position) < REACH).sort((a, b) => far(a.position) - far(b.position)).at(0);
+    if (!nearest) return;
+    // with its hands free
+    weapons.choose('none');
+    // the way there is set once: close up, the direction to it says nothing
+    const way = Math.atan2(nearest.position.x - carrier.position.x, nearest.position.z - carrier.position.z);
+    if (nearest.name) fetching = { name: nearest.name, way };
+    else crate.toggle(carrier);
+  }
   const keyboard = createKeyboard(
     {
       Space: () => (isSpaceHeld = actor!.isUp),
@@ -231,13 +250,12 @@ async function boot(): Promise<void> {
         } else stage.controls.enabled = false;
       },
       KeyG: toggleDebug,
-      KeyE: weapons.cycle,
+      Digit1: () => weapons.toggle('pistol'),
+      Digit2: () => weapons.toggle('rifle'),
+      Digit3: () => weapons.toggle('launcher'),
+      KeyF: pickUp,
       KeyT: () => guns.get(weapon)?.reload(),
-      KeyQ: () => {
-        const carrier = actor!.carrier;
-        if (weapon === 'crate' && carrier) crate.toggle(carrier);
-      },
-      KeyF: () => shooting!.toggle(),
+      KeyQ: () => shooting!.toggle(),
       KeyH: () => shooting!.heal(),
       KeyX: () => {
         isSpaceHeld = false;
@@ -296,9 +314,21 @@ async function boot(): Promise<void> {
       let input = bench.input() ?? { ...keyboard.read(stage.camera), isFacingView: isPlaying() };
       let held: Parameters<NonNullable<typeof current.hold>>[0] = null;
       const carrier = current.carrier;
-      const hasCrate = weapon === 'crate' || carrier?.phase !== undefined && carrier.phase !== 'idle';
-      if (carrier && hasCrate) input = crate.steer(input, carrier);
-      const gunName = weapon === 'none' || weapon === 'crate' ? null : weapon;
+      if (carrier && crate.isPlaced) input = crate.steer(input, carrier);
+      const lying = fetching && actor!.lyingWeapons?.().find(({ name }) => name === fetching!.name);
+      if (carrier && lying) {
+        // the keys call it off
+        if (input.x !== 0 || input.z !== 0) fetching = null;
+        else {
+          const step = approach(carrier, lying.position, fetching!.way);
+          input = step.input;
+          if (step.isThere) {
+            current.pickUp!(lying.name);
+            fetching = null;
+          }
+        }
+      }
+      const gunName = weapon === 'none' ? null : weapon;
       if (gunName && current.hold) {
         // at what the view is on; at open sky, far along it
         const point = aim.read(stage.camera, isPlaying())?.point ?? stage.camera.getWorldDirection(aimAt).multiplyScalar(50).add(stage.camera.position);
@@ -310,9 +340,8 @@ async function boot(): Promise<void> {
       // no leap with a crate in its arms
       current.update(dt, input, pointer, stage.camera, isSpaceHeld && (current.carrier?.phase ?? 'idle') === 'idle');
       const phase = current.carrier?.phase ?? 'idle';
-      if (weapon === 'crate' || phase !== 'idle') crate.update(phase === 'lift' || phase === 'carry' || phase === 'lower', current.carrier?.position ?? current.center);
-      else crateBody.take();
-      crateView.update(crate.crate, weapon === 'crate' || phase !== 'idle');
+      if (crate.isPlaced) crate.update(phase === 'lift' || phase === 'carry' || phase === 'lower', current.carrier?.position ?? current.center);
+      crateView.update(crate.crate, crate.isPlaced);
       // only a ragdoll runs the world; with none, what is loose needs it run for itself
       if (!current.isLimp && crateBody.isAwake) {
         const { timestep } = world;

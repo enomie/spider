@@ -163,8 +163,11 @@ export function createArmPose(options: LimbOptions) {
         sources.set(paw.name, 'free');
       }
     },
-    /** lays the arm of `paw` in `posed` in the hand frame of a grip, its digits closed round it */
-    grip(posed: SegmentPose[], paw: Paw, grip: GripFrame, frame: HandFrame): void {
+    /**
+     * Lays the arm of `paw` in `posed` in the hand frame of a grip, its digits closed round it. `isWay`: the frame is
+     * itself on its way from where the hand is, so the arm keeps with it.
+     */
+    grip(posed: SegmentPose[], paw: Paw, grip: GripFrame, frame: HandFrame, isWay = false): void {
       const { blade, upper, lower, meta } = paw.chain;
       if (blade === undefined) return;
       const chest = posed[segments[blade]!.parent]!.orientation;
@@ -189,6 +192,7 @@ export function createArmPose(options: LimbOptions) {
       // its bones swing on from here when it goes back
       limb.remember(posed, paw);
       sources.set(paw.name, 'grip');
+      if (isWay) before.set(paw.name, 'grip');
     },
   };
 }

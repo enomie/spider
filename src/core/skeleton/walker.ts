@@ -1,5 +1,6 @@
 /** What every movement of a skeleton animal offers, however many legs it stands on. */
 import type { createCarry } from './carry';
+import type { createDraw } from './draw';
 import type { GaitStyle } from '../../shared/skeleton/gait-style';
 import type { Vector3 } from 'three';
 import type { MoveInput } from '../move-input';
@@ -54,6 +55,8 @@ export interface Walker {
   /** takes something in hand and aims it, or puts it away with null; only one that stands risen holds it */
   hold?(holding: Holding | null): void;
   /** picks up, carries and puts down a crate; only one with hands for it */
+  /** drawing, stowing and taking up weapons */
+  readonly draw?: Pick<ReturnType<typeof createDraw>, 'take' | 'reset' | 'phase' | 'item'>;
   readonly carry?: Pick<ReturnType<typeof createCarry>, 'lift' | 'putDown' | 'drop' | 'phase' | 'isHeld' | 'crate'>;
   /** where what is held lies, null with nothing in hand */
   readonly held?: HeldPlace | null;

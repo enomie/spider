@@ -20,6 +20,16 @@ const DROPPED = 0.03;
 /** share of its pace left with a crate in its arms */
 const LOADED = 0.55;
 
+/** the way to the spot before `thing` facing `way`, as a move input; `isThere` once it stands there */
+export function approach({ position, heading }: Pick<Carrier, 'position' | 'heading'>, thing: Vector3, way: number): { input: MoveInput; isThere: boolean } {
+  const dx = thing.x - Math.sin(way) * STAND - position.x;
+  const dz = thing.z - Math.cos(way) * STAND - position.z;
+  const far = Math.hypot(dx, dz);
+  const isThere = far < NEAR && Math.abs(wrapAngle(way - heading)) < SQUARE;
+  const pace = isThere || far < NEAR ? 0 : Math.min(1, 0.3 + far) / far;
+  return { isThere, input: { x: dx * pace, z: dz * pace, facing: { x: Math.sin(way), z: Math.cos(way) }, isFacingView: true, isArmed: true } };
+}
+
 export function createCrateTask(
   crate: Crate,
   groundAt: (x: number, z: number) => number,
@@ -27,10 +37,14 @@ export function createCrateTask(
   body: ReturnType<typeof createLooseThing>,
 ) {
   let isWanted = false;
+  let isPlaced = false;
   const turn = new Quaternion();
 
   return {
     crate,
+    get isPlaced() {
+      return isPlaced;
+    },
     /** sets it on the ground ahead of one at `position` heading `heading` */
     place(position: Vector3, heading: number): void {
       const x = position.x + Math.sin(heading) * AHEAD;
@@ -38,6 +52,7 @@ export function createCrateTask(
       crate.position.set(x, groundAt(x, z) + crate.size[1] / 2, z);
       crate.yaw = heading;
       isWanted = false;
+      isPlaced = true;
       body.take();
     },
     /** the key: go and pick it up, or put it down */
@@ -58,19 +73,14 @@ export function createCrateTask(
         return input;
       }
       // from the nearer of its two faces
-      const { position, heading } = carrier;
+      const { position } = carrier;
       const isBehind = (position.x - crate.position.x) * Math.sin(crate.yaw) + (position.z - crate.position.z) * Math.cos(crate.yaw) <= 0;
-      const way = isBehind ? crate.yaw : crate.yaw + Math.PI;
-      const dx = crate.position.x - Math.sin(way) * STAND - position.x;
-      const dz = crate.position.z - Math.cos(way) * STAND - position.z;
-      const far = Math.hypot(dx, dz);
-      const isThere = far < NEAR && Math.abs(wrapAngle(way - heading)) < SQUARE;
-      if (isThere) {
+      const step = approach(carrier, crate.position, isBehind ? crate.yaw : crate.yaw + Math.PI);
+      if (step.isThere) {
         isWanted = false;
         carrier.lift(crate);
       }
-      const pace = isThere || far < NEAR ? 0 : Math.min(1, 0.3 + far) / far;
-      return { x: dx * pace, z: dz * pace, facing: { x: Math.sin(way), z: Math.cos(way) }, isFacingView: true, isArmed: true };
+      return step.input;
     },
     /** after the step: solid and falling unless held, about to be taken or just set down beside `holder` */
     update(isHeld: boolean, holder: Vector3): void {

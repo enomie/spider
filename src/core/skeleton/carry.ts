@@ -7,17 +7,16 @@ import { MathUtils, Quaternion, Vector3 } from 'three';
 import type { Crate } from '../../shared/crate';
 import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 import { WORLD_UP, wrapAngle } from '../math';
+import { BEND_RATE, DOWN, SQUAT_RATE, centerOfMass, createStoop } from './stoop';
 
-/** going down for it: radians the back bends over, and meters the hips sink besides */
-const DOWN = { bend: 1.2, squat: 0.36 };
+export { centerOfMass };
+
 /** where the middle of the crate is carried, and where it is set down: meters above the ground and ahead */
 const CARRIED = { up: 0.98, ahead: 0.36 };
 const SET_DOWN = 0.5;
 /** radians the back leans against a load, for each kilogram */
 const LEAN = 0.006;
-/** how fast back, hips, crate and hands go: radians, meters, meters and meters per second */
-const BEND_RATE = 1.4;
-const SQUAT_RATE = 0.45;
+/** how fast crate and hands go, meters per second, and the crate turns, radians per second */
 const LOAD_RATE = 0.7;
 const HAND_RATE = 1.2;
 const YAW_RATE = 2;
@@ -54,25 +53,8 @@ const handTurn = (fingers: Vector3, palm: Vector3): Quaternion => {
   return turn.set((z.x + x.z) / s, (z.y + y.z) / s, 0.25 * s, (x.y - y.x) / s);
 };
 
-/** the middle of all that weighs, of a pose */
-export function centerOfMass(segments: readonly Segment[], posed: readonly SegmentPose[], out: Vector3) {
-  let mass = 0;
-  out.set(0, 0, 0);
-  segments.forEach(({ definition: { mass: own } }, i) => {
-    out.addScaledVector(posed[i]!.start, own / 2).addScaledVector(posed[i]!.end, own / 2);
-    mass += own;
-  });
-  out.divideScalar(mass);
-  return mass;
-}
-
 export function createCarry(segments: readonly Segment[]) {
-  const lowerBack = segments.findIndex((segment) => segment.id === 'lowerBack');
-  const skull = segments.findIndex((segment) => segment.id === 'skull');
-  const onBack = new Set([lowerBack]);
-  segments.forEach(({ parent }, i) => onBack.has(parent) && onBack.add(i));
-  const onNeck = new Set([skull]);
-  segments.forEach(({ parent }, i) => onNeck.has(parent) && onNeck.add(i));
+  const stoop = createStoop(segments);
 
   let phase: CarryPhase = 'idle';
   let crate: Crate | null = null;
@@ -100,15 +82,6 @@ export function createCarry(segments: readonly Segment[]) {
     const wrist = new Vector3(side * (size[0] / 2 + HOLD.out), size[1] * HOLD.above, -HOLD.back).applyQuaternion(turned(yaw)).add(position);
     return { wrist, turn: turned(yaw).multiply(handTurn(new Vector3(-side * 0.25, -0.75, 0.6), new Vector3(-side, 0, 0))) };
   };
-  const turnAt = (posed: SegmentPose[], root: number, among: ReadonlySet<number>, turn: Quaternion): void => {
-    const pivot = posed[root]!.start.clone();
-    for (const i of among) {
-      const { start, end, orientation } = posed[i]!;
-      const move = (point: Vector3) => point.clone().sub(pivot).applyQuaternion(turn).add(pivot);
-      posed[i] = { start: move(start), end: move(end), orientation: turn.clone().multiply(orientation) };
-    }
-  };
-
   return {
     /** takes hold of `next`, which the body must be facing and close to */
     lift(next: Crate): void {
@@ -148,12 +121,12 @@ export function createCarry(segments: readonly Segment[]) {
      */
     apply(posed: SegmentPose[], facing: number, stand: Vector3, loose: () => { right: HandFrame; left: HandFrame },
       ground: (spot: Vector3) => number | null, seconds: number): { right: HandFrame; left: HandFrame } | null {
-      if (phase === 'idle' || !crate || lowerBack < 0) return null;
+      if (phase === 'idle' || !crate || !stoop.can) return null;
       const yaw = turned(facing);
       const back = yaw.clone().invert();
       const toWorld = (point: Vector3) => point.clone().applyQuaternion(yaw).add(stand);
       const upright = new Vector3();
-      const mass = centerOfMass(segments, posed, upright);
+      centerOfMass(segments, posed, upright);
       /** where the crate is set down, and its height there, in body space */
       const floor = new Vector3(0, 0, SET_DOWN);
       floor.y = (ground(toWorld(floor)) ?? stand.y) - stand.y + crate.size[1] / 2;
@@ -168,10 +141,7 @@ export function createCarry(segments: readonly Segment[]) {
         squat = toward(squat, isGoingDown ? DOWN.squat : 0, SQUAT_RATE * seconds);
       }
       const isDown = Math.abs(bend - DOWN.bend) < 1e-6 && Math.abs(squat - DOWN.squat) < 1e-6;
-      // bending over is a turn about the side axis; the head looks on ahead
-      const side = new Vector3(1, 0, 0).applyQuaternion(yaw);
-      turnAt(posed, lowerBack, onBack, new Quaternion().setFromAxisAngle(side, bend));
-      turnAt(posed, skull, onNeck, new Quaternion().setFromAxisAngle(side, -bend * 0.7));
+      stoop.bend(posed, yaw, bend);
 
       if (isHeld && phase !== 'release') {
         const goal = phase === 'lower' ? floor : new Vector3(0, CARRIED.up, CARRIED.ahead);
@@ -188,12 +158,7 @@ export function createCarry(segments: readonly Segment[]) {
       }
 
       // body and load over the feet: the body gives back what bending and the load have moved forward
-      const now = new Vector3();
-      centerOfMass(segments, posed, now);
-      if (isHeld) now.lerp(crate.position, crate.mass / (mass + crate.mass));
-      const ahead = new Vector3(0, 0, 1).applyQuaternion(yaw);
-      const shift = ahead.clone().multiplyScalar(-now.sub(upright).dot(ahead));
-      posed.forEach(({ start, end, orientation }, i) => (posed[i] = { start: start.clone().add(shift), end: end.clone().add(shift), orientation }));
+      stoop.balance(posed, yaw, upright, isHeld ? { position: crate.position, mass: crate.mass } : undefined);
 
       const rest = loose();
       hands ??= { right: { wrist: rest.right.wrist.clone(), turn: rest.right.turn.clone() }, left: { wrist: rest.left.wrist.clone(), turn: rest.left.turn.clone() } };

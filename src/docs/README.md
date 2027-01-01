@@ -17,6 +17,7 @@ Each topic has one home; other docs point there.
 | [PLAN.md](PLAN.md) | milestones, assumptions, known limits | what is built | plan and record |
 | [SKELETON_ANIMALS.md](SKELETON_ANIMALS.md) | vertebrates and humanoid | `core/skeleton/` | plan and record |
 | [CREATURE_DEFINITION.md](CREATURE_DEFINITION.md) | data of a creature | types, presets | record |
+| [SLOTS.md](SLOTS.md) | body slots, drawing, stowing, picking up, their keys | slot, holster, pick up | binding |
 | [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md) | holding weapons, aiming, carrying a crate | hands, weapons, carrying | plan |
 | [FLIGHT.md](FLIGHT.md) | wings, flying, landing | flight | plan and record |
 | [BEHAVIOR.md](BEHAVIOR.md) | behavior, attacks, Swarmfront | attacks, AI | plan |
