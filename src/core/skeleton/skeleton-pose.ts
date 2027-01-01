@@ -22,6 +22,7 @@ import { createTrunkAngles } from './trunk-angles';
 import { createArmPose } from './arm-pose';
 import { createCarry } from './carry';
 import { createDraw } from './draw';
+import type { Holdable } from '../../shared/holdable';
 import { createGripPose, gripFrame, placeInHand, type HeldPlace, type Holding } from './grip-pose';
 import { createLegPose } from './leg-pose';
 import { NAMES, type Paw, type Rig } from './rig';
@@ -151,7 +152,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     const isFree = carry.phase === 'idle' && state.upright === 1;
     if (!isFree) draw.reset();
     lastHolding = holding ?? (lastHolding && { ...lastHolding, isAiming: false });
-    const inHand = draw.isInHand && lastHolding ? { ...(holding ?? lastHolding), holdable: draw.item! } : null;
+    const inHand = draw.isInHand && lastHolding ? { ...(holding ?? lastHolding), holdable: draw.item as Holdable } : null;
     const aimed = grips.apply(posedSkeleton, inHand, facing, elapsed);
     // a crate: the back bends over it, the hips give way, the hands go to its sides
     const forepaws = paws.filter((paw) => paw.isFront);

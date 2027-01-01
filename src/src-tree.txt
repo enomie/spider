@@ -155,6 +155,8 @@ src/
 │   │   ├── magnified.ts
 │   │   ├── on-back.test.ts
 │   │   ├── on-back.ts
+│   │   ├── pack-carry.test.ts
+│   │   ├── pack-carry.ts
 │   │   ├── paw-contact.test.ts
 │   │   ├── paw-flight.ts
 │   │   ├── paw-net.ts

@@ -3,7 +3,7 @@
  * it. Each part ends when hand and weapon have arrived; there is no timeline. See `docs/SLOTS.md`.
  */
 import { Quaternion, Vector3 } from 'three';
-import type { Holdable, SlotName } from '../../shared/holdable';
+import type { GripFrame, Holdable, SlotName } from '../../shared/holdable';
 import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 import type { HandFrame } from './carry';
 import { gripFrame, type HeldPlace } from './grip-pose';
@@ -26,6 +26,11 @@ const MOUNT_TURN = 7;
 
 export type DrawPhase = 'idle' | 'reach' | 'bring' | 'out' | 'stow' | 'release' | 'stoop';
 
+/** something that is only taken hold of on the ground: no slot, and what it does in the hand is its own matter */
+export interface Handle {
+  grips: { main: GripFrame; support?: undefined };
+}
+
 interface Frame {
   wrist: Vector3;
   turn: Quaternion;
@@ -40,7 +45,7 @@ export function createDraw(segments: readonly Segment[]) {
   const kept = new Map<Holdable, SlotName>();
   const slotOf = (weapon: Holdable): SlotName => kept.get(weapon) ?? weapon.slot;
   let phase: DrawPhase = 'idle';
-  let item: Holdable | null = null;
+  let item: Holdable | Handle | null = null;
   /** in body space from the hips: the right hand, and with a weapon in it the turn of the weapon; and the left hand */
   let right: Frame | null = null;
   let left: Frame | null = null;
@@ -85,7 +90,7 @@ export function createDraw(segments: readonly Segment[]) {
     /** `weapon` is kept in `slot` from now on */
     keep: (weapon: Holdable, slot: SlotName): void => void kept.set(weapon, slot),
     /** takes up `next`, lying at `place` in the world; only with nothing in the hands */
-    take: (next: Holdable, place: HeldPlace): void => {
+    take: (next: Holdable | Handle, place: HeldPlace): void => {
       if (phase !== 'idle') return;
       item = next;
       lying = { position: place.position.clone(), turn: place.turn.clone() };
@@ -107,7 +112,8 @@ export function createDraw(segments: readonly Segment[]) {
      * as the way has it, not as far as the wrist gets; taken and put away it shifts between hand and slot.
      */
     place(posed: readonly SegmentPose[], inHand: HeldPlace, seconds: number): HeldPlace {
-      const grip = new Vector3(...item!.grips.main.wrist);
+      const taken = item as Holdable;
+      const grip = new Vector3(...taken.grips.main.wrist);
       const hand = grip.clone().applyQuaternion(inHand.turn).add(inHand.position);
       const turn = phase === 'out' ? inHand.turn : way.clone();
       const position = hand.sub(grip.applyQuaternion(turn));
@@ -117,8 +123,8 @@ export function createDraw(segments: readonly Segment[]) {
       }
       const goal = new Vector3();
       if (phase === 'stow') {
-        const rail = slots.way(slotOf(item!), item!, posed, facing);
-        const slot = rail.at(-1) ?? slots(slotOf(item!), item!, posed);
+        const rail = slots.way(slotOf(taken), taken, posed, facing);
+        const slot = rail.at(-1) ?? slots(slotOf(taken), taken, posed);
         if (slot.position.distanceTo(position) < NEARING) goal.copy(slot.position).sub(position);
       }
       if (phase === 'out') offset.turn.rotateTowards(new Quaternion(), SWIVEL_RATE * seconds);
@@ -182,9 +188,9 @@ export function createDraw(segments: readonly Segment[]) {
         return local(gripFrame(main, wrist.clone().sub(new Vector3(...main.wrist).applyQuaternion(turn)), turn));
       };
       /** the way of the back mount, none on the thigh */
-      const rail = slots.way(slotOf(weapon), weapon, drawn ?? posed, yaw);
+      const rail = 'slot' in weapon ? slots.way(slotOf(weapon), weapon, drawn ?? posed, yaw) : [];
       /** where the hand takes it and puts it: the thigh slot, or what the mount holds out */
-      const rest = (): HeldPlace => rail.at(-1) ?? slots(slotOf(weapon), weapon, drawn ?? posed);
+      const rest = (): HeldPlace => rail.at(-1) ?? slots(slotOf(weapon as Holdable), weapon as Holdable, drawn ?? posed);
       /** the mount moves on toward the shoulder or back to the slot; true once there */
       const moveMount = (out: boolean): boolean => {
         const last = rail.length - 1;
@@ -229,9 +235,11 @@ export function createDraw(segments: readonly Segment[]) {
         const { position, turn } = lying!;
         const there = local(gripFrame(main, position, turn));
         if (travel(right!, there, seconds) && bend === DOWN.bend) {
-          right = gripped(lying!);
-          from = lying;
-          go('stow');
+          if ('slot' in weapon) {
+            right = gripped(lying!);
+            from = lying;
+            go('stow');
+          } else go('release');
         }
       } else if (phase === 'bring' && held) {
         if (along(right!, gripped(held))) go('out');

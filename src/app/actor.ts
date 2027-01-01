@@ -70,7 +70,11 @@ export interface Actor {
   /** gone limp or getting up: its ragdoll runs the world */
   readonly isLimp?: boolean;
   /** weapons lying on the ground, for one with hands */
-  lyingWeapons?(): readonly { name: HoldableName; position: Vector3 }[];
+  lyingWeapons?(): readonly { name: HoldableName | 'backpack'; position: Vector3 }[];
+  /** something it let fall may still move */
+  readonly hasAwakeLoose?: boolean;
+  /** takes the backpack into the hand, or back onto the back */
+  toggleBackpack?(): void;
   /** how many spare magazines of each weapon are on its belt */
   showSpares?(counts: Readonly<Partial<Record<HoldableName, number>>>): void;
   /** lets fall what is in the hands */
@@ -78,7 +82,7 @@ export interface Actor {
   /** the weapon kept in `slot`, if one is */
   weaponIn?(slot: SlotName): HoldableName | undefined;
   /** stoops and takes up a lying weapon it stands at */
-  pickUp?(name: HoldableName): void;
+  pickUp?(name: HoldableName | 'backpack'): void;
   /** picks up and puts down crates; null while it cannot, none without hands for it */
   readonly carrier?: Carrier | null;
   /** ducks or stands up, if it can */
