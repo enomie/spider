@@ -136,5 +136,7 @@ Noted, not designed and not built.
 - The jetpack leaves the figure's mesh and becomes a thing of its own, worn on the back.
 - There are several backpacks: the jetpack, an ordinary rucksack, a parachute pack.
 - A backpack can be taken into the hand, dropped and picked up again.
-- To settle when designing: its place against the back weapon mounts ([SLOTS.md](SLOTS.md)), which take the same back.
+- Four slots ([SLOTS.md](SLOTS.md)), each with its key's number: 1 the pistol on the thigh, 2 a weapon on the back,
+  for instance right, 3 a weapon on the back left, 4 the backpack in the middle of the back. Today the machine gun (2)
+  is left and the rocket launcher (3) right, and they lie close to the middle: room has to be made for the backpack.
 

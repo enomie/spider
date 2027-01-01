@@ -11,7 +11,7 @@ Status: binding. Extends [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md) for the hu
 ## The back mount
 
 - A back weapon is not reached for behind the back: its mount lifts it round beside the body and offers it level over
-  the shoulder of its side (`core/skeleton/slots.ts`). There the right hand takes it; stowing goes the same way back.
+  the shoulder of its side (`core/skeleton/slots.ts`). There the right hand takes it; stowing goes the same way back. The mount itself is not drawn.
 
 ## Drawing and stowing
 
@@ -38,7 +38,6 @@ Status: binding. Extends [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md) for the hu
 | where slots lie and the way of the back mount | `core/skeleton/slots.ts` |
 | draw, stow, take up: the way of hand and weapon | `core/skeleton/draw.ts` |
 | belt points, magazines drawn | `shared/belt.ts`, `render/belt-view.ts` |
-| mount drawn | `render/mount-view.ts` |
 | rounds and spares | `app/fire-control.ts` |
 | drop, pick up, what is drawn where | `app/animal-actor.ts`, errands and keys `main.ts` |
 
