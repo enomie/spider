@@ -176,6 +176,7 @@ src/
 │   │   ├── skeleton-volume.ts
 │   │   ├── skeleton.test.ts
 │   │   ├── skeleton.ts
+│   │   ├── slot-cases.ts
 │   │   ├── slots.test.ts
 │   │   ├── slots.ts
 │   │   ├── smooth.test.ts

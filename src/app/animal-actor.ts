@@ -2,7 +2,7 @@
 import { createHoldableView } from '../render/holdable-view';
 import { HOLDABLES, type HoldableName } from './holdables';
 import { createLooseThing } from './loose-thing';
-import { createSlots } from '../core/skeleton/slots';
+import { createSlots, freeSlot } from '../core/skeleton/slots';
 import { createBeltView } from '../render/belt-view';
 import { createBackpackView } from '../render/backpack-view';
 import { JETPACK } from '../shared/backpack';
@@ -192,6 +192,8 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
   let spares: readonly number[] = weapons.map(({ holdable }) => holdable.spares.count);
   /** dropped and not taken up again */
   const lost = new Set<string>();
+  /** where on the body each one is kept: a back weapon in whichever back slot was free as it was taken up */
+  const kept = new Map(weapons.map(({ id, holdable }) => [id, holdable.slot]));
   const holding = { id: '', position: new Vector3(), turn: new Quaternion() };
   const aimingEye = new Vector3();
   let isSighting = false;
@@ -263,6 +265,8 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
         const wanted = aim && !lost.has(aim.weapon) ? aim : null;
         isSighting = isAiming && wanted !== null;
         inHand = wanted?.weapon ?? null;
+        // also after the movement was built anew
+        for (const { id, holdable } of weapons) body.walker.draw?.keep(holdable, kept.get(id)!);
         body.walker.hold?.(wanted && { ...wanted, holdable: HOLDABLES[wanted.weapon], isAiming });
       },
     }),
@@ -286,6 +290,9 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       const { draw } = body.walker;
       if (!limp.isUp || !draw || draw.phase !== 'idle' || !lost.has(name)) return;
       const loose = drops.get(name)!;
+      const taken = weapons.flatMap(({ id }) => (id === name || lost.has(id) ? [] : [kept.get(id)!]));
+      kept.set(name, freeSlot(HOLDABLES[name].slot, taken));
+      draw.keep(HOLDABLES[name], kept.get(name)!);
       draw.take(HOLDABLES[name], loose);
       loose.take();
       lost.delete(name);
@@ -344,7 +351,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
         else if (item?.id === id && limp.isUp && hands!.mounted) view.update(hands!.mounted);
         // on the ground until the hand has it
         else if (item?.id === id && limp.isUp && hands!.phase === 'stoop') view.update(drop);
-        else view.update(slots!(holdable.slot, holdable, poses));
+        else view.update(slots!(kept.get(id)!, holdable, poses));
       }
       belt?.update(poses, spares);
       backpack?.update(poses);

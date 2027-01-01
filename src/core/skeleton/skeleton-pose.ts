@@ -231,6 +231,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     draw: {
       take: draw.take,
       reset: draw.reset,
+      keep: draw.keep,
       get phase() {
         return draw.phase;
       },
