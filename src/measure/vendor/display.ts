@@ -1,6 +1,7 @@
 import type { Budgets } from './budgets';
 import { MEASURE } from './config';
 import type { Meter } from './meter';
+import { makeMovable } from './movable';
 
 /** the order of the rows; an entry ending in a dot stands for all parts below it, as they were first measured */
 const ORDER = [
@@ -51,6 +52,7 @@ export function formatLines(meter: Meter, budgets: Budgets, hasGpuTime: boolean,
 export function createMeterDisplay(meter: Meter, budgets: Budgets, hasGpuTime: boolean, counts?: readonly string[]) {
   const root = document.createElement('div');
   root.className = 'meter';
+  const movable = makeMovable(root);
   let waited = Infinity;
 
   return {
@@ -66,6 +68,8 @@ export function createMeterDisplay(meter: Meter, budgets: Budgets, hasGpuTime: b
         if (isOver) element.className = 'over';
         return element;
       }));
+      // its size changes with the rows, and the window may have shrunk
+      movable.stayInside();
     },
   };
 }

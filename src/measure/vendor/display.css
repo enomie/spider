@@ -1,9 +1,10 @@
-/* the measurements, a dev tool; where they stand is up to the game */
+/* the measurements, a dev tool; where they first stand is up to the game */
 .meter {
   font: 11px/1.35 ui-monospace, monospace;
   white-space: pre;
 }
 
 .meter .over {
-  color: #ff8a70;
+  color: #ff6f61;
+  font-weight: bold;
 }

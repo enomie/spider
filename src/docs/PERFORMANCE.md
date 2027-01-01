@@ -7,7 +7,8 @@ Budget values: `src/shared/budgets.ts`. Only the demo page (`src/main.ts`) is me
 ## How to measure
 
 Measuring is on while developing and, in a built page, with `?perf`. Figures of a developing build are not
-representative. Key P hides the display, and then nothing is measured.
+representative. Key F8 hides the display, and then nothing is measured.
+Drag it to move it; a double click puts it back.
 
 Pick the creature, reload for the same starting place, keep the page visible, then run `await debug.benchmark()` in the
 console. Options: `seconds`, `load` (`walk`, `sprint`). Use the report only if `isTrustworthy` is true.

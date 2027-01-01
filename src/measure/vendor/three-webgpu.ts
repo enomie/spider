@@ -22,7 +22,7 @@ export interface MeasuringOptions<Options> {
 
 /** The measurements of the running page: what is read per frame, the display and the benchmark. */
 export function createMeasuring<Options extends BenchmarkOptions>(
-  { renderer, budgets, isBuilt, setUpScene, toggleKey = 'KeyP', counts }: MeasuringOptions<Options>,
+  { renderer, budgets, isBuilt, setUpScene, toggleKey = 'F8', counts }: MeasuringOptions<Options>,
 ) {
   meter.isOn = true;
   const hasGpuTime = 'isWebGPUBackend' in renderer.backend && renderer.hasFeature('timestamp-query');
@@ -56,6 +56,7 @@ export function createMeasuring<Options extends BenchmarkOptions>(
   let isShown = true;
   window.addEventListener('keydown', (event) => {
     if (event.code !== toggleKey || event.repeat) return;
+    event.preventDefault();
     isShown = !isShown;
     // hidden it measures nothing
     meter.isOn = isShown;
