@@ -193,7 +193,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       const pole = () => (inHand && aimed ? grips.elbowSide(hand, facing) : new Vector3(hand === 'main' ? -1 : 1, -0.6, -0.5).applyQuaternion(facing));
       const way = onWay?.[hand === 'main' ? 'right' : 'left'];
       if (way) {
-        arms.grip(shaped, paw, draw.item!.grips[hand]!, { ...way, pole: pole() }, true);
+        arms.grip(shaped, paw, draw.item!.grips[hand]!, { ...way, pole: hand === 'main' ? draw.elbow.clone().applyQuaternion(facing) : pole() }, true);
         return;
       }
       const grip = hold?.[hand];

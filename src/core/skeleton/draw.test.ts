@@ -6,12 +6,12 @@ import { createSlots } from './slots';
 
 const TARGET = new Vector3(0, 1.5, 20);
 
-it.todo('draws from the back without the elbow turning over at once');
-
 describe.each(Object.entries(HOLDABLES))('drawing the %s', (name, holdable) => {
   it('goes from the slot to the hands and back without a jump, clear of the head', { timeout: 120_000 }, async () => {
     const seen: string[] = [];
     let jump = 0;
+    let elbowJump = 0;
+    let elbow: Vector3 | null = null;
     let atSlot = 0;
     let head = Infinity;
     let last: Vector3 | null = null;
@@ -26,7 +26,12 @@ describe.each(Object.entries(HOLDABLES))('drawing the %s', (name, holdable) => {
       // where it is drawn: in the hand, else in its slot
       const now = (place ?? slot).position.clone();
       if (last) jump = Math.max(jump, now.distanceTo(last));
+      if (last && now.distanceTo(last) > 0.1) console.log('J', name, tick, phase, 'weapon', now.distanceTo(last).toFixed(2));
       last = now;
+      const bend = poses[segments.findIndex((segment) => segment.id === 'forearmRight')]!.start;
+      if (elbow) elbowJump = Math.max(elbowJump, bend.distanceTo(elbow));
+      if (elbow && bend.distanceTo(elbow) > 0.08) console.log('J', name, tick, phase, 'elbow', bend.distanceTo(elbow).toFixed(2));
+      elbow = bend.clone();
       if (place) {
         const skull = poses[segments.findIndex((segment) => segment.id === 'skull')]!;
         for (const z of [0, 0.5, 1]) {
@@ -38,8 +43,9 @@ describe.each(Object.entries(HOLDABLES))('drawing the %s', (name, holdable) => {
     });
     expect(seen, name).toEqual(['idle', 'reach', 'bring', 'out', 'stow', 'release', 'idle']);
     expect(atSlot).toBeLessThan(0.12);
-    // behind the back the arm cannot follow its way yet (docs/SLOTS.md), so only the thigh is held to it
-    if (holdable.slot === 'thigh') expect(jump).toBeLessThan(0.12);
+    expect(jump).toBeLessThan(0.12);
+    // the elbow goes round, it does not turn over at once
+    expect(elbowJump).toBeLessThan(0.12);
     expect(head).toBeGreaterThan(0.1);
   });
 });

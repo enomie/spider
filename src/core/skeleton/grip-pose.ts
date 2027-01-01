@@ -6,6 +6,7 @@ import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import type { GripFrame, Holdable } from '../../shared/holdable';
 import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 import { WORLD_UP, wrapAngle } from '../math';
+import { beltPoint } from '../../shared/belt';
 import { createReload, type HandSpot } from './reload';
 import { computePose } from './skeleton';
 import { createWeaponSpring } from './weapon-spring';
@@ -48,8 +49,8 @@ const BODY_ANCHORS = { shoulderPocket: [0.085, 0.01, 0.07], shoulderTop: [0.05, 
 const CHEEK = 0.65;
 /** times the sight line is found again, what is held having turned about its anchor */
 const SETTLE = 3;
-/** where the spare magazines are, from the hips: x left, y up, z ahead, meters; and how the hand takes one there */
-const POUCH = { at: [0.19, -0.02, 0.09], fingers: [0, -0.9, 0.4], palm: [-1, 0, 0] } as const;
+/** how the hand takes a spare magazine on the belt */
+const POUCH = { fingers: [0, -0.9, 0.4], palm: [-1, 0, 0] } as const;
 /** faster than this the place of the hold did not move but the world was moved under it, meters per second */
 const MOVED = 30;
 const FORWARD = new Vector3(0, 0, 1);
@@ -161,7 +162,7 @@ export function createGripPose(segments: readonly Segment[]) {
     const { grips, magazine } = holding.holdable;
     const back = result.turn.clone().invert();
     const local = (grip: GripFrame) => ({ wrist: new Vector3(...grip.wrist), turn: gripTurn(grip) });
-    const hip = new Vector3(...POUCH.at).applyQuaternion(facing).add(posed[pelvis]!.start);
+    const hip = new Vector3(...beltPoint(holding.holdable.spares.at)).applyQuaternion(facing).add(posed[pelvis]!.start);
     const world = facing.clone().multiply(gripTurn({ ...grips.main, fingers: [...POUCH.fingers], palm: [...POUCH.palm] }));
     hand = grips.support
       ? reload.step(seconds, !!holding.isReloading, {

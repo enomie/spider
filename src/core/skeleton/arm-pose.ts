@@ -108,6 +108,8 @@ export function createArmPose(options: LimbOptions) {
   /** where each arm has its hand from in this pose, and had it in the pose before */
   const sources = new Map<Paw['name'], 'ground' | 'free' | 'grip'>();
   const before = new Map<Paw['name'], 'ground' | 'free' | 'grip'>();
+  /** arms whose grip is on a way of its own in this pose */
+  const led = new Set<Paw['name']>();
 
   return {
     /**
@@ -119,7 +121,7 @@ export function createArmPose(options: LimbOptions) {
         const source = sources.get(paw.name)!;
         const isChanged = (before.get(paw.name) ?? source) !== source;
         before.set(paw.name, source);
-        if (travel(posed, paw, isChanged, seconds)) limb.remember(posed, paw);
+        if (travel(posed, paw, isChanged, seconds, led.delete(paw.name))) limb.remember(posed, paw);
       }
       drawn = [...posed];
     },
@@ -192,7 +194,10 @@ export function createArmPose(options: LimbOptions) {
       // its bones swing on from here when it goes back
       limb.remember(posed, paw);
       sources.set(paw.name, 'grip');
-      if (isWay) before.set(paw.name, 'grip');
+      if (isWay) {
+        before.set(paw.name, 'grip');
+        led.add(paw.name);
+      }
     },
   };
 }

@@ -24,7 +24,7 @@ export interface CarryStyle {
   elbows: { main: Triple; support: Triple };
 }
 
-export type SlotName = 'thigh' | 'back' | 'backCross';
+export type SlotName = 'thigh' | 'backLeft' | 'backRight';
 
 export interface Holdable {
   grips: {
@@ -42,6 +42,8 @@ export interface Holdable {
   muzzle: Triple;
   /** the place on the body that keeps it */
   slot: SlotName;
+  /** its magazines on the belt: how many spares, and where round the hips, radians from the front to the left */
+  spares: { count: number; at: number; size: Triple };
   /** kilograms */
   mass: number;
   fire: {

@@ -436,6 +436,7 @@ src/
 │   │   ├── physics-view.ts
 │   │   └── skeleton-visual.ts
 │   ├── aim-marker.ts
+│   ├── belt-view.ts
 │   ├── crate-view.ts
 │   ├── footstep-view.ts
 │   ├── ground-color.ts
@@ -492,6 +493,7 @@ src/
 │   │   ├── tiger-walk.ts
 │   │   └── tiger.ts
 │   ├── ants.ts
+│   ├── belt.ts
 │   ├── budgets.ts
 │   ├── centipedes.ts
 │   ├── cockchafer.ts

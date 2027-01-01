@@ -249,11 +249,15 @@ async function boot(): Promise<void> {
           stage.controls.enabled = true;
         } else stage.controls.enabled = false;
       },
-      KeyG: toggleDebug,
+      KeyM: toggleDebug,
       Digit1: () => weapons.toggle('pistol'),
       Digit2: () => weapons.toggle('rifle'),
       Digit3: () => weapons.toggle('launcher'),
       KeyF: pickUp,
+      KeyG: () => {
+        actor!.dropHeld?.();
+        weapons.choose('none');
+      },
       KeyT: () => guns.get(weapon)?.reload(),
       KeyQ: () => shooting!.toggle(),
       KeyH: () => shooting!.heal(),
@@ -350,6 +354,7 @@ async function boot(): Promise<void> {
         world.timestep = timestep;
       }
       current.hold?.(held, isAiming);
+      current.showSpares?.(Object.fromEntries([...guns].map(([name, gun]) => [name, gun.magazines])));
       const barrel = gunName ? current.barrel : null;
       if (barrel) {
         const gun = guns.get(gunName!)!;

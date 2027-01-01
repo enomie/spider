@@ -6,8 +6,11 @@ import type { Segment, SegmentPose } from '../../shared/skeleton/segment-types';
 
 /** meters outward of the middle of the thigh */
 const BESIDE = 0.11;
-/** per back slot: meters behind the middle of the chest, and the radians it runs across, the second crossing the first */
-const BACK = { back: { behind: 0.22, across: 1 }, backCross: { behind: 0.31, across: -0.5 } } as const;
+/**
+ * The back slots, side by side and upright, the barrel down: meters out to the right of the spine, behind the middle of
+ * the chest, and above it for the weapon's origin. Where the right hand gets to both without a joint out of range.
+ */
+const BACK = { backLeft: { side: -0.09, behind: 0.27, up: -0.05 }, backRight: { side: 0.09, behind: 0.27, up: -0.05 } } as const;
 
 export function createSlots(segments: readonly Segment[]) {
   const find = (id: string): number => segments.findIndex((segment) => segment.id === id);
@@ -38,9 +41,12 @@ export function createSlots(segments: readonly Segment[]) {
       const at = new Vector3().addVectors(start, end).multiplyScalar(0.5).addScaledVector(across, BESIDE);
       return lie(new Vector3().subVectors(end, start).normalize(), across.clone().negate(), at);
     }
-    const { behind, across: slant } = BACK[slot];
-    const along = up.clone().multiplyScalar(-Math.cos(slant)).addScaledVector(across, -Math.sin(slant)).normalize();
+    const { side, behind, up: above } = BACK[slot];
     const { start, end } = poses[chest]!;
-    return lie(along, back.clone().multiplyScalar(slot === 'back' ? 1 : -1), new Vector3().addVectors(start, end).multiplyScalar(0.5).addScaledVector(back, behind));
+    const along = up.clone().negate();
+    const turn = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(back, new Vector3().crossVectors(along, back), along));
+    const position = new Vector3().addVectors(start, end).multiplyScalar(0.5)
+      .addScaledVector(across, side).addScaledVector(back, behind).addScaledVector(up, above);
+    return { turn, position };
   };
 }

@@ -130,7 +130,7 @@ function limbWays(parent: Quaternion, upper: Bone, lower: Bone, first: Vector3, 
 }
 
 /** the middle joint of two bones reaching `target` from `root` without joint ranges, on the side `pole` points to */
-function bendToPole(root: Vector3, target: Vector3, pole: Vector3, first: number, second: number, softShare: number): [Vector3, Vector3] {
+export function bendToPole(root: Vector3, target: Vector3, pole: Vector3, first: number, second: number, softShare: number): [Vector3, Vector3] {
   const way = target.clone().sub(root);
   // soft near full stretch: there the middle joint would snap in and out at the smallest change of the distance
   const soft = (first + second) * softShare;

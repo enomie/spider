@@ -3,6 +3,7 @@ import { createHoldableView } from '../render/holdable-view';
 import { HOLDABLES, type HoldableName } from './holdables';
 import { createLooseThing } from './loose-thing';
 import { createSlots } from '../core/skeleton/slots';
+import { createBeltView } from '../render/belt-view';
 import { holdableShapes } from '../shared/holdable-shape';
 import { Vector3, Quaternion } from 'three';
 import { NEUTRAL_GAIT_STYLE, type GaitStyle } from '../shared/skeleton/gait-style';
@@ -180,6 +181,10 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     weapons.map(({ id, holdable }) => [id, createLooseThing(rapier, world, holdableShapes(holdable), holdable.mass)]),
   );
   const slots = weapons.length > 0 ? createSlots(body.segments) : null;
+  const belt = weapons.length > 0 ? createBeltView(body.segments, weapons.map(({ holdable }) => holdable)) : null;
+  if (belt) scene.add(belt.root);
+  /** spare magazines of each weapon; full until the game says otherwise */
+  let spares: readonly number[] = weapons.map(({ holdable }) => holdable.spares.count);
   /** dropped and not taken up again */
   const lost = new Set<string>();
   const holding = { id: '', position: new Vector3(), turn: new Quaternion() };
@@ -260,6 +265,18 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       return limp.isLimp;
     },
     lyingWeapons: () => weapons.flatMap(({ id }) => (lost.has(id) ? [{ name: id as HoldableName, position: drops.get(id)!.position }] : [])),
+    showSpares(counts: Readonly<Partial<Record<HoldableName, number>>>) {
+      spares = weapons.map(({ id, holdable }) => counts[id as HoldableName] ?? holdable.spares.count);
+    },
+    dropHeld() {
+      if (!limp.isUp) return;
+      body.walker.carry?.drop();
+      if (!holding.id) return;
+      lost.add(holding.id);
+      drops.get(holding.id)!.release(holding.position, holding.turn);
+      body.walker.draw?.reset();
+      holding.id = '';
+    },
     pickUp(name: HoldableName) {
       const { draw } = body.walker;
       if (!limp.isUp || !draw || draw.phase !== 'idle' || !lost.has(name)) return;
@@ -323,6 +340,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
         else if (item?.id === id && limp.isUp && hands!.phase === 'stoop') view.update(drop);
         else view.update(slots!(holdable.slot, holdable, poses));
       }
+      belt?.update(poses, spares);
       if (debug && limp.isUp) physics.update(debug);
       if (isDebug) {
         body.volume.update(poses);
@@ -384,6 +402,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       body.visual.dispose();
       for (const { view } of weapons) view.dispose();
       for (const drop of drops.values()) drop.take();
+      belt?.dispose();
       physics.root.removeFromParent();
       volumeView.root.removeFromParent();
       footstepView.root.removeFromParent();

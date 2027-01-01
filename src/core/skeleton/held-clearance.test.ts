@@ -11,7 +11,8 @@ import { AIM_RANGE } from './grip-pose';
 const GIVE = 0.025;
 /** meters round the body anchor, where what rests there presses in */
 const RESTS = 0.11;
-const SETTLE = 90;
+/** ticks per aim: the first also has to draw the weapon */
+const SETTLE = 120;
 const AIMS = [[0, 0], [-1, -1], [-1, 1], [1, -1], [1, 1], [0, -1], [0, 1]] as const;
 
 const closest = new Vector3();
