@@ -94,6 +94,7 @@ src/
 │   │   ├── arm-reach.test.ts
 │   │   ├── arm-travel.test.ts
 │   │   ├── arm-travel.ts
+│   │   ├── armed-jump.test.ts
 │   │   ├── armed-turn.test.ts
 │   │   ├── back.ts
 │   │   ├── ball-joint.test.ts

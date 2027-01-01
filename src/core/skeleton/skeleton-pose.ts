@@ -147,7 +147,8 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       // running it leans into its way
       (i) => twoLegs.lean(segments[i]!.parent < 0, segments[i]!.definition.name === 'skull', state.running) + (segments[i]!.parent < 0 ? styleWave(state, 'lean') : 0), true);
     // held only standing risen; the aim turns trunk and head, and places what is held by the eye
-    const isFree = carry.phase === 'idle' && state.upright === 1 && !body.isAirborne;
+    // risen, a leap needs no hand: what is held stays in it through the air
+    const isFree = carry.phase === 'idle' && state.upright === 1;
     if (!isFree) draw.reset();
     lastHolding = holding ?? (lastHolding && { ...lastHolding, isAiming: false });
     const inHand = draw.isInHand && lastHolding ? { ...(holding ?? lastHolding), holdable: draw.item! } : null;

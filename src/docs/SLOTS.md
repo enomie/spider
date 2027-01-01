@@ -18,7 +18,7 @@ Status: binding. Extends [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md) for the hu
 - A slot key asks for its weapon; the same key, or another one, puts the one out away first.
 - The hand goes to the slot, takes the weapon and brings it forward; stowing goes the same way back. A weapon only
   changes place when the hand is there. The order of the parts is in `core/skeleton/draw.ts`.
-- Where no hand is free (on all fours, in the air) a weapon is back in its slot.
+- Jumping upright, the weapon stays in the hands. Where no hand is free (on all fours) it is back in its slot.
 
 ## Magazines
 
