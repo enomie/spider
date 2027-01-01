@@ -53,7 +53,8 @@ is.
 
 ## Glow and status light
 
-The status light sat on the jetpack, which is gone from the torso: it comes back with the jetpack as a thing of its own.
+The status light sits on the jetpack, a thing of its own (`../shared/backpack.ts`, set with `setStatus` of
+`../render/backpack-view.ts`); the body editor does not show it.
 
 Some colors of the body palette are **glow colors**: what is painted with them stays bright in the dark. It only shines
 itself and lights nothing around it. There is one for the status light and one for screens. Any face can be painted

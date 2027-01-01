@@ -8,6 +8,12 @@ Status: binding. Extends [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md) for the hu
   (machine gun left, rocket launcher right). Each weapon names its slot (`app/holdables.ts`); where slots lie is in
   `core/skeleton/slots.ts`. A slot moves with its bone.
 
+## Backpack
+
+- One pack in the middle of the back, the weapon slots beside it. Its data is `shared/backpack.ts`, its place
+  `core/skeleton/back-frame.ts`, its drawing `render/backpack-view.ts`. Today it is always the jetpack, with its status
+  light; it cannot be taken off yet.
+
 ## The back mount
 
 - A back weapon is not reached for behind the back: its mount lifts it round beside the body and offers it level over
