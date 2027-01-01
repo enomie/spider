@@ -155,7 +155,7 @@ async function boot(): Promise<void> {
   const parts = createPartPicker(hud, () => dress?.());
   let weapon: Weapon = 'none';
   /** the lying weapon it is on its way to, and which way it comes at it */
-  let fetching: { name: HoldableName; way: number } | null = null;
+  let fetching: { name: HoldableName | 'backpack'; way: number } | null = null;
   const crateData = { size: [0.45, 0.4, 0.34] as const, mass: 15, position: new Vector3(), yaw: 0 };
   const crateBody = createLooseThing(RAPIER, world, [{ size: crateData.size, at: [0, 0, 0] }], crateData.mass, { isGround: true, isUpright: true });
   const crate = createCrateTask(crateData, groundAt, crateBody);
@@ -260,6 +260,10 @@ async function boot(): Promise<void> {
       Digit1: () => drawFrom('thigh'),
       Digit2: () => drawFrom('backRight'),
       Digit3: () => drawFrom('backLeft'),
+      Digit4: () => {
+        weapons.choose('none');
+        actor!.toggleBackpack?.();
+      },
       KeyF: pickUp,
       KeyG: () => {
         actor!.dropHeld?.();
@@ -354,7 +358,7 @@ async function boot(): Promise<void> {
       if (crate.isPlaced) crate.update(phase === 'lift' || phase === 'carry' || phase === 'lower', current.carrier?.position ?? current.center);
       crateView.update(crate.crate, crate.isPlaced);
       // only a ragdoll runs the world; with none, what is loose needs it run for itself
-      if (!current.isLimp && crateBody.isAwake) {
+      if (!current.isLimp && (crateBody.isAwake || current.hasAwakeLoose)) {
         const { timestep } = world;
         world.timestep = Math.min(dt, LOOSE_STEP);
         world.step();

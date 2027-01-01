@@ -6,6 +6,7 @@ import { createSlots, freeSlot, weaponIn } from '../core/skeleton/slots';
 import { createBeltView } from '../render/belt-view';
 import { createBackpackView } from '../render/backpack-view';
 import { JETPACK } from '../shared/backpack';
+import { createPackCarry, PACK_HANDLE } from '../core/skeleton/pack-carry';
 import { holdableShapes } from '../shared/holdable-shape';
 import { Vector3, Quaternion } from 'three';
 import { NEUTRAL_GAIT_STYLE, type GaitStyle } from '../shared/skeleton/gait-style';
@@ -185,8 +186,18 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
   const slots = weapons.length > 0 ? createSlots(body.segments) : null;
   const belt = weapons.length > 0 ? createBeltView(body.segments, weapons.map(({ holdable }) => holdable)) : null;
   if (belt) scene.add(belt.root);
-  // worn by whoever has hands to use it later
-  const backpack = weapons.length > 0 ? createBackpackView(body.segments, JETPACK) : null;
+  // worn by whoever has hands to use it
+  const pack = weapons.length > 0 ? createPackCarry(body.segments, JETPACK) : null;
+  const backpack = weapons.length > 0 ? createBackpackView(JETPACK) : null;
+  /** off the back and in no hand; its middle is the middle of its shell */
+  const loosePack = createLooseThing(rapier, world, [{ size: JETPACK.shell.size, at: [0, 0, 0] }], 14);
+  /** the pack is being picked up: the hand is on its way down */
+  let isFetchingPack = false;
+  let drawnAt = performance.now();
+  const dropPack = (): void => {
+    if (!pack?.drop()) return;
+    loosePack.release(new Vector3(...JETPACK.shell.at).applyQuaternion(pack.place.turn).add(pack.place.position), pack.place.turn);
+  };
   if (backpack) scene.add(backpack.root);
   /** spare magazines of each weapon; full until the game says otherwise */
   let spares: readonly number[] = weapons.map(({ holdable }) => holdable.spares.count);
@@ -262,7 +273,9 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     }),
     ...(weapons.length > 0 && {
       hold(aim: { weapon: HoldableName; target: Vector3; shots: number; isReloading: boolean } | null, isAiming: boolean) {
-        const wanted = aim && !lost.has(aim.weapon) ? aim : null;
+        // the hand that holds the pack puts it back first
+        if (aim) pack?.stow();
+        const wanted = aim && !lost.has(aim.weapon) && (pack?.phase ?? 'worn') !== 'off' && pack?.phase !== 'held' && pack?.phase !== 'on' ? aim : null;
         isSighting = isAiming && wanted !== null;
         inHand = wanted?.weapon ?? null;
         // also after the movement was built anew
@@ -273,7 +286,14 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     get isLimp() {
       return limp.isLimp;
     },
-    lyingWeapons: () => weapons.flatMap(({ id }) => (lost.has(id) ? [{ name: id as HoldableName, position: drops.get(id)!.position }] : [])),
+    lyingWeapons: () => [
+      ...weapons.flatMap(({ id }) => (lost.has(id) ? [{ name: id as HoldableName, position: drops.get(id)!.position }] : [])),
+      ...(pack?.phase === 'loose' ? [{ name: 'backpack' as const, position: loosePack.position }] : []),
+    ],
+    toggleBackpack: () => pack?.toggle(),
+    get hasAwakeLoose() {
+      return loosePack.isAwake || [...drops.values()].some((drop) => drop.isAwake);
+    },
     weaponIn: (slot) => weaponIn(slot, kept, lost) as HoldableName | undefined,
     showSpares(counts: Readonly<Partial<Record<HoldableName, number>>>) {
       spares = weapons.map(({ id, holdable }) => counts[id as HoldableName] ?? holdable.spares.count);
@@ -281,15 +301,23 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     dropHeld() {
       if (!limp.isUp) return;
       body.walker.carry?.drop();
+      if (pack && pack.phase !== 'worn') return dropPack();
       if (!holding.id) return;
       lost.add(holding.id);
       drops.get(holding.id)!.release(holding.position, holding.turn);
       body.walker.draw?.reset();
       holding.id = '';
     },
-    pickUp(name: HoldableName) {
+    pickUp(name: HoldableName | 'backpack') {
       const { draw } = body.walker;
-      if (!limp.isUp || !draw || draw.phase !== 'idle' || !lost.has(name)) return;
+      if (!limp.isUp || !draw || draw.phase !== 'idle') return;
+      if (name === 'backpack') {
+        if (pack?.phase !== 'loose') return;
+        draw.take(PACK_HANDLE, { position: loosePack.position, turn: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), body.walker.heading) });
+        isFetchingPack = true;
+        return;
+      }
+      if (!lost.has(name)) return;
       const loose = drops.get(name)!;
       const taken = weapons.flatMap(({ id }) => (id === name || lost.has(id) ? [] : [kept.get(id)!]));
       kept.set(name, freeSlot(HOLDABLES[name].slot, taken));
@@ -307,7 +335,8 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
         return null;
       }
       // both hands must be free
-      const lift: typeof carry.lift = (crate) => (walker.draw?.phase ?? 'idle') === 'idle' && carry.lift(crate);
+      const lift: typeof carry.lift = (crate) =>
+        (walker.draw?.phase ?? 'idle') === 'idle' && (pack?.phase === 'worn' || pack?.phase === 'loose') && carry.lift(crate);
       return { position: walker.position, heading: walker.heading, phase: carry.phase, lift, putDown: carry.putDown };
     },
     get barrel() {
@@ -355,7 +384,27 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
         else view.update(slots!(kept.get(id)!, holdable, poses));
       }
       belt?.update(poses, spares);
-      backpack?.update(poses);
+      if (pack && backpack) {
+        const now = performance.now();
+        const seconds = Math.min(0.05, (now - drawnAt) / 1000);
+        drawnAt = now;
+        if (isFetchingPack && hands?.phase !== 'stoop') {
+          isFetchingPack = false;
+          // the hand got to it, else it was called off
+          if (hands?.phase === 'release') {
+            loosePack.take();
+            pack.grab();
+          }
+        }
+        if (!limp.isUp) dropPack();
+        const isFree = (hands?.phase ?? 'idle') === 'idle' && (walker.carry?.phase ?? 'idle') === 'idle';
+        pack.update(poses, seconds, isFree);
+        if (pack.phase === 'loose') {
+          loosePack.update();
+          const turn = loosePack.turn;
+          backpack.update({ turn, position: loosePack.position.clone().sub(new Vector3(...JETPACK.shell.at).applyQuaternion(turn)) });
+        } else backpack.update(pack.place);
+      }
       if (debug && limp.isUp) physics.update(debug);
       if (isDebug) {
         body.volume.update(poses);
@@ -411,6 +460,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       poses = body.walker.pose(settings.angles);
       limp.shift(x, z);
       for (const drop of drops.values()) drop.shift(x, z);
+      loosePack.shift(x, z);
     },
     dispose() {
       dropRagdoll();
@@ -419,6 +469,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       for (const drop of drops.values()) drop.take();
       belt?.dispose();
       backpack?.dispose();
+      loosePack.take();
       physics.root.removeFromParent();
       volumeView.root.removeFromParent();
       footstepView.root.removeFromParent();
