@@ -5,7 +5,8 @@ Status: binding. Extends [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md) for the hu
 ## Slots
 
 - A **slot** is a place on the body that keeps one weapon: on the thigh (pistol), and two upright side by side on the back
-  (machine gun left, rocket launcher right). Each weapon names its slot (`app/holdables.ts`); where slots lie is in
+  (machine gun left, rocket launcher right). A weapon names where it starts (`app/holdables.ts`). A back weapon fits
+  either back slot: picked up, it takes the free one, the right one first. Its key stays. Where slots lie is in
   `core/skeleton/slots.ts`. A slot moves with its bone.
 
 ## Backpack

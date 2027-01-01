@@ -137,5 +137,5 @@ Noted, not designed and not built.
 - There are several backpacks: the jetpack, an ordinary rucksack, a parachute pack.
 - A backpack can be taken into the hand, dropped and picked up again.
 - Four slots ([SLOTS.md](SLOTS.md)), each with its key's number: 1 the pistol on the thigh, 2 a weapon on the back,
-  for instance right, 3 a weapon on the back left, 4 the backpack in the middle of the back. Today the machine gun (2)
-  is left and the rocket launcher (3) right, and key 4 does nothing yet.
+  for instance right, 3 a weapon on the back left, 4 the backpack in the middle of the back. Either back weapon fits
+  either back slot; keys 2 and 3 still choose the machine gun and the rocket launcher. Key 4 does nothing yet.

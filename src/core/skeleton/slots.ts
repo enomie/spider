@@ -20,6 +20,13 @@ const OFFERED = { out: 0.03, up: 0.14, grip: 0.05 } as const;
 /** how far further out it goes on the way, so that the barrel swings round beside the body */
 const AROUND = 0.2;
 
+/** the back slots, the one filled first first */
+const BACK_SLOTS: readonly SlotName[] = ['backRight', 'backLeft'];
+
+/** the slot a weapon at home in `home` goes to, `taken` holding others: its own kind, on the back either one */
+export const freeSlot = (home: SlotName, taken: readonly SlotName[]): SlotName =>
+  home === 'thigh' ? home : (BACK_SLOTS.find((slot) => !taken.includes(slot)) ?? home);
+
 export function createSlots(segments: readonly Segment[]) {
   const find = (id: string): number => segments.findIndex((segment) => segment.id === id);
   const [chest, right, left, thigh] = ['chest', 'upperArmRight', 'upperArmLeft', 'thighRight'].map(find) as [number, number, number, number];

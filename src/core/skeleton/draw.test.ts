@@ -1,12 +1,12 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { HOLDABLES } from '../../app/holdables';
 import { playRun } from '../../bench/motion-bench';
 import { createSlots } from './slots';
+import { CARRIED } from './slot-cases';
 
 const TARGET = new Vector3(0, 1.5, 20);
 
-describe.each(Object.entries(HOLDABLES))('drawing the %s', (name, holdable) => {
+describe.each(CARRIED)('drawing the %s from %s', (name, slotName, holdable) => {
   it('goes from the slot to the hands and back without a jump, clear of head and trunk', { timeout: 120_000 }, async () => {
     const seen: string[] = [];
     let jump = 0;
@@ -20,11 +20,12 @@ describe.each(Object.entries(HOLDABLES))('drawing the %s', (name, holdable) => {
     let slots: ReturnType<typeof createSlots> | null = null;
     await playRun('humanoid', { seconds: 7, from: [0, 0], input: () => ({ x: 0, z: 0 }) }, (poses, segments, tick, walker) => {
       slots ??= createSlots(segments);
+      walker.draw!.keep(holdable, slotName);
       walker.hold!(tick > 30 && tick < 240 ? { holdable, isAiming: false, target: TARGET } : null);
       const { phase } = walker.draw!;
       if (seen.at(-1) !== phase) seen.push(phase);
       const place = walker.held ?? walker.draw!.mounted;
-      const slot = slots(holdable.slot, holdable, poses);
+      const slot = slots(slotName, holdable, poses);
       // where it is drawn: in the hand, else in its slot
       const now = (place ?? slot).position.clone();
       if (last) jump = Math.max(jump, now.distanceTo(last));

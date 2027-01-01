@@ -1,23 +1,23 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { HOLDABLES } from '../../app/holdables';
 import { playRun } from '../../bench/motion-bench';
 import { holdableShapes } from '../../shared/holdable-shape';
 import { JETPACK } from '../../shared/backpack';
 import { createBackFrame } from './back-frame';
-import { createSlots } from './slots';
+import { CARRIED } from './slot-cases';
+import { createSlots, freeSlot } from './slots';
 
-describe.each(Object.entries(HOLDABLES))('the %s in its slot', (_name, holdable) => {
+describe.each(CARRIED)('the %s in %s', (_name, slotName, holdable) => {
   it('stays clear of trunk and legs, behind or beside the body, walking', { timeout: 120_000 }, async () => {
     let nearest = Infinity;
     let slots: ReturnType<typeof createSlots> | null = null;
     await playRun('humanoid', { seconds: 4, from: [0, 0], input: (time) => ({ x: 0, z: time > 2 ? 1 : 0 }) }, (poses, segments, tick) => {
       slots ??= createSlots(segments);
       if (tick % 10 || tick === 0) return;
-      const { position, turn } = slots(holdable.slot, holdable, poses);
+      const { position, turn } = slots(slotName, holdable, poses);
       // the bone it hangs on is closest by nature
       const bones = ['lowerBack', 'chest', 'skull', 'thighLeft', 'thighRight']
-        .filter((id) => holdable.slot !== 'thigh' || id !== 'thighRight')
+        .filter((id) => slotName !== 'thigh' || id !== 'thighRight')
         .map((id) => poses[segments.findIndex((segment) => segment.id === id)]!);
       for (const { size, at } of holdableShapes(holdable)) {
         for (let z = -0.5; z <= 0.5; z += 0.1) {
@@ -32,12 +32,12 @@ describe.each(Object.entries(HOLDABLES))('the %s in its slot', (_name, holdable)
   });
 });
 
-describe.each(Object.entries(HOLDABLES).filter(([, { slot }]) => slot !== 'thigh'))('the %s beside the backpack', (_name, holdable) => {
+describe.each(CARRIED.filter(([, slot]) => slot !== 'thigh'))('the %s in %s beside the backpack', (_name, slotName, holdable) => {
   it('does not enter it, walking', { timeout: 120_000 }, async () => {
     let inside = 0;
     await playRun('humanoid', { seconds: 4, from: [0, 0], input: (time) => ({ x: 0, z: time > 2 ? 1 : 0 }) }, (poses, segments, tick) => {
       if (tick % 10 || tick === 0) return;
-      const { position, turn } = createSlots(segments)(holdable.slot, holdable, poses);
+      const { position, turn } = createSlots(segments)(slotName, holdable, poses);
       const toPack = createBackFrame(segments)(poses).invert();
       const { size, at } = JETPACK.shell;
       for (const box of holdableShapes(holdable)) {
@@ -50,5 +50,14 @@ describe.each(Object.entries(HOLDABLES).filter(([, { slot }]) => slot !== 'thigh
       }
     });
     expect(inside).toBe(0);
+  });
+});
+
+describe('the back slot a weapon goes to', () => {
+  it('is the free one, slot 2 first; the thigh weapon keeps its own', () => {
+    expect(freeSlot('backLeft', [])).toBe('backRight');
+    expect(freeSlot('backLeft', ['thigh', 'backRight'])).toBe('backLeft');
+    expect(freeSlot('backRight', ['backLeft'])).toBe('backRight');
+    expect(freeSlot('thigh', ['backLeft'])).toBe('thigh');
   });
 });
