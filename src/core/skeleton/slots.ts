@@ -27,6 +27,10 @@ const BACK_SLOTS: readonly SlotName[] = ['backRight', 'backLeft'];
 export const freeSlot = (home: SlotName, taken: readonly SlotName[]): SlotName =>
   home === 'thigh' ? home : (BACK_SLOTS.find((slot) => !taken.includes(slot)) ?? home);
 
+/** what the key of `slot` takes out: the weapon kept there that is not lying somewhere */
+export const weaponIn = <Name>(slot: SlotName, kept: ReadonlyMap<Name, SlotName>, lost: ReadonlySet<Name>): Name | undefined =>
+  [...kept].find(([name, own]) => own === slot && !lost.has(name))?.[0];
+
 export function createSlots(segments: readonly Segment[]) {
   const find = (id: string): number => segments.findIndex((segment) => segment.id === id);
   const [chest, right, left, thigh] = ['chest', 'upperArmRight', 'upperArmLeft', 'thighRight'].map(find) as [number, number, number, number];

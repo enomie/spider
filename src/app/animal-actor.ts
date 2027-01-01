@@ -2,7 +2,7 @@
 import { createHoldableView } from '../render/holdable-view';
 import { HOLDABLES, type HoldableName } from './holdables';
 import { createLooseThing } from './loose-thing';
-import { createSlots, freeSlot } from '../core/skeleton/slots';
+import { createSlots, freeSlot, weaponIn } from '../core/skeleton/slots';
 import { createBeltView } from '../render/belt-view';
 import { createBackpackView } from '../render/backpack-view';
 import { JETPACK } from '../shared/backpack';
@@ -274,6 +274,7 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       return limp.isLimp;
     },
     lyingWeapons: () => weapons.flatMap(({ id }) => (lost.has(id) ? [{ name: id as HoldableName, position: drops.get(id)!.position }] : [])),
+    weaponIn: (slot) => weaponIn(slot, kept, lost) as HoldableName | undefined,
     showSpares(counts: Readonly<Partial<Record<HoldableName, number>>>) {
       spares = weapons.map(({ id, holdable }) => counts[id as HoldableName] ?? holdable.spares.count);
     },

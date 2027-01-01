@@ -24,6 +24,7 @@ import { createMouseButtons } from './app/mouse-buttons';
 import { createFireControl } from './app/fire-control';
 import { HOLDABLES } from './app/holdables';
 import { createWeaponPicker, type Weapon } from './app/weapon-picker';
+import type { SlotName } from './shared/holdable';
 import { createPauseMenu } from './app/pause-menu';
 import { createPosePanel } from './app/pose-panel';
 import { createShooting } from './app/shooting';
@@ -220,6 +221,11 @@ async function boot(): Promise<void> {
   /** playing, the aim is at the middle of the view */
   const isPlaying = () => gameCamera.mode !== 'view';
   /** puts the crate down, or goes for the nearest thing lying about */
+  function drawFrom(slot: SlotName): void {
+    const name = actor!.weaponIn?.(slot);
+    if (name) weapons.toggle(name);
+  }
+
   function pickUp(): void {
     const carrier = actor!.carrier;
     if (!carrier) return;
@@ -250,9 +256,10 @@ async function boot(): Promise<void> {
         } else stage.controls.enabled = false;
       },
       KeyM: toggleDebug,
-      Digit1: () => weapons.toggle('pistol'),
-      Digit2: () => weapons.toggle('rifle'),
-      Digit3: () => weapons.toggle('launcher'),
+      // by the place on the body: whatever is kept there
+      Digit1: () => drawFrom('thigh'),
+      Digit2: () => drawFrom('backRight'),
+      Digit3: () => drawFrom('backLeft'),
       KeyF: pickUp,
       KeyG: () => {
         actor!.dropHeld?.();
