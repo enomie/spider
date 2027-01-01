@@ -20,6 +20,7 @@ import { createFreeArms } from './arm-free';
 import { styleSway, styleWave } from './style-pose';
 import { createTrunkAngles } from './trunk-angles';
 import { createArmPose } from './arm-pose';
+import { createCarry } from './carry';
 import { createGripPose, gripFrame, placeInHand, type HeldPlace, type Holding } from './grip-pose';
 import { createLegPose } from './leg-pose';
 import { NAMES, type Paw, type Rig } from './rig';
@@ -33,6 +34,9 @@ import type { JointAngles, Segment, SegmentPose } from '../../shared/skeleton/se
 
 /** how far the shoulders come up before a leap, in heights of the hips */
 const REAR_RISE = 0.3;
+/** how the digits lie on the side of a crate */
+const CRATE_HAND = { wrist: [0, 0, 0], fingers: [0, 1, 0], palm: [0, 0, 1], curl: { fingers: 25, index: 25, thumb: 10 } } as const;
+
 /** of the trunk rearing up out of its rest line or dropping, the share the neck and head take out again */
 const HEAD_RIGHTING = 0.5;
 
@@ -94,6 +98,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
   const layLegs = createLegPose({ ...limbs, paws });
   const chain = createSpineChain(segments, new Set(['neck', 'head', 'tail']), world, animal.spine);
   const grips = createGripPose(anatomy);
+  const carry = createCarry(anatomy);
   let holding: Holding | null = null;
   let held: HeldPlace | null = null;
   /** what the hands had in the last pose */
@@ -126,7 +131,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     // a dip as it gathers itself and lands, and the bounce of the gait
     const dip = height * (animal.jump.crouchDepth * coil() + animal.duck.depth * state.duck);
     absorber.offset(absorbed);
-    const root = hipGoal.clone().sub(hipNow.applyQuaternion(align)).addScaledVector(up, (motion.rise + run.rise * movement.stir) - dip).add(absorbed);
+    const root = hipGoal.clone().sub(hipNow.applyQuaternion(align)).addScaledVector(up, (motion.rise + run.rise * movement.stir) - dip - carry.squat).add(absorbed);
     // the weight of a style goes from side to side, and its hips drop
     root.addScaledVector(side.crossVectors(up, forward).normalize(), styleSway(state, 'weightShift') + twoLegs.sway(state)).addScaledVector(up, -styleSway(state, 'hipDip'));
     const posedSkeleton = computePose(segments, moved, root, swayed);
@@ -140,9 +145,22 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       (i) => twoLegs.lean(segments[i]!.parent < 0, segments[i]!.definition.name === 'skull', state.running) + (segments[i]!.parent < 0 ? styleWave(state, 'lean') : 0), true);
     // held only standing risen; the aim turns trunk and head, and places what is held by the eye
     // changing from one to another, the hands let go for a moment and travel to the new grips
-    const isHolding = holding !== null && state.upright === 1 && !body.isAirborne && (had === null || had === holding.holdable);
+    const isHolding = holding !== null && carry.phase === 'idle' && state.upright === 1 && !body.isAirborne && (had === null || had === holding.holdable);
     had = isHolding ? holding!.holdable : null;
     const aimed = grips.apply(posedSkeleton, isHolding ? holding : null, facing, elapsed);
+    // a crate: the back bends over it, the hips give way, the hands go to its sides
+    const forepaws = paws.filter((paw) => paw.isFront);
+    const hind = paws.filter((paw) => !paw.isFront);
+    const stand = hind[0]!.point.clone().add(hind[1]!.point).multiplyScalar(0.5);
+    const loose = () => {
+      const at = (name: string) => {
+        const { start, orientation } = posedSkeleton[forepaws.find((paw) => paw.name === name)!.chain.meta]!;
+        return { wrist: start.clone(), turn: orientation.clone() };
+      };
+      return { right: at('frontRight'), left: at('frontLeft') };
+    };
+    if (state.upright !== 1 || body.isAirborne) carry.drop();
+    const onCrate = carry.apply(posedSkeleton, Math.atan2(forward.x, forward.z), stand, loose, (spot) => surface.groundBelow(spot, 0.5, 1.5), elapsed);
     // the line of the trunk, from the hips to the shoulders, which a hip's swing is measured against
     const trunkLine = middleOf(posedSkeleton, 0).sub(middleOf(posedSkeleton, 2)).normalize();
     // reared up, the hips open with the trunk: the swing is measured as with the body level
@@ -160,6 +178,13 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       const away = hand === 'support' ? grips.handAway(aimed ?? { position: new Vector3(), turn: new Quaternion() }) : null;
       if (grip) arms.grip(shaped, paw, grip, { ...(away ?? gripFrame(grip, aimed!.position, aimed!.turn)), pole: grips.elbowSide(hand, facing) });
     });
+    if (onCrate) {
+      for (const paw of forepaws) {
+        const hand = paw.name === 'frontRight' ? 'right' : 'left';
+        const out = new Vector3(hand === 'right' ? -1 : 1, -0.6, -0.5).applyQuaternion(facing);
+        arms.grip(shaped, paw, CRATE_HAND, { ...onCrate[hand], pole: out });
+      }
+    }
     arms.settle(shaped, paws, elapsed);
     const result = chain.update(shaped, elapsed, up);
     // it lies in the hand that has it, on the way there as well
@@ -171,6 +196,8 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
 
   return {
     pose,
+    /** what is picked up, carried and put down */
+    carry,
     /** what is held and aimed at, or null */
     hold: (next: Holding | null): void => {
       holding = next;

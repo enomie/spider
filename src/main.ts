@@ -16,6 +16,8 @@ import { language, t } from './app/i18n';
 import { createKeyboard } from './app/keyboard';
 import { createPartPicker } from './app/part-picker';
 import { armInput } from './app/armed-input';
+import { createCrateTask } from './app/crate-task';
+import { createCrateView } from './render/crate-view';
 import { createMouseButtons } from './app/mouse-buttons';
 import { createFireControl } from './app/fire-control';
 import { HOLDABLES } from './app/holdables';
@@ -144,9 +146,15 @@ async function boot(): Promise<void> {
   // after the creature picker, as they stand on the page
   const parts = createPartPicker(hud, () => dress?.());
   let weapon: Weapon = 'none';
+  const crate = createCrateTask({ size: [0.45, 0.4, 0.34], mass: 15, position: new Vector3(), yaw: 0 }, groundAt);
+  const crateView = createCrateView(crate.crate);
+  stage.scene.add(crateView.root);
   /** trigger and magazine of each weapon, kept while another is in hand */
   const guns = new Map(Object.entries(HOLDABLES).map(([name, holdable]) => [name, createFireControl(holdable)]));
   const weapons = createWeaponPicker(parts.bar, (next) => {
+    // a new crate is set down in front
+    if (next === 'crate' && weapon !== 'crate') crate.place(actor!.carrier?.position ?? actor!.center, actor!.carrier?.heading ?? 0);
+    if (next !== 'crate') actor?.carrier?.putDown();
     weapon = next;
     // armed, the right button aims and does not pan the view
     stage.controls.enablePan = next === 'none';
@@ -175,9 +183,10 @@ async function boot(): Promise<void> {
     }
   });
 
-  shooting = createShooting(RAPIER, world, stage.renderer.domElement, stage.camera, () => actor!, trees, forest, () => menu.isOpen() || weapon !== 'none');
+  shooting = createShooting(RAPIER, world, stage.renderer.domElement, stage.camera, () => actor!, trees, forest, () => menu.isOpen() || (weapon !== 'none' && weapon !== 'crate'));
   stage.scene.add(shooting.root);
   terrain.onShift((dx, dz) => shooting!.shift(dx, dz));
+  terrain.onShift((dx, dz) => crate.shift(dx, dz));
   const menu = createPauseMenu(document.body, 'game', (isOpen) => {
     if (isOpen) {
       keyboard.reset();
@@ -218,6 +227,10 @@ async function boot(): Promise<void> {
       KeyG: toggleDebug,
       KeyE: weapons.cycle,
       KeyT: () => guns.get(weapon)?.reload(),
+      KeyQ: () => {
+        const carrier = actor!.carrier;
+        if (weapon === 'crate' && carrier) crate.toggle(carrier);
+      },
       KeyF: () => shooting!.toggle(),
       KeyH: () => shooting!.heal(),
       KeyX: () => {
@@ -276,25 +289,32 @@ async function boot(): Promise<void> {
       const isAiming = mouse.isRight;
       let input = bench.input() ?? { ...keyboard.read(stage.camera), isFacingView: isPlaying() };
       let held: Parameters<NonNullable<typeof current.hold>>[0] = null;
-      if (weapon !== 'none' && current.hold) {
+      const carrier = current.carrier;
+      const hasCrate = weapon === 'crate' || carrier?.phase !== undefined && carrier.phase !== 'idle';
+      if (carrier && hasCrate) input = crate.steer(input, carrier);
+      const gunName = weapon === 'none' || weapon === 'crate' ? null : weapon;
+      if (gunName && current.hold) {
         // at what the view is on; at open sky, far along it
         const point = aim.read(stage.camera, isPlaying())?.point ?? stage.camera.getWorldDirection(aimAt).multiplyScalar(50).add(stage.camera.position);
         const armed = armInput(input, current.center, point, isAiming, isPlaying());
         input = armed.input;
-        const gun = guns.get(weapon)!;
-        held = { weapon, target: armed.target, shots: gun.shots, isReloading: gun.isReloading };
+        const gun = guns.get(gunName)!;
+        held = { weapon: gunName, target: armed.target, shots: gun.shots, isReloading: gun.isReloading };
       }
-      current.update(dt, input, pointer, stage.camera, isSpaceHeld);
+      // no leap with a crate in its arms
+      current.update(dt, input, pointer, stage.camera, isSpaceHeld && (current.carrier?.phase ?? 'idle') === 'idle');
+      crate.update(dt, current.carrier?.phase !== undefined && current.carrier.phase !== 'idle' && current.carrier.phase !== 'reach' && current.carrier.phase !== 'release');
+      crateView.update(crate.crate, weapon === 'crate');
       current.hold?.(held, isAiming);
-      const barrel = weapon === 'none' ? null : current.barrel;
+      const barrel = gunName ? current.barrel : null;
       if (barrel) {
-        const gun = guns.get(weapon)!;
+        const gun = guns.get(gunName!)!;
         // running, the weapon is lowered and not fired
         // seen from outside a press may be a drag of the view: there only a click shoots
         const pull = isPlaying() ? { isHeld: mouse.isLeft && !input.isSprinting, isPressed } : { isHeld: false, isPressed: isClicked };
         if (gun.update(dt, { ...pull, reloads: barrel.reloads })) shooting!.fireSighted(barrel.muzzle, barrel.sight, barrel.way);
       }
-      weapons.showAmmo(weapon === 'none' ? null : guns.get(weapon)!.rounds);
+      weapons.showAmmo(gunName ? guns.get(gunName)!.rounds : null);
       meter.stop('tick.actor', tick);
       at = meter.start();
       shooting!.update(dt);

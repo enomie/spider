@@ -252,6 +252,9 @@ One name per concept. Add a term here before using it in code.
 | recoil | the push of a round on what is held | Rückstoß | kickback animation |
 | reload | the support hand changing the magazine, leg by leg as it arrives | Nachladen | reload animation |
 | pouch | where on the body the spare magazines are | Magazintasche | inventory |
+| crate | what is picked up with both hands, carried and put down | Kiste | box (the drawn shape) |
+| load | the mass in the arms, which moves the center of mass and slows the walk | Last | weight (of a segment: mass) |
+| center of mass | the middle of all that weighs, body and load; it stays over the feet | Schwerpunkt | balance point |
 
 Verbs: `create`, `update`, `dispose`, `solve`, `validate`, `jump`, `charge`, `release`, `letGo`, `look`, `shift`, `grow`.
 | sever | cutting a leg off from a segment outward | Abtrennen | amputate, destroy |

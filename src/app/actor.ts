@@ -1,4 +1,6 @@
 /** What the demo can put on the stage: a creature of the kit or a skeleton animal, both driven the same way. */
+import type { CarryPhase } from '../core/skeleton/carry';
+import type { Crate } from '../shared/crate';
 import type { HoldableName } from './holdables';
 import type RAPIER from '@dimforge/rapier3d-simd-compat';
 import type { Camera, Scene, Vector3 } from 'three';
@@ -7,6 +9,15 @@ import type { Capsule } from '../plants/core';
 import type { CreatureVisual } from '../render/creature/creature-visual';
 import type { Aim } from './aim';
 
+
+/** one with hands for a crate: where it stands, and what it does with one */
+export interface Carrier {
+  readonly position: Vector3;
+  readonly heading: number;
+  readonly phase: CarryPhase;
+  lift(crate: Crate): void;
+  putDown(): void;
+}
 export interface ActorContext {
   rapier: typeof RAPIER;
   world: RAPIER.World;
@@ -55,6 +66,8 @@ export interface Actor {
   readonly barrel?: { muzzle: Vector3; sight: Vector3; way: Vector3; reloads: number } | null;
   /** the eye that looks along the sights of what it aims with, and the share of the view left; null unless aiming */
   readonly sights?: { eye: Vector3; zoom: number } | null;
+  /** picks up and puts down crates; null while it cannot, none without hands for it */
+  readonly carrier?: Carrier | null;
   /** ducks or stands up, if it can */
   toggleDuck?(): void;
   /** whether it may go upright, if it can go either way */

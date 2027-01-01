@@ -244,6 +244,16 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
         body.walker.hold?.(aim && { ...aim, holdable: HOLDABLES[aim.weapon], isAiming });
       },
     }),
+    get carrier() {
+      const { walker } = body;
+      const { carry } = walker;
+      if (name !== 'humanoid' || !carry) return null;
+      if (!limp.isUp) {
+        carry.drop();
+        return null;
+      }
+      return { position: walker.position, heading: walker.heading, phase: carry.phase, lift: carry.lift, putDown: carry.putDown };
+    },
     get barrel() {
       const held = inHand && limp.isUp && body.walker.held;
       if (!held) return null;

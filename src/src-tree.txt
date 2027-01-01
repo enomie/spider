@@ -21,6 +21,8 @@ src/
 │   ├── browser-controls.ts
 │   ├── browser-store.ts
 │   ├── compared-sizes.ts
+│   ├── crate-task.test.ts
+│   ├── crate-task.ts
 │   ├── creature-actor.ts
 │   ├── creature-panel.test.ts
 │   ├── creature-panel.ts
@@ -102,6 +104,8 @@ src/
 │   │   ├── body-path.ts
 │   │   ├── body.test.ts
 │   │   ├── carried.ts
+│   │   ├── carry.test.ts
+│   │   ├── carry.ts
 │   │   ├── chimpanzee.test.ts
 │   │   ├── climb-gait.test.ts
 │   │   ├── climbing-faces.test.ts
@@ -422,6 +426,7 @@ src/
 │   │   ├── physics-view.ts
 │   │   └── skeleton-visual.ts
 │   ├── aim-marker.ts
+│   ├── crate-view.ts
 │   ├── footstep-view.ts
 │   ├── ground-color.ts
 │   ├── holdable-view.ts
@@ -482,6 +487,7 @@ src/
 │   ├── cockchafer.ts
 │   ├── constants.ts
 │   ├── crabs.ts
+│   ├── crate.ts
 │   ├── creature-definition.test.ts
 │   ├── creature-definition.ts
 │   ├── creature-edit.test.ts

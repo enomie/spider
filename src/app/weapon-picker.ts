@@ -2,7 +2,7 @@
 import { HOLDABLES, type HoldableName } from './holdables';
 import { t } from './i18n';
 
-export const WEAPONS = ['none', ...(Object.keys(HOLDABLES) as HoldableName[])] as const;
+export const WEAPONS = ['none', ...(Object.keys(HOLDABLES) as HoldableName[]), 'crate'] as const;
 export type Weapon = (typeof WEAPONS)[number];
 
 export function createWeaponPicker(host: HTMLElement, onChange: (weapon: Weapon) => void) {
