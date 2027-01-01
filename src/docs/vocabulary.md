@@ -85,6 +85,8 @@ One name per concept. Add a term here before using it in code.
 | overlapping gait | a gait whose neighboring legs swing together by design, as a centipede's wave or a gallop (`isOverlapping`) | überlappender Gang | – |
 | living range | how far the joint of a living limb turns where that is beyond its ragdoll range (`living` of a joint) | Bewegungsbereich im Leben | soft limit, animation range |
 | center of mass | where the weight of the whole body acts | Schwerpunkt | center of the trunk, position |
+| sling | what a long weapon hangs from when it is not in the hands | Tragegurt | strap |
+| loose thing | a thing in no hands, moved by physics | loses Ding | dropped item |
 | role | what a limb is to do in the posture it is in, read anew every tick | Rolle | state, phase, beat |
 | collider refresh | making new or moved colliders visible to ray casts without moving any body | – | world step, tick |
 | absorb | the body carrying its speed on into the legs after touching down, and coming back like a damped spring | Abfedern | cushion |

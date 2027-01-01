@@ -51,7 +51,7 @@ describe('a crate', () => {
         if (phase === 'carry' && time < 5) balance = Math.max(balance, Math.abs(middle.sub(feet).z));
       }
       segments.forEach((segment, i) => {
-        if (!/^(pelvis|lowerBack|chest|thigh|shank|skull)/.test(segment.id)) return;
+        if (!/^(pelvis|lowerBack|chest|thigh|shank|skull|upperArm|forearm)/.test(segment.id)) return;
         for (const t of [0, 0.5, 1]) {
           const point = poses[i]!.start.clone().lerp(poses[i]!.end, t).sub(box.position).applyQuaternion(back);
           const depth = Math.min(box.size[0] / 2 - Math.abs(point.x), box.size[1] / 2 - Math.abs(point.y), box.size[2] / 2 - Math.abs(point.z));

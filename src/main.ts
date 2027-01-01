@@ -17,6 +17,7 @@ import { createKeyboard } from './app/keyboard';
 import { createPartPicker } from './app/part-picker';
 import { armInput } from './app/armed-input';
 import { createCrateTask } from './app/crate-task';
+import { createLooseThing } from './app/loose-thing';
 import { createCrateView } from './render/crate-view';
 import { createMouseButtons } from './app/mouse-buttons';
 import { createFireControl } from './app/fire-control';
@@ -42,6 +43,9 @@ import { BLOCKS, createObstacleCourse } from './world/obstacle-course';
 import { createTerrain, useTerrain } from './world/terrain';
 import { PERCH, TEST_BLOCKS } from './world/course';
 import { refreshColliders } from './world/refresh-colliders';
+
+/** longest step for loose things, seconds: after a stall they must not pass through the ground */
+const LOOSE_STEP = 1 / 30;
 
 function setDocumentTexts(): void {
   document.documentElement.lang = language;
@@ -146,7 +150,9 @@ async function boot(): Promise<void> {
   // after the creature picker, as they stand on the page
   const parts = createPartPicker(hud, () => dress?.());
   let weapon: Weapon = 'none';
-  const crate = createCrateTask({ size: [0.45, 0.4, 0.34], mass: 15, position: new Vector3(), yaw: 0 }, groundAt);
+  const crateData = { size: [0.45, 0.4, 0.34] as const, mass: 15, position: new Vector3(), yaw: 0 };
+  const crateBody = createLooseThing(RAPIER, world, [{ size: crateData.size, at: [0, 0, 0] }], crateData.mass, { isGround: true, isUpright: true });
+  const crate = createCrateTask(crateData, groundAt, crateBody);
   const crateView = createCrateView(crate.crate);
   stage.scene.add(crateView.root);
   /** trigger and magazine of each weapon, kept while another is in hand */
@@ -303,8 +309,17 @@ async function boot(): Promise<void> {
       }
       // no leap with a crate in its arms
       current.update(dt, input, pointer, stage.camera, isSpaceHeld && (current.carrier?.phase ?? 'idle') === 'idle');
-      crate.update(dt, current.carrier?.phase !== undefined && current.carrier.phase !== 'idle' && current.carrier.phase !== 'reach' && current.carrier.phase !== 'release');
-      crateView.update(crate.crate, weapon === 'crate');
+      const phase = current.carrier?.phase ?? 'idle';
+      if (weapon === 'crate' || phase !== 'idle') crate.update(phase === 'lift' || phase === 'carry' || phase === 'lower', current.carrier?.position ?? current.center);
+      else crateBody.take();
+      crateView.update(crate.crate, weapon === 'crate' || phase !== 'idle');
+      // only a ragdoll runs the world; with none, what is loose needs it run for itself
+      if (!current.isLimp && crateBody.isAwake) {
+        const { timestep } = world;
+        world.timestep = Math.min(dt, LOOSE_STEP);
+        world.step();
+        world.timestep = timestep;
+      }
       current.hold?.(held, isAiming);
       const barrel = gunName ? current.barrel : null;
       if (barrel) {

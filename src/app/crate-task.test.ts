@@ -1,13 +1,19 @@
+import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { playRun } from '../bench/motion-bench';
 import { TICK } from '../bench/test-bench';
+import { createLooseThing } from './loose-thing';
 import { createCrateTask } from './crate-task';
 
 describe('the crate of the demo', () => {
-  it('is walked up to and picked up, and falls once let go', { timeout: 120_000 }, async () => {
+  it('is walked up to and picked up, and falls and lies solid once let go', { timeout: 120_000 }, async () => {
     const crate = { size: [0.45, 0.4, 0.34] as const, mass: 15, position: new Vector3(), yaw: 0 };
-    const task = createCrateTask(crate, () => 0);
+    await RAPIER.init();
+    const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    world.createCollider(RAPIER.ColliderDesc.cuboid(10, 0.5, 10).setTranslation(0, -0.5, 0));
+    const body = createLooseThing(RAPIER, world, [{ size: crate.size, at: [0, 0, 0] }], crate.mass, { isGround: true, isUpright: true });
+    const task = createCrateTask(crate, () => 0, body);
     task.place(new Vector3(), 0.6);
     let asked = { x: 0, z: 0 };
     let held = false;
@@ -20,7 +26,11 @@ describe('the crate of the demo', () => {
     });
     expect(held).toBe(true);
     expect(crate.position.y).toBeGreaterThan(0.8);
-    for (let i = 0; i < 120; i++) task.update(TICK, false);
-    expect(crate.position.y).toBeCloseTo(0.2);
+    for (let i = 0; i < 120; i++) {
+      task.update(false, new Vector3(5, 0, 5));
+      world.step();
+    }
+    expect(crate.position.y).toBeCloseTo(0.2, 1);
+    expect(body.isLoose).toBe(true);
   });
 });
