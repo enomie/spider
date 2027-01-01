@@ -25,7 +25,7 @@ export const RIFLE: Holdable = {
     main: { wrist: [-0.069, -0.037, -0.099], fingers: [0.54, 0.69, 0.47], palm: [0.69, -0.05, 0.72], curl: { fingers: 70, index: 30, thumb: 20 } },
     support: { wrist: [0.075, -0.055, 0.1], fingers: [-0.57, 0.78, 0.27], palm: [-0.64, 0.68, 0.37], curl: { fingers: 45, index: 45, thumb: 10 } },
   },
-  sight: { rear: [0.025, 0.22, 0.12], zoom: 0.75 },
+  sight: { rear: [0, 0.22, 0.12], zoom: 0.75 },
   carry: {
     ready: { at: [-0.015, -0.038, -0.05], elbows: { main: [-0.71, -0.34, -0.62], support: [0.15, -0.98, 0.16] } },
     aimed: { at: [0, 0, 0], elbows: { main: [-0.79, -0.56, -0.23], support: [0.17, -0.97, 0.19] } },
