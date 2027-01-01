@@ -125,7 +125,16 @@ A style change only changes the **targets**; the springs carry the weapon there.
 - Built (`core/skeleton/carry.ts`, demo `app/crate-task.ts`, key Q): walk up, back bent and hips low, a hand on each
   side, up, carried at a slower pace, set down, let go. The body is as deep as the crate is low, and the hips give way
   so that body and load stay over the feet. In no hands it falls.
-- Open: a lying crate has no collider, so the figure walks through it; a falling one does not tumble.
+- In no hands it is a rigid body (`app/loose-thing.ts`): it falls, lies and can be stepped on. It turns about the
+  vertical only, so it stays liftable; it does not tip over.
+
+## Let go, slung, kept out
+
+- Limp, what has no sling falls (the pistol) and lies until the weapon is chosen anew; what has one stays on it.
+- A long weapon put away hangs across the back (`core/skeleton/sling.ts`). No strap is drawn yet.
+- Held weapons and forearms stay out of trunk and head in every aim (`core/skeleton/held-clearance.test.ts`); the
+  boxes drawn and measured are the same (`shared/holdable-shape.ts`).
+- Open: held and slung things are not kept out of the world.
 
 ## The rifle: true size
 

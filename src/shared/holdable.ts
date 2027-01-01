@@ -2,7 +2,7 @@
  * Everything held is described by data: the kit knows no weapon by name. Weapon space: z along the barrel, y up, x to the
  * left. See `docs/HANDS_AND_WEAPONS.md`.
  */
-type Triple = readonly [x: number, y: number, z: number];
+export type Triple = readonly [x: number, y: number, z: number];
 
 export interface GripFrame {
   /** where the wrist lies */

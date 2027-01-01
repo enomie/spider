@@ -1,7 +1,10 @@
 /** A skeleton animal on the stage: its movement, drawing, ragdoll and getting up. */
 import { createHoldableView } from '../render/holdable-view';
 import { HOLDABLES, type HoldableName } from './holdables';
-import { Vector3 } from 'three';
+import { createLooseThing } from './loose-thing';
+import { createSling } from '../core/skeleton/sling';
+import { holdableShapes } from '../shared/holdable-shape';
+import { Vector3, Quaternion } from 'three';
 import { NEUTRAL_GAIT_STYLE, type GaitStyle } from '../shared/skeleton/gait-style';
 import { createSurface } from '../core/surface';
 import { createGetUp } from '../core/get-up';
@@ -172,6 +175,14 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
   const weapons = name === 'humanoid' ? Object.entries(HOLDABLES).map(([id, holdable]) => ({ id, holdable, view: createHoldableView(holdable) })) : [];
   for (const { view } of weapons) scene.add(view.root);
   let inHand: HoldableName | null = null;
+  // a long weapon put away stays on its sling, also limp; one without a sling falls out of the hands
+  const slings = new Map(weapons.filter(({ holdable }) => holdable.anchor).map(({ id, holdable }) => [id, createSling(body.segments, holdable)]));
+  const drops = new Map(
+    weapons.filter(({ holdable }) => !holdable.anchor).map(({ id, holdable }) => [id, createLooseThing(rapier, world, holdableShapes(holdable), holdable.mass)]),
+  );
+  let slung: string | null = null;
+  let lost: string | null = null;
+  const holding = { position: new Vector3(), turn: new Quaternion() };
   const aimingEye = new Vector3();
   let isSighting = false;
 
@@ -239,11 +250,21 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
     }),
     ...(weapons.length > 0 && {
       hold(aim: { weapon: HoldableName; target: Vector3; shots: number; isReloading: boolean } | null, isAiming: boolean) {
-        isSighting = isAiming && aim !== null;
-        inHand = aim?.weapon ?? null;
-        body.walker.hold?.(aim && { ...aim, holdable: HOLDABLES[aim.weapon], isAiming });
+        // a fallen one lies until another is chosen and it again
+        if (lost && aim?.weapon !== lost) {
+          drops.get(lost)!.take();
+          lost = null;
+        }
+        const wanted = aim && aim.weapon !== lost ? aim : null;
+        isSighting = isAiming && wanted !== null;
+        inHand = wanted?.weapon ?? null;
+        if (inHand && slings.has(inHand)) slung = inHand;
+        body.walker.hold?.(wanted && { ...wanted, holdable: HOLDABLES[wanted.weapon], isAiming });
       },
     }),
+    get isLimp() {
+      return limp.isLimp;
+    },
     get carrier() {
       const { walker } = body;
       const { carry } = walker;
@@ -274,7 +295,19 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
           ? walker.paws.filter((paw) => paw.claws > 0).map((paw) => ({ toes: paw.chain.toes, into: paw.normal.clone().negate(), amount: paw.claws }))
           : [];
       body.visual.update(poses, claws);
-      for (const { id, view } of weapons) view.update((id === inHand && limp.isUp && body.walker.held) || null);
+      const held = inHand && limp.isUp ? body.walker.held : null;
+      if (held) {
+        holding.position.copy(held.position);
+        holding.turn.copy(held.turn);
+      } else if (!limp.isUp && inHand && drops.has(inHand) && lost !== inHand) {
+        lost = inHand;
+        drops.get(inHand)!.release(holding.position, holding.turn);
+      }
+      for (const { id, view } of weapons) {
+        const loose = lost === id ? drops.get(id)! : null;
+        loose?.update();
+        view.update((id === inHand && held) || loose || (id === slung && slings.get(id)!(poses)) || null);
+      }
       if (debug && limp.isUp) physics.update(debug);
       if (isDebug) {
         body.volume.update(poses);
@@ -329,11 +362,13 @@ export function createAnimalActor({ rapier, world, scene, groundAt }: ActorConte
       }
       poses = body.walker.pose(settings.angles);
       limp.shift(x, z);
+      for (const drop of drops.values()) drop.shift(x, z);
     },
     dispose() {
       dropRagdoll();
       body.visual.dispose();
       for (const { view } of weapons) view.dispose();
+      for (const drop of drops.values()) drop.take();
       physics.root.removeFromParent();
       volumeView.root.removeFromParent();
       footstepView.root.removeFromParent();

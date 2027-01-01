@@ -66,6 +66,8 @@ export interface Actor {
   readonly barrel?: { muzzle: Vector3; sight: Vector3; way: Vector3; reloads: number } | null;
   /** the eye that looks along the sights of what it aims with, and the share of the view left; null unless aiming */
   readonly sights?: { eye: Vector3; zoom: number } | null;
+  /** gone limp or getting up: its ragdoll runs the world */
+  readonly isLimp?: boolean;
   /** picks up and puts down crates; null while it cannot, none without hands for it */
   readonly carrier?: Carrier | null;
   /** ducks or stands up, if it can */

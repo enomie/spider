@@ -40,6 +40,8 @@ src/
 │   ├── keyboard.ts
 │   ├── limp-state.ts
 │   ├── locomotion-test.ts
+│   ├── loose-thing.test.ts
+│   ├── loose-thing.ts
 │   ├── menu.css
 │   ├── mouse-buttons.test.ts
 │   ├── mouse-buttons.ts
@@ -127,6 +129,7 @@ src/
 │   │   ├── grip-pose.ts
 │   │   ├── hand-net.test.ts
 │   │   ├── hand-net.ts
+│   │   ├── held-clearance.test.ts
 │   │   ├── hind-legs.test.ts
 │   │   ├── hips.test.ts
 │   │   ├── humanoid-all-fours.test.ts
@@ -168,6 +171,8 @@ src/
 │   │   ├── skeleton-volume.ts
 │   │   ├── skeleton.test.ts
 │   │   ├── skeleton.ts
+│   │   ├── sling.test.ts
+│   │   ├── sling.ts
 │   │   ├── smooth.test.ts
 │   │   ├── spine-chain.ts
 │   │   ├── spine.test.ts
@@ -495,6 +500,7 @@ src/
 │   ├── creature-scale.test.ts
 │   ├── creature-scale.ts
 │   ├── dragonfly.ts
+│   ├── holdable-shape.ts
 │   ├── holdable.ts
 │   ├── leg-patterns.ts
 │   ├── metal-spider.ts
