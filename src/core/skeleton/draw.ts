@@ -16,13 +16,13 @@ const TURN_RATE = 8;
 /** how fast what is in the hand shifts and turns in it, meters and radians per second */
 const SHIFT_RATE = 1.2;
 const SWIVEL_RATE = 7;
-/** the side of the elbow on the way to and from the back, out to the right and a little down and back; radians a second it changes */
-const BACK_ELBOW = new Vector3(-1, -0.3, -0.3).normalize();
-const THIGH_ELBOW = new Vector3(-1, -0.6, -0.5).normalize();
+/** the side of the right elbow on the way, out to the right and down */
+const ELBOW = new Vector3(-0.7, -0.7, -0.2).normalize();
 /** this close to its slot a weapon being put away turns the way it will hang, meters */
 const NEARING = 0.35;
-/** where the way to the back leads, out beside the right shoulder: x left, y up, z ahead from it, meters */
-const OVER_SHOULDER = new Vector3(-0.35, 0.05, -0.05);
+/** how fast a back mount moves its weapon, meters and radians per second */
+const MOUNT_RATE = 1.3;
+const MOUNT_TURN = 7;
 
 export type DrawPhase = 'idle' | 'reach' | 'bring' | 'out' | 'stow' | 'release' | 'stoop';
 
@@ -34,7 +34,6 @@ interface Frame {
 export function createDraw(segments: readonly Segment[]) {
   const slots = createSlots(segments);
   const stoop = createStoop(segments);
-  const shoulder = segments.findIndex((segment) => segment.id === 'upperArmRight');
   const pelvis = segments.findIndex((segment) => segment.id === 'pelvis');
 
   let phase: DrawPhase = 'idle';
@@ -42,7 +41,6 @@ export function createDraw(segments: readonly Segment[]) {
   /** in body space from the hips: the right hand, and with a weapon in it the turn of the weapon; and the left hand */
   let right: Frame | null = null;
   let left: Frame | null = null;
-  let isPast = false;
   /** what lies on the ground and is being taken up */
   let lying: HeldPlace | null = null;
   let bend = 0;
@@ -52,8 +50,12 @@ export function createDraw(segments: readonly Segment[]) {
   /** where it lay before it was taken, until the hand has it */
   let from: HeldPlace | null = null;
   let isSettled = true;
-  /** the side of the right elbow on the way, in body space */
-  const elbow = THIGH_ELBOW.clone();
+  /** what a back mount holds, in body space from the hips, and the point of its way it is heading for */
+  let mount: { frame: Frame; step: number } | null = null;
+  /** that weapon in the world, while the mount has it */
+  let mounted: HeldPlace | null = null;
+  /** how the body is turned */
+  const facing = new Quaternion();
   /** how the way has the weapon turned, in the world */
   const way = new Quaternion();
 
@@ -67,10 +69,10 @@ export function createDraw(segments: readonly Segment[]) {
   };
   const go = (next: DrawPhase): void => {
     phase = next;
-    isPast = false;
   };
   const reset = (): void => {
     go('idle');
+    mount = mounted = null;
     item = right = left = lying = from = null;
     bend = squat = 0;
   };
@@ -110,8 +112,9 @@ export function createDraw(segments: readonly Segment[]) {
       }
       const goal = new Vector3();
       if (phase === 'stow') {
-        const slot = slots(item!.slot, item!, posed).position;
-        if (slot.distanceTo(position) < NEARING) goal.copy(slot).sub(position);
+        const rail = slots.way(item!.slot, item!, posed, facing);
+        const slot = rail.at(-1) ?? slots(item!.slot, item!, posed);
+        if (slot.position.distanceTo(position) < NEARING) goal.copy(slot.position).sub(position);
       }
       if (phase === 'out') offset.turn.rotateTowards(new Quaternion(), SWIVEL_RATE * seconds);
       else offset.turn.identity();
@@ -124,8 +127,10 @@ export function createDraw(segments: readonly Segment[]) {
       return result;
     },
     /** the side of the right elbow on the way, in body space */
-    get elbow() {
-      return elbow;
+    elbow: ELBOW,
+    /** where the back mount has the weapon, while it does */
+    get mounted() {
+      return mounted;
     },
     /** meters the hips are to sink */
     get squat() {
@@ -138,7 +143,7 @@ export function createDraw(segments: readonly Segment[]) {
      */
     apply(posed: SegmentPose[], yaw: Quaternion, wanted: Holdable | null, loose: () => { right: HandFrame; left: HandFrame },
       held: HeldPlace | null, drawn: readonly SegmentPose[] | null, seconds: number): { right: HandFrame | null; left: HandFrame | null } | null {
-      if (shoulder < 0) return null;
+      if (pelvis < 0) return null;
       if (phase === 'stoop' || bend > 0) {
         const upright = new Vector3();
         centerOfMass(segments, posed, upright);
@@ -148,6 +153,7 @@ export function createDraw(segments: readonly Segment[]) {
         stoop.bend(posed, yaw, bend);
         stoop.balance(posed, yaw, upright);
       }
+      facing.copy(yaw);
       const back = yaw.clone().invert();
       const hips = posed[pelvis]!.start;
       const local = ({ wrist, turn }: Frame): Frame => ({ wrist: wrist.clone().sub(hips).applyQuaternion(back), turn: back.clone().multiply(turn) });
@@ -170,17 +176,32 @@ export function createDraw(segments: readonly Segment[]) {
         const { wrist, turn } = world(frame);
         return local(gripFrame(main, wrist.clone().sub(new Vector3(...main.wrist).applyQuaternion(turn)), turn));
       };
-      const slot = (): HeldPlace => slots(weapon.slot, weapon, drawn ?? posed);
-      const over = weapon.slot === 'thigh' ? null : local({ wrist: posed[shoulder]!.start.clone().add(OVER_SHOULDER.clone().applyQuaternion(yaw)), turn: yaw }).wrist;
-      elbow.copy(weapon.slot === 'thigh' ? THIGH_ELBOW : BACK_ELBOW);
-      /** on to `goal`, over the shoulder on the way to or from the back */
-      const along = (from: Frame, goal: Frame): boolean => {
-        if (over && !isPast) {
-          isPast = travel(from, { wrist: over, turn: goal.turn }, seconds);
-          return false;
-        }
-        return travel(from, goal, seconds);
+      /** the way of the back mount, none on the thigh */
+      const rail = slots.way(weapon.slot, weapon, drawn ?? posed, yaw);
+      /** where the hand takes it and puts it: the thigh slot, or what the mount holds out */
+      const rest = (): HeldPlace => rail.at(-1) ?? slots(weapon.slot, weapon, drawn ?? posed);
+      /** the mount moves on toward the shoulder or back to the slot; true once there */
+      const moveMount = (out: boolean): boolean => {
+        const last = rail.length - 1;
+        const goalOf = (step: number): Frame => {
+          const { position, turn } = rail[step]!;
+          return local({ wrist: position, turn });
+        };
+        mount ??= { frame: goalOf(out ? 0 : last), step: out ? 1 : last - 1 };
+        const goal = goalOf(mount.step);
+        const way = goal.wrist.clone().sub(mount.frame.wrist);
+        const most = MOUNT_RATE * seconds;
+        mount.frame.wrist.add(way.clampLength(0, most));
+        mount.frame.turn.rotateTowards(goal.turn, MOUNT_TURN * seconds);
+        const { wrist, turn } = world(mount.frame);
+        mounted = { position: wrist, turn };
+        if (mount.frame.wrist.distanceTo(goal.wrist) > 1e-3 || mount.frame.turn.angleTo(goal.turn) > 1e-2) return false;
+        const next = mount.step + (out ? 1 : -1);
+        if (next < 0 || next > last) return true;
+        mount.step = next;
+        return false;
       };
+      const along = (from: Frame, goal: Frame): boolean => travel(from, goal, seconds);
 
       // another is wanted: back the way it came
       if (phase === 'reach' && wanted !== weapon) go('release');
@@ -190,10 +211,13 @@ export function createDraw(segments: readonly Segment[]) {
       } else if (phase === 'stow' && wanted === weapon && !lying) go('bring');
 
       if (phase === 'reach') {
-        const { position, turn } = slot();
-        if (along(right!, local(gripFrame(main, position, turn)))) {
+        const isOffered = rail.length === 0 || moveMount(true);
+        const { position, turn } = rest();
+        // the hand comes up as the weapon does, and takes it once both are there
+        if (along(right!, local(gripFrame(main, position, turn))) && isOffered) {
           right = gripped({ position, turn });
           from = { position, turn };
+          mount = mounted = null;
           go('bring');
         }
       } else if (phase === 'stoop') {
@@ -207,14 +231,21 @@ export function createDraw(segments: readonly Segment[]) {
       } else if (phase === 'bring' && held) {
         if (along(right!, gripped(held))) go('out');
       } else if (phase === 'stow') {
-        if (along(right!, gripped(slot())) && isSettled) {
+        if (along(right!, gripped(rest())) && isSettled) {
           lying = null;
+          if (rail.length) {
+            mount = null;
+            const { position, turn } = rest();
+            mounted = { position, turn };
+          }
           right = handOn(right!);
           go('release');
         }
       } else if (phase === 'release') {
         const done = along(right!, local(loose().right));
-        if (done && bend === 0) {
+        // the mount takes it back down
+        const isAway = rail.length === 0 || (mounted !== null && moveMount(false));
+        if (done && isAway && bend === 0) {
           reset();
           return null;
         }

@@ -56,7 +56,7 @@ export interface Walker {
   hold?(holding: Holding | null): void;
   /** picks up, carries and puts down a crate; only one with hands for it */
   /** drawing, stowing and taking up weapons */
-  readonly draw?: Pick<ReturnType<typeof createDraw>, 'take' | 'reset' | 'phase' | 'item'>;
+  readonly draw?: Pick<ReturnType<typeof createDraw>, 'take' | 'reset' | 'phase' | 'item' | 'mounted'>;
   readonly carry?: Pick<ReturnType<typeof createCarry>, 'lift' | 'putDown' | 'drop' | 'phase' | 'isHeld' | 'crate'>;
   /** where what is held lies, null with nothing in hand */
   readonly held?: HeldPlace | null;

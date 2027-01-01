@@ -7,13 +7,15 @@ import { createSlots } from './slots';
 const TARGET = new Vector3(0, 1.5, 20);
 
 describe.each(Object.entries(HOLDABLES))('drawing the %s', (name, holdable) => {
-  it('goes from the slot to the hands and back without a jump, clear of the head', { timeout: 120_000 }, async () => {
+  it('goes from the slot to the hands and back without a jump, clear of head and trunk', { timeout: 120_000 }, async () => {
     const seen: string[] = [];
     let jump = 0;
     let elbowJump = 0;
     let elbow: Vector3 | null = null;
     let atSlot = 0;
     let head = Infinity;
+    let trunk = Infinity;
+    const before = new Vector3();
     let last: Vector3 | null = null;
     let slots: ReturnType<typeof createSlots> | null = null;
     await playRun('humanoid', { seconds: 7, from: [0, 0], input: () => ({ x: 0, z: 0 }) }, (poses, segments, tick, walker) => {
@@ -21,7 +23,7 @@ describe.each(Object.entries(HOLDABLES))('drawing the %s', (name, holdable) => {
       walker.hold!(tick > 30 && tick < 240 ? { holdable, isAiming: false, target: TARGET } : null);
       const { phase } = walker.draw!;
       if (seen.at(-1) !== phase) seen.push(phase);
-      const place = walker.held;
+      const place = walker.held ?? walker.draw!.mounted;
       const slot = slots(holdable.slot, holdable, poses);
       // where it is drawn: in the hand, else in its slot
       const now = (place ?? slot).position.clone();
@@ -38,7 +40,16 @@ describe.each(Object.entries(HOLDABLES))('drawing the %s', (name, holdable) => {
           const point = new Vector3(0, holdable.muzzle[1], holdable.muzzle[2] * z).applyQuaternion(place.turn).add(place.position);
           head = Math.min(head, point.distanceTo(skull.start.clone().lerp(skull.end, 0.5)));
         }
-        if (seen.length === 3 && atSlot === 0) atSlot = place.position.distanceTo(slot.position);
+        // nor through the trunk, on the way round it
+        for (const id of ['chest', 'lowerBack']) {
+          const { start, end } = poses[segments.findIndex((segment) => segment.id === id)]!;
+          for (let z = 0; z <= 1; z += 0.1) {
+            const point = new Vector3(0, holdable.muzzle[1], holdable.muzzle[2] * z).applyQuaternion(place.turn).add(place.position);
+            for (const share of [0, 0.5, 1]) trunk = Math.min(trunk, point.distanceTo(start.clone().lerp(end, share)));
+          }
+        }
+        if (seen.length === 3 && atSlot === 0) atSlot = walker.held!.position.distanceTo(before.lengthSq() ? before : slot.position);
+        before.copy(place.position);
       }
     });
     expect(seen, name).toEqual(['idle', 'reach', 'bring', 'out', 'stow', 'release', 'idle']);
@@ -47,5 +58,6 @@ describe.each(Object.entries(HOLDABLES))('drawing the %s', (name, holdable) => {
     // the elbow goes round, it does not turn over at once
     expect(elbowJump).toBeLessThan(0.12);
     expect(head).toBeGreaterThan(0.1);
+    if (holdable.slot !== 'thigh') expect(trunk).toBeGreaterThan(0.1);
   });
 });

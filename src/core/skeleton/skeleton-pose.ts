@@ -236,6 +236,9 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       get item() {
         return draw.item;
       },
+      get mounted() {
+        return draw.mounted;
+      },
     },
     /** where what is held lies in the last pose */
     get held() {
