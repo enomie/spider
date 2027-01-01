@@ -60,7 +60,7 @@ They measure distances and jumps, not whether a movement looks natural: that is 
 
 ## Open
 
-- Held, slung and mounted things are not kept out of the world (M23); the mount arms are not checked against the body.
+- Held, slung and mounted things are not kept out of the world (M23).
 - No holster or strap is drawn; a weapon taken into the hand shifts a little where the wrist does not turn far enough.
 - Drawing moves the arm only: trunk, shoulder and head do not join in.
 - Ammunition cannot be restocked. No sounds.
