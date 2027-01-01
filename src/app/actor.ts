@@ -68,6 +68,10 @@ export interface Actor {
   readonly sights?: { eye: Vector3; zoom: number } | null;
   /** gone limp or getting up: its ragdoll runs the world */
   readonly isLimp?: boolean;
+  /** weapons lying on the ground, for one with hands */
+  lyingWeapons?(): readonly { name: HoldableName; position: Vector3 }[];
+  /** stoops and takes up a lying weapon it stands at */
+  pickUp?(name: HoldableName): void;
   /** picks up and puts down crates; null while it cannot, none without hands for it */
   readonly carrier?: Carrier | null;
   /** ducks or stands up, if it can */

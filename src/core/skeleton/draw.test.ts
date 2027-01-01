@@ -1,0 +1,45 @@
+import { Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import { HOLDABLES } from '../../app/holdables';
+import { playRun } from '../../bench/motion-bench';
+import { createSlots } from './slots';
+
+const TARGET = new Vector3(0, 1.5, 20);
+
+it.todo('draws from the back without the elbow turning over at once');
+
+describe.each(Object.entries(HOLDABLES))('drawing the %s', (name, holdable) => {
+  it('goes from the slot to the hands and back without a jump, clear of the head', { timeout: 120_000 }, async () => {
+    const seen: string[] = [];
+    let jump = 0;
+    let atSlot = 0;
+    let head = Infinity;
+    let last: Vector3 | null = null;
+    let slots: ReturnType<typeof createSlots> | null = null;
+    await playRun('humanoid', { seconds: 7, from: [0, 0], input: () => ({ x: 0, z: 0 }) }, (poses, segments, tick, walker) => {
+      slots ??= createSlots(segments);
+      walker.hold!(tick > 30 && tick < 240 ? { holdable, isAiming: false, target: TARGET } : null);
+      const { phase } = walker.draw!;
+      if (seen.at(-1) !== phase) seen.push(phase);
+      const place = walker.held;
+      const slot = slots(holdable.slot, holdable, poses);
+      // where it is drawn: in the hand, else in its slot
+      const now = (place ?? slot).position.clone();
+      if (last) jump = Math.max(jump, now.distanceTo(last));
+      last = now;
+      if (place) {
+        const skull = poses[segments.findIndex((segment) => segment.id === 'skull')]!;
+        for (const z of [0, 0.5, 1]) {
+          const point = new Vector3(0, holdable.muzzle[1], holdable.muzzle[2] * z).applyQuaternion(place.turn).add(place.position);
+          head = Math.min(head, point.distanceTo(skull.start.clone().lerp(skull.end, 0.5)));
+        }
+        if (seen.length === 3 && atSlot === 0) atSlot = place.position.distanceTo(slot.position);
+      }
+    });
+    expect(seen, name).toEqual(['idle', 'reach', 'bring', 'out', 'stow', 'release', 'idle']);
+    expect(atSlot).toBeLessThan(0.12);
+    // behind the back the arm cannot follow its way yet (docs/SLOTS.md), so only the thigh is held to it
+    if (holdable.slot === 'thigh') expect(jump).toBeLessThan(0.12);
+    expect(head).toBeGreaterThan(0.1);
+  });
+});

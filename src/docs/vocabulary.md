@@ -86,6 +86,9 @@ One name per concept. Add a term here before using it in code.
 | living range | how far the joint of a living limb turns where that is beyond its ragdoll range (`living` of a joint) | Bewegungsbereich im Leben | soft limit, animation range |
 | center of mass | where the weight of the whole body acts | Schwerpunkt | center of the trunk, position |
 | sling | what a long weapon hangs from when it is not in the hands | Tragegurt | strap |
+| slot | a place on the body that keeps one weapon | Slot | holster (the thigh slot as drawn) |
+| draw / stow | the hand brings a weapon out of its slot / puts it back | ziehen / wegstecken | equip |
+| pick up | taking a thing lying on the ground | aufheben | loot |
 | loose thing | a thing in no hands, moved by physics | loses Ding | dropped item |
 | role | what a limb is to do in the posture it is in, read anew every tick | Rolle | state, phase, beat |
 | collider refresh | making new or moved colliders visible to ray casts without moving any body | – | world step, tick |

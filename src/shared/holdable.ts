@@ -24,6 +24,8 @@ export interface CarryStyle {
   elbows: { main: Triple; support: Triple };
 }
 
+export type SlotName = 'thigh' | 'back' | 'backCross';
+
 export interface Holdable {
   grips: {
     /** the right hand */
@@ -38,6 +40,8 @@ export interface Holdable {
   /** aimed, it lies on the line of sight; ready, it is held closer and a little lower, the arms loose */
   carry: { ready: CarryStyle; aimed: CarryStyle };
   muzzle: Triple;
+  /** the place on the body that keeps it */
+  slot: SlotName;
   /** kilograms */
   mass: number;
   fire: {

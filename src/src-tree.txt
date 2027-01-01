@@ -52,6 +52,7 @@ src/
 │   ├── part-variants.test.ts
 │   ├── part-variants.ts
 │   ├── pause-menu.ts
+│   ├── pick-up.test.ts
 │   ├── plants-page.ts
 │   ├── pose-panel.ts
 │   ├── posture-legend.ts
@@ -113,6 +114,8 @@ src/
 │   │   ├── climbing-faces.test.ts
 │   │   ├── climbing.test.ts
 │   │   ├── digits.test.ts
+│   │   ├── draw.test.ts
+│   │   ├── draw.ts
 │   │   ├── elbow-out.test.ts
 │   │   ├── fall.test.ts
 │   │   ├── flight.ts
@@ -171,8 +174,8 @@ src/
 │   │   ├── skeleton-volume.ts
 │   │   ├── skeleton.test.ts
 │   │   ├── skeleton.ts
-│   │   ├── sling.test.ts
-│   │   ├── sling.ts
+│   │   ├── slots.test.ts
+│   │   ├── slots.ts
 │   │   ├── smooth.test.ts
 │   │   ├── spine-chain.ts
 │   │   ├── spine.test.ts
@@ -180,6 +183,7 @@ src/
 │   │   ├── stand-up.test.ts
 │   │   ├── stand-up.ts
 │   │   ├── stand.ts
+│   │   ├── stoop.ts
 │   │   ├── strafe.test.ts
 │   │   ├── style-pose.ts
 │   │   ├── tail-root.test.ts
@@ -311,6 +315,7 @@ src/
 │   ├── REQUIREMENTS.md
 │   ├── RIGHTING.md
 │   ├── SKELETON_ANIMALS.md
+│   ├── SLOTS.md
 │   ├── STAIRS.md
 │   ├── SWARMFRONT_UNIFORM.md
 │   ├── UNIFICATION.md

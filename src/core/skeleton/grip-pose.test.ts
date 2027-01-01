@@ -10,7 +10,8 @@ import { AIM_RANGE, gripFrame } from './grip-pose';
 const GRIP_ERROR = 0.01;
 const TURN_ERROR = 0.1;
 /** ticks for trunk and hands to arrive */
-const SETTLE = 90;
+/** ticks per aim: the first also has to draw the weapon */
+const SETTLE = 120;
 
 /** upper arm and forearm of the humanoid, and the share of that a loose arm reaches at most */
 const ARM = HUMANOID.segments.reduce((sum, { name, length }) => sum + (name === 'upperArm' || name === 'forearm' ? length : 0), 0);

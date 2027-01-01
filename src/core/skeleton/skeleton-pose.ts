@@ -21,6 +21,7 @@ import { styleSway, styleWave } from './style-pose';
 import { createTrunkAngles } from './trunk-angles';
 import { createArmPose } from './arm-pose';
 import { createCarry } from './carry';
+import { createDraw } from './draw';
 import { createGripPose, gripFrame, placeInHand, type HeldPlace, type Holding } from './grip-pose';
 import { createLegPose } from './leg-pose';
 import { NAMES, type Paw, type Rig } from './rig';
@@ -101,8 +102,10 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
   const carry = createCarry(anatomy);
   let holding: Holding | null = null;
   let held: HeldPlace | null = null;
-  /** what the hands had in the last pose */
-  let had: Holding['holdable'] | null = null;
+  const draw = createDraw(anatomy);
+  let lastPose: readonly SegmentPose[] | null = null;
+  /** the last that was held, which it still aims while it is put away */
+  let lastHolding: Holding | null = null;
   /** simulated since the last pose, and since it was put down, seconds */
   let elapsed = 0;
   let age = 0;
@@ -131,7 +134,7 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     // a dip as it gathers itself and lands, and the bounce of the gait
     const dip = height * (animal.jump.crouchDepth * coil() + animal.duck.depth * state.duck);
     absorber.offset(absorbed);
-    const root = hipGoal.clone().sub(hipNow.applyQuaternion(align)).addScaledVector(up, (motion.rise + run.rise * movement.stir) - dip - carry.squat).add(absorbed);
+    const root = hipGoal.clone().sub(hipNow.applyQuaternion(align)).addScaledVector(up, (motion.rise + run.rise * movement.stir) - dip - carry.squat - draw.squat).add(absorbed);
     // the weight of a style goes from side to side, and its hips drop
     root.addScaledVector(side.crossVectors(up, forward).normalize(), styleSway(state, 'weightShift') + twoLegs.sway(state)).addScaledVector(up, -styleSway(state, 'hipDip'));
     const posedSkeleton = computePose(segments, moved, root, swayed);
@@ -144,10 +147,11 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       // running it leans into its way
       (i) => twoLegs.lean(segments[i]!.parent < 0, segments[i]!.definition.name === 'skull', state.running) + (segments[i]!.parent < 0 ? styleWave(state, 'lean') : 0), true);
     // held only standing risen; the aim turns trunk and head, and places what is held by the eye
-    // changing from one to another, the hands let go for a moment and travel to the new grips
-    const isHolding = holding !== null && carry.phase === 'idle' && state.upright === 1 && !body.isAirborne && (had === null || had === holding.holdable);
-    had = isHolding ? holding!.holdable : null;
-    const aimed = grips.apply(posedSkeleton, isHolding ? holding : null, facing, elapsed);
+    const isFree = carry.phase === 'idle' && state.upright === 1 && !body.isAirborne;
+    if (!isFree) draw.reset();
+    lastHolding = holding ?? (lastHolding && { ...lastHolding, isAiming: false });
+    const inHand = draw.isInHand && lastHolding ? { ...(holding ?? lastHolding), holdable: draw.item! } : null;
+    const aimed = grips.apply(posedSkeleton, inHand, facing, elapsed);
     // a crate: the back bends over it, the hips give way, the hands go to its sides
     const forepaws = paws.filter((paw) => paw.isFront);
     const hind = paws.filter((paw) => !paw.isFront);
@@ -159,6 +163,16 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
       };
       return { right: at('frontRight'), left: at('frontLeft') };
     };
+    // a way of the hand sets out from where it was last drawn
+    const from = () => {
+      const now = loose();
+      const at = (name: string, hand: { wrist: Vector3; turn: Quaternion }) => {
+        const drawnHand = lastPose?.[forepaws.find((paw) => paw.name === name)!.chain.meta];
+        return draw.phase === 'release' || !drawnHand ? hand : { wrist: drawnHand.start.clone(), turn: drawnHand.orientation.clone() };
+      };
+      return { right: at('frontRight', now.right), left: at('frontLeft', now.left) };
+    };
+    const onWay = isFree ? draw.apply(posedSkeleton, facing, holding?.holdable ?? null, from, aimed, lastPose, elapsed) : null;
     if (state.upright !== 1 || body.isAirborne) carry.drop();
     const onCrate = carry.apply(posedSkeleton, Math.atan2(forward.x, forward.z), stand, loose, (spot) => surface.groundBelow(spot, 0.5, 1.5), elapsed);
     // the line of the trunk, from the hips to the shoulders, which a hip's swing is measured against
@@ -171,12 +185,21 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     grasp.layOn(shaped, grasps, elapsed);
     // with the forepaws off the ground the arms are free, standing, striding, gathering and in the air alike
     arms.free(shaped, freeArms.shape(shaped, state, coil(), facing, elapsed), paws, state.upright === 1, elapsed);
-    const hold = aimed ? holding!.holdable.grips : null;
+    const isOut = draw.phase === 'out' && aimed !== null;
+    const hold = isOut ? draw.item!.grips : null;
     paws.forEach((paw) => {
+      if (!paw.isFront) return;
       const hand = paw.name === 'frontRight' ? 'main' : 'support';
-      const grip = paw.isFront ? hold?.[hand] : undefined;
-      const away = hand === 'support' ? grips.handAway(aimed ?? { position: new Vector3(), turn: new Quaternion() }) : null;
-      if (grip) arms.grip(shaped, paw, grip, { ...(away ?? gripFrame(grip, aimed!.position, aimed!.turn)), pole: grips.elbowSide(hand, facing) });
+      const pole = () => (inHand && aimed ? grips.elbowSide(hand, facing) : new Vector3(hand === 'main' ? -1 : 1, -0.6, -0.5).applyQuaternion(facing));
+      const way = onWay?.[hand === 'main' ? 'right' : 'left'];
+      if (way) {
+        arms.grip(shaped, paw, draw.item!.grips[hand]!, { ...way, pole: pole() }, true);
+        return;
+      }
+      const grip = hold?.[hand];
+      if (!grip) return;
+      const away = hand === 'support' ? grips.handAway(aimed!) : null;
+      arms.grip(shaped, paw, grip, { ...(away ?? gripFrame(grip, aimed!.position, aimed!.turn)), pole: pole() });
     });
     if (onCrate) {
       for (const paw of forepaws) {
@@ -187,9 +210,10 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     }
     arms.settle(shaped, paws, elapsed);
     const result = chain.update(shaped, elapsed, up);
+    lastPose = result;
     // it lies in the hand that has it, on the way there as well
     const main = paws.find((paw) => paw.name === 'frontRight')!.chain.meta;
-    held = hold ? { ...placeInHand(hold.main, result[main]!), reloads: aimed!.reloads, magazine: aimed!.magazine } : null;
+    held = draw.isInHand ? draw.place(result, { ...placeInHand(draw.item!.grips.main, result[main]!), reloads: aimed?.reloads, magazine: aimed?.magazine }, elapsed) : null;
     elapsed = 0;
     return result;
   };
@@ -201,6 +225,17 @@ export function createSkeletonPose(options: SkeletonPoseOptions) {
     /** what is held and aimed at, or null */
     hold: (next: Holding | null): void => {
       holding = next;
+    },
+    /** drawing, stowing and taking up weapons */
+    draw: {
+      take: draw.take,
+      reset: draw.reset,
+      get phase() {
+        return draw.phase;
+      },
+      get item() {
+        return draw.item;
+      },
     },
     /** where what is held lies in the last pose */
     get held() {
