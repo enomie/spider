@@ -1,4 +1,5 @@
 /** What the demo can put on the stage: a creature of the kit or a skeleton animal, both driven the same way. */
+import type { SlotName } from '../shared/holdable';
 import type { CarryPhase } from '../core/skeleton/carry';
 import type { Crate } from '../shared/crate';
 import type { HoldableName } from './holdables';
@@ -74,6 +75,8 @@ export interface Actor {
   showSpares?(counts: Readonly<Partial<Record<HoldableName, number>>>): void;
   /** lets fall what is in the hands */
   dropHeld?(): void;
+  /** the weapon kept in `slot`, if one is */
+  weaponIn?(slot: SlotName): HoldableName | undefined;
   /** stoops and takes up a lying weapon it stands at */
   pickUp?(name: HoldableName): void;
   /** picks up and puts down crates; null while it cannot, none without hands for it */

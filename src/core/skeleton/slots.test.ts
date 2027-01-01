@@ -5,7 +5,7 @@ import { holdableShapes } from '../../shared/holdable-shape';
 import { JETPACK } from '../../shared/backpack';
 import { createBackFrame } from './back-frame';
 import { CARRIED } from './slot-cases';
-import { createSlots, freeSlot } from './slots';
+import { createSlots, freeSlot, weaponIn } from './slots';
 
 describe.each(CARRIED)('the %s in %s', (_name, slotName, holdable) => {
   it('stays clear of trunk and legs, behind or beside the body, walking', { timeout: 120_000 }, async () => {
@@ -59,5 +59,14 @@ describe('the back slot a weapon goes to', () => {
     expect(freeSlot('backLeft', ['thigh', 'backRight'])).toBe('backLeft');
     expect(freeSlot('backRight', ['backLeft'])).toBe('backRight');
     expect(freeSlot('thigh', ['backLeft'])).toBe('thigh');
+  });
+});
+
+describe('the key of a slot', () => {
+  it('takes out what is kept there, nothing if it lies somewhere', () => {
+    const kept = new Map([['rifle', 'backLeft'], ['launcher', 'backRight']] as const);
+    expect(weaponIn('backRight', kept, new Set())).toBe('launcher');
+    expect(weaponIn('backLeft', kept, new Set(['rifle'] as const))).toBeUndefined();
+    expect(weaponIn('thigh', kept, new Set())).toBeUndefined();
   });
 });

@@ -6,7 +6,7 @@ Status: binding. Extends [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md) for the hu
 
 - A **slot** is a place on the body that keeps one weapon: on the thigh (pistol), and two upright side by side on the back
   (machine gun left, rocket launcher right). A weapon names where it starts (`app/holdables.ts`). A back weapon fits
-  either back slot: picked up, it takes the free one, the right one first. Its key stays. Where slots lie is in
+  either back slot: picked up, it takes the free one, the right one first. Where slots lie is in
   `core/skeleton/slots.ts`. A slot moves with its bone.
 
 ## Backpack
@@ -22,7 +22,8 @@ Status: binding. Extends [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md) for the hu
 
 ## Drawing and stowing
 
-- A slot key asks for its weapon; the same key, or another one, puts the one out away first.
+- Keys go by slot, not by weapon: 1 the thigh, 2 the right back slot, 3 the left one. An empty slot's key does
+  nothing. The same key, or another one, puts the one out away first.
 - The hand goes to the slot, takes the weapon and brings it forward; stowing goes the same way back. A weapon only
   changes place when the hand is there. The order of the parts is in `core/skeleton/draw.ts`.
 - Jumping upright, the weapon stays in the hands. Where no hand is free (on all fours) it is back in its slot.
