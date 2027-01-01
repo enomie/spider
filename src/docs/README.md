@@ -18,7 +18,7 @@ Each topic has one home; other docs point there.
 | [SKELETON_ANIMALS.md](SKELETON_ANIMALS.md) | vertebrates and humanoid | `core/skeleton/` | plan and record |
 | [CREATURE_DEFINITION.md](CREATURE_DEFINITION.md) | data of a creature | types, presets | record |
 | [SLOTS.md](SLOTS.md) | body slots, drawing, stowing, picking up, their keys | slot, holster, pick up | binding |
-| [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md) | holding weapons, aiming, carrying a crate | hands, weapons, carrying | plan |
+| [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md) | how holding, aiming, carrying and loose things are built; what is open | hands, weapons, carrying | record |
 | [FLIGHT.md](FLIGHT.md) | wings, flying, landing | flight | plan and record |
 | [BEHAVIOR.md](BEHAVIOR.md) | behavior, attacks, Swarmfront | attacks, AI | plan |
 | [GAIT_STYLE.md](GAIT_STYLE.md) | sway and swagger, gait styles of all backboned animals, sources | how something walks | stages 1 and 2 built, rest plan |

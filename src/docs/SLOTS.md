@@ -31,6 +31,17 @@ Status: binding. Extends [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md) for the hu
   its slot; a crate stays in the hands until the key is pressed again.
 - A key lets fall what is in the hands; limp it falls too. Slots keep theirs.
 
+## Where it is built
+
+| Part | File |
+|---|---|
+| where slots lie and the way of the back mount | `core/skeleton/slots.ts` |
+| draw, stow, take up: the way of hand and weapon | `core/skeleton/draw.ts` |
+| belt points, magazines drawn | `shared/belt.ts`, `render/belt-view.ts` |
+| mount drawn | `render/mount-view.ts` |
+| rounds and spares | `app/fire-control.ts` |
+| drop, pick up, what is drawn where | `app/animal-actor.ts`, errands and keys `main.ts` |
+
 ## Keys
 
 Core functions have the near keys, test modes give way to them. The list is the controls hint in `app/locales`.
