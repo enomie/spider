@@ -15,6 +15,7 @@ src/
 │   ├── armed-input.ts
 │   ├── autopilot.test.ts
 │   ├── autopilot.ts
+│   ├── backpack-choice.ts
 │   ├── benchmark-scene.ts
 │   ├── body-library.test.ts
 │   ├── body-library.ts

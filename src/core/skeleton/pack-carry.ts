@@ -12,16 +12,15 @@ import type { Place } from './slots';
 /** how fast the mount goes, meters and radians per second */
 const MOUNT_RATE = 1.3;
 const MOUNT_TURN = 7;
-/** how far out to the side the mount goes round the body, and the pack hangs from the hand, meters */
+/** how far out to the side the mount goes round the body, meters */
 const AROUND = 0.35;
-const OUT = 0.05;
 /** how far the chest may lean for the pack to be taken off: the cosine of it */
 const UPRIGHT = 0.8;
 
 /** how the right hand takes a lying pack: from above. Space: the middle of the pack, level */
-export const PACK_HANDLE: Handle = {
-  grips: { main: { wrist: [0, 0.16, 0], fingers: [0, -1, 0], palm: [1, 0, 0], curl: { fingers: 70, index: 70, thumb: 30 } } },
-};
+export const packHandle = ({ shell }: Backpack): Handle => ({
+  grips: { main: { wrist: [0, shell.size[1] / 2 + 0.04, 0], fingers: [0, -1, 0], palm: [1, 0, 0], curl: { fingers: 70, index: 70, thumb: 30 } } },
+});
 
 export type PackPhase = 'worn' | 'off' | 'held' | 'on' | 'loose';
 
@@ -32,6 +31,8 @@ export function createPackCarry(segments: readonly Segment[], { shell }: Backpac
   /** of the pack, from its origin to its top, where it is carried by */
   const handle = new Vector3(0, shell.at[1] + shell.size[1] / 2, shell.at[2]);
 
+  /** hanging, its inner side just clear of the hand */
+  const clear = shell.size[2] / 2 + 0.005;
   let phase: PackPhase = 'worn';
   let isWanted = false;
   /** on the mount, in body space from the hips, and the stop of its way it heads for: 0 on the back, 2 at the hand */
@@ -74,7 +75,7 @@ export function createPackCarry(segments: readonly Segment[], { shell }: Backpac
       const outward = across.clone().negate();
       // flat against the side of the leg, its handle in the hand
       const turn = yaw.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2));
-      const held: Place = { turn, position: poses[hand]!.end.clone().addScaledVector(outward, OUT).sub(handle.clone().applyQuaternion(turn)) };
+      const held: Place = { turn, position: poses[hand]!.end.clone().addScaledVector(outward, clear).sub(handle.clone().applyQuaternion(turn)) };
       const isOut = isWanted && isUpright;
       if (phase === 'held' && isOut) {
         place.position.copy(held.position);

@@ -12,8 +12,8 @@ Status: binding. Extends [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md) for the hu
 ## Backpack
 
 - One pack in the middle of the back, the weapon slots beside it. Its data is `shared/backpack.ts`, its place
-  `core/skeleton/back-frame.ts`, its drawing `render/backpack-view.ts`. Today it is always the jetpack, with its status
-  light.
+  `core/skeleton/back-frame.ts`, its drawing `render/backpack-view.ts`. There is the jetpack with its status light, a
+  rucksack and a parachute pack; the demo chooses with a dropdown (`app/backpack-choice.ts`).
 - Key 4 takes it into the right hand and back: the mount brings it round the side to the hanging hand, where it hangs
   (`core/skeleton/pack-carry.ts`). Taking a weapon puts it back first.
 - The drop key lets it fall; picked up like anything else, it goes back onto the back.
