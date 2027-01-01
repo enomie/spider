@@ -25,4 +25,16 @@ describe('the trigger', () => {
     expect(gun.rounds).toBe(RIFLE.fire.rounds);
     expect(gun.isReloading).toBe(false);
   });
+
+  it('has only the magazines on its belt: empty ones are no use', () => {
+    const gun = createFireControl(RIFLE);
+    let reloads = 0;
+    for (let i = 0; i < 8; i++) {
+      count(gun, 20);
+      gun.update(1 / 60, { isHeld: false, isPressed: false, reloads: ++reloads });
+    }
+    expect(gun.magazines).toBe(0);
+    expect(gun.rounds).toBe(0);
+    expect(gun.isReloading).toBe(false);
+  });
 });

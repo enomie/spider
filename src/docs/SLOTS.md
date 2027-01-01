@@ -4,8 +4,8 @@ Status: binding. Extends [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md) for the hu
 
 ## Slots
 
-- A **slot** is a place on the body that keeps one weapon: on the thigh (pistol), on the back (machine gun), on the
-  back crossing it (rocket launcher). Each weapon names its slot (`app/holdables.ts`); where slots lie is in
+- A **slot** is a place on the body that keeps one weapon: on the thigh (pistol), and two upright side by side on the back
+  (machine gun left, rocket launcher right). Each weapon names its slot (`app/holdables.ts`); where slots lie is in
   `core/skeleton/slots.ts`. A slot moves with its bone.
 
 ## Drawing and stowing
@@ -15,14 +15,16 @@ Status: binding. Extends [HANDS_AND_WEAPONS.md](HANDS_AND_WEAPONS.md) for the hu
   changes place when the hand is there. To the back the way leads over the shoulder (`core/skeleton/draw.ts`).
 - Where no hand is free (on all fours, in the air) a weapon is back in its slot.
 
-Open: on the way behind the back the arm cannot follow cleanly, the elbow turns over at once (worst with the rocket
-launcher).
+## Magazines
 
-## Picking up
+- The spares of every weapon sit on the belt (`shared/belt.ts`, counts in `app/holdables.ts`, as many as the game
+  carries). Reloading takes the fullest; the one taken out keeps what is left in it. An empty one is gone from view.
+
+## Letting go and picking up
 
 - One key takes the nearest thing lying on the ground: the figure walks there, stoops and takes it. A weapon goes to
   its slot; a crate stays in the hands until the key is pressed again.
-- Limp, only what is in the hands falls; slots keep theirs.
+- A key lets fall what is in the hands; limp it falls too. Slots keep theirs.
 
 ## Keys
 

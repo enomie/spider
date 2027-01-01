@@ -16,6 +16,9 @@ const TURN_RATE = 8;
 /** how fast what is in the hand shifts and turns in it, meters and radians per second */
 const SHIFT_RATE = 1.2;
 const SWIVEL_RATE = 7;
+/** the side of the elbow on the way to and from the back, out to the right and a little down and back; radians a second it changes */
+const BACK_ELBOW = new Vector3(-1, -0.3, -0.3).normalize();
+const THIGH_ELBOW = new Vector3(-1, -0.6, -0.5).normalize();
 /** this close to its slot a weapon being put away turns the way it will hang, meters */
 const NEARING = 0.35;
 /** where the way to the back leads, out beside the right shoulder: x left, y up, z ahead from it, meters */
@@ -49,6 +52,8 @@ export function createDraw(segments: readonly Segment[]) {
   /** where it lay before it was taken, until the hand has it */
   let from: HeldPlace | null = null;
   let isSettled = true;
+  /** the side of the right elbow on the way, in body space */
+  const elbow = THIGH_ELBOW.clone();
   /** how the way has the weapon turned, in the world */
   const way = new Quaternion();
 
@@ -118,6 +123,10 @@ export function createDraw(segments: readonly Segment[]) {
       if (phase !== 'out') offset.turn.copy(turn).multiply(inHand.turn.clone().invert());
       return result;
     },
+    /** the side of the right elbow on the way, in body space */
+    get elbow() {
+      return elbow;
+    },
     /** meters the hips are to sink */
     get squat() {
       return squat;
@@ -163,6 +172,7 @@ export function createDraw(segments: readonly Segment[]) {
       };
       const slot = (): HeldPlace => slots(weapon.slot, weapon, drawn ?? posed);
       const over = weapon.slot === 'thigh' ? null : local({ wrist: posed[shoulder]!.start.clone().add(OVER_SHOULDER.clone().applyQuaternion(yaw)), turn: yaw }).wrist;
+      elbow.copy(weapon.slot === 'thigh' ? THIGH_ELBOW : BACK_ELBOW);
       /** on to `goal`, over the shoulder on the way to or from the back */
       const along = (from: Frame, goal: Frame): boolean => {
         if (over && !isPast) {

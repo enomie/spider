@@ -70,6 +70,10 @@ export interface Actor {
   readonly isLimp?: boolean;
   /** weapons lying on the ground, for one with hands */
   lyingWeapons?(): readonly { name: HoldableName; position: Vector3 }[];
+  /** how many spare magazines of each weapon are on its belt */
+  showSpares?(counts: Readonly<Partial<Record<HoldableName, number>>>): void;
+  /** lets fall what is in the hands */
+  dropHeld?(): void;
   /** stoops and takes up a lying weapon it stands at */
   pickUp?(name: HoldableName): void;
   /** picks up and puts down crates; null while it cannot, none without hands for it */
