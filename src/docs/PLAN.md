@@ -133,7 +133,8 @@ Planned, not built. Planning, open decisions and order: [BEHAVIOR.md](BEHAVIOR.m
 
 Noted, not designed and not built.
 
-- The jetpack leaves the figure's mesh and becomes a thing of its own, worn on the back.
+- The jetpack is out of the figure's mesh; it is to be built as a thing of its own, worn on the back, with its status
+  light.
 - There are several backpacks: the jetpack, an ordinary rucksack, a parachute pack.
 - A backpack can be taken into the hand, dropped and picked up again.
 - Four slots ([SLOTS.md](SLOTS.md)), each with its key's number: 1 the pistol on the thigh, 2 a weapon on the back,
